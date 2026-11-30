@@ -2380,7 +2380,7 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
     actions       = ["action_set_category", "action_set_lifecycle", "action_archive", "action_unarchive", "action_base_editor", "action_base_from_dk",
                      "action_base_to_home", "action_sale_price_from_base", "action_media_links", "action_shared_media",
                      "bulk_sync_digikey_attrs", "action_dk_prices", "action_dk_from_stock", "action_agent_task",
-                     "action_publish_shop", "action_move_stock"]
+                     "action_publish_shop", "action_move_stock", "action_copy_product"]
 
     @admin.display(description=_("Категорія"), ordering="category")
     def category_col(self, obj):
@@ -2443,7 +2443,7 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
     # Меню «Дія» — групами (core/admin_actions.py)
     ACTION_GROUPS = [
         ("📦 Товар", ["action_set_category", "action_set_lifecycle", "action_archive", "action_unarchive",
-                     "action_move_stock"]),
+                     "action_move_stock", "action_copy_product"]),
         ("🏪 Інтернет-магазин", ["action_publish_shop"]),
         ("💰 Ціни", ["action_base_editor", "action_base_to_home", "action_sale_price_from_base"]),
         ("🖼 Фото й даташити", ["action_media_links", "action_shared_media"]),
@@ -2504,6 +2504,15 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
             p.save(update_fields=["is_active"])
             n += 1
         self.message_user(request, f"{label}: {n}")
+
+    @admin.action(description="📋 Копіювати товар…", permissions=["add"])
+    def action_copy_product(self, request, queryset):
+        """Новий товар з картки вибраного (inventory/admin_copy.py) — лише один товар за раз."""
+        pks = list(queryset.values_list("pk", flat=True)[:2])
+        if len(pks) != 1:
+            self.message_user(request, "📋 Виберіть один товар, з якого зробити копію.", messages.WARNING)
+            return None
+        return redirect(reverse("admin:inventory_product_copy", args=[pks[0]]))
 
     @admin.action(description="🔀 Перемістити на склад…", permissions=["change"])
     def action_move_stock(self, request, queryset):
@@ -3673,6 +3682,9 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
                  self.admin_site.admin_view(self.import_excel_view),
                  name="inventory_product_import_excel"),
             # 🔀 Перемістити між складами (inventory/admin_locations.py, stock.move_stock)
+            # 📋 Копіювати товар (inventory/admin_copy.py, services/product_copy.py)
+            path("<int:pk>/copy/", self.admin_site.admin_view(self._copy_view),
+                 name="inventory_product_copy"),
             path("move-stock/", self.admin_site.admin_view(self._move_stock_bulk_view),
                  name="inventory_product_move_stock_bulk"),
             path("<int:pk>/move-stock/", self.admin_site.admin_view(self._move_stock_view),
@@ -3724,6 +3736,10 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
     def _report_view(self, request, pk):
         from .admin_report import report_view   # «📄 Звіт по товару»: ціни й продажі (services/product_report.py)
         return report_view(self, request, pk)
+
+    def _copy_view(self, request, pk):
+        from .admin_copy import copy_view
+        return copy_view(self, request, pk)
 
     def _move_stock_view(self, request, pk):
         from .admin_locations import move_view

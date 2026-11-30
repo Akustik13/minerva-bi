@@ -1,0 +1,51 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{# 📋 Копіювати товар — inventory/admin_copy.py (логіка — services/product_copy.py) #}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+.pc-box { background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 8px;
+  padding: 14px 16px; margin: 12px 0; color: var(--text); max-width: 760px; }
+.pc-box h2 { font-size: 14px; margin: 0 0 10px; background: none; color: var(--text); padding: 0; }
+.pc-row { display: flex; gap: 12px; align-items: center; margin: 8px 0; }
+.pc-row label { width: 140px; color: var(--text-muted); font-size: 13px; }
+.pc-row input[type=text] { flex: 1; max-width: 420px; }
+.pc-g { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-size: 13px; }
+.pc-g input { margin-top: 2px; }
+.pc-hint { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% trans "Домівка" %}</a> ›
+  <a href="{% url 'admin:inventory_product_changelist' %}">{% trans "Товари" %}</a> ›
+  <a href="{{ card_url }}" translate="no">{{ src.sku }}</a> › {% trans "Копіювати" %}
+</div>
+{% endblock %}
+
+{% block content %}
+<form method="post">{% csrf_token %}
+<div class="pc-box">
+  <h2>📋 {% trans "Новий товар з картки" %} <span translate="no">{{ src.sku }}</span></h2>
+  <div class="pc-row"><label for="pc-sku">{% trans "Новий артикул" %} *</label>
+    <input type="text" id="pc-sku" name="sku" value="{{ form.sku }}" required autofocus maxlength="255"
+           placeholder="{{ src.sku }}"></div>
+  <div class="pc-row"><label for="pc-name">{% trans "Назва" %}</label>
+    <input type="text" id="pc-name" name="name" value="{{ form.name }}" maxlength="255"></div>
+</div>
+
+<div class="pc-box">
+  <h2>{% trans "Що скопіювати" %}</h2>
+  {% for g in groups %}
+  <label class="pc-g"><input type="checkbox" name="groups" value="{{ g.key }}"{% if g.on %} checked{% endif %}> {{ g.label }}</label>
+  {% endfor %}
+  <p class="pc-hint">{% trans "Не копіюється" %}: {{ not_copied|join:", " }}. {% trans "Новий товар — активний, починає з нуля: на сайті й DigiKey його ще немає." %}</p>
+</div>
+
+<div class="pc-box" style="display:flex;gap:12px;align-items:center">
+  <button type="submit" class="button default">📋 {% trans "Створити копію" %}</button>
+  <a href="{{ card_url }}">← {% trans "До картки товару" %}</a>
+</div>
+</form>
+{% endblock %}

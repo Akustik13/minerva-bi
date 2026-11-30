@@ -885,6 +885,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 {% block object-tools-items %}
 {% if original.pk %}<li><a href="{% url 'admin:inventory_product_report' original.pk %}">📄 Звіт по товару</a></li>{% endif %}
+{% if original.pk and has_add_permission %}<li><a href="{% url 'admin:inventory_product_copy' original.pk %}" title="{% trans "Новий товар з цієї картки — для варіантів (інша довжина, роз’єм)" %}">📋 Копіювати</a></li>{% endif %}
 {{ block.super }}
 {% endblock %}
 
