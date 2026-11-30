@@ -377,6 +377,7 @@ class AgentProposal(models.Model):
     RFQ = 'rfq'                                       # agent/tools_rfq.py, tools_rfq_mail.py — дія в data.action
     FILE = 'file'                                     # agent/tools_files.py — 📎 файл до замовлення / проєкту / клієнта
     SUPPLIER, CARD = 'supplier', 'card'               # agent/tools_suppliers.py, tools_cards.py — дія в data.action
+    PROJECT = 'project'                               # agent/tools_projects_manage.py — дія в data.action
     KINDS = [(FIELD, 'Поле товару'), (ATTRIBUTE, 'Технічний параметр'), (MAIL, 'Лист'),
              (STOCK_IN, '📦 Прихід на склад'), (PRODUCT, '🆕 Новий товар'), (EVENT, '📅 Подія в календарі'),
              (SHOP, '🏪 Інтернет-магазин'), (DK_PRICES, '💲 Ціни на DigiKey'), (DK_LEAD, '⏱ Строк на DigiKey'),
@@ -385,7 +386,8 @@ class AgentProposal(models.Model):
              (CRM_NOTE, '👤 Нотатка клієнту CRM'), (MOMENT, '📌 Момент проєкту'),
              (WORKTIME, '⏱ Час в askDANTE'), (DK_REPLY, '💬 Відповідь покупцю DigiKey'),
              (PACKAGING, '📦 Коробка'), (PACK_MERGE, '📦 Злити коробки'), (RFQ, '📨 Запит постачальникам'),
-             (FILE, '📎 Файл у Minerva'), (SUPPLIER, '🏭 Постачальник'), (CARD, '🪪 Візитка / флаєр')]
+             (FILE, '📎 Файл у Minerva'), (SUPPLIER, '🏭 Постачальник'), (CARD, '🪪 Візитка / флаєр'),
+             (PROJECT, '📁 Проєкт')]
     PENDING, APPLIED, REJECTED, FAILED = 'pending', 'applied', 'rejected', 'failed'
     STATUSES = [(PENDING, '👀 Чекає'), (APPLIED, '✓ Застосовано'), (REJECTED, '✕ Відхилено'),
                 (FAILED, '⚠️ Не вдалося')]

@@ -5,8 +5,8 @@ summary: Проєкт збирає навколо однієї справи кл
 where: 📁 Проєкти → Усі проєкти
 urls: /admin/projects/project/, /admin/projects/project/add/
 roles: адміністратор, менеджер
-keywords: проєкт, проект, project, Projekt, P-2026-001, код проєкту, гілка, листування, учасники, справа клієнта, до проєкту, пропозиція проєкту, товари проєкту, закупівля проєкту, строк клієнту
-related: crm/project-cockpit, crm/project-plan, crm/project-portfolio, crm/project-triage, crm/project-overview, mail/inbox, mail/why, offers/overview, worktime/projects
+keywords: проєкт, проект, project, Projekt, проєкт через агента, створити проєкт через MCP, P-2026-001, код проєкту, гілка, листування, учасники, справа клієнта, до проєкту, пропозиція проєкту, товари проєкту, закупівля проєкту, строк клієнту
+related: api/projects, crm/project-cockpit, crm/project-plan, crm/project-portfolio, crm/project-triage, crm/project-overview, mail/inbox, mail/why, offers/overview, worktime/projects
 ---
 
 ## Що це
@@ -137,3 +137,10 @@ email учасника.
 
 **Не бачу проєкту в «📁 До проєкту»** — там лише відкриті проєкти (спершу проєкти клієнта цієї гілки).
 Змініть статус проєкту на відкритий.
+
+## 🤖 Через агента (MCP) і REST API
+
+Зовнішній агент (Claude Code, Claude.ai) може створити проєкт — і з листа, — наповнити його (клієнт, строк,
+товари, учасники, замовлення й закупівлі, план за шаблоном чи з Excel), вести (кроки, ризики, статус тижня) і
+надіслати клієнту діаграму плану. Усе — пропозиціями, які ви застосовуєте ✓ у
+[🧩 Завданнях агенту](/admin/agent/agenttask/). Докладно — [📁 Проєкти через API та MCP](guide:api/projects).

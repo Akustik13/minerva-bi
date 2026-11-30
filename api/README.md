@@ -445,6 +445,21 @@ ref: `order:<pk>:<файл>`, `invoice:<pk>`, `offer:<pk версії>`, `rfq:<p
 | GET | `/agent/tools/` | інструменти MCP, доступні ключу (як `tools/list`) |
 | POST | `/agent/tools/<назва>/` | виклик інструмента: тіло — аргументи (або `{arguments: {…}}`) → `{tool, text, is_error, review_url}`; читання — `agent:read`, `propose_*` / `upload_*` — `agent:write`; пропозиції — у завдання ключа на сьогодні, застосовує людина ✓ |
 
+## 5d. Проєкти (`/projects/`)
+
+Ключ — як для MCP (`agent:read`, від імені людини ключа з правом `projects.view_project`); views — `api/projects.py`,
+обмін планом і файли — `projects/exchange.py`, гід — `docs/guide/api/projects.md`.
+
+| Метод | Адреса | Що |
+|---|---|---|
+| GET | `/projects/?status=open\|all\|lead\|active\|on_hold\|done\|cancelled&q=&mine=&attention=&limit=&offset=` | проєкти: стан (`health`), строк, прогноз, фаза, наступний крок |
+| GET | `/projects/form/` | стани, люди, шаблони планів (з фазами й кроками), варіанти кроків, ризиків, статусу, ролей |
+| GET | `/projects/<P-…\|id>/` | проєкт: поля, «потребує уваги», план (`plan` — як `/plan/`), ризики, моменти, статуси, зв'язки (лист чужої скриньки — без теми), Angebote, запити, товари, учасники, сторони |
+| GET | `/projects/<P-…\|id>/plan/` | план у форматі обміну `minerva-project-plan` (фази, кроки з номерами 1…N, `after`, план і прогноз) — той самий формат приймає імпорт |
+| GET | `/projects/<P-…\|id>/export/?fmt=pdf\|png\|xlsx\|json&lang=de\|en\|uk` | файл плану: PDF з діаграмою Ганта й таблицею (сервер, без браузера), PNG, Excel по тижнях, JSON |
+
+Зміни — `POST /agent/tools/propose_project…/` (`propose_project`, `_links`, `_plan` — шаблон / `phases` / `file` / `copy_from` / `baseline` / `save_template`, `_steps`, `_risks`, `_status`, `_parties`, `_send`) → людина ✓.
+
 ## 6. Вебхуки (Minerva → магазин)
 
 Замість опитування магазин отримує POST при кожній зміні.

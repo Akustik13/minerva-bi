@@ -6,7 +6,7 @@ where: 🤖 API та скрипти → REST API → 🔑 API ключі → к�
 urls: /admin/api/apikey/, /admin/api/apikey/add/, /admin/agent/agenttask/, /admin/api/oauthclient/
 roles: адміністратор (ключ), менеджер (перевірка пропозицій)
 keywords: MCP, право на MCP, хто може підключати агентів, Model Context Protocol, rfq_table, свої колонки RFQ через агента, /api/v1/agent/tools/, інструменти агента через REST, файли через MCP, вкладення в лист через агента, upload_file, get_file, list_files, search_history, RFQ через MCP, запит постачальникам через агента, пропозиції постачальників, пошта через MCP, календар, CRM, продажі, аналітика, проєкти, постачальники, askDANTE, робочий час, повідомлення DigiKey, особистий ключ, RAG, search_datasheets, Claude Code, Claude Desktop, mcp-remote, агент, зовнішній агент, інструменти, tools, Bearer, підключити Claude, connector, Konnektor, OAuth, Custom connector, Claude.ai, ChatGPT, «Дозволити», без ключа, Authorize
-related: api/files, api/suppliers, inventory/agent-tasks, ai/product-assistant, api/keys, api/overview, api/key-insight, mail/agent
+related: api/files, api/suppliers, api/projects, inventory/agent-tasks, ai/product-assistant, api/keys, api/overview, api/key-insight, mail/agent
 ---
 
 ## Що це
@@ -173,6 +173,8 @@ Claude Desktop підключається через `mcp-remote` (потріб�
 | `find_offers`, `propose_offer` | Angebote, чернетка Angebot (ціни й строки рахує Minerva) | `agent:read` / `agent:write` |
 | `digikey_listings`, `digikey_messages`, `read_digikey_topic`, `propose_digikey_reply` | лістинги DigiKey (етап, наявність, ціна), повідомлення покупців, відповідь покупцю | `agent:read` / `agent:write` |
 | `find_projects`, `get_project`, `propose_project_moment` | проєкти (стан, потребує уваги, план, ризики), 📌 момент проєкту | `agent:read` / `agent:write` |
+| `project_form`, `project_plan`, `project_links`, `export_project` | 📁 що можна вписати (стани, люди, шаблони планів), план з #id кроків і фаз, що пов'язано (❔ пропозиції системи), план файлом — PDF з діаграмою Ганта, PNG, Excel, JSON обміну — див. [📁 Проєкти через API та MCP](guide:api/projects) | `agent:read` |
+| `propose_project`, `propose_project_links`, `propose_project_plan`, `propose_project_steps`, `propose_project_risks`, `propose_project_status`, `propose_project_parties`, `propose_project_send` | новий проєкт (з листа, з шаблоном) і зміна полів, товарів, учасників; зв'язки й ✓ / ✗ пропозицій; план (шаблон, свій, імпорт Excel / JSON, копія іншого проєкту, базовий, шаблоном); кроки й фази; ризики; статус тижня; сторони; лист клієнту з планом — чернетка | `agent:write` |
 | `find_suppliers`, `supplier_filters`, `get_supplier` | постачальники з фільтрами списку (категорія, стан, звідки, де взяли, країна), значення фільтрів, картка: контакти, категорії, закупівлі, запити цін | `agent:read` |
 | `propose_supplier`, `propose_supplier_contact`, `propose_supplier_check` | 🏭 новий постачальник чи зміна картки, контактна особа, 🧵 історія з пошти / 🧠 оцінка / 🌐 інтернет для вибраних — див. [🏭 Постачальники через API та MCP](guide:api/suppliers) | `agent:write` |
 | `find_suppliers_in_mail`, `supplier_from_mail` | 🔒 хто з вашого листування схожий на постачальника; чернетка постачальника з листа | `agent:read` |

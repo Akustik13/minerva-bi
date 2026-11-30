@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
 from . import accounts, agent_tools, files, mcp, media, packaging, payments, purchases, search, site_admin
+from . import projects as proj
 from . import suppliers as sup
 from .views import (
     SalesOrderViewSet, ProductViewSet, CustomerViewSet, StockViewSet, MovementViewSet,
@@ -96,6 +97,12 @@ urlpatterns = [
     path("supplier-requests/form/", sup.RequestFormView.as_view(), name="agent-supplier-request-form"),
     path("supplier-requests/<str:ref>/table/", sup.RequestTableView.as_view(), name="agent-supplier-request-table"),
     path("supplier-requests/<str:ref>/", sup.RequestDetailView.as_view(), name="agent-supplier-request"),
+    # 📁 Проєкти — читання, план у форматі обміну, файл плану (api/projects.py); зміни — /agent/tools/propose_project…
+    path("projects/", proj.ProjectsView.as_view(), name="agent-projects"),
+    path("projects/form/", proj.ProjectFormView.as_view(), name="agent-project-form"),
+    path("projects/<str:ref>/plan/", proj.ProjectPlanView.as_view(), name="agent-project-plan"),
+    path("projects/<str:ref>/export/", proj.ProjectExportView.as_view(), name="agent-project-export"),
+    path("projects/<str:ref>/", proj.ProjectDetailView.as_view(), name="agent-project"),
     # 🤖 інструменти агента (MCP) звичайним REST (api/agent_tools.py)
     path("agent/tools/", agent_tools.AgentToolsView.as_view(), name="agent-tools"),
     path("agent/tools/<str:name>/", agent_tools.AgentToolCallView.as_view(), name="agent-tool-call"),

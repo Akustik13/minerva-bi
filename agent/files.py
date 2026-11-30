@@ -14,6 +14,8 @@
   upload:<pk>                      файл, який агент передав у Minerva (AgentFile) — лише власник
   card:<pk>[:back | :photo:<pk>]   🪪 фото візитки / флаєра (inventory.view_supplier + card_access.can_see)
   vcard:<pk>                       🪪 vCard візитки (.vcf) — те саме право
+  pjexport:<pk>:plan:<мова>:<формат>  📅 план проєкту pdf (діаграма Ганта) / png / xlsx / json — щоразу свіжий
+                                   (projects/exchange.py; projects.view_project)
 Кожне відкриття перевіряє права людини ключа заново (`open_file`); чуже, неіснуюче, без права — FileError.
 
 Посилання без ключа (агент з оболонкою — curl): `link_token` → GET /api/v1/files/link/<token>/ (завантажити,
@@ -53,7 +55,7 @@ IMAGE_TYPES = ('image/png', 'image/jpeg', 'image/gif', 'image/webp')
 # «надіслано» після відправки); решта копіюється у вкладення чернетки при ✓ (email_assistant.attachments.store_file).
 KEEP_REF = ('order', 'invoice', 'offer', 'rfq', 'rfqreply', 'kb')
 KINDS = ('order', 'invoice', 'offer', 'rfq', 'rfqreply', 'kb', 'cust', 'msg', 'datasheet', 'photo', 'upload',
-         'card', 'vcard')
+         'card', 'vcard', 'pjexport')
 REF_RE = re.compile(r'^([a-z]+):(.+)$')
 
 
@@ -313,10 +315,25 @@ def _open_vcard(user, rest, personal):
     return f'{cards.file_stem(m)}.vcf', cards.vcard(m).encode('utf-8'), 'text/vcard'
 
 
+def _open_pjexport(user, rest, personal):
+    """📅 План проєкту файлом — щоразу свіжий (projects/exchange.py): pjexport:<pk>:plan:<мова>:<формат>."""
+    from projects import exchange, export
+    from projects.models import Project
+    _perm(user, 'projects.view_project', 'проєкти')
+    pk, what, lang, fmt = (rest.split(':') + ['', '', ''])[:4]
+    project = Project.objects.filter(pk=int(pk)).first() if pk.isdigit() else None
+    if project is None:
+        raise FileError('такого проєкту немає')
+    try:
+        return exchange.export_file(project, what or 'plan', lang or 'de', fmt or 'pdf')
+    except export.ExportError as e:
+        raise FileError(str(e)) from None
+
+
 _OPEN = {'order': _open_order, 'invoice': _open_invoice, 'offer': _open_offer, 'rfq': _open_rfq('SupplierRequestFile'),
          'rfqreply': _open_rfq('SupplierReplyFile'), 'kb': _open_kb, 'cust': _open_cust, 'msg': _open_msg,
          'datasheet': _open_datasheet, 'photo': _open_photo, 'upload': _open_upload, 'card': _open_card,
-         'vcard': _open_vcard}
+         'vcard': _open_vcard, 'pjexport': _open_pjexport}
 
 
 def describe(user, ref, personal=False) -> dict:
@@ -421,6 +438,11 @@ def request_rows(user, request) -> list:
 
 def project_rows(user, project) -> list:
     rows = _kb_rows(user, 'project', project)
+    from projects.models import ProjectStep
+    if ProjectStep.objects.filter(project=project).exists():      # 📅 план — файлом щоразу свіжий (exchange.py)
+        for fmt, what in (('pdf', 'діаграма Ганта й таблиця'), ('xlsx', 'Excel по тижнях'), ('json', 'обмін планом')):
+            rows.append(_row(f'pjexport:{project.pk}:plan:de:{fmt}', f'{project.code}_Projektplan.{fmt}', 0,
+                             f'📅 план проєкту — {what} (мова: :de → :en / :uk)'))
     if user.has_perm('suppliers.view_supplierrequest'):
         try:
             from suppliers.models import SupplierRequest

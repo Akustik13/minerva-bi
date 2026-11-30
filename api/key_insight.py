@@ -41,7 +41,7 @@ SECTIONS = [
     ("customers", "👥 Клієнти CRM"), ("purchases", "📥 Закупівлі"), ("packaging", "📦 Упаковка (коробки)"),
     ("shop", "🏪 Магазин і сайт"),
     ("account", "👤 Кабінет покупця"), ("payments", "💳 Оплати"), ("webhooks", "🔔 Вебхуки"),
-    ("suppliers", "🏭 Постачальники й запити (RFQ)"),
+    ("suppliers", "🏭 Постачальники й запити (RFQ)"), ("projects", "📁 Проєкти"),
     ("knowledge", "🧠 База знань (RAG)"), ("meetings", "🎙 Наради (RAG-ПК)"), ("service", "🔌 Службові"),
 ]
 
@@ -73,7 +73,7 @@ def section_of(path: str) -> str:
                          ("categories", "products"), ("orders", "orders"), ("shipments", "shipments"),
                          ("customers", "customers"), ("purchase-orders", "purchases"), ("webhooks", "webhooks"),
                          ("knowledge", "knowledge"), ("meetings/", "meetings"), ("packaging", "packaging"),
-                         ("supplier", "suppliers")):
+                         ("supplier", "suppliers"), ("projects/", "projects")):
         if rest.startswith(prefix):
             return name
     return "service"

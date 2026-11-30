@@ -10557,6 +10557,7 @@
 {"uk": "Кроки від назви до першого замовлення: ✓ готово, ! працює, але варто поправити, номер — ще не зроблено. «Зробити ↓» веде до потрібного поля на цій сторінці.", "en": "Steps from the name to the first order: ✓ done, ! works but should be fixed, number — not done yet. “Do it ↓” leads to the right field on this page.", "de": "Schritte vom Namen bis zum ersten Auftrag: ✓ erledigt, ! funktioniert, sollte aber korrigiert werden, Nummer — noch nicht erledigt. „Erledigen ↓“ führt zum passenden Feld auf dieser Seite."}
 {"uk": "Кроки відсутні.", "en": "No steps.", "de": "Keine Schritte vorhanden."}
 {"uk": "Кроки й дати", "en": "Steps and dates", "de": "Schritte und Termine"}
+{"uk": "Кроки й фази", "en": "Steps and phases", "de": "Schritte und Phasen"}
 {"uk": "Кроки клієнта", "en": "Customer steps", "de": "Kundenschritte"}
 {"uk": "Кроки наступного тижня", "en": "Next week's steps", "de": "Schritte der nächsten Woche"}
 {"uk": "Кроки плану", "en": "Plan steps", "de": "Planschritte"}
@@ -14478,6 +14479,7 @@
 {"uk": "План з листування складено: кроків {0}", "en": "Plan from the correspondence created: steps {0}", "de": "Plan aus der Korrespondenz erstellt: Schritte {0}"}
 {"uk": "План з шаблону «{0}»: кроків {1}. Перевірте дати й зафіксуйте базовий план", "en": "Plan from the template “{0}”: {1} steps. Check the dates and save the baseline", "de": "Plan aus der Vorlage „{0}“: {1} Schritte. Prüfen Sie die Termine und legen Sie den Basisplan fest"}
 {"uk": "План збережено", "en": "Plan saved", "de": "Plan gespeichert"}
+{"uk": "План клієнту", "en": "Plan to the customer", "de": "Plan an den Kunden"}
 {"uk": "План очищено", "en": "Plan cleared", "de": "Plan geleert"}
 {"uk": "План проєкту", "en": "Project plan", "de": "Projektplan"}
 {"uk": "План проєкту {0}: {1} кроків, прогноз до {2}", "en": "Project plan {0}: {1} steps, forecast until {2}", "de": "Projektplan {0}: {1} Schritte, Prognose bis {2}"}
@@ -16705,6 +16707,7 @@
 {"uk": "Ризики", "en": "Risks", "de": "Risiken"}
 {"uk": "Ризики від AI чекають рішення · {0}", "en": "Risks from AI await a decision · {0}", "de": "Risiken von der KI warten auf Entscheidung · {0}"}
 {"uk": "Ризики відкриті й «стежимо» ({0})", "en": "Risks open and “watching” ({0})", "de": "Risiken offen und „beobachten“ ({0})"}
+{"uk": "Ризики проєкту", "en": "Project risks", "de": "Projektrisiken"}
 {"uk": "Ризики проєктів", "en": "Project risks", "de": "Projektrisiken"}
 {"uk": "Ризиків з листів чекають ✓/✗: {0}", "en": "Risks from emails waiting for ✓/✗: {0}", "de": "Risiken aus E-Mails warten auf ✓/✗: {0}"}
 {"uk": "Ризиків не видно: строки, Angebote, замовлення й закупівлі в порядку.", "en": "No risks visible: deadlines, Angebote, orders and purchase orders are on track.", "de": "Keine Risiken erkennbar: Fristen, Angebote, Aufträge und Bestellungen sind in Ordnung."}
@@ -17811,6 +17814,7 @@
 {"uk": "Статус перевізника", "en": "Carrier status", "de": "Status des Versanddienstleisters"}
 {"uk": "Статус посилки", "en": "Parcel status", "de": "Paketstatus"}
 {"uk": "Статус примусово оновлено: відправлення + замовлення {0} → Доставлено.", "en": "Status force-updated: shipment + order {0} → Delivered.", "de": "Status erzwungen aktualisiert: Sendung + Auftrag {0} → Zugestellt."}
+{"uk": "Статус проєкту", "en": "Project status", "de": "Projektstatus"}
 {"uk": "Статус синхронізації", "en": "Sync status", "de": "Synchronisierungsstatus"}
 {"uk": "Статус товару на складі (усі магазини)", "en": "Product status in stock (all shops)", "de": "Artikelstatus im Lager (alle Shops)"}
 {"uk": "Статус у Minerva", "en": "Status in Minerva", "de": "Status in Minerva"}

@@ -255,7 +255,7 @@ def get_project(ctx, args) -> str:
                 extra.append('прострочено')
             if c.slip:
                 extra.append(f'{c.slip:+d} дн. від базового плану')
-            lines.append(f'- {"◆ " if s.kind == ProjectStep.MILESTONE else ""}{one_line(s.title, 120)} · '
+            lines.append(f'- #{s.pk} {"◆ " if s.kind == ProjectStep.MILESTONE else ""}{one_line(s.title, 120)} · '
                          f'{labels.get(c.status, c.status)} · {who} · до {fmt_date(c.end)}'
                          + (f' · фаза {phase_of.get(id(c))}' if phase_of.get(id(c)) else '')
                          + (f' · {", ".join(extra)}' if extra else ''))
@@ -269,7 +269,8 @@ def get_project(ctx, args) -> str:
     level_icons = {'red': '🔴', 'yellow': '🟡', 'green': '🟢'}
     lines.append(f'\nРизики відкриті й «стежимо» ({len(risks)}):' if risks else '\nВідкритих ризиків немає.')
     for r in risks[:RISKS_MAX]:
-        lines.append(f'- {level_icons[r.level]} {r.score} · {one_line(r.title, 150)} · {r.get_category_display()} · '
+        lines.append(f'- #{r.pk} {level_icons[r.level]} {r.score} · {one_line(r.title, 150)} · '
+                     f'{r.get_category_display()} · '
                      f'{r.get_status_display()} · власник: {_person(r.owner) if r.owner_id else "—"}'
                      + (f' · переглянути {fmt_date(r.review_on)}' if r.review_on else ''))
 
@@ -284,6 +285,13 @@ def get_project(ctx, args) -> str:
     for h in marks:
         quote = f' — «{one_line(h.quote, 200)}»' if h.quote else ''
         lines.append(f'- {fmt_date(h.date)} {kinds.get(h.kind, "📌")}: {one_line(h.title, 160)}{quote}')
+    from projects import health
+    last = health.latest(p)
+    if last is not None:
+        lines.append(f'\nОстанній статус ({fmt_date(last.created_at)}, {_person(last.author) if last.author_id else "Minerva"}): '
+                     f'{last.get_health_display()} — {one_line(last.text, 400) or "без тексту"}')
+    lines.append('\nДокладніше / змінити: project_plan (кроки й фази з #id), project_links (зв\'язки), propose_project, '
+                 'propose_project_steps, propose_project_risks, propose_project_status, export_project.')
     return _wrap('ПРОЄКТ', lines)
 
 
