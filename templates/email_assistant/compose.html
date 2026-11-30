@@ -235,7 +235,7 @@
         <div id="files-list" class="em-att-list"></div>
         <div class="em-att-list" id="ref-list" style="margin-top:6px">
           {% for a in initial.att_refs %}
-          <span class="em-att-chip" title="{% trans "Документ Minerva або файл чернетки — додається на сервері" %}"><input type="hidden" name="att_ref" value="{{ a.ref }}"><input type="hidden" name="att_ref_name" value="{{ a.name }}">📎 {{ a.name }} <button type="button" class="em-att-x" onclick="_refX(this)" title="{% trans "Прибрати" %}">✕</button></span>
+          <span class="em-att-chip" title="{% trans "Документ Minerva або файл чернетки — додається на сервері" %}"><input type="hidden" name="att_ref" value="{{ a.ref }}"><input type="hidden" name="att_ref_name" value="{{ a.name }}">📎 <span translate="no">{{ a.name }}</span> <button type="button" class="mvav-eye" data-ref="{{ a.ref }}" data-name="{{ a.name }}" title="{% trans "Переглянути" %}">👁</button><button type="button" class="em-att-x" onclick="_refX(this)" title="{% trans "Прибрати" %}">✕</button></span>
           {% endfor %}
         </div>
         <div class="em-att-auto" id="att-auto-note" hidden></div>
@@ -342,10 +342,26 @@ function _esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;'
 /* ── Attachments ── */
 function showFiles(input) {
   var list = document.getElementById('files-list');
-  list.innerHTML = Array.from(input.files).map(function(f){
-    return '<span class="em-att-chip">📎 ' + _esc(f.name) +
-           ' <span style="color:var(--text-dim)">(' + (f.size/1024).toFixed(0) + ' KB)</span></span>';
-  }).join('');
+  list.innerHTML = '';
+  Array.from(input.files).forEach(function(f){   // 👁 — швидкий перегляд (static/admin/js/mv_attview.js)
+    var chip = document.createElement('span');
+    chip.className = 'em-att-chip';
+    var nm = document.createElement('span'); nm.setAttribute('translate', 'no'); nm.textContent = f.name;
+    var sz = document.createElement('span'); sz.style.color = 'var(--text-dim)'; sz.textContent = '(' + (f.size/1024).toFixed(0) + ' KB)';
+    chip.appendChild(document.createTextNode('📎 ')); chip.appendChild(nm); chip.appendChild(document.createTextNode(' '));
+    chip.appendChild(sz);
+    if (window.MVAttView) chip.appendChild(MVAttView.eye({file: f, name: f.name, onSave: function () { _saveAndView(f.name); }}));
+    list.appendChild(chip);
+  });
+}
+async function _saveAndView(name) {   // файл з ПК, який браузер сам не покаже: зберегти чернетку — і переглянути з сервера
+  await saveDraft();
+  var hit = Array.from(document.querySelectorAll('#ref-list .em-att-chip')).find(function(c) {
+    var n = c.querySelector('input[name=att_ref_name]');
+    return n && n.value === name;
+  });
+  var ref = hit && hit.querySelector('input[name=att_ref]');
+  if (ref && window.MVAttView) MVAttView.open({ref: ref.value, name: name});
 }
 
 /* ── 📂 З Minerva: файли запиту RFQ, документи замовлення, вкладення гілки — посиланням, файл додає сервер.
@@ -369,7 +385,10 @@ function _refChip(a) {
     inp.type = 'hidden'; inp.name = f[0]; inp.value = f[1] || '';
     chip.appendChild(inp);
   });
-  chip.appendChild(document.createTextNode('📎 ' + (a.name || '') + ' '));
+  chip.appendChild(document.createTextNode('📎 '));
+  var nm = document.createElement('span'); nm.setAttribute('translate', 'no'); nm.textContent = a.name || '';
+  chip.appendChild(nm); chip.appendChild(document.createTextNode(' '));
+  if (window.MVAttView) chip.appendChild(MVAttView.eye({ref: a.ref, name: a.name}));   // 👁 швидкий перегляд
   var x = document.createElement('button');
   x.type = 'button'; x.className = 'em-att-x'; x.textContent = '✕'; x.title = '{% trans "Прибрати" %}';
   x.onclick = function() { _refX(x); };

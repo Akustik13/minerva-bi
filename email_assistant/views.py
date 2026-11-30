@@ -1835,6 +1835,31 @@ def ai_file_view(request, file_pk):
 
 
 @staff_member_required
+def att_preview_view(request, ref):
+    """👁 Швидкий перегляд вкладення листа, що пишеться (чипи «Написати» й швидкої відповіді, «📂 З Minerva» —
+    static/admin/js/mv_attview.js): ref — як att_ref (order: / msg: / offer: / draft: / rfq: / kb: / invoice: /
+    aifile:…). Файл читає attachments.load_ref з тими самими правами, що й під час надсилання: лише власні скриньки
+    людини (основна першою), документ Minerva — з правом бачити його. Сторінка — core/file_preview.respond
+    (?embed=1 — у вікні, ?raw=1 — сам файл, ?download=1 — завантажити)."""
+    import os
+    from django.contrib import admin
+    from core import file_preview
+    from email_assistant import attachments
+    from email_assistant.models import EmailAccount
+    item = None
+    for account in EmailAccount.objects.filter(user=request.user, is_active=True).order_by('-is_primary', 'pk'):
+        item = attachments.load_ref(account, ref)
+        if item:
+            break
+    context = admin.site.each_context(request)
+    if not item:
+        name = os.path.basename(ref.rsplit(':', 1)[-1]) or 'file'
+        return file_preview.respond(request, name, b'', context=context,
+                                    error='Файл не знайдено або немає права його бачити.')
+    return file_preview.respond(request, item.get('name') or 'file', item.get('content') or b'', context=context)
+
+
+@staff_member_required
 @require_POST
 def ai_file_delete_view(request, file_pk):
     """✕ у чипі файлу до запиту AI — лише свій."""

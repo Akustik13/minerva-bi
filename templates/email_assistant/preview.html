@@ -1082,7 +1082,8 @@ function _pvAttRender() {
   _pvAtt.forEach(function(a, i) {
     var chip = document.createElement('span');
     chip.className = 'em-att-chip';
-    chip.appendChild(document.createTextNode((a.file ? '💻 ' : '📎 ') + a.name));
+    chip.appendChild(document.createTextNode((a.file ? '💻 ' : '📎 ') + a.name + ' '));
+    if (window.MVAttView) chip.appendChild(MVAttView.eye(a.file ? {file: a.file, name: a.name} : {ref: a.ref, name: a.name}));
     var x = document.createElement('button');
     x.type = 'button'; x.textContent = '✕'; x.title = '{% trans "Прибрати" %}';
     x.onclick = function() { _pvAtt.splice(i, 1); _pvAttRender(); };

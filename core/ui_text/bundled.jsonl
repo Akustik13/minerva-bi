@@ -9030,6 +9030,7 @@
 {"uk": "Зберегти ці правила як стандартні (і для автооновлення)", "en": "Save these rules as the defaults (and for auto-update)", "de": "Diese Regeln als Standard speichern (auch für die automatische Aktualisierung)"}
 {"uk": "Зберегти чернетку", "en": "Save draft", "de": "Entwurf speichern"}
 {"uk": "Зберегти чернетку відповіді в «📝 Чернетках»", "en": "Save a draft reply in “📝 Drafts”", "de": "Antwortentwurf in „📝 Entwürfe“ speichern"}
+{"uk": "Зберегти чернетку й переглянути", "en": "Save the draft and preview", "de": "Entwurf speichern und ansehen"}
 {"uk": "Зберегти як стандартний", "en": "Save as default", "de": "Als Standard speichern"}
 {"uk": "Зберегти як чернетку", "en": "Save as draft", "de": "Als Entwurf speichern"}
 {"uk": "Зберегти як шаблон", "en": "Save as template", "de": "Als Vorlage speichern"}
@@ -19462,6 +19463,7 @@
 {"uk": "Файл не згенеровано", "en": "File not generated", "de": "Datei nicht erstellt"}
 {"uk": "Файл не знайдено", "en": "File not found", "de": "Datei nicht gefunden"}
 {"uk": "Файл не знайдено (лист не у ваших скриньках або файл видалено) — завантажте його з ПК.", "en": "File not found (the e-mail is not in your mailboxes or the file was deleted) — upload it from your PC.", "de": "Datei nicht gefunden (E-Mail nicht in Ihren Postfächern oder Datei gelöscht) — laden Sie sie vom PC hoch."}
+{"uk": "Файл не знайдено або немає права його бачити.", "en": "File not found, or you have no permission to see it.", "de": "Datei nicht gefunden oder keine Berechtigung, sie zu sehen."}
 {"uk": "Файл не знайдено — оновіть сторінку", "en": "File not found — reload the page", "de": "Datei nicht gefunden — Seite neu laden"}
 {"uk": "Файл не знайдено.", "en": "File not found.", "de": "Datei nicht gefunden."}
 {"uk": "Файл не знайдено. Пересинхронізуйте пошту.", "en": "File not found. Re-sync the mail.", "de": "Datei nicht gefunden. Synchronisieren Sie die E-Mails erneut."}
@@ -19799,6 +19801,7 @@
 {"uk": "Цей пресет — за замовчуванням", "en": "This preset is the default", "de": "Diese Vorlage ist Standard"}
 {"uk": "Цей розділ закрито для вас", "en": "This section is closed to you", "de": "Dieser Bereich ist für Sie gesperrt"}
 {"uk": "Цей спосіб не відмічено в «Показувати в касі».", "en": "This method is not checked in “Show at checkout”.", "de": "Diese Zahlungsart ist unter „An der Kasse anzeigen“ nicht aktiviert."}
+{"uk": "Цей файл ще на вашому ПК, тож браузер сам його не покаже. Word, Excel і архіви Minerva покаже, щойно файл буде на сервері: збережіть чернетку або відкрийте файл на ПК.", "en": "This file is still on your PC, so the browser cannot show it by itself. Minerva shows Word, Excel and archives once the file is on the server: save the draft or open the file on your PC.", "de": "Diese Datei liegt noch auf Ihrem PC, daher kann der Browser sie nicht selbst anzeigen. Word, Excel und Archive zeigt Minerva, sobald die Datei auf dem Server ist: Entwurf speichern oder die Datei am PC öffnen."}
 {"uk": "Цей час застосовується до нових подій. Для окремої події можна задати своє значення.", "en": "This time applies to new events. A separate value can be set for an individual event.", "de": "Diese Zeit gilt für neue Termine. Für einen einzelnen Termin kann ein eigener Wert festgelegt werden."}
 {"uk": "Цей час на пошту вже записано в askDANTE.", "en": "This time on mail has already been recorded in askDANTE.", "de": "Diese Zeit für E-Mails wurde bereits in askDANTE eingetragen."}
 {"uk": "Цей шаблон буде першим в списку для свого типу", "en": "This template will be first in the list for its type", "de": "Diese Vorlage steht in der Liste ihres Typs an erster Stelle"}
