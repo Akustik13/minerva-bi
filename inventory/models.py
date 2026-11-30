@@ -393,6 +393,17 @@ class ProductComponent(models.Model):
     )
     optional = models.BooleanField(default=False)
     note = models.CharField(max_length=255, blank=True, default="")
+    # Заміни: однакова група в кількох рядках — компоненти замінюють один одного (кабель 1 м на дві антени по
+    # 0,5 або готовий кабель 0,5 м); при списанні й броні — за черговістю (inventory.services.stock.kit_slots)
+    alt_group = models.CharField(
+        "🔁 Заміна (група)", max_length=40, blank=True, default="",
+        help_text="Однакова назва в кількох рядках — ці компоненти замінюють один одного (кожен зі своєю "
+                  "кількістю на виріб). Порожньо — звичайний компонент.",
+    )
+    alt_order = models.PositiveSmallIntegerField(
+        "Черговість", default=1,
+        help_text="У групі заміни: 1 — брати першим, решту — коли першого не вистачає.",
+    )
 
     class Meta:
         unique_together = (("parent", "component"),)

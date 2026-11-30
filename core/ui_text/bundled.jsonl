@@ -3114,6 +3114,7 @@
 {"uk": "{0} ({1}с)", "en": "{0} ({1}s)", "de": "{0} ({1} s)"}
 {"uk": "{0} ({1}с) ── {2}", "en": "{0} ({1}s) ── {2}", "de": "{0} ({1} s) ── {2}"}
 {"uk": "{0} (версія {1}) · {2} · {3} · від {4} · дійсна до {5} · {6} нетто · позицій {7}", "en": "{0} (version {1}) · {2} · {3} · dated {4} · valid until {5} · {6} net · {7} lines", "de": "{0} (Version {1}) · {2} · {3} · vom {4} · gültig bis {5} · {6} netto · {7} Positionen"}
+{"uk": "{0} (вистачає на {1} з {2})", "en": "{0} (enough for {1} of {2})", "de": "{0} (reicht für {1} von {2})"}
 {"uk": "{0} (до {1})", "en": "{0} (until {1})", "de": "{0} (bis {1})"}
 {"uk": "{0} (дублі SKU)", "en": "{0} (duplicate SKUs)", "de": "{0} (doppelte SKUs)"}
 {"uk": "{0} (з Minerva)", "en": "{0} (from Minerva)", "de": "{0} (aus Minerva)"}
@@ -3568,6 +3569,9 @@
 {"uk": "{0}/v1 відповідає, ключ прийнято.", "en": "{0}/v1 responds, the key was accepted.", "de": "{0}/v1 antwortet, der Schlüssel wurde akzeptiert."}
 {"uk": "{0}/{1}: немає схеми {2}", "en": "{0}/{1}: no schema {2}", "de": "{0}/{1}: kein Schema {2}"}
 {"uk": "{0}/міс", "en": "{0}/mo.", "de": "{0}/Mon."}
+{"uk": "{0}: BOM {1} не списано ({2} шт.)", "en": "{0}: BOM {1} not written off ({2} pcs)", "de": "{0}: Stückliste {1} nicht ausgebucht ({2} Stk.)"}
+{"uk": "{0}: BOM {1} перераховано на {2} шт. (", "en": "{0}: BOM {1} recalculated for {2} pcs (", "de": "{0}: Stückliste {1} neu berechnet für {2} Stk. ("}
+{"uk": "{0}: BOM {1} списано на {2} шт., треба на {3} — перерахувати за черговістю замін", "en": "{0}: BOM {1} written off for {2} pcs, needed for {3} — recalculate by replacement order", "de": "{0}: Stückliste {1} für {2} Stk. ausgebucht, benötigt für {3} — nach Ersatzreihenfolge neu berechnen"}
 {"uk": "{0}: DigiKey не прийняв товар — {1}", "en": "{0}: DigiKey did not accept the product — {1}", "de": "{0}: DigiKey hat den Artikel nicht akzeptiert — {1}"}
 {"uk": "{0}: DigiKey не прийняв — {1}", "en": "{0}: DigiKey did not accept it — {1}", "de": "{0}: DigiKey hat es nicht akzeptiert — {1}"}
 {"uk": "{0}: Jumingo не повернув дані (ID: {1}).", "en": "{0}: Jumingo returned no data (ID: {1}).", "de": "{0}: Jumingo hat keine Daten zurückgegeben (ID: {1})."}
@@ -3595,6 +3599,7 @@
 {"uk": "{0}: {1} шт.", "en": "{0}: {1} pcs", "de": "{0}: {1} Stk."}
 {"uk": "{0}: {1} шт. ({2} шт/одиниця) → макс {3} шт. зібрати", "en": "{0}: {1} pcs ({2} pcs/unit) → max {3} pcs can be assembled", "de": "{0}: {1} Stk. ({2} Stk./Einheit) → max. {3} Stk. montierbar"}
 {"uk": "{0}: {1} шт. × {2} = {3}", "en": "{0}: {1} pcs × {2} = {3}", "de": "{0}: {1} Stk. × {2} = {3}"}
+{"uk": "{0}: {1} — разом на {2} шт.", "en": "{0}: {1} — together for {2} pcs", "de": "{0}: {1} — zusammen für {2} Stk."}
 {"uk": "{0}: {1} — таких адрес API немає", "en": "{0}: {1} — no such API endpoints", "de": "{0}: {1} — solche API-Adressen gibt es nicht"}
 {"uk": "{0}: «{1}» (листів {2}, файлів {3})", "en": "{0}: «{1}» ({2} e-mails, {3} files)", "de": "{0}: «{1}» ({2} E-Mails, {3} Dateien)"}
 {"uk": "{0}: «{1}» немає в каталозі DigiKey", "en": "{0}: «{1}» is not in the DigiKey catalog", "de": "{0}: «{1}» ist nicht im DigiKey-Katalog"}
@@ -3651,6 +3656,7 @@
 {"uk": "{0}: компонент BOM {1} не списано ({2})", "en": "{0}: BOM component {1} not written off ({2})", "de": "{0}: BOM-Komponente {1} nicht ausgebucht ({2})"}
 {"uk": "{0}: компонент BOM {1} повернути на склад ({2})", "en": "{0}: BOM component {1} to be returned to stock ({2})", "de": "{0}: BOM-Komponente {1} ins Lager zurückbuchen ({2})"}
 {"uk": "{0}: компонент BOM {1} повернуто ({2})", "en": "{0}: BOM component {1} returned ({2})", "de": "{0}: BOM-Komponente {1} zurückgebucht ({2})"}
+{"uk": "{0}: компонент BOM {1} — повернути й списати заново за черговістю замін", "en": "{0}: BOM component {1} — return and write off again by replacement order", "de": "{0}: Stücklistenkomponente {1} — zurückbuchen und nach Ersatzreihenfolge neu ausbuchen"}
 {"uk": "{0}: компоненти BOM списано ({1})", "en": "{0}: BOM components written off ({1})", "de": "{0}: BOM-Komponenten ausgebucht ({1})"}
 {"uk": "{0}: курс має бути більше 0.", "en": "{0}: the exchange rate must be greater than 0.", "de": "{0}: Der Wechselkurs muss größer als 0 sein."}
 {"uk": "{0}: курс має бути числом.", "en": "{0}: the exchange rate must be a number.", "de": "{0}: Der Wechselkurs muss eine Zahl sein."}
@@ -8456,8 +8462,10 @@
 {"uk": "Замовник", "en": "Customer", "de": "Auftraggeber"}
 {"uk": "Замовник, ми, постачальники закупівель проєкту, JLCPCB, учасники-постачальники — лише ті, яких ще немає", "en": "Customer, us, suppliers of the project purchases, JLCPCB, supplier participants — only those not there yet", "de": "Auftraggeber, wir, Lieferanten der Projektbestellungen, JLCPCB, Lieferanten unter den Teilnehmern — nur die noch fehlenden"}
 {"uk": "Заміна", "en": "Replacement", "de": "Ersatz"}
+{"uk": "Заміна (група)", "en": "Replacement (group)", "de": "Ersatz (Gruppe)"}
 {"uk": "Заміна (нова версія)", "en": "Replacement (new version)", "de": "Ersatz (neue Version)"}
 {"uk": "Заміна в цьому магазині", "en": "Replacement in this shop", "de": "Ersatz in diesem Shop"}
+{"uk": "Заміна: компоненти групи замінюють один одного, беруться за черговістю", "en": "Replacement: components of the group replace each other and are used in order", "de": "Ersatz: Komponenten der Gruppe ersetzen einander und werden der Reihe nach verwendet"}
 {"uk": "Заміни компонентів", "en": "Component substitutions", "de": "Bauteilalternativen"}
 {"uk": "Замінити в askDANTE", "en": "Replace in askDANTE", "de": "In askDANTE ersetzen"}
 {"uk": "Замінити всі ступені", "en": "Replace all tiers", "de": "Alle Staffeln ersetzen"}
@@ -13314,6 +13322,7 @@
 {"uk": "Одна країна — одна зона", "en": "One country — one zone", "de": "Ein Land — eine Zone"}
 {"uk": "Одна локація складу", "en": "One stock location", "de": "Ein Lagerort"}
 {"uk": "Одна чернетка листа: дані всіх вибраних візиток, фото й один файл контактів (.vcf) — кому, впишете самі", "en": "One e-mail draft: data of all selected business cards, photos and one contacts file (.vcf) — you add the recipient", "de": "Ein E-Mail-Entwurf: Daten aller ausgewählten Visitenkarten, Fotos und eine Kontaktdatei (.vcf) — den Empfänger tragen Sie selbst ein"}
+{"uk": "Однакова назва в кількох рядках — ці компоненти замінюють один одного (кожен зі своєю кількістю на виріб). Порожньо — звичайний компонент.", "en": "The same name in several rows — these components replace each other (each with its own quantity per product). Empty — a regular component.", "de": "Gleicher Name in mehreren Zeilen — diese Komponenten ersetzen einander (jede mit eigener Menge pro Produkt). Leer — normale Komponente."}
 {"uk": "Однакове для всіх вибраних, напр. https://docs.sevskiy.com/pictures/download.php?file=CA-MHF1-MC1.13-XXX-MHF4.png", "en": "The same for all selected, e.g. https://docs.sevskiy.com/pictures/download.php?file=CA-MHF1-MC1.13-XXX-MHF4.png", "de": "Für alle ausgewählten gleich, z. B. https://docs.sevskiy.com/pictures/download.php?file=CA-MHF1-MC1.13-XXX-MHF4.png"}
 {"uk": "Однаковий курс з DigiKey", "en": "Same rate as DigiKey", "de": "Gleicher Kurs wie DigiKey"}
 {"uk": "Однакових коробок", "en": "Identical boxes", "de": "Gleiche Kartons"}
@@ -18950,6 +18959,7 @@
 {"uk": "У вкладенні листів: {0} — кожен відкривається як звичайний лист.", "en": "E-mails attached: {0} — each opens like a normal e-mail.", "de": "Angehängte E-Mails: {0} — jede öffnet sich wie eine normale E-Mail."}
 {"uk": "У візитці: фірма, людина, контакти (дотик — подзвонити, написати, сайт), адреса, що роблять, де взяли.", "en": "In the card: company, person, contacts (tap — call, write, website), address, what they do, where taken.", "de": "In der Karte: Firma, Person, Kontakte (Tippen — anrufen, schreiben, Website), Adresse, was sie machen, wo erhalten."}
 {"uk": "У вікні перевірки: «📷 Знову» для кожного боку, «↻» — повернути, 🗑 — прибрати зворот.", "en": "In the review window: «📷 Знову» for each side, «↻» — rotate, 🗑 — remove the back.", "de": "Im Prüffenster: «📷 Знову» für jede Seite, «↻» — drehen, 🗑 — Rückseite entfernen."}
+{"uk": "У групі заміни: 1 — брати першим, решту — коли першого не вистачає.", "en": "In a replacement group: 1 — use first, the rest — when the first is not enough.", "de": "In einer Ersatzgruppe: 1 — zuerst verwenden, die übrigen — wenn die erste nicht reicht."}
 {"uk": "У гіді немає сторінок про це — спробуйте інакше сформулювати.", "en": "The guide has no pages about this — try rephrasing.", "de": "Der Leitfaden enthält keine Seiten dazu — versuchen Sie es mit einer anderen Formulierung."}
 {"uk": "У гіді цього немає", "en": "This is not in the guide", "de": "Das steht nicht im Leitfaden"}
 {"uk": "У гілці листів: {0} · показано останній", "en": "E-mails in the thread: {0} · showing the latest", "de": "E-Mails im Verlauf: {0} · die neueste wird gezeigt"}
@@ -20060,6 +20070,7 @@
 {"uk": "Червона", "en": "Red", "de": "Rot"}
 {"uk": "Червона рамка", "en": "Red border", "de": "Roter Rahmen"}
 {"uk": "Черга: дедлайн відправки → дата замовлення. Віддати товар цьому замовленню раніше за інші?", "en": "Queue: shipping deadline → order date. Give stock to this order before the others?", "de": "Warteschlange: Versandfrist → Bestelldatum. Ware dieser Bestellung vor den anderen zuteilen?"}
+{"uk": "Черговість", "en": "Order", "de": "Reihenfolge"}
 {"uk": "Через «;», напр. «10; 100; 500» — ціна на кожну.", "en": "Separated by «;», e.g. «10; 100; 500» — a price for each.", "de": "Getrennt mit «;», z. B. «10; 100; 500» — ein Preis je Menge."}
 {"uk": "Через кому, напр. archiv@… Копія листів «Ласкаво просимо», «Оплату отримано» тощо; листи з одноразовими посиланнями (підтвердження, новий пароль, запрошення) не копіюються.", "en": "Comma-separated, e.g. archiv@… A copy of the “Welcome”, “Payment received” e-mails etc.; e-mails with one-time links (confirmation, new password, invitation) are not copied.", "de": "Durch Komma getrennt, z. B. archiv@… Kopie der E-Mails „Willkommen“, „Zahlung eingegangen“ usw.; E-Mails mit einmaligen Links (Bestätigung, neues Passwort, Einladung) werden nicht kopiert."}
 {"uk": "Через кому, напр. «pcbway.com, pcbway.cn» — листи з цих доменів належать постачальнику (домен з email, сайту й контактних осіб Minerva бере й так).", "en": "Comma-separated, e.g. «pcbway.com, pcbway.cn» — e-mails from these domains belong to the supplier (Minerva takes the domain from the e-mail, website and contact persons anyway).", "de": "Durch Komma getrennt, z. B. «pcbway.com, pcbway.cn» — E-Mails aus diesen Domains gehören zum Lieferanten (die Domain aus E-Mail, Website und Ansprechpartnern nimmt Minerva ohnehin)."}
@@ -23269,6 +23280,7 @@
 {"uk": "напр. «Сума з ENIG»", "en": "e.g. «Total with ENIG»", "de": "z. B. «Summe mit ENIG»"}
 {"uk": "напр. «Сума з ENIG», «Ціна hard gold / шт.»: у валюті постачальника, у таблиці — у валюті Minerva, найнижче позначено", "en": "e.g. «Total with ENIG», «Hard gold price / pc»: in the supplier's currency, in the table — in the Minerva currency, the lowest is marked", "de": "z. B. «Summe mit ENIG», «Hartgold-Preis / Stk.»: in der Währung des Lieferanten, in der Tabelle — in der Minerva-Währung, der niedrigste ist markiert"}
 {"uk": "напр. Візитка менеджера", "en": "e.g. Manager's business card", "de": "z. B. Visitenkarte des Managers"}
+{"uk": "напр. Кабель", "en": "e.g. Cable", "de": "z. B. Kabel"}
 {"uk": "напр. Корпус алюмінієвий 120×80×40", "en": "e.g. Aluminium housing 120×80×40", "de": "z. B. Aluminiumgehäuse 120×80×40"}
 {"uk": "напр. Ціни на виробництво 2026", "en": "e.g. Production prices 2026", "de": "z. B. Fertigungspreise 2026"}
 {"uk": "напр. коротко; спершу зразки 50 шт; згадати RoHS і маркування; ціни в EUR", "en": "e.g. short; 50 samples first; mention RoHS and marking; prices in EUR", "de": "z. B. kurz; zuerst 50 Muster; RoHS und Kennzeichnung erwähnen; Preise in EUR"}

@@ -481,6 +481,8 @@ class ReorderAnalysisAdmin(admin.ModelAdmin):
                                     'stock': float(comp.get('stock', 0)),
                                     'buildable': int(float(comp.get('stock', 0)) / float(comp.get('qty_per', 1))) if comp.get('qty_per') else 0,
                                     'optional': comp.get('optional', False),
+                                    'alt_group': comp.get('alt_group', ''),
+                                    'alt_order': comp.get('alt_order', 1),
                                     'where': _where_text(comp['product'].pk),
                                 })
                             except (KeyError, ValueError, TypeError):
@@ -2232,9 +2234,18 @@ class ProductComponentInline(admin.TabularInline):
     fk_name = "parent"
     extra = 0
     autocomplete_fields = ("component",)
-    fields = ("component", "where", "qty_per", "optional", "note")
+    # 🔁 Заміна (група) + Черговість — компоненти, що замінюють один одного (stock.kit_slots)
+    fields = ("component", "where", "qty_per", "alt_group", "alt_order", "optional", "note")
     readonly_fields = ("where",)
     verbose_name_plural = "Components (BOM)"
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        ff = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if db_field.name == "alt_group" and ff is not None:
+            ff.widget.attrs.update({"placeholder": "напр. Кабель", "style": "width:9em", "list": "bom-alt-groups"})
+        elif db_field.name == "alt_order" and ff is not None:
+            ff.widget.attrs.update({"style": "width:4em", "min": "1"})
+        return ff
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("component")
@@ -3029,22 +3040,14 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
         return locations_panel(obj)
 
     def buildable_qty(self, obj):
+        """Скільки можна зібрати; заміни (🔁) — разом (inventory.utils.get_bom_analysis)."""
         if obj.bom_type == Product.BomType.NONE:
             return "-"
-        comps = list(ProductComponent.objects.filter(parent=obj).select_related("component"))
-        if not comps:
+        from inventory.utils import get_bom_analysis
+        a = get_bom_analysis(obj)
+        if not a.get("components"):
             return "0"
-        build = None
-        for c in comps:
-            if c.optional:
-                continue
-            cs = float(self.stock_qty(c.component))
-            possible = int(Decimal(str(cs)) // Decimal(str(c.qty_per or 1)))
-            build = possible if build is None else min(build, possible)
-        result = build if build is not None else "0"
-        if obj.unit_type == Product.UnitType.PIECE and result != "-":
-            return int(result)
-        return result
+        return int(a["buildable_qty"] or 0)
     buildable_qty.short_description = "Buildable"
 
     def bom_availability(self, obj):
@@ -3097,6 +3100,11 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
                 status_color = '#4caf50'  # green
                 status_icon = '✅'
 
+            if comp_info.get('alt_group'):
+                # 🔁 заміна: «Кабель · 1-й» — береться за черговістю
+                comp_sku += (f' <span style="font-weight:400;font-size:11px;color:var(--text-muted,#9aafbe)" '
+                             f'title="Заміна: компоненти групи замінюють один одного, беруться за черговістю">'
+                             f'🔁 {escape(comp_info["alt_group"])} · {comp_info["alt_order"]}</span>')
             rows.append(
                 f'<tr style="border-bottom:1px solid var(--border-strong,#243347)">'
                 f'<td style="padding:8px;font-weight:bold">{comp_sku}</td>'
@@ -3124,7 +3132,10 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
 
         bottleneck = ''
         if analysis['bottleneck']:
-            bottleneck = f'<div style="margin-top:8px;font-size:12px;color:var(--text-muted,#9aafbe)">Обмежено: {analysis["bottleneck"].sku}</div>'
+            bottleneck = f'<div style="margin-top:8px;font-size:12px;color:var(--text-muted,#9aafbe)">Обмежено: {escape(analysis["bottleneck"].sku)}</div>'
+        for g in analysis.get('groups') or ():
+            bottleneck += (f'<div style="margin-top:4px;font-size:12px;font-weight:400;color:var(--text-muted,#9aafbe)">'
+                           f'🔁 {escape(g["name"] or "Заміна")}: {escape(" / ".join(g["skus"]))} — разом на {g["buildable"]} шт.</div>')
 
         return mark_safe(
             f'<div style="border-left:4px solid {summary_color};padding:10px 14px;'

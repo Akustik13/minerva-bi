@@ -246,6 +246,22 @@ document.addEventListener('DOMContentLoaded', function() {
   bomType.addEventListener('change', function() { sync(true); });
   if (kind) kind.addEventListener('change', function() { sync(false); });
   sync(false);
+  // 🔁 Заміна (група): підказки — назви, уже введені в інших рядках (однакова назва = заміни)
+  var dl = document.createElement('datalist');
+  dl.id = 'bom-alt-groups';
+  group.appendChild(dl);
+  group.addEventListener('focusin', function (e) {
+    if (!e.target.matches || !e.target.matches('input[name$="-alt_group"]')) return;
+    var seen = {};
+    dl.textContent = '';
+    group.querySelectorAll('input[name$="-alt_group"]').forEach(function (i) {
+      var v = (i.value || '').trim();
+      if (v && i !== e.target && !seen[v.toLowerCase()]) {
+        seen[v.toLowerCase()] = 1;
+        var o = document.createElement('option'); o.value = v; dl.appendChild(o);
+      }
+    });
+  });
 });
 
 /* ── Sync from DigiKey listing ─────────────────────────────────────────── */

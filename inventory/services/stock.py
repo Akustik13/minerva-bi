@@ -42,11 +42,12 @@ import math
 import re
 import uuid
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_FLOOR, Decimal
 
 from django.db import transaction
 from django.db.models import (
-    CharField, DecimalField, Exists, ExpressionWrapper, F, Func, Max, Min, OuterRef, Q, Subquery, Sum, Value,
+    Case, CharField, DecimalField, Exists, ExpressionWrapper, F, Func, Max, Min, OuterRef, Q, Subquery, Sum, Value,
+    When,
 )
 from django.db.models.functions import Cast, Coalesce, Greatest
 from django.utils import timezone
@@ -239,8 +240,9 @@ def _bom_demand_subqueries():
     списаних позицій виробів з BOM «Ключові компоненти»: незаписані позиції виробу × кількість на 1 виріб і
     резерви so: виробу × кількість на 1 виріб. Пласкі (кожен — один рівень, з'єднання з BOM у тому самому запиті):
     вкладені підзапити переповнювали парсер SQLite. Те саме рахує bom_open_lines для черги й огляду складу."""
+    # компоненти груп заміни (alt_group) — не тут: їх розкладає за черговістю _alt_demand
     in_bom = dict(product__components__component=OuterRef("pk"), product__components__optional=False,
-                  product__bom_type=Product.BomType.KEY)
+                  product__components__alt_group="", product__bom_type=Product.BomType.KEY)
     pending = (pending_order_lines().filter(**in_bom).order_by()
                .annotate(t=_sum(F("qty") * F("product__components__qty_per"))).values("t")[:1])
     reserved = (InventoryTransaction.objects
@@ -249,47 +251,99 @@ def _bom_demand_subqueries():
     return pending, reserved
 
 
-def bom_open_lines(component_ids, settings=None) -> list:
-    """Позиції виробів, яким ще потрібні ці компоненти: [{component_id, sku, line, order, kit_sku, per, open,
-    need}] — open — скільки виробів позиції ще не списано (незаписана — уся кількість, з резервом — резерв),
-    need = open × кількість на 1 виріб. Сума need = те, що _bom_demand_subquery додає в «Резерв» компонента."""
+def _open_kit_lines(kit_ids, settings=None) -> list:
+    """[(позиція, скільки виробів ще не списано)] — позиції цих виробів, компоненти яких ще не списані:
+    незаписана (pending_order_lines) — уся кількість, з резервом — резерв (решта вже списана разом з компонентами)."""
     from sales.models import SalesOrderLine
-    ids = {int(pk) for pk in component_ids if pk}
-    if not ids:
-        return []
-    by_kit = {}
-    for pc in (ProductComponent.objects
-               .filter(component_id__in=ids, optional=False, parent__bom_type=Product.BomType.KEY)
-               .select_related("component", "parent")):
-        by_kit.setdefault(pc.parent_id, []).append(pc)
-    if not by_kit:
+    kit_ids = [pk for pk in kit_ids if pk]
+    if not kit_ids:
         return []
     s = settings or InventorySettings.get()
-    pending = set(pending_order_lines(s).filter(product_id__in=list(by_kit)).values_list("pk", flat=True))
+    pending = set(pending_order_lines(s).filter(product_id__in=kit_ids).values_list("pk", flat=True))
     reserved = (_line_held_txs().filter(tx_type=TX.RESERVED)
                 .values("product").annotate(t=Sum("qty")).values("t"))
     lines = (SalesOrderLine.objects
-             .filter(product_id__in=list(by_kit), qty__gt=0)
+             .filter(product_id__in=kit_ids, qty__gt=0)
              .annotate(_res=-Coalesce(Subquery(reserved, output_field=_DEC), _ZERO))
              .filter(Q(pk__in=pending) | Q(_res__gt=0))
              .select_related("order").order_by("pk"))
     out = []
     for line in lines:
         open_qty = line.qty if line.pk in pending else line._res
-        if open_qty <= 0:
+        if open_qty > 0:
+            out.append((line, open_qty))
+    return out
+
+
+def _alt_demand(settings=None):
+    """Бронь компонентів груп заміни для ще не списаних виробів: ({pk компонента: скільки}, [запис як у
+    bom_open_lines]). Позиції — за чергою на товар (queue_key), кожне місце розкладається _fill за черговістю
+    замін на те, що вільне в компонентів без цієї броні (annotate_stock alt=False: прямі продажі й звичайні
+    компоненти вже відняті); чого не покрито — на перший варіант (його й треба дозамовити)."""
+    pcs = list(ProductComponent.objects
+               .filter(optional=False, parent__bom_type=Product.BomType.KEY).exclude(alt_group="")
+               .select_related("component", "parent").order_by("alt_order", "pk"))
+    if not pcs:
+        return {}, []
+    slots = {}                                     # {виріб: {група: {"alts": [...], "kit_sku"}}}
+    for pc in pcs:
+        g = slots.setdefault(pc.parent_id, {}).setdefault(
+            _group_key(pc.alt_group), {"group": " ".join(pc.alt_group.split()), "alts": [], "kit_sku": pc.parent.sku})
+        g["alts"].append((pc.component_id, Decimal(str(pc.qty_per)), pc.component.sku))
+    lines = _open_kit_lines(list(slots), settings)
+    if not lines:
+        return {}, []
+    comp_ids = {pc.component_id for pc in pcs}
+    free = {p.pk: p._available for p in annotate_stock(Product.objects.filter(pk__in=comp_ids), alt=False)}
+    by_comp, entries = {}, []
+    for line, open_qty in sorted(lines, key=lambda r: queue_key(r[0].order)):
+        for slot in slots[line.product_id].values():
+            alloc, rest = _fill(open_qty, slot["alts"], free)
+            if rest > 0:
+                c, per, sku = slot["alts"][0]
+                alloc.append((c, per, sku, rest))
+            for c, per, sku, take in alloc:
+                need = take * per
+                by_comp[c] = by_comp.get(c, Decimal("0")) + need
+                entries.append({"component_id": c, "sku": sku, "line": line, "order": line.order,
+                                "kit_sku": slot["kit_sku"], "per": per, "open": take, "need": need,
+                                "group": slot["group"]})
+    return by_comp, entries
+
+
+def bom_open_lines(component_ids, settings=None) -> list:
+    """Позиції виробів, яким ще потрібні ці компоненти: [{component_id, sku, line, order, kit_sku, per, open,
+    need, group}] — open — скільки виробів позиції ще не списано (незаписана — уся кількість, з резервом — резерв),
+    need = open × кількість на 1 виріб; компонент групи заміни — лише те, що на нього припало за черговістю
+    (_alt_demand, group — назва групи). Сума need = те, що annotate_stock додає в «Резерв» компонента."""
+    ids = {int(pk) for pk in component_ids if pk}
+    if not ids:
+        return []
+    by_kit, has_alt = {}, False
+    for pc in (ProductComponent.objects
+               .filter(component_id__in=ids, optional=False, parent__bom_type=Product.BomType.KEY)
+               .select_related("component", "parent")):
+        if pc.alt_group:
+            has_alt = True
             continue
+        by_kit.setdefault(pc.parent_id, []).append(pc)
+    out = []
+    for line, open_qty in _open_kit_lines(list(by_kit), settings):
         for pc in by_kit[line.product_id]:
             per = Decimal(str(pc.qty_per))
             out.append({"component_id": pc.component_id, "sku": pc.component.sku, "line": line,
                         "order": line.order, "kit_sku": pc.parent.sku, "per": per, "open": open_qty,
-                        "need": open_qty * per})
+                        "need": open_qty * per, "group": ""})
+    if has_alt:
+        out += [e for e in _alt_demand(settings)[1] if e["component_id"] in ids]
     return out
 
 
 # ── Читання залишків ──────────────────────────────────────────────────────────
 
-def annotate_stock(qs, location=None):
-    """Додає до queryset Product: _on_hand, _reserved, _available, _incoming, _last_movement."""
+def annotate_stock(qs, location=None, alt=True):
+    """Додає до queryset Product: _on_hand, _reserved, _available, _incoming, _last_movement.
+    alt=False — без броні компонентів груп заміни (так їх рахує сам _alt_demand)."""
     tx = InventoryTransaction.objects.filter(product=OuterRef("pk"))
     if location is not None:
         tx = tx.filter(location=location)
@@ -312,6 +366,13 @@ def annotate_stock(qs, location=None):
         bom_pending, bom_reserved = _bom_demand_subqueries()
         reserved_expr = (reserved_expr + Coalesce(Subquery(bom_pending, output_field=_DEC), _ZERO)
                          + Coalesce(Subquery(bom_reserved, output_field=_DEC), _ZERO))
+        if alt:
+            # групи заміни: скільки на який варіант — за черговістю (_alt_demand), пласким CASE за pk
+            by_comp = _alt_demand()[0]
+            if by_comp:
+                reserved_expr = reserved_expr + Case(
+                    *[When(pk=c, then=Value(d, output_field=_DEC)) for c, d in by_comp.items()],
+                    default=_ZERO, output_field=_DEC)
 
     return qs.annotate(
         _on_hand=Coalesce(Subquery(on_hand, output_field=_DEC), _ZERO),
@@ -941,7 +1002,8 @@ def _bom_flat(bom_txs, line_pks=None):
 
 def _kit_boms(product_ids):
     """{pk виробу: {pk компонента: (кількість на 1 виріб, артикул компонента)}} — вироби з BOM «Ключові
-    компоненти», без необов'язкових компонентів (так само рахує «Можна зібрати»)."""
+    компоненти», без необов'язкових компонентів (так само рахує «Можна зібрати»). Заміни (alt_group) — теж тут,
+    кожна окремо; як їх розкласти — kit_slots."""
     ids = [pk for pk in product_ids if pk]
     out = {}
     if not ids:
@@ -951,6 +1013,64 @@ def _kit_boms(product_ids):
                .select_related("component")):
         out.setdefault(pc.parent_id, {})[pc.component_id] = (Decimal(str(pc.qty_per)), pc.component.sku)
     return out
+
+
+# ── Заміни в BOM (кабель 1 м на дві антени або готовий 0,5 м) ─────────────────────
+#
+# Компоненти з однаковою «🔁 Заміна (група)» у BOM виробу замінюють один одного: кожен зі своєю кількістю на
+# виріб, береться за «Черговістю» (alt_order, потім pk): спершу перший, чого бракує — з наступних (_fill).
+# Так списує _bom_plan / _apply_bom_plan, так бронює _alt_demand, так рахує «Можна зібрати» inventory.utils.
+
+def _group_key(name):
+    return " ".join((name or "").split()).casefold()
+
+
+def kit_slots(product_ids) -> dict:
+    """{pk виробу: [slot]} — BOM «Ключові компоненти» без необов'язкових, кожне місце у виробі:
+    {"group": назва групи заміни або "", "alts": [(pk компонента, кількість на 1 виріб, артикул)] за черговістю}.
+    Компонент без групи — своє місце з одним варіантом."""
+    ids = [pk for pk in product_ids if pk]
+    out = {}
+    if not ids:
+        return out
+    by_kit = {}
+    for pc in (ProductComponent.objects
+               .filter(parent_id__in=ids, parent__bom_type=Product.BomType.KEY, optional=False)
+               .select_related("component").order_by("alt_order", "pk")):
+        slots = by_kit.setdefault(pc.parent_id, {})
+        key = _group_key(pc.alt_group) or f"#{pc.pk}"
+        slot = slots.setdefault(key, {"group": " ".join(pc.alt_group.split()), "alts": []})
+        slot["alts"].append((pc.component_id, Decimal(str(pc.qty_per)), pc.component.sku))
+    for kit, slots in by_kit.items():
+        out[kit] = list(slots.values())
+    return out
+
+
+def _fill(units, alts, free):
+    """Розкласти units виробів по варіантах заміни за черговістю: ([(pk компонента, кількість на 1, артикул,
+    виробів з нього)], скільки виробів не покрито). free — {pk компонента: скільки можна взяти}, зменшується.
+    Ціла кількість виробів — і з кожного варіанта цілими виробами (кабель 1 м: 1,5 шт на 3 антени — можна)."""
+    whole = units == units.to_integral_value()
+    rest, out = units, []
+    for comp, per, sku in alts:
+        if rest <= 0:
+            break
+        cap = (free.get(comp, Decimal("0")) / per) if per > 0 else Decimal("0")
+        if whole:
+            cap = cap.to_integral_value(rounding=ROUND_FLOOR)
+        take = min(rest, max(cap, Decimal("0")))
+        if take > 0:
+            out.append((comp, per, sku, take))
+            free[comp] = free.get(comp, Decimal("0")) - take * per
+            rest -= take
+    return out, rest
+
+
+def slot_label(slot):
+    """«Кабель (CA-05 / CA-1000)» — місце з замінами для повідомлень; звичайне — артикул компонента."""
+    if len(slot["alts"]) == 1 and not slot["group"]:
+        return slot["alts"][0][2]
+    return f"{slot['group'] or 'Заміна'} ({' / '.join(a[2] for a in slot['alts'])})"
 
 
 def home_location(product_id, settings=None):
@@ -1068,10 +1188,13 @@ def _bom_plan(order, lines, target, sent=None):
     позицію змінили на інший товар чи поставили 0 — компоненти повертаються; компонент прибрали з BOM після
     списання — списане лишається (як і зміна налаштувань). sent — {pk позиції: відправлено посилками} для позицій,
     відправлених частинами (замовлення ще не «Відправлено»): компоненти — лише за відправленим.
-    Повертає (кроки, компенсації скасування), крок — {"do": drop | fix | create, line, kit, comp, sku, txs, need}."""
+    Група заміни (kit_slots) — одне місце: ще не списано — крок slot (варіанти за черговістю, _fill); списано на
+    іншу кількість виробів — усе місце повертається й списується заново (slot з replan).
+    Повертає (кроки, компенсації скасування), крок — {"do": drop | fix | create | slot, line, kit, comp, sku, txs,
+    need}; slot — ще {slot, units, replan}."""
     bom_txs = _order_bom_txs(order, lines)
     comps = _cancel_comps([tx.pk for tx in _bom_flat(bom_txs)])
-    kits = _kit_boms({l.product_id for l in lines})
+    kits = kit_slots({l.product_id for l in lines})
     steps = []
     for line in lines:
         line_target = target
@@ -1079,7 +1202,9 @@ def _bom_plan(order, lines, target, sent=None):
         if sent is not None and line.pk in sent:
             want = sent[line.pk]
             line_target = TX.OUTGOING if want > 0 else None
-        bom = kits.get(line.product_id, {}) if line.product_id and want > 0 else {}
+        slots = kits.get(line.product_id, []) if line.product_id and want > 0 else []
+        single = {s["alts"][0][0]: s["alts"][0] for s in slots if len(s["alts"]) == 1}
+        in_alt = {a[0] for s in slots if len(s["alts"]) > 1 for a in s["alts"]}
         held = {}
         for key, txs in bom_txs.get(line.pk, {}).items():
             live = [tx for tx in txs if tx.pk not in comps]
@@ -1090,15 +1215,34 @@ def _bom_plan(order, lines, target, sent=None):
             if want <= 0 or kit != line.product_id:
                 steps.append({**step, "do": "drop", "need": Decimal("0")})
                 continue
-            per = bom.get(comp)
-            need = per[0] * want if per else -txs[0].qty
+            if comp in in_alt:
+                continue                                  # група заміни — нижче, цілим місцем
+            per = single.get(comp)
+            need = per[1] * want if per else -txs[0].qty
             if len(txs) > 1 or txs[0].qty != -need:
                 steps.append({**step, "do": "fix", "need": need})
-        if line_target == TX.OUTGOING:
-            for comp, (per, sku) in bom.items():
-                if (line.product_id, comp) not in held:
-                    steps.append({"do": "create", "line": line, "kit": line.product_id, "comp": comp, "sku": sku,
+        for slot in slots:
+            kit = line.product_id
+            if len(slot["alts"]) == 1:
+                comp, per, sku = slot["alts"][0]
+                if line_target == TX.OUTGOING and (kit, comp) not in held:
+                    steps.append({"do": "create", "line": line, "kit": kit, "comp": comp, "sku": sku,
                                   "txs": [], "need": per * want})
+                continue
+            got = {a[0]: held[(kit, a[0])] for a in slot["alts"] if (kit, a[0]) in held}
+            base = {"line": line, "kit": kit, "comp": None, "sku": slot_label(slot), "txs": [], "need": want,
+                    "slot": slot, "units": want}
+            if got:
+                per = {a[0]: a[1] for a in slot["alts"]}
+                units = sum((-sum((tx.qty for tx in txs), Decimal("0")) / per[c] for c, txs in got.items()),
+                            Decimal("0"))
+                if units != want or any(len(txs) > 1 for txs in got.values()):
+                    for c, txs in got.items():
+                        steps.append({"do": "drop", "line": line, "kit": kit, "comp": c, "sku": txs[0].product.sku,
+                                      "txs": txs, "need": Decimal("0"), "replan": True})
+                    steps.append({**base, "do": "slot", "replan": True, "had": units})
+            elif line_target == TX.OUTGOING:
+                steps.append({**base, "do": "slot", "replan": False})
     return steps, comps
 
 
@@ -1127,7 +1271,8 @@ def _apply_bom_plan(order, steps, comps, performer):
             back = sum((abs(tx.qty) for tx in st["txs"]), Decimal("0"))
             for tx in st["txs"]:
                 _drop(tx, comps)
-            changes.append(f"{line_sku}: компонент BOM {st['sku']} повернуто ({_num(back)})")
+            if not st.get("replan"):
+                changes.append(f"{line_sku}: компонент BOM {st['sku']} повернуто ({_num(back)})")
         elif st["do"] == "fix":
             tx = st["txs"][0]
             for extra in st["txs"][1:]:
@@ -1136,31 +1281,73 @@ def _apply_bom_plan(order, steps, comps, performer):
                 changes.append(f"{line_sku}: компонент BOM {st['sku']} {_num(abs(tx.qty))} → {_num(st['need'])}")
                 tx.qty = -st["need"]
                 tx.save(update_fields=["qty"])
+        elif st["do"] == "slot" and st.get("replan"):
+            # уже списана група заміни на іншу кількість — щойно повернута (drop вище) і списується заново за
+            # черговістю; як і «fix», без перевірки, чи вистачає: чого бракує — з першого варіанта
+            alts = st["slot"]["alts"]
+            on_hand = {p.pk: p._on_hand for p in annotate_stock(Product.objects.filter(pk__in=[a[0] for a in alts]))}
+            alloc, rest = _fill(st["units"], alts, dict(on_hand))
+            takes = [(c, sku, take * per) for c, per, sku, take in alloc]
+            if rest > 0:
+                takes.append((alts[0][0], alts[0][2], rest * alts[0][1]))
+            for c, _sku, need in _merge_takes(takes):
+                _bom_tx(order, st["line"], c, need, performer)
+            changes.append(f"{line_sku}: BOM {st['sku']} перераховано на {_num(st['units'])} шт. ("
+                           + ", ".join(f"{sku} {_num(need)}" for _c, sku, need in _merge_takes(takes)) + ")")
         else:
             creating.setdefault(st["line"].pk, []).append(st)
     for group in creating.values():
         line = group[0]["line"]
         kit_sku = line.product.sku
-        on_hand = {p.pk: p._on_hand for p in annotate_stock(Product.objects.filter(pk__in=[st["comp"] for st in group]))}
-        short = [st for st in group if on_hand.get(st["comp"], Decimal("0")) < st["need"]]
+        ids = set()
+        for st in group:
+            ids |= {a[0] for a in st["slot"]["alts"]} if st["do"] == "slot" else {st["comp"]}
+        on_hand = {p.pk: p._on_hand for p in annotate_stock(Product.objects.filter(pk__in=ids))}
+        free, takes, short = dict(on_hand), [], []
+        for st in sorted(group, key=lambda s: s["do"] == "slot"):     # спершу звичайні, потім заміни
+            if st["do"] == "slot":
+                alloc, rest = _fill(st["units"], st["slot"]["alts"], free)
+                takes += [(c, sku, take * per) for c, per, sku, take in alloc]
+                if rest > 0:
+                    short.append(f"{st['sku']} (вистачає на {_num(st['units'] - rest)} з {_num(st['units'])})")
+                continue
+            have = free.get(st["comp"], Decimal("0"))
+            if have < st["need"]:
+                short.append(f"{st['sku']} (є {_num(on_hand.get(st['comp'], Decimal('0')))}, треба {_num(st['need'])})")
+            free[st["comp"]] = have - st["need"]
+            takes.append((st["comp"], st["sku"], st["need"]))
         if short:
             head = f"⚠️ БОМ {kit_sku}: компоненти не списано"
-            text = head + " — бракує " + ", ".join(
-                f"{st['sku']} (є {_num(on_hand.get(st['comp'], Decimal('0')))}, треба {_num(st['need'])})" for st in short)
+            text = head + " — бракує " + ", ".join(short)
             _note(order, text, once=head)
             changes.append(text)
             continue
-        for st in group:
-            # компонент списується там, де лежить (home_location), а не завжди зі складу компонентів
-            InventoryTransaction.objects.create(
-                external_key=f"{_bom_prefix(order.pk, line.pk)}{line.product_id}:{st['comp']}:{uuid.uuid4()}",
-                tx_type=TX.OUTGOING, qty=-st["need"], product_id=st["comp"], location=home_location(st["comp"]),
-                ref_doc=_order_ref(order), tx_date=timezone.now(), performed_by=performer)
-        summary = ", ".join(f"{st['sku']}: {_num(on_hand.get(st['comp'], Decimal('0')))}→"
-                            f"{_num(on_hand.get(st['comp'], Decimal('0')) - st['need'])}" for st in group)
+        takes = _merge_takes(takes)
+        for c, _sku, need in takes:
+            _bom_tx(order, line, c, need, performer)
+        summary = ", ".join(f"{sku}: {_num(on_hand.get(c, Decimal('0')))}→{_num(on_hand.get(c, Decimal('0')) - need)}"
+                            for c, sku, need in takes)
         _note(order, f"✅ БОМ: вилучено компоненти для {kit_sku} ({summary})")
         changes.append(f"{kit_sku}: компоненти BOM списано ({summary})")
     return changes
+
+
+def _merge_takes(takes):
+    """[(pk компонента, артикул, скільки)] — той самий компонент разом (з кількох місць BOM), порядок — як прийшов."""
+    out = {}
+    for c, sku, need in takes:
+        if need > 0:
+            prev = out.get(c)
+            out[c] = (c, sku, (prev[2] if prev else Decimal("0")) + need)
+    return list(out.values())
+
+
+def _bom_tx(order, line, comp, need, performer):
+    """Списання компонента BOM для позиції — там, де він лежить (home_location)."""
+    InventoryTransaction.objects.create(
+        external_key=f"{_bom_prefix(order.pk, line.pk)}{line.product_id}:{comp}:{uuid.uuid4()}",
+        tx_type=TX.OUTGOING, qty=-need, product_id=comp, location=home_location(comp),
+        ref_doc=_order_ref(order), tx_date=timezone.now(), performed_by=performer)
 
 
 def _num(q):
@@ -1608,6 +1795,13 @@ def order_saved(order, old, *, performed_by=None):
 
 
 def _issue_text_bom(st, line_sku):
+    if st["do"] == "slot":
+        if st.get("replan"):
+            return (f"{line_sku}: BOM {st['sku']} списано на {_num(st.get('had', 0))} шт., треба на "
+                    f"{_num(st['units'])} — перерахувати за черговістю замін")
+        return f"{line_sku}: BOM {st['sku']} не списано ({_num(st['units'])} шт.)"
+    if st["do"] == "drop" and st.get("replan"):
+        return f"{line_sku}: компонент BOM {st['sku']} — повернути й списати заново за черговістю замін"
     if st["do"] == "drop":
         back = sum((abs(tx.qty) for tx in st["txs"]), Decimal("0"))
         return f"{line_sku}: компонент BOM {st['sku']} повернути на склад ({_num(back)})"

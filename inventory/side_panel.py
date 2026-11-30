@@ -836,8 +836,11 @@ def bom_block(p, request):
     body = []
     for c in comps:
         part = c["product"]
-        head = format_html("{}{}", sp.admin_link(request, part, part.sku),
-                           format_html(' <span class="mvp-note">{}</span>', "необов’язковий") if c["optional"] else "")
+        head = format_html("{}{}{}", sp.admin_link(request, part, part.sku),
+                           format_html(' <span class="mvp-note">{}</span>', "необов’язковий") if c["optional"] else "",
+                           # 🔁 заміна: компоненти групи замінюють один одного, беруться за черговістю
+                           format_html(' <span class="mvp-note">🔁 {} · {}</span>', c["alt_group"], c["alt_order"])
+                           if c.get("alt_group") else "")
         body.append((head, sp.qty(c["qty_per"]), _q(part, c["stock"]), _q(p, c["buildable"])))
     buildable = a.get("buildable_qty") or 0
     neck = a.get("bottleneck")
