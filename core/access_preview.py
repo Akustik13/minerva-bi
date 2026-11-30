@@ -17,7 +17,8 @@ from core.utils import OP_LABELS, is_minerva_admin, user_can
 ACTIONS = ("view", "add", "change", "delete")
 ACTION_ICONS = {"view": "👁", "add": "➕", "change": "✏️", "delete": "🗑"}
 SPECIAL = [("delete", "🗑 Видаляти записи"), ("export", "📤 Експорт"), ("import", "📥 Імпорт"),
-           ("view_audit", "📜 Журнал аудиту"), ("manage_users", "👥 Керувати користувачами")]
+           ("view_audit", "📜 Журнал аудиту"), ("manage_users", "👥 Керувати користувачами"),
+           ("api", "🔑 Ключі API"), ("mcp", "🔌 MCP (AI-агенти)")]          # api/access.py
 # Сторінки поза адмінкою: (назва, адреса, розділ — модуль, від якого залежить доступ; None — усім співробітникам)
 PAGES = [
     ("📊 Дашборд", "/dashboard/", "dashboard"),
@@ -108,7 +109,8 @@ def module_rows(user) -> list:
         elif in_role or m.app_label in ALWAYS:
             why = _source(profile) if m.app_label not in ALWAYS else "доступний усім співробітникам"
         elif hooked:
-            why = "відкрито правами цього модуля (напр. права на базу знань)"
+            why = ("відкрито правами «🔑 Ключі API» / «🔌 MCP» — лише свої ключі" if m.app_label == "api"
+                   else "відкрито правами цього модуля (напр. права на базу знань)")
         else:
             why = f"немає в доступі ({_source(profile)})"
         ops = []

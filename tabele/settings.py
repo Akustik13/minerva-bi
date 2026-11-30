@@ -298,7 +298,8 @@ KNOWLEDGE_SOURCE_ROOTS = [p.strip() for p in os.getenv("MINERVA_KNOWLEDGE_ROOTS"
 
 # Хуки ModuleAccessMiddleware {розділ: функція}: розділ відкривається (і видно в меню), якщо хук повернув True
 # (права на базу знань — rag_assistant/access.py)
-MODULE_ACCESS_HOOKS = {"rag_assistant": "rag_assistant.access.module_access"}
+MODULE_ACCESS_HOOKS = {"rag_assistant": "rag_assistant.access.module_access",
+                       "api": "api.access.module_access"}   # «API ключі» — тим, хто має 🔑 чи 🔌
 
 # Звідки приймати X-Real-IP / X-Forwarded-For (core.utils.client_ip): наш зворотний проксі — DSM на тому самому NAS
 # і мережі Docker. Запит напряму на порт Minerva з інших адрес — лише REMOTE_ADDR (заголовки підробляються).

@@ -45,6 +45,23 @@ class APIKeyForm(forms.ModelForm):
             self.fields['scopes_input'].initial = self.instance.scopes
             if self.instance.oauth_client_id:      # 🔌 OAuth: права — ті, що людина дозволила у вікні «Дозволити»
                 self.fields['scopes_input'].disabled = True
+        user = self.request_user
+        if user is not None and not self.fields['scopes_input'].disabled:
+            # 🔑 / 🔌 (api/access.py): права REST — з «Ключі API», права агента — з «MCP»; чужі — лишаються як є
+            from .access import scope_choices
+            allowed = scope_choices(user)
+            self.fields['scopes_input'].choices = allowed
+            values = {v for v, _l in allowed}
+            labels = dict(SCOPE_CHOICES)
+            kept = [labels.get(s, s) for s in (self.instance.scopes or []) if s not in values]
+            notes = []
+            if not allowed:
+                notes.append('Ви не можете давати ключам прав: потрібні «🔑 Ключі API» чи «🔌 MCP (AI-агенти)» — їх дає '
+                             'адміністратор на сторінці «👁 Як бачить Minerva».')
+            if kept:
+                notes.append('Лишаються як є (змінює лише той, хто має на них право): ' + ', '.join(kept) + '.')
+            if notes:
+                self.fields['scopes_input'].help_text = ' '.join(notes)
 
     request_user = None           # хто зберігає (APIKeyAdmin.get_form) — власник нового ключа
 
@@ -55,14 +72,50 @@ class APIKeyForm(forms.ModelForm):
         if data.get('private') and agent is not None and owner is not None and agent.pk != owner.pk:
             self.add_error('agent_user', '🔒 Особистий ключ — агент лише від імені власника ключа ({}).'.format(
                 owner.get_full_name() or owner.get_username()))
+        if agent is not None and 'agent_user' in self.changed_data:
+            from .access import NO_MCP, can_mcp, mcp_refusal
+            why = mcp_refusal(agent)
+            if self.request_user is not None and not can_mcp(self.request_user):
+                self.add_error('agent_user', NO_MCP)
+            elif why:
+                self.add_error('agent_user', '{}: {}'.format(agent.get_full_name() or agent.get_username(), why))
         return data
 
     def save(self, commit=True):
+        current = list(self.instance.scopes or [])
         instance = super().save(commit=False)
-        instance.scopes = self.cleaned_data.get('scopes_input', [])
+        selected = self.cleaned_data.get('scopes_input', [])
+        if self.request_user is not None and not self.fields['scopes_input'].disabled:
+            from .access import merge_scopes
+            selected = merge_scopes(self.request_user, current, selected)
+        instance.scopes = selected
         if commit:
             instance.save()
         return instance
+
+
+class FullSectionOnly:
+    """Сторінки розділу «REST API», крім «API ключі» (журнал, вебхуки, програми OAuth), — лише з розділом у ролі,
+    пакеті чи ручному списку, а не з правом «🔑 Ключі API» / «🔌 MCP» (api/access.py full_section)."""
+
+    def _full(self, request):
+        from .access import full_section
+        return full_section(request.user)
+
+    def has_module_permission(self, request):
+        return self._full(request) and super().has_module_permission(request)
+
+    def has_view_permission(self, request, obj=None):
+        return self._full(request) and super().has_view_permission(request, obj)
+
+    def has_add_permission(self, request):
+        return self._full(request) and super().has_add_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        return self._full(request) and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return self._full(request) and super().has_delete_permission(request, obj)
 
 
 @admin.register(APIKey)
@@ -123,6 +176,10 @@ class APIKeyAdmin(admin.ModelAdmin):
 
     def get_fieldsets(self, request, obj=None):
         sets = super().get_fieldsets(request, obj)
+        if self._own_only(request):         # свої ключі: без магазину, «спільний / особистий», агента й журналу
+            sets = [(title, {**opts, 'fields': [f for f in opts['fields'] if f not in self.OWN_HIDDEN]})
+                    for title, opts in sets]
+            sets = [(title, opts) for title, opts in sets if opts['fields']]
         if obj is not None and obj.hidden_from(request.user):     # чужий особистий — без повного ключа на сторінці
             sets = [(title, {**opts, 'fields': ['key_hidden_display' if f == 'key_display' else f
                                                 for f in opts['fields']]}) for title, opts in sets]
@@ -157,14 +214,54 @@ class APIKeyAdmin(admin.ModelAdmin):
             c.name, hosts or '—', tz.localtime(c.created_at).strftime('%d.%m.%Y %H:%M'), ' · '.join(allowed),
             'підключення діє' if live.exists() else 'токенів немає — програма має підключитись знову')
 
+    # ── 🔑 / 🔌 Свої ключі (api/access.py): людина без розділу «REST API» у ролі бачить і веде лише свої ключі ──
+    OWN_HIDDEN = ('shop', 'default_source', 'private', 'agent_user', 'activity_panel')
+
+    @staticmethod
+    def _own_only(request):
+        from .access import full_section
+        return not full_section(request.user)
+
+    @staticmethod
+    def _may_keys(request):
+        from .access import can_api, can_mcp
+        return can_api(request.user) or can_mcp(request.user)
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.filter(owner=request.user) if self._own_only(request) else qs
+
+    def has_view_permission(self, request, obj=None):
+        if self._own_only(request):
+            return self._may_keys(request) and (obj is None or obj.owner_id == request.user.pk)
+        return super().has_view_permission(request, obj)
+
+    def has_add_permission(self, request):
+        if not self._may_keys(request):
+            return False
+        return True if self._own_only(request) else super().has_add_permission(request)
+
     def has_change_permission(self, request, obj=None):
         if obj is not None and obj.hidden_from(request.user):
             return False                    # лише перегляд (замасковано); вимкнути — «⏸ Вимкнути», видалити — можна
+        if self._own_only(request):
+            return self._may_keys(request) and (obj is None or obj.owner_id == request.user.pk)
         return super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if self._own_only(request):
+            return self._may_keys(request) and (obj is None or obj.owner_id == request.user.pk)
+        return super().has_delete_permission(request, obj)
 
     def save_model(self, request, obj, form, change):
         if not obj.owner_id and (not change or obj.private):    # новий ключ / старий без власника стає особистим
             obj.owner = request.user
+        if self._own_only(request):
+            # свій ключ: 🔒 особистий, без магазину; агент (MCP) — сама людина, якщо в ключі є права агента
+            from .access import AGENT_SCOPES
+            obj.private, obj.shop, obj.default_source = True, None, ''
+            if not obj.oauth_client_id:
+                obj.agent_user = request.user if any(s in AGENT_SCOPES for s in obj.scopes) else None
         super().save_model(request, obj, form, change)
 
     @admin.action(description='⏸ Вимкнути вибрані ключі (і особисті — на випадок витоку)', permissions=['delete'])
@@ -406,7 +503,7 @@ class WebhookForm(forms.ModelForm):
 
 
 @admin.register(OAuthClient)
-class OAuthClientAdmin(admin.ModelAdmin):
+class OAuthClientAdmin(FullSectionOnly, admin.ModelAdmin):
     """🔌 Програми, що зареєструвались для OAuth MCP (api/oauth.py). Підключення людей — у «🔑 API ключі» (🔌);
     видалити програму — видалити й усі її підключення."""
     list_display = ['name', 'hosts_col', 'keys_col', 'created_at', 'created_ip']
@@ -436,7 +533,7 @@ class OAuthClientAdmin(admin.ModelAdmin):
 
 
 @admin.register(Webhook)
-class WebhookAdmin(admin.ModelAdmin):
+class WebhookAdmin(FullSectionOnly, admin.ModelAdmin):
     form = WebhookForm
     list_display = ['name', 'url', 'events_display', 'is_active', 'health',
                     'last_delivery_at', 'api_key']
@@ -489,7 +586,7 @@ class WebhookAdmin(admin.ModelAdmin):
 
 
 @admin.register(WebhookDelivery)
-class WebhookDeliveryAdmin(admin.ModelAdmin):
+class WebhookDeliveryAdmin(FullSectionOnly, admin.ModelAdmin):
     list_display = ['created_at', 'webhook', 'event', 'status', 'attempts', 'response_code',
                     'next_attempt_at', 'delivered_at']
     list_filter = ['status', 'event', 'webhook']
@@ -549,7 +646,7 @@ class WriteFilter(admin.SimpleListFilter):
 
 
 @admin.register(APIRequestLog)
-class APIRequestLogAdmin(admin.ModelAdmin):
+class APIRequestLogAdmin(FullSectionOnly, admin.ModelAdmin):
     list_display = ['created_at', 'key_col', 'plain_col', 'ip', 'request_col', 'status_col', 'what_col',
                     'duration_ms']
     list_filter = [('key', admin.RelatedOnlyFieldListFilter), StatusClassFilter, WriteFilter, 'method']

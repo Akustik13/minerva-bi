@@ -92,6 +92,8 @@ ROLE_DEFAULTS = {
         'can_import': True,
         'can_view_audit': True,
         'can_manage_users': True,
+        'can_api': True,
+        'can_mcp': True,
     },
     'admin': {
         'modules': '__all__',
@@ -100,6 +102,8 @@ ROLE_DEFAULTS = {
         'can_import': True,
         'can_view_audit': True,
         'can_manage_users': True,
+        'can_api': True,
+        'can_mcp': True,
     },
     'manager': {
         'modules': ['crm', 'strategy', 'sales', 'shipping', 'dashboard', 'tasks',
@@ -111,6 +115,8 @@ ROLE_DEFAULTS = {
         'can_import': False,
         'can_view_audit': False,
         'can_manage_users': False,
+        'can_api': False,
+        'can_mcp': False,
     },
     'warehouse': {
         'modules': ['inventory', 'suppliers', 'shipping', 'labels_app', 'dashboard', 'tasks',
@@ -120,6 +126,8 @@ ROLE_DEFAULTS = {
         'can_import': True,
         'can_view_audit': False,
         'can_manage_users': False,
+        'can_api': False,
+        'can_mcp': False,
     },
     'accountant': {
         'modules': ['sales', 'accounting', 'inventory', 'dashboard', 'faq'],
@@ -128,6 +136,8 @@ ROLE_DEFAULTS = {
         'can_import': False,
         'can_view_audit': False,
         'can_manage_users': False,
+        'can_api': False,
+        'can_mcp': False,
     },
     'ai': {
         'modules': ['crm', 'strategy', 'dashboard', 'faq'],
@@ -136,6 +146,8 @@ ROLE_DEFAULTS = {
         'can_import': False,
         'can_view_audit': False,
         'can_manage_users': False,
+        'can_api': False,
+        'can_mcp': False,
     },
     'readonly': {
         'modules': ['dashboard', 'faq'],
@@ -144,6 +156,8 @@ ROLE_DEFAULTS = {
         'can_import': False,
         'can_view_audit': False,
         'can_manage_users': False,
+        'can_api': False,
+        'can_mcp': False,
     },
 }
 

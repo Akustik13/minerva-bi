@@ -264,7 +264,9 @@ def _check_authorize(a, params, request):
 
 
 def can_authorize(user) -> bool:
-    return bool(user is not None and user.is_active and user.is_staff and user.has_perm('agent.add_agenttask'))
+    from .access import can_mcp
+    return bool(user is not None and user.is_active and user.is_staff and can_mcp(user)
+                and user.has_perm('agent.add_agenttask'))
 
 
 def with_params(uri, params) -> str:

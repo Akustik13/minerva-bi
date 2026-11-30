@@ -1835,6 +1835,7 @@
 {"uk": "Linear (лінійна), Circular (кругова) тощо", "en": "Linear, Circular, etc.", "de": "Linear, Circular (zirkular) usw."}
 {"uk": "Lobby / Лобі", "en": "Lobby / Lobby", "de": "Lobby / Lobby"}
 {"uk": "M — 5…15 л", "en": "M — 5…15 l", "de": "M — 5…15 l"}
+{"uk": "MCP (AI-агенти)", "en": "MCP (AI agents)", "de": "MCP (KI-Agenten)"}
 {"uk": "MCP (інструмент upload_file)", "en": "MCP (upload_file tool)", "de": "MCP (Werkzeug upload_file)"}
 {"uk": "MCP-клієнт", "en": "MCP client", "de": "MCP-Client"}
 {"uk": "MINERVA BI — КАРТА МОДУЛІВ", "en": "MINERVA BI — MODULE MAP", "de": "MINERVA BI — MODULÜBERSICHT"}
@@ -5410,6 +5411,7 @@
 {"uk": "Ви запланували на {0}", "en": "You scheduled it for {0}", "de": "Von Ihnen geplant für {0}"}
 {"uk": "Ви зареєструвались в {0}.", "en": "You have registered with {0}.", "de": "Sie haben sich bei {0} registriert."}
 {"uk": "Ви можете зайти в систему прямо зараз.", "en": "You can sign in right now.", "de": "Sie können sich jetzt sofort anmelden."}
+{"uk": "Ви не можете давати ключам прав: потрібні «🔑 Ключі API» чи «🔌 MCP (AI-агенти)» — їх дає адміністратор на сторінці «👁 Як бачить Minerva».", "en": "You cannot give keys any rights: you need «🔑 API keys» or «🔌 MCP (AI agents)» — the administrator grants them on the «👁 How Minerva sees» page.", "de": "Sie können Schlüsseln keine Rechte geben: Sie brauchen «🔑 API-Schlüssel» oder «🔌 MCP (KI-Agenten)» — der Administrator vergibt sie auf der Seite «👁 Wie Minerva es sieht»."}
 {"uk": "Ви — оформили посилку й «✅ Відправлено» на сторінці відправлення", "en": "You — booked the parcel and «✅ Shipped» on the shipment page", "de": "Sie — Paket gebucht und «✅ Versendet» auf der Sendungsseite"}
 {"uk": "Ви — трекінг не налаштовано", "en": "You — tracking is not set up", "de": "Sie — Sendungsverfolgung nicht eingerichtet"}
 {"uk": "Ви — у картці замовлення", "en": "You — in the order card", "de": "Sie — in der Auftragskarte"}
@@ -5955,9 +5957,11 @@
 {"uk": "Власний інвойс (Paperless)", "en": "Custom invoice (Paperless)", "de": "Eigene Rechnung (Paperless)"}
 {"uk": "Власний інвойс має бути PDF-файлом.", "en": "The custom invoice must be a PDF file.", "de": "Die eigene Rechnung muss eine PDF-Datei sein."}
 {"uk": "Власник", "en": "Owner", "de": "Besitzer"}
+{"uk": "Власник ключа не має права «🔑 Ключі API» — ключ не діє.", "en": "The key owner does not have the «🔑 API keys» right — the key does not work.", "de": "Der Schlüsselinhaber hat das Recht «🔑 API-Schlüssel» nicht — der Schlüssel funktioniert nicht."}
 {"uk": "Власник ризику", "en": "Risk owner", "de": "Risikoverantwortlicher"}
 {"uk": "Власник скриньки доручив тобі відповідати на певний вид листів. Його ДОРУЧЕННЯ (виконуй його)", "en": "The mailbox owner has instructed you to reply to a certain kind of e-mails. His RULE (carry it out)", "de": "Der Postfachinhaber hat dich beauftragt, auf eine bestimmte Art von E-Mails zu antworten. Seine REGEL (führe sie aus)"}
 {"uk": "Власник скриньки доручив тобі: коли приходить такий лист (зазвичай від перевізника, його міг переслати колега), написати клієнту замовлення з цим трек-номером. ДОРУЧЕННЯ (виконуй його)", "en": "Власник скриньки доручив тобі: коли приходить такий лист (зазвичай від перевізника, його міг переслати колега), написати клієнту замовлення з цим трек-номером. ДОРУЧЕННЯ (виконуй його)", "de": "Власник скриньки доручив тобі: коли приходить такий лист (зазвичай від перевізника, його міг переслати колега), написати клієнту замовлення з цим трек-номером. ДОРУЧЕННЯ (виконуй його)"}
+{"uk": "Власник цього особистого ключа неактивний.", "en": "The owner of this personal key is inactive.", "de": "Der Inhaber dieses persönlichen Schlüssels ist inaktiv."}
 {"uk": "Власник: {0}", "en": "Owner: {0}", "de": "Inhaber: {0}"}
 {"uk": "Власнику надається невиключна, непередавана ліцензія на використання ПЗ виключно", "en": "The licensee is granted a non-exclusive, non-transferable license to use the Software solely", "de": "Dem Lizenznehmer wird eine nicht ausschließliche, nicht übertragbare Lizenz zur Nutzung der Software ausschließlich"}
 {"uk": "Власнику надається невиключна, непередавана ліцензія на використання ПЗ виключно для власних внутрішніх ділових потреб. Кількість інсталяцій може бути обмежена умовами окремої угоди.", "en": "The licensee is granted a non-exclusive, non-transferable license to use the Software solely for its own internal business needs. The number of installations may be limited by the terms of a separate agreement.", "de": "Dem Lizenznehmer wird eine nicht ausschließliche, nicht übertragbare Lizenz zur Nutzung der Software ausschließlich für eigene interne geschäftliche Zwecke gewährt. Die Anzahl der Installationen kann durch die Bedingungen einer gesonderten Vereinbarung begrenzt sein."}
@@ -10881,6 +10885,7 @@
 {"uk": "Лицьовий бік знято: знову, зворот, готово", "en": "Front side taken: again, back, done", "de": "Vorderseite aufgenommen: erneut, Rückseite, fertig"}
 {"uk": "Лицьовий бік не прибрати — зніміть його знову.", "en": "The front side cannot be removed — take it again.", "de": "Die Vorderseite lässt sich nicht entfernen — neu aufnehmen."}
 {"uk": "Лицьову сторону прибрано — зворотна тепер перша", "en": "Front side removed — the back side is now the first one", "de": "Vorderseite entfernt — die Rückseite ist jetzt die erste"}
+{"uk": "Лишаються як є (змінює лише той, хто має на них право)", "en": "Stay as they are (only someone with the right can change them)", "de": "Bleiben unverändert (ändern kann sie nur, wer das Recht dazu hat)"}
 {"uk": "Лише Chrome або Edge.", "en": "Chrome or Edge only.", "de": "Nur Chrome oder Edge."}
 {"uk": "Лише Minerva — без звернень до RAG", "en": "Minerva only — no RAG requests", "de": "Nur Minerva — keine Anfragen an RAG"}
 {"uk": "Лише POST", "en": "POST only", "de": "Nur POST"}
@@ -11061,6 +11066,7 @@
 {"uk": "Люди з сайту фірми", "en": "People from the company website", "de": "Personen von der Firmenwebsite"}
 {"uk": "Людина", "en": "Person", "de": "Person"}
 {"uk": "Людина й посада", "en": "Person and position", "de": "Person und Position"}
+{"uk": "Людина ключа не має права «🔌 MCP (AI-агенти)».", "en": "The key's person does not have the «🔌 MCP (AI agents)» right.", "de": "Die Person des Schlüssels hat das Recht «🔌 MCP (KI-Agenten)» nicht."}
 {"uk": "Людина ключа не має права на завдання агенту.", "en": "The person assigned to the key has no permission for agent tasks.", "de": "Die dem Schlüssel zugeordnete Person hat keine Berechtigung für Agentenaufgaben."}
 {"uk": "Людина перевірить і застосує тут: {0}/admin/agent/agenttask/{1}/review/", "en": "A person will review and apply it here: {0}/admin/agent/agenttask/{1}/review/", "de": "Ein Mensch prüft und wendet es hier an: {0}/admin/agent/agenttask/{1}/review/"}
 {"uk": "Люксембург", "en": "Luxembourg", "de": "Luxemburg"}
@@ -11356,6 +11362,8 @@
 {"uk": "Може видаляти", "en": "Can delete", "de": "Kann löschen"}
 {"uk": "Може експортувати", "en": "Can export", "de": "Kann exportieren"}
 {"uk": "Може керувати юзерами", "en": "Can manage users", "de": "Kann Benutzer verwalten"}
+{"uk": "Може підключати Claude, ChatGPT та інших агентів до Minerva (MCP: ключ або «Дозволити»). Порожньо = за роллю (лише адміністратор)", "en": "May connect Claude, ChatGPT and other agents to Minerva (MCP: key or «Allow»). Empty = by role (administrator only)", "de": "Darf Claude, ChatGPT und andere Agenten mit Minerva verbinden (MCP: Schlüssel oder «Zulassen»). Leer = nach Rolle (nur Administrator)"}
+{"uk": "Може створювати свої ключі REST API й користуватися ними. Порожньо = за роллю (лише адміністратор)", "en": "May create and use their own REST API keys. Empty = by role (administrator only)", "de": "Darf eigene REST-API-Schlüssel erstellen und nutzen. Leer = nach Rolle (nur Administrator)"}
 {"uk": "Може імпортувати", "en": "Can import", "de": "Kann importieren"}
 {"uk": "Можливо", "en": "Maybe", "de": "Vielleicht"}
 {"uk": "Можливо потрібні Ausfuhrdokumente", "en": "Ausfuhrdokumente may be required", "de": "Möglicherweise sind Ausfuhrdokumente erforderlich"}
@@ -12704,6 +12712,8 @@
 {"uk": "Немає поштової скриньки.", "en": "No mailbox.", "de": "Kein Postfach."}
 {"uk": "Немає права", "en": "No permission", "de": "Keine Berechtigung"}
 {"uk": "Немає права (403)", "en": "No permission (403)", "de": "Keine Berechtigung (403)"}
+{"uk": "Немає права «🔌 MCP (AI-агенти)» — його дає адміністратор на сторінці «👁 Як бачить Minerva».", "en": "No «🔌 MCP (AI agents)» right — the administrator grants it on the «👁 How Minerva sees» page.", "de": "Kein Recht «🔌 MCP (KI-Agenten)» — der Administrator vergibt es auf der Seite «👁 Wie Minerva es sieht»."}
+{"uk": "Немає права «🔑 Ключі API» — його дає адміністратор на сторінці «👁 Як бачить Minerva».", "en": "No «🔑 API keys» right — the administrator grants it on the «👁 How Minerva sees» page.", "de": "Kein Recht «🔑 API-Schlüssel» — der Administrator vergibt es auf der Seite «👁 Wie Minerva es sieht»."}
 {"uk": "Немає права бачити замовлення — лише кількість: {0} шт.", "en": "No right to see orders — only the count: {0} pcs.", "de": "Keine Berechtigung für Aufträge — nur die Anzahl: {0} Stk."}
 {"uk": "Немає права бачити клієнтів CRM", "en": "No permission to view CRM customers", "de": "Keine Berechtigung, CRM-Kunden zu sehen"}
 {"uk": "Немає права бачити проєкти", "en": "No permission to view projects", "de": "Keine Berechtigung, Projekte zu sehen"}
@@ -21490,6 +21500,7 @@
 {"uk": "відкритих: {0}", "en": "open: {0}", "de": "offen: {0}"}
 {"uk": "відкрито", "en": "open", "de": "offen"}
 {"uk": "відкрито автоматично", "en": "opened automatically", "de": "automatisch geöffnet"}
+{"uk": "відкрито правами «🔑 Ключі API» / «🔌 MCP» — лише свої ключі", "en": "opened by the «🔑 API keys» / «🔌 MCP» rights — own keys only", "de": "freigegeben durch die Rechte «🔑 API-Schlüssel» / «🔌 MCP» — nur eigene Schlüssel"}
 {"uk": "відкрито правами цього модуля (напр. права на базу знань)", "en": "opened by this module’s own permissions (e.g. knowledge base permissions)", "de": "durch die eigenen Berechtigungen dieses Moduls geöffnet (z. B. Berechtigungen für die Wissensdatenbank)"}
 {"uk": "відкриє меню.", "en": "opens the menu.", "de": "öffnet das Menü."}
 {"uk": "відмовився", "en": "declined", "de": "abgelehnt"}

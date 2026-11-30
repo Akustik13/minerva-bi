@@ -28,6 +28,12 @@ class HasAPIKeyScope(BasePermission):
         auth = request.auth
 
         if isinstance(auth, APIKey):
+            if getattr(view, 'resource_scope', None) != 'agent':      # агент / MCP — api/access.mcp_refusal
+                from .access import rest_refusal
+                why = rest_refusal(auth)
+                if why:
+                    self.message = why
+                    return False
             scope = required_scope(request, view)
             if not scope:
                 return True

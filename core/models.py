@@ -177,6 +177,18 @@ class UserProfile(models.Model):
         verbose_name='Може керувати юзерами',
         help_text='Порожньо = за роллю',
     )
+    # 🔑 / 🔌 — api/access.py: свої ключі REST API і підключення AI-агентів (MCP, OAuth «Дозволити»)
+    can_api = models.BooleanField(
+        null=True, blank=True, default=None,
+        verbose_name='🔑 Ключі API',
+        help_text='Може створювати свої ключі REST API й користуватися ними. Порожньо = за роллю (лише адміністратор)',
+    )
+    can_mcp = models.BooleanField(
+        null=True, blank=True, default=None,
+        verbose_name='🔌 MCP (AI-агенти)',
+        help_text='Може підключати Claude, ChatGPT та інших агентів до Minerva (MCP: ключ або «Дозволити»). '
+                  'Порожньо = за роллю (лише адміністратор)',
+    )
 
     denied_models  = models.JSONField(
         default=list, blank=True,

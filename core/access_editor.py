@@ -20,9 +20,11 @@ LEVEL_LABELS = {k: f"{i} {l}" for k, i, l in LEVELS}
 LEVEL_OPS = {"view": ["view"], "work": ["view", "add", "change"], "delete": ["view", "add", "change", "delete"]}
 EXTRA_OPS = ("export", "import")
 ALWAYS = frozenset({"core", "auth", "faq", "admin", "authtoken", "dashboard"})
-SPECIAL = ("delete", "export", "import", "view_audit", "manage_users")
+SPECIAL = ("delete", "export", "import", "view_audit", "manage_users", "api", "mcp")
 SPECIAL_LABELS = {"delete": "🗑 Видаляти записи", "export": "📤 Експорт", "import": "📥 Імпорт",
-                  "view_audit": "📜 Журнал аудиту", "manage_users": "👥 Керувати користувачами"}
+                  "view_audit": "📜 Журнал аудиту", "manage_users": "👥 Керувати користувачами",
+                  "api": "🔑 Ключі API", "mcp": "🔌 MCP (AI-агенти)"}
+SPECIAL_FIELDS = [f"can_{k}" for k in SPECIAL]
 ADMIN_ROLES = ("superadmin", "admin")
 
 
@@ -172,8 +174,7 @@ def save(profile, draft, editor, ip=None) -> list:
         return []
     before = current(profile)
     apply(profile, draft)
-    profile.save(update_fields=["allowed_modules", "module_operations", "denied_models",
-                                "can_delete", "can_export", "can_import", "can_view_audit", "can_manage_users"])
+    profile.save(update_fields=["allowed_modules", "module_operations", "denied_models", *SPECIAL_FIELDS])
     AuditLog.objects.create(user=editor, action=AuditLog.Action.SETTINGS, object_id=str(profile.user_id),
                             object_repr=f"Доступ: {profile.user.get_username()}"[:500], ip_address=ip,
                             extra={"access_changes": lines, "before": before, "after": current(profile)})
@@ -254,8 +255,7 @@ def apply_to(editor, source, target, with_role=True, ip=None) -> list:
     if with_role:
         target.role = source.role
     apply(target, draft)
-    target.save(update_fields=["role", "allowed_modules", "module_operations", "denied_models",
-                               "can_delete", "can_export", "can_import", "can_view_audit", "can_manage_users"])
+    target.save(update_fields=["role", "allowed_modules", "module_operations", "denied_models", *SPECIAL_FIELDS])
     AuditLog.objects.create(
         user=editor, action=AuditLog.Action.SETTINGS, object_id=str(target.user_id),
         object_repr=f"Доступ: {target.user.get_username()} (як у {source.user.get_username()})"[:500],

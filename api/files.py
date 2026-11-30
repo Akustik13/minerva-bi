@@ -34,10 +34,10 @@ def _person(request):
     if key.shop_id:
         raise PermissionDenied('Ключ сайту магазину тут не підходить.')
     user = key.agent_user
-    if user is None or not user.is_active:
-        raise PermissionDenied('У ключа не вказано «🤖 Агент (MCP) — від імені кого».')
-    if not user.has_perm('agent.add_agenttask'):
-        raise PermissionDenied('Людина ключа не має права на завдання агенту.')
+    from .access import mcp_refusal
+    why = mcp_refusal(user)
+    if why:
+        raise PermissionDenied(why)
     from agent.mcp import personal_ok
     return key, user, personal_ok(key)
 

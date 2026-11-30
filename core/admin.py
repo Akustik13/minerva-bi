@@ -873,6 +873,7 @@ class UserProfileAdmin(admin.ModelAdmin):
     # і не може змінити собі роль, модулі чи дозволи — лише особисті налаштування.
     ACCESS_FIELDS = ('user', 'role', 'notes', 'bundle', 'denied_models', 'module_operations',
                      'can_delete', 'can_export', 'can_import', 'can_view_audit', 'can_manage_users',
+                     'can_api', 'can_mcp',
                      'ai_enabled', 'ai_assistant_role', 'ai_daily_limit_usd')
 
     @staticmethod
@@ -957,6 +958,8 @@ class UserProfileAdmin(admin.ModelAdmin):
                 'import':       perms.get('can_import',        False),
                 'view_audit':   perms.get('can_view_audit',    False),
                 'manage_users': perms.get('can_manage_users',  False),
+                'api':          perms.get('can_api',           False),
+                'mcp':          perms.get('can_mcp',           False),
             }
             for role, perms in ROLE_PERMISSIONS.items()
         }
@@ -1010,7 +1013,8 @@ class UserProfileAdmin(admin.ModelAdmin):
             ),
         }),
         ('🔒 Дозволи (перевизначення)', {
-            'fields': ('can_delete', 'can_export', 'can_import', 'can_view_audit', 'can_manage_users'),
+            'fields': ('can_delete', 'can_export', 'can_import', 'can_view_audit', 'can_manage_users',
+                       'can_api', 'can_mcp'),
             'classes': ('collapse',),
             'description': (
                 'Порожньо = використовуються дефолти ролі. '

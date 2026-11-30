@@ -139,8 +139,10 @@ def authorize_view(request):
     if not request.user.is_authenticated:
         return HttpResponseRedirect('/admin/login/?next=' + quote(request.get_full_path(), safe=''))
     if not oauth.can_authorize(request.user):
-        return _page(request, {'error': 'У вас немає права на завдання агенту — попросіть адміністратора Minerva.'},
-                     status=403)
+        from .access import NO_MCP, can_mcp
+        why = NO_MCP if not can_mcp(request.user) else \
+            'У вас немає права на завдання агенту — попросіть адміністратора Minerva.'
+        return _page(request, {'error': why}, status=403)
     if request.method == 'POST':
         if request.POST.get('decision') != 'allow':
             return _redirect(oauth.error_redirect(a, 'access_denied', 'людина не дозволила доступ', request))
