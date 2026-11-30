@@ -437,6 +437,7 @@
 {"uk": "(попередження про низький залишок у налаштуваннях складу вимкнено — пораховано за тими ж правилами)", "en": "(the low-stock warning is disabled in the stock settings — calculated by the same rules)", "de": "(die Warnung bei niedrigem Bestand ist in den Lagereinstellungen deaktiviert — nach denselben Regeln berechnet)"}
 {"uk": "(порожньо)", "en": "(empty)", "de": "(leer)"}
 {"uk": "(порожній лист)", "en": "(empty letter)", "de": "(leere E-Mail)"}
+{"uk": "(порожній рядок)", "en": "(empty row)", "de": "(leere Zeile)"}
 {"uk": "(порожній текст)", "en": "(empty text)", "de": "(leerer Text)"}
 {"uk": "(посилання з листів, хеш)", "en": "(links from e-mails, hash)", "de": "(Links aus E-Mails, Hash)"}
 {"uk": "(поточний статус)", "en": "(current status)", "de": "(aktueller Status)"}
@@ -3496,6 +3497,7 @@
 {"uk": "{0} — артикул товару (або «Даташит: спільний файл»); досить початку адреси — Minerva допише {1}.pdf.", "en": "{0} — the product SKU (or “Datasheet: shared file”); the beginning of the address is enough — Minerva will append {1}.pdf.", "de": "{0} — Artikelnummer des Artikels (oder „Datenblatt: gemeinsame Datei“); der Anfang der Adresse genügt — Minerva ergänzt {1}.pdf."}
 {"uk": "{0} — артикул товару (або «Фото: спільний файл»), напр. https://sevskiy.i234.me/pictures/download.php?file={1}.jpg", "en": "{0} — the product SKU (or “Photo: shared file”), e.g. https://sevskiy.i234.me/pictures/download.php?file={1}.jpg", "de": "{0} — Artikelnummer des Artikels (oder „Foto: gemeinsame Datei“), z. B. https://sevskiy.i234.me/pictures/download.php?file={1}.jpg"}
 {"uk": "{0} — артикул товару (або «Фото: спільний файл»); досить початку адреси — Minerva допише {1}.jpg. Напр. https://docs.sevskiy.com/pictures/download.php?file={2}.jpg", "en": "{0} — the product SKU (or “Photo: shared file”); the beginning of the address is enough — Minerva will append {1}.jpg. E.g. https://docs.sevskiy.com/pictures/download.php?file={2}.jpg", "de": "{0} — Artikelnummer des Artikels (oder „Foto: gemeinsame Datei“); der Anfang der Adresse genügt — Minerva ergänzt {1}.jpg. Z. B. https://docs.sevskiy.com/pictures/download.php?file={2}.jpg"}
+{"uk": "{0} — більше не в групі «{1}»", "en": "{0} — no longer in the group “{1}”", "de": "{0} — nicht mehr in der Gruppe „{1}“"}
 {"uk": "{0} — більше не пропонувати", "en": "{0} — do not suggest again", "de": "{0} — nicht mehr vorschlagen"}
 {"uk": "{0} — від 1 до {1} шт.", "en": "{0} — from 1 to {1} pcs", "de": "{0} — von 1 bis {1} Stk."}
 {"uk": "{0} — до {1}", "en": "{0} — by {1}", "de": "{0} — bis {1}"}
@@ -4294,6 +4296,7 @@
 {"uk": "Інший перерахунок листів ще йде — після нього натисніть «🔄 Перерахувати листи за правилами» в «🏷 Свої категорії».", "en": "Another e-mail recalculation is still running — afterwards click “🔄 Recalculate e-mails by rules” in “🏷 Own categories”.", "de": "Eine andere Neuberechnung der E-Mails läuft noch – klicken Sie danach in „🏷 Eigene Kategorien“ auf „🔄 E-Mails nach Regeln neu berechnen“."}
 {"uk": "Інший розбір уже йде — зачекайте.", "en": "Another sorting run is already in progress — please wait.", "de": "Ein anderer Sortierlauf läuft bereits — bitte warten Sie."}
 {"uk": "Іншим шляхом", "en": "Another way", "de": "Auf anderem Weg"}
+{"uk": "Інших компонентів у BOM ще немає", "en": "There are no other components in the BOM yet", "de": "Es gibt noch keine anderen Komponenten in der BOM"}
 {"uk": "Іншому…", "en": "To someone else…", "de": "An jemand anderen…"}
 {"uk": "Іншу папку NAS — змонтувати в", "en": "Another NAS folder — mount it in", "de": "Anderer NAS-Ordner — einbinden in"}
 {"uk": "Інші адреси", "en": "Other addresses", "de": "Weitere Adressen"}
@@ -4999,6 +5002,8 @@
 {"uk": "Бер", "en": "Mar", "de": "Mär"}
 {"uk": "Березень", "en": "March", "de": "März"}
 {"uk": "Береться перше непорожнє. Перевірене у вікні запам'ятовується для артикула й має перевагу. «Стара етикетка» — тексти наявного .dymo файлу цього артикула.", "en": "The first non-empty one is used. What is verified in the window is remembered for the SKU and takes priority. “Old label” — the texts of the existing .dymo file of this SKU.", "de": "Es wird das erste nicht leere verwendet. Im Fenster Geprüftes wird für die Artikelnummer gespeichert und hat Vorrang. „Altes Etikett“ – die Texte der vorhandenen .dymo-Datei dieser Artikelnummer."}
+{"uk": "Береться першим. Коли його не вистачає — {0}", "en": "Used first. When it runs short — {0}", "de": "Wird zuerst verwendet. Reicht es nicht — {0}"}
+{"uk": "Береться, коли не вистачає: {0}", "en": "Used when this runs short: {0}", "de": "Wird verwendet, wenn das fehlt: {0}"}
 {"uk": "Беру листи з пошти: {0} / {1}", "en": "Taking e-mails from the mail server: {0} / {1}", "de": "E-Mails vom Mailserver holen: {0} / {1}"}
 {"uk": "Беруться вже збережені ціни; незбережені зміни форми — через галочку нижче й «Зберегти».", "en": "Already saved prices are used; unsaved form changes — via the checkbox below and “Save”.", "de": "Es werden bereits gespeicherte Preise verwendet; nicht gespeicherte Formularänderungen über das Häkchen unten und „Speichern“."}
 {"uk": "Бланк CI", "en": "CI letterhead", "de": "CI-Briefbogen"}
@@ -5037,6 +5042,8 @@
 {"uk": "Бракує перекладу", "en": "Translation missing", "de": "Übersetzung fehlt"}
 {"uk": "Брати й інші сторінки сайту", "en": "Also take other pages of the site", "de": "Auch weitere Seiten der Website übernehmen"}
 {"uk": "Брати онлайн-курс ЄЦБ", "en": "Use the online ECB rate", "de": "Online-EZB-Kurs verwenden"}
+{"uk": "Брати пізніше", "en": "Use later", "de": "Später verwenden"}
+{"uk": "Брати раніше", "en": "Use earlier", "de": "Früher verwenden"}
 {"uk": "Брати участь в автоматичному оновленні цін DigiKey з базових цін Minerva (якщо воно увімкнене в «💲 Налаштуваннях цін DigiKey»).", "en": "Take part in the automatic update of DigiKey prices from the Minerva base prices (if it is enabled in “💲 DigiKey price settings”).", "de": "Am automatischen Aktualisieren der DigiKey-Preise aus den Minerva-Basispreisen teilnehmen (sofern in den „💲 DigiKey-Preiseinstellungen“ aktiviert)."}
 {"uk": "Браузер (Google / Microsoft)", "en": "Browser (Google / Microsoft)", "de": "Browser (Google / Microsoft)"}
 {"uk": "Браузер бере мікрофон Windows «за замовчуванням»; звук іде до Google / Microsoft.", "en": "The browser uses the Windows “default” microphone; the sound goes to Google / Microsoft.", "de": "Der Browser nutzt das Windows-„Standard“-Mikrofon; der Ton geht an Google / Microsoft."}
@@ -6829,7 +6836,9 @@
 {"uk": "Група", "en": "Group", "de": "Gruppe"}
 {"uk": "Група / тема", "en": "Group / topic", "de": "Gruppe / Thema"}
 {"uk": "Група / тема (щоб не плутати)", "en": "Group / topic (to keep things apart)", "de": "Gruppe / Thema (zur Übersicht)"}
+{"uk": "Група «{0}»: {1}", "en": "Group “{0}”: {1}", "de": "Gruppe „{0}“: {1}"}
 {"uk": "Група старого запиту — та сама?", "en": "Group of the old request — the same?", "de": "Gruppe der alten Anfrage — dieselbe?"}
+{"uk": "Група тепер «{0}»", "en": "The group is now “{0}”", "de": "Die Gruppe heißt jetzt „{0}“"}
 {"uk": "Групи", "en": "Groups", "de": "Gruppen"}
 {"uk": "Групи схожих коробок (±см)", "en": "Groups of similar boxes (±cm)", "de": "Gruppen ähnlicher Kartons (±cm)"}
 {"uk": "Групу вище", "en": "Move group up", "de": "Gruppe nach oben"}
@@ -8475,7 +8484,9 @@
 {"uk": "Заміна (група)", "en": "Replacement (group)", "de": "Ersatz (Gruppe)"}
 {"uk": "Заміна (нова версія)", "en": "Replacement (new version)", "de": "Ersatz (neue Version)"}
 {"uk": "Заміна в цьому магазині", "en": "Replacement in this shop", "de": "Ersatz in diesem Shop"}
+{"uk": "Заміна для…", "en": "Replacement for…", "de": "Ersatz für…"}
 {"uk": "Заміна: компоненти групи замінюють один одного, беруться за черговістю", "en": "Replacement: components of the group replace each other and are used in order", "de": "Ersatz: Komponenten der Gruppe ersetzen einander und werden der Reihe nach verwendet"}
+{"uk": "Заміни в BOM", "en": "BOM replacements", "de": "Ersatzteile in der BOM"}
 {"uk": "Заміни компонентів", "en": "Component substitutions", "de": "Bauteilalternativen"}
 {"uk": "Замінити в askDANTE", "en": "Replace in askDANTE", "de": "In askDANTE ersetzen"}
 {"uk": "Замінити всі ступені", "en": "Replace all tiers", "de": "Alle Staffeln ersetzen"}
@@ -9347,6 +9358,7 @@
 {"uk": "Зміни", "en": "Changes", "de": "Änderungen"}
 {"uk": "Зміни (POST / PATCH / PUT / DELETE)", "en": "Changes (POST / PATCH / PUT / DELETE)", "de": "Änderungen (POST / PATCH / PUT / DELETE)"}
 {"uk": "Зміни вже в таблиці (фіолетовим) — наведіть на клітинку, щоб побачити, що було.", "en": "The changes are already in the table (purple) — hover a cell to see what it was.", "de": "Die Änderungen stehen schon in der Tabelle (violett) — zeigen Sie auf eine Zelle, um den vorherigen Wert zu sehen."}
+{"uk": "Зміни діють після «Зберегти».", "en": "Changes take effect after “Save”.", "de": "Änderungen wirken nach „Speichern“."}
 {"uk": "Зміни замовлення (propose_order_update): трек-номер і кур'єр — рівно з листа чи завдання; «відправлено» — лише коли є трек-номер чи людина так сказала; «скасовано» — лише якщо про це прямо просять.", "en": "Order changes (propose_order_update): tracking number and courier — exactly from the e-mail or task; “shipped” — only when there is a tracking number or a person said so; “cancelled” — only if it is explicitly requested.", "de": "Auftragsänderungen (propose_order_update): Sendungsnummer und Kurier – genau aus der E-Mail oder Aufgabe; „versendet“ – nur wenn eine Sendungsnummer vorhanden ist oder eine Person es so gesagt hat; „storniert“ – nur wenn ausdrücklich darum gebeten wird."}
 {"uk": "Зміни збережено", "en": "Changes saved", "de": "Änderungen gespeichert"}
 {"uk": "Зміни збережено в базі даних.", "en": "Changes saved to the database.", "de": "Änderungen in der Datenbank gespeichert."}
@@ -9622,6 +9634,7 @@
 {"uk": "Зробити", "en": "Do it", "de": "Erledigen"}
 {"uk": "Зробити бекап", "en": "Make a backup", "de": "Sicherung erstellen"}
 {"uk": "Зробити головним проєктом наради", "en": "Make it the main project of the meeting", "de": "Zum Hauptprojekt der Besprechung machen"}
+{"uk": "Зробити основним", "en": "Make primary", "de": "Als Hauptteil festlegen"}
 {"uk": "Зробити фото", "en": "Take photo", "de": "Foto aufnehmen"}
 {"uk": "Зроблено за тиждень", "en": "Done this week", "de": "Diese Woche erledigt"}
 {"uk": "Зробіть перший бекап за допомогою розділу вище.", "en": "Make your first backup using the section above.", "de": "Erstellen Sie die erste Sicherung mit dem Bereich oben."}
@@ -11831,6 +11844,7 @@
 {"uk": "Назва виробника, макс. 50 символів", "en": "Manufacturer name, max. 50 characters", "de": "Herstellername, max. 50 Zeichen"}
 {"uk": "Назва вкладки Excel. Порожньо = перший лист. Для CSV не застосовується.", "en": "Excel sheet name. Empty = first sheet. Not applicable to CSV.", "de": "Name des Excel-Blatts. Leer = erstes Blatt. Gilt nicht für CSV."}
 {"uk": "Назва відсутня", "en": "Name is missing", "de": "Name fehlt"}
+{"uk": "Назва групи заміни (напр. Кабель)", "en": "Replacement group name (e.g. Cable)", "de": "Name der Ersatzgruppe (z. B. Kabel)"}
 {"uk": "Назва для документів", "en": "Name for documents", "de": "Bezeichnung für Dokumente"}
 {"uk": "Назва для календаря команди", "en": "Title for the team calendar", "de": "Titel für den Teamkalender"}
 {"uk": "Назва для покупців", "en": "Name for customers", "de": "Name für Kunden"}
@@ -12828,6 +12842,7 @@
 {"uk": "Неможливо перенадіслати відправлення в поточному статусі.", "en": "The shipment cannot be resent in its current status.", "de": "Die Sendung kann im aktuellen Status nicht erneut gesendet werden."}
 {"uk": "Необов'язково — потрапить в історію змін базових цін.", "en": "Optional — will go into the base price change history.", "de": "Optional — gelangt in die Änderungshistorie der Basispreise."}
 {"uk": "Необов'язково. Задайте акценти або стиль: мова, тон, додаткові метрики. AI завжди може включити критично важливе навіть без вказівки.", "en": "Optional. Set accents or style: language, tone, additional metrics. AI can always include critically important items even without an instruction.", "de": "Optional. Legen Sie Schwerpunkte oder den Stil fest: Sprache, Ton, zusätzliche Kennzahlen. Die KI kann kritisch wichtige Punkte auch ohne Anweisung immer aufnehmen."}
+{"uk": "Необов’язковий компонент не списується — заміною він не буває", "en": "An optional component is not written off — it cannot be a replacement", "de": "Eine optionale Komponente wird nicht abgebucht — sie kann kein Ersatz sein"}
 {"uk": "Необов’язково — примітка в повідомленні, напр.: Рахунок до сплати — перевірити сьогодні.", "en": "Optional — a note in the notification, e.g.: Invoice due — check today.", "de": "Optional — Notiz in der Benachrichtigung, z. B.: Rechnung fällig — heute prüfen."}
 {"uk": "Необов’язково. Якщо завдання — написати лист: адреси по одній у рядку або через кому. Агент пише саме їм (лист — лише на адреси звідси або з тексту завдання); ви перевіряєте й надсилаєте.", "en": "Optional. If the task is to write an email: addresses one per line or comma-separated. The agent writes exactly to them (only to addresses from here or from the task text); you check and send.", "de": "Optional. Wenn die Aufgabe eine E-Mail ist: Adressen je Zeile oder durch Komma getrennt. Der Agent schreibt genau an sie (nur an Adressen von hier oder aus dem Aufgabentext); Sie prüfen und senden."}
 {"uk": "Необов’язково: адреси в копію кожного листа завдання (на сторінці перевірки можна змінити).", "en": "Optional: addresses in copy of every email of the task (can be changed on the review page).", "de": "Optional: Adressen in Kopie jeder E-Mail der Aufgabe (auf der Prüfseite änderbar)."}
@@ -14296,6 +14311,7 @@
 {"uk": "Перейди до", "en": "Go to", "de": "Gehen Sie zu"}
 {"uk": "Перейдіть до", "en": "Go to", "de": "Gehen Sie zu"}
 {"uk": "Перейменувати", "en": "Rename", "de": "Umbenennen"}
+{"uk": "Перейменувати групу…", "en": "Rename the group…", "de": "Gruppe umbenennen…"}
 {"uk": "Перейменувати…", "en": "Rename…", "de": "Umbenennen…"}
 {"uk": "Перейти", "en": "Go", "de": "Öffnen"}
 {"uk": "Перейти до налаштувань", "en": "Go to settings", "de": "Zu den Einstellungen"}
@@ -15579,6 +15595,7 @@
 {"uk": "Права іншого керівника користувачів змінює лише адміністратор.", "en": "Only an administrator can change the permissions of another user manager.", "de": "Die Berechtigungen eines anderen Benutzerverwalters kann nur ein Administrator ändern."}
 {"uk": "Правий клік на кнопці — інший варіант.", "en": "Right-click on the button — the other option.", "de": "Rechtsklick auf die Schaltfläche — die andere Variante."}
 {"uk": "Правий клік на пункті меню → «⭐ У Мої».", "en": "Right-click a menu item → “⭐ To My”.", "de": "Rechtsklick auf einen Menüpunkt → „⭐ In Meine“."}
+{"uk": "Правий клік на рядку або 🔁 біля групи — зробити заміною, основним, змінити черговість. Діє після «Зберегти».", "en": "Right-click a row or 🔁 next to the group — make it a replacement or the primary one, change the order. Takes effect after “Save”.", "de": "Rechtsklick auf eine Zeile oder 🔁 neben der Gruppe — als Ersatz oder Hauptteil festlegen, Reihenfolge ändern. Wirkt nach „Speichern“."}
 {"uk": "Правий клік на 🖨️ Друкувати → «🔍 Перевірити дані етикетки…» відкриває вікно завжди.", "en": "Right-click on 🖨️ Print → “🔍 Check label data…” always opens the window.", "de": "Rechtsklick auf 🖨️ Drucken → „🔍 Etikettendaten prüfen…“ öffnet das Fenster immer."}
 {"uk": "Правил немає — лише листи, віднесені вручну", "en": "There are no rules — only emails assigned manually", "de": "Keine Regeln vorhanden — nur manuell zugeordnete E-Mails"}
 {"uk": "Правила", "en": "Rules", "de": "Regeln"}
@@ -15695,6 +15712,7 @@
 {"uk": "Прибрати з «Мої»", "en": "Remove from “My”", "de": "Aus „Meine“ entfernen"}
 {"uk": "Прибрати з агенди", "en": "Remove from the agenda", "de": "Von der Tagesordnung entfernen"}
 {"uk": "Прибрати з агенди разом з підпунктами", "en": "Remove from the agenda with its sub-items", "de": "Samt Unterpunkten von der Tagesordnung entfernen"}
+{"uk": "Прибрати з групи", "en": "Remove from the group", "de": "Aus der Gruppe entfernen"}
 {"uk": "Прибрати з запиту", "en": "Remove from request", "de": "Aus der Anfrage entfernen"}
 {"uk": "Прибрати з календаря", "en": "Remove from the calendar", "de": "Aus dem Kalender entfernen"}
 {"uk": "Прибрати з нижньої панелі", "en": "Remove from the bottom bar", "de": "Aus der unteren Leiste entfernen"}
@@ -16944,6 +16962,7 @@
 {"uk": "Рядок «Total (net)» — лише без ступенів (ступені — варіанти, суми немає)", "en": "“Total (net)” row — only without price breaks (price breaks are alternatives, there is no total)", "de": "Zeile „Total (net)“ — nur ohne Staffelpreise (Staffeln sind Varianten, keine Summe)"}
 {"uk": "Рядок «{0}{1}» довший за {2} символів — DYMO обріже кінець.", "en": "The line “{0}{1}” is longer than {2} characters — DYMO will cut off the end.", "de": "Die Zeile „{0}{1}“ ist länger als {2} Zeichen — DYMO schneidet das Ende ab."}
 {"uk": "Рядок замовлення", "en": "Order line", "de": "Auftragsposition"}
+{"uk": "Рядок позначено «Видалити»", "en": "The row is marked “Delete”", "de": "Die Zeile ist mit „Löschen“ markiert"}
 {"uk": "Рядок під реквізитами Proforma", "en": "Line below the Proforma details", "de": "Zeile unter den Proforma-Angaben"}
 {"uk": "Рядок рахунку", "en": "Invoice line", "de": "Rechnungsposition"}
 {"uk": "Рядок-маркер кінця таблиці", "en": "End-of-table marker row", "de": "Markierungszeile für das Tabellenende"}
@@ -17536,6 +17555,7 @@
 {"uk": "Спершу введіть ціну для першої кількості (або артикул з ціною в Minerva)", "en": "First enter a price for the first quantity (or a SKU with a price in Minerva)", "de": "Geben Sie zuerst einen Preis für die erste Menge ein (oder eine Artikelnummer mit Preis in Minerva)"}
 {"uk": "Спершу виберіть «Увімкнено» або «Вимкнено»: зараз сайт бере все саме з цього файлу.", "en": "First select “Enabled” or “Disabled”: right now the site takes everything from this file.", "de": "Wählen Sie zuerst „Aktiviert“ oder „Deaktiviert“: Derzeit bezieht die Website alles aus dieser Datei."}
 {"uk": "Спершу виберіть клієнта CRM", "en": "First choose a CRM customer", "de": "Wählen Sie zuerst einen CRM-Kunden"}
+{"uk": "Спершу виберіть компонент у цьому рядку", "en": "First choose a component in this row", "de": "Wählen Sie zuerst eine Komponente in dieser Zeile"}
 {"uk": "Спершу виберіть проєкт askDANTE.", "en": "First choose an askDANTE project.", "de": "Wählen Sie zuerst ein askDANTE-Projekt."}
 {"uk": "Спершу виберіть, куди зберігати вкладення", "en": "First choose where to save attachments", "de": "Wählen Sie zuerst, wohin die Anhänge gespeichert werden sollen"}
 {"uk": "Спершу вкажіть адресу й API-Key askDANTE і збережіть.", "en": "First enter the askDANTE address and API key and save.", "de": "Geben Sie zuerst die askDANTE-Adresse und den API-Key an und speichern Sie."}
@@ -22229,6 +22249,7 @@
 {"uk": "замовлень: {0} · {1}", "en": "orders: {0} · {1}", "de": "Aufträge: {0} · {1}"}
 {"uk": "замовлень: {0} · останнє {1} {2}", "en": "orders: {0} · last {1} {2}", "de": "Aufträge: {0} · letzter {1} {2}"}
 {"uk": "замовник", "en": "customer", "de": "Auftraggeber"}
+{"uk": "заміна №{0}", "en": "replacement #{0}", "de": "Ersatz Nr. {0}"}
 {"uk": "замінено", "en": "replaced", "de": "ersetzt"}
 {"uk": "замінено змінними", "en": "replaced with variables", "de": "durch Variablen ersetzt"}
 {"uk": "замінити", "en": "replace", "de": "ersetzen"}
@@ -22821,6 +22842,7 @@
 {"uk": "кількість коробок: в упаковці", "en": "number of boxes: in packaging", "de": "Anzahl der Kartons: in der Verpackung"}
 {"uk": "кількість має бути > 0 (позиції", "en": "quantity must be > 0 (items", "de": "die Menge muss > 0 sein (Positionen"}
 {"uk": "кількість має бути більша за 0", "en": "the quantity must be greater than 0", "de": "Menge muss größer als 0 sein"}
+{"uk": "кількість на один виріб", "en": "quantity per product", "de": "Menge pro Produkt"}
 {"uk": "кількість не за кроком лоту", "en": "quantity does not match the lot step", "de": "Menge passt nicht zum Losschritt"}
 {"uk": "кількість — ціле число від 0; лишаю вільний залишок складу", "en": "quantity — a whole number from 0; keeping the free stock", "de": "Menge — ganze Zahl ab 0; der freie Lagerbestand bleibt"}
 {"uk": "кількість — ціле число від 1", "en": "quantity — a whole number from 1", "de": "Menge — ganze Zahl ab 1"}
@@ -23680,6 +23702,7 @@
 {"uk": "необов'язково, лише для «AI: скласти запит»", "en": "optional, only for «AI: compose the request»", "de": "optional, nur für «KI: Anfrage erstellen»"}
 {"uk": "необов'язково, напр. Handbücher", "en": "optional, e.g. Handbücher", "de": "optional, z. B. Handbücher"}
 {"uk": "необов’язковий", "en": "optional", "de": "optional"}
+{"uk": "необов’язковий — без заміни", "en": "optional — no replacement", "de": "optional — kein Ersatz"}
 {"uk": "неповна", "en": "incomplete", "de": "unvollständig"}
 {"uk": "неповна — не порівнюється", "en": "incomplete — not compared", "de": "unvollständig — nicht verglichen"}
 {"uk": "неповних: {0}", "en": "incomplete: {0}", "de": "unvollständig: {0}"}
@@ -24922,6 +24945,7 @@
 {"uk": "сайту нічого віддавати (немає копії)", "en": "nothing to give to the site (no copy)", "de": "der Website kann nichts übergeben werden (keine Kopie)"}
 {"uk": "сайті DigiKey", "en": "the DigiKey website", "de": "der DigiKey-Website"}
 {"uk": "сам", "en": "on its own", "de": "selbst"}
+{"uk": "сам у групі — як звичайний компонент", "en": "alone in the group — works as a normal component", "de": "allein in der Gruppe — wie eine normale Komponente"}
 {"uk": "сам шукає", "en": "searches on its own", "de": "sucht selbst"}
 {"uk": "сам — ні (лише кнопкою в 🧾 Рахунках)", "en": "automatically — no (only by the button in 🧾 Invoices)", "de": "automatisch – nein (nur per Schaltfläche in 🧾 Rechnungen)"}
 {"uk": "сам — так", "en": "automatically — yes", "de": "automatisch – ja"}
@@ -25641,6 +25665,7 @@
 {"uk": "уже були {0}", "en": "already there {0}", "de": "schon vorhanden {0}"}
 {"uk": "уже в закупівлі", "en": "already in the purchase order", "de": "bereits in der Bestellung"}
 {"uk": "уже в проєкті {0}", "en": "already in project {0}", "de": "bereits im Projekt {0}"}
+{"uk": "уже в цій групі", "en": "already in this group", "de": "bereits in dieser Gruppe"}
 {"uk": "уже внесено", "en": "already entered", "de": "bereits eingetragen"}
 {"uk": "уже все є", "en": "everything is already there", "de": "alles bereits vorhanden"}
 {"uk": "уже відповів {0}{1}: «{2}»", "en": "{0}{1} has already replied: “{2}”", "de": "{0}{1} hat bereits geantwortet: „{2}“"}

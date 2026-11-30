@@ -80,6 +80,26 @@ document.addEventListener('DOMContentLoaded', function () {
 #components-group.bom-hidden, .form-row.inv-bom-off { display: none !important; }
 .inv-bom-open { display: inline-block; margin: 6px 0 0; font-size: 12px; cursor: pointer;
   color: var(--link-fg, #58a6ff); background: none; border: 0; padding: 0; }
+/* 🔁 Заміни: рядки однієї групи — один колір (--bom-alt), основний — ⭐ */
+#components-group tr.bom-alt-in > td { background: color-mix(in srgb, var(--bom-alt) 7%, transparent); }
+#components-group tr.bom-alt-in > td.field-component { box-shadow: inset 4px 0 0 var(--bom-alt); }
+#components-group tr.bom-alt-in.bom-alt-main > td.field-component { box-shadow: inset 7px 0 0 var(--bom-alt); }
+#components-group td.field-alt_group { white-space: nowrap; }
+.bom-alt-btn { margin-left: 4px; padding: 2px 6px; font-size: 12px; line-height: 1.4; cursor: pointer;
+  border: 1px solid var(--border-strong, #243347); border-radius: 4px; background: transparent; color: inherit; }
+.bom-alt-btn:hover, .bom-alt-btn[aria-expanded="true"] { border-color: var(--primary, #1976d2); }
+.bom-alt-tag { display: block; width: max-content; margin-top: 4px; font-size: 11px; }
+.bom-alt-tag:empty { display: none; }
+.bom-alt-tag.on { padding: 1px 8px; border-radius: 9px; font-weight: 600; border: 1px solid var(--bom-alt);
+  background: color-mix(in srgb, var(--bom-alt) 18%, transparent); }
+.bom-alt-tag.warn { color: var(--warning-fg, #b26a00); }
+.bom-alt-sum { margin: 0 0 8px; font-size: 12px; }
+.bom-alt-sum:empty { display: none; }
+.bom-alt-line { padding: 3px 8px; margin: 2px 0; border-left: 4px solid var(--bom-alt); border-radius: 3px;
+  background: color-mix(in srgb, var(--bom-alt) 10%, transparent); }
+.bom-alt-line .bom-alt-go { cursor: pointer; text-decoration: underline dotted; }
+.bom-alt-hint { color: var(--text-muted, #888); margin-top: 3px; }
+#components-group tr.bom-alt-flash > td { outline: 2px solid var(--bom-alt, var(--primary, #1976d2)); }
 
 /* Attrs table */
 .inv-attrs-wrap { margin: 4px 0 8px; width: 100%; }
@@ -262,7 +282,304 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   });
+  bomAlternatives(group);
 });
+
+/* ── 🔁 Заміни в BOM: які рядки поєднані й який основний ───────────────────
+   Те саме правило, що stock.kit_slots: однакова назва групи (без огляду на регістр і пробіли) — один «слот»,
+   порядок — «Черговість», потім порядок рядків; необов’язкові й позначені «Видалити» — поза замінами.
+   Рядки групи — один колір, перший — «⭐ основний», решта — «↳ заміна №N»; над таблицею — зведення.
+   Правий клік на рядку (Shift — меню браузера) або 🔁 біля поля групи — меню: «🔁 Заміна для…», ⭐, ⬆ ⬇,
+   перейменувати, прибрати з групи. Меню лише змінює поля форми — діє після «Зберегти»; ↶ Скасувати — у повідомленні. */
+function bomAlternatives(group) {
+  var TX = {
+    primary: '{% trans "⭐ основний" %}',
+    alt: '{% trans "↳ заміна №{0}" %}',
+    alone: '{% trans "⚠ сам у групі — як звичайний компонент" %}',
+    optional: '{% trans "○ необов’язковий — без заміни" %}',
+    tipPrimary: '{% trans "Береться першим. Коли його не вистачає — {0}" %}',
+    tipAlt: '{% trans "Береться, коли не вистачає: {0}" %}',
+    perUnit: '{% trans "× кількість на один виріб" %}',
+    hint: '{% trans "Правий клік на рядку або 🔁 біля групи — зробити заміною, основним, змінити черговість. Діє після «Зберегти»." %}',
+    menuTitle: '{% trans "🔁 Заміни в BOM" %}',
+    replaces: '{% trans "🔁 Заміна для…" %}',
+    already: '{% trans "уже в цій групі" %}',
+    noOthers: '{% trans "Інших компонентів у BOM ще немає" %}',
+    pickFirst: '{% trans "Спершу виберіть компонент у цьому рядку" %}',
+    deleted: '{% trans "Рядок позначено «Видалити»" %}',
+    optionalHint: '{% trans "Необов’язковий компонент не списується — заміною він не буває" %}',
+    makePrimary: '{% trans "⭐ Зробити основним" %}',
+    earlier: '{% trans "⬆ Брати раніше" %}',
+    later: '{% trans "⬇ Брати пізніше" %}',
+    rename: '{% trans "✏️ Перейменувати групу…" %}',
+    leave: '{% trans "✂ Прибрати з групи" %}',
+    afterSave: '{% trans "Зміни діють після «Зберегти»." %}',
+    askName: '{% trans "Назва групи заміни (напр. Кабель):" %}',
+    defaultName: '{% trans "Заміна" %}',
+    done: '{% trans "🔁 Група «{0}»: {1}" %}',
+    left: '{% trans "✂ {0} — більше не в групі «{1}»" %}',
+    renamed: '{% trans "✏️ Група тепер «{0}»" %}',
+    empty: '{% trans "(порожній рядок)" %}'
+  };
+  var HUES = [210, 140, 32, 280, 350, 180, 60, 320];
+  var NAME_MAX = 40;
+
+  function fmt(s) { var a = arguments; return s.replace(/\{(\d)\}/g, function (m, i) { return a[+i + 1]; }); }
+  function norm(s) { return String(s || '').split(/\s+/).filter(Boolean).join(' '); }
+  function color(i) { return 'hsl(' + HUES[i % HUES.length] + ' 70% 48%)'; }
+  function rowsOf() {
+    return [].filter.call(group.querySelectorAll('tr.form-row'), function (tr) {
+      var g = tr.querySelector('[name$="-alt_group"]');
+      return g && !tr.classList.contains('empty-form') && g.name.indexOf('__prefix__') < 0;
+    });
+  }
+  function info(tr, i) {
+    var g = tr.querySelector('[name$="-alt_group"]'), o = tr.querySelector('[name$="-alt_order"]');
+    var c = tr.querySelector('select[name$="-component"]'), q = tr.querySelector('[name$="-qty_per"]');
+    var d = tr.querySelector('[name$="-DELETE"]'), op = tr.querySelector('[name$="-optional"]');
+    var name = norm(g.value);
+    return {
+      tr: tr, idx: i, g: g, o: o, name: name, key: name.toLowerCase(),
+      order: parseInt(o && o.value, 10) || 1,
+      sku: c && c.value && c.selectedIndex >= 0 ? norm(c.options[c.selectedIndex].text) : '',
+      qty: q ? String(q.value || '').replace(/([.,]\d*?)0+$/, '$1').replace(/[.,]$/, '') : '',
+      off: !!(d && d.checked), optional: !!(op && op.checked)
+    };
+  }
+  function scan() {
+    var all = rowsOf().map(info), groups = {}, keys = [];
+    all.forEach(function (r) {
+      if (!r.key || r.off || r.optional) return;
+      if (!groups[r.key]) { groups[r.key] = {name: r.name, key: r.key, m: []}; keys.push(r.key); }
+      groups[r.key].m.push(r);
+    });
+    keys.forEach(function (k) {
+      groups[k].m.sort(function (a, b) { return a.order - b.order || a.idx - b.idx; });
+    });
+    return {all: all, groups: groups, keys: keys};
+  }
+  function skus(list) { return list.map(function (x) { return x.sku || TX.empty; }).join(' → '); }
+
+  function flash(tr) {
+    tr.scrollIntoView({block: 'center', behavior: 'smooth'});
+    tr.classList.add('bom-alt-flash');
+    setTimeout(function () { tr.classList.remove('bom-alt-flash'); }, 1200);
+  }
+  function button(cell, tr) {
+    if (cell.querySelector('.bom-alt-btn')) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'bom-alt-btn';
+    b.textContent = '🔁';
+    b.title = TX.menuTitle;
+    b.setAttribute('aria-haspopup', 'menu');
+    b.addEventListener('click', function () { openMenu(tr, b); });
+    var inp = cell.querySelector('input');
+    inp.parentNode.insertBefore(b, inp.nextSibling);
+  }
+
+  var sum = document.createElement('div');
+  sum.className = 'bom-alt-sum';
+  var h2 = group.querySelector('h2');
+  if (h2 && h2.parentNode) h2.parentNode.insertBefore(sum, h2.nextSibling);
+  else group.insertBefore(sum, group.firstChild);
+
+  function paint() {
+    var s = scan();
+    s.all.forEach(function (r) {
+      var cell = r.g.closest('td') || r.g.parentNode;
+      button(cell, r.tr);
+      var tag = cell.querySelector('.bom-alt-tag');
+      if (!tag) { tag = document.createElement('span'); cell.appendChild(tag); }
+      tag.className = 'bom-alt-tag';
+      tag.textContent = '';
+      tag.title = '';
+      r.tr.classList.remove('bom-alt-in', 'bom-alt-main');
+      r.tr.style.removeProperty('--bom-alt');
+      if (r.off || !r.name) return;
+      if (r.optional) { tag.textContent = TX.optional; tag.classList.add('warn'); return; }
+      var g = s.groups[r.key];
+      if (g.m.length < 2) { tag.textContent = TX.alone; tag.classList.add('warn'); return; }
+      var pos = g.m.indexOf(r);
+      r.tr.style.setProperty('--bom-alt', color(s.keys.indexOf(r.key)));
+      r.tr.classList.add('bom-alt-in');
+      tag.classList.add('on');
+      if (pos === 0) {
+        r.tr.classList.add('bom-alt-main');
+        tag.textContent = TX.primary;
+        tag.title = fmt(TX.tipPrimary, skus(g.m.slice(1)));
+      } else {
+        tag.textContent = fmt(TX.alt, pos);
+        tag.title = fmt(TX.tipAlt, skus(g.m.slice(0, pos)));
+      }
+    });
+    // зведення над таблицею: «🔁 Кабель: ⭐ CA-…1000 × 0,5 → CA-…500 × 1»
+    sum.textContent = '';
+    var live = s.all.filter(function (r) { return !r.off; });
+    if (live.length < 2) return;
+    s.keys.forEach(function (k, gi) {
+      var g = s.groups[k];
+      if (g.m.length < 2) return;
+      var line = document.createElement('div');
+      line.className = 'bom-alt-line';
+      line.style.setProperty('--bom-alt', color(gi));
+      var b = document.createElement('b');
+      b.setAttribute('translate', 'no');
+      b.textContent = '🔁 ' + g.name;
+      line.appendChild(b);
+      line.appendChild(document.createTextNode(': '));
+      g.m.forEach(function (x, i) {
+        if (i) line.appendChild(document.createTextNode(' → '));
+        var sp = document.createElement('span');
+        sp.className = 'bom-alt-go';
+        sp.setAttribute('translate', 'no');
+        sp.textContent = (i ? '' : '⭐ ') + (x.sku || TX.empty) + (x.qty ? ' × ' + x.qty : '');
+        sp.title = TX.perUnit;
+        sp.addEventListener('click', function () { flash(x.tr); });
+        line.appendChild(sp);
+      });
+      sum.appendChild(line);
+    });
+    var hint = document.createElement('div');
+    hint.className = 'bom-alt-hint';
+    hint.textContent = TX.hint;
+    sum.appendChild(hint);
+  }
+
+  // зміни — лише в полях форми; ↶ Скасувати повертає попередні значення
+  function snap() {
+    return rowsOf().map(function (tr) {
+      var g = tr.querySelector('[name$="-alt_group"]'), o = tr.querySelector('[name$="-alt_order"]');
+      return [g, g.value, o, o.value];
+    });
+  }
+  function apply(fn, message) {
+    var before = snap();
+    fn();
+    paint();
+    if (window.MVMenu && message) {
+      MVMenu.toast(message(), {undo: function () {
+        before.forEach(function (x) { x[0].value = x[1]; x[2].value = x[3]; });
+        paint();
+      }});
+    }
+  }
+  function setGroup(list, name) {
+    list.forEach(function (r, i) { r.g.value = name; r.o.value = i + 1; });
+  }
+  function clear(r) { r.g.value = ''; r.o.value = 1; }
+  function leaveGroup(idx) {
+    var s = scan(), r = s.all[idx], g = r.key && s.groups[r.key];
+    clear(r);
+    if (!g) return;
+    var rest = g.m.filter(function (x) { return x !== r; });
+    if (rest.length === 1) clear(rest[0]);          // група з одного рядка — звичайний компонент
+    else setGroup(rest, g.name);
+  }
+  function suggest(a, b) {
+    var i = 0;
+    while (i < a.length && i < b.length && a[i].toLowerCase() === b[i].toLowerCase()) i++;
+    var p = a.slice(0, i).replace(/[\s\-_.\/]+$/, '');
+    return (p.length >= 3 ? p : TX.defaultName).slice(0, NAME_MAX);
+  }
+  function groupText(key) {
+    var g = scan().groups[key];
+    return g ? skus(g.m) : '';
+  }
+  function join(me, t) {
+    var s = scan(), tg = t.key && s.groups[t.key], name;
+    if (tg) name = tg.name;
+    else {
+      name = window.prompt(TX.askName, suggest(me.sku, t.sku));
+      if (name == null) return;
+      name = norm(name).slice(0, NAME_MAX);
+      if (!name) return;
+    }
+    var key = name.toLowerCase();
+    apply(function () {
+      var s1 = scan(), mine = s1.all[me.idx];
+      if (mine.key && mine.key !== key) leaveGroup(me.idx);
+      var s2 = scan(), g = s2.groups[key];
+      var list = g ? g.m.filter(function (x) { return x.idx !== me.idx; }) : [];
+      if (!list.some(function (x) { return x.idx === t.idx; })) list.unshift(s2.all[t.idx]);
+      list.push(s2.all[me.idx]);
+      setGroup(list, name);
+    }, function () { return fmt(TX.done, name, groupText(key)); });
+  }
+  function reorder(me, how) {
+    apply(function () {
+      var s = scan(), r = s.all[me.idx], g = s.groups[r.key], list = g.m.slice(), pos = list.indexOf(r);
+      list.splice(pos, 1);
+      list.splice(how === 'first' ? 0 : Math.max(0, Math.min(list.length, pos + how)), 0, r);
+      setGroup(list, g.name);
+    }, function () { var k = scan().all[me.idx].key; return fmt(TX.done, scan().groups[k].name, groupText(k)); });
+  }
+  function rename(me) {
+    var s = scan(), g = s.groups[me.key];
+    var name = window.prompt(TX.askName, g.name);
+    if (name == null) return;
+    name = norm(name).slice(0, NAME_MAX);
+    if (!name || name === g.name) return;
+    apply(function () {
+      var key = name.toLowerCase(), other = scan().groups[key];
+      var list = g.m.map(function (x) { return scan().all[x.idx]; });
+      if (other && key !== g.key) list = other.m.concat(list);   // назва іншої групи — разом, своя черговість
+      setGroup(list, name);
+    }, function () { return fmt(TX.renamed, name); });
+  }
+
+  function openMenu(tr, at) {
+    if (!window.MVMenu) return;
+    var s = scan(), me = s.all.filter(function (x) { return x.tr === tr; })[0];
+    if (!me) return;
+    var g = me.key && !me.off && !me.optional ? s.groups[me.key] : null;
+    var items = [];
+    if (me.off) items.push({type: 'hint', label: TX.deleted});
+    else if (!me.sku) items.push({type: 'hint', label: TX.pickFirst});
+    else if (me.optional) items.push({type: 'hint', label: TX.optionalHint});
+    else {
+      var others = s.all.filter(function (x) { return x.tr !== tr && x.sku && !x.off && !x.optional; });
+      items.push({type: 'submenu', label: TX.replaces, items: others.length ? others.map(function (o) {
+        var same = !!g && o.key === me.key;
+        return {label: o.sku + (o.name ? '  · 🔁 ' + o.name : ''), data: true, disabled: same,
+                hint: same ? TX.already : '', onSelect: function () { join(me, o); }};
+      }) : [{type: 'hint', label: TX.noOthers}]});
+      if (g && g.m.length > 1) {
+        var pos = g.m.indexOf(me), last = g.m.length - 1;
+        items.push({type: 'separator'});
+        items.push({label: TX.makePrimary, disabled: pos === 0, onSelect: function () { reorder(me, 'first'); }});
+        items.push({label: TX.earlier, disabled: pos === 0, onSelect: function () { reorder(me, -1); }});
+        items.push({label: TX.later, disabled: pos === last, onSelect: function () { reorder(me, 1); }});
+        items.push({label: TX.rename, onSelect: function () { rename(me); }});
+      }
+    }
+    if (me.name && !me.off) {
+      items.push({label: TX.leave, onSelect: function () {
+        var name = me.name;
+        apply(function () { leaveGroup(me.idx); }, function () { return fmt(TX.left, me.sku || TX.empty, name); });
+      }});
+    }
+    items.push({type: 'separator'});
+    items.push({type: 'hint', label: TX.afterSave});
+    MVMenu.open(at, items, {title: TX.menuTitle, titleData: me.sku || TX.empty});
+  }
+
+  group.addEventListener('contextmenu', function (e) {
+    if (e.shiftKey || !window.MVMenu) return;
+    var tr = e.target.closest && e.target.closest('tr.form-row');
+    if (!tr || tr.classList.contains('empty-form') || !tr.querySelector('[name$="-alt_group"]')) return;
+    // у текстовому полі з курсором — звичайне меню браузера (вставити, копіювати)
+    if (e.target.matches('input:not([type=checkbox]), textarea') && document.activeElement === e.target) return;
+    e.preventDefault();
+    openMenu(tr, e);
+  });
+  group.addEventListener('input', paint);
+  group.addEventListener('change', paint);
+  if (window.django && django.jQuery) django.jQuery(group).on('change', 'select', paint);   // select2 компонента
+  document.addEventListener('formset:added', paint);
+  document.addEventListener('formset:removed', paint);
+  paint();
+}
 
 /* ── Sync from DigiKey listing ─────────────────────────────────────────── */
 (function() {

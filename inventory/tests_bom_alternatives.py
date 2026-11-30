@@ -156,6 +156,10 @@ class PagesTests(AltBase):
         self.assertContains(r, 'name="components-0-alt_group"')
         self.assertContains(r, "🔁 Кабель")
         self.assertContains(r, "разом на 33 шт.")
+        # позначки й меню правого кліку (JS у change_form.html): основний / заміна, «Заміна для…»
+        self.assertContains(r, "bomAlternatives(group)")
+        self.assertContains(r, "⭐ основний")
+        self.assertContains(r, "🔁 Заміна для…")
 
     def test_order_decides_which_goes_first(self):
         ProductComponent.objects.filter(component=self.meter).update(alt_order=1)
