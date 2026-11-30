@@ -100,6 +100,13 @@ document.addEventListener('DOMContentLoaded', function () {
 .bom-alt-line .bom-alt-go { cursor: pointer; text-decoration: underline dotted; }
 .bom-alt-hint { color: var(--text-muted, #888); margin-top: 3px; }
 #components-group tr.bom-alt-flash > td { outline: 2px solid var(--bom-alt, var(--primary, #1976d2)); }
+/* 📍 склад для списку «Component» (inventory/admin_bom_pick.py) */
+.bom-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 6px; font-size: 12px; }
+.bom-pick select { font-size: 12px; max-width: 320px; }
+.bom-pick-hint { color: var(--text-muted, #888); }
+.select2-results .bom-ac-where { color: var(--text-muted, #888); font-size: 11px; }
+.select2-results .bom-ac-where.here { color: var(--success-fg, #2e7d32); font-weight: 600; }
+.select2-results .select2-results__option--highlighted .bom-ac-where { color: inherit; }
 
 /* Attrs table */
 .inv-attrs-wrap { margin: 4px 0 8px; width: 100%; }
@@ -283,6 +290,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   });
   bomAlternatives(group);
+  if (window.bomPickInit) bomPickInit(group);     // 📍 склад для списку «Component» (admin_bom_pick.py)
 });
 
 /* ── 🔁 Заміни в BOM: які рядки поєднані й який основний ───────────────────
@@ -1198,6 +1206,84 @@ document.addEventListener('DOMContentLoaded', function () {
   loadEcb();
 });
 </script>
+{% if bom_pick %}{{ bom_pick|json_script:"bom-pick" }}
+<script>
+/* 📍 Компонент для BOM з вибраного складу (inventory/admin_bom_pick.py). Склад — над таблицею BOM (localStorage
+   «bom-loc»): без пошуку в списку «Component» лише те, що там лежить; пошук за артикулом — на всіх складах, спершу
+   вибраний; біля кожного результату — де лежить. Запити select2 саме цього поля йдуть на bom-components/
+   (ajaxPrefilter), решта автокомплітів картки — як були. Тут, бо select2 ініціалізується на jQuery ready. */
+(function () {
+  var $ = window.django && django.jQuery, el = document.getElementById('bom-pick'), cfg;
+  if (!$ || !$.fn || !$.fn.select2 || !el) return;
+  try { cfg = JSON.parse(el.textContent) || {}; } catch (e) { return; }
+  var KEY = 'bom-loc';
+  var TX = {
+    show: '{% trans "📍 У списку «Component»:" %}',
+    all: '{% trans "усі склади" %}',
+    hint: '{% trans "Без пошуку — лише те, що лежить на цьому складі; пошук за артикулом — на всіх складах, спершу цей." %}',
+    here: '{% trans "лежить на вибраному складі" %}',
+    other: '{% trans "на вибраному складі немає" %}',
+    none: '{% trans "ніде немає" %}',
+    count: '{% trans "товарів на складі" %}'
+  };
+  function loc() {
+    var v = '';
+    try { v = localStorage.getItem(KEY) || ''; } catch (e) {}
+    return (cfg.locations || []).some(function (l) { return String(l.id) === v; }) ? v : '';
+  }
+  $.ajaxPrefilter(function (o) {
+    if (typeof o.data !== 'string' || !o.url || o.url.indexOf('/autocomplete/') < 0) return;
+    if (!/(^|&)model_name=productcomponent(&|$)/.test(o.data) || !/(^|&)field_name=component(&|$)/.test(o.data)) return;
+    o.url = cfg.url;
+    var v = loc();
+    if (v) o.data += '&loc=' + encodeURIComponent(v);
+  });
+  var base = $.fn.select2.defaults.defaults && $.fn.select2.defaults.defaults.templateResult;
+  $.fn.select2.defaults.set('templateResult', function (d, c) {
+    if (!d || d.loading || d.where === undefined) return base ? base(d, c) : d.text;
+    var row = $('<span class="bom-ac"></span>');
+    row.append($('<span></span>').text(d.text));
+    var w = $('<span class="bom-ac-where" translate="no"></span>').text('  · 📍 ' + (d.where || TX.none));
+    if (d.here === true) w.addClass('here').attr('title', TX.here);
+    else if (d.here === false) w.attr('title', TX.other);
+    return row.append(w);
+  });
+  window.bomPickInit = function (group) {
+    if (!cfg.locations || !cfg.locations.length || group.querySelector('.bom-pick')) return;
+    var bar = document.createElement('div');
+    bar.className = 'bom-pick';
+    var label = document.createElement('span');
+    label.textContent = TX.show;
+    var sel = document.createElement('select');
+    sel.setAttribute('aria-label', TX.show);
+    var all = document.createElement('option');
+    all.value = '';
+    all.textContent = TX.all;
+    sel.appendChild(all);
+    cfg.locations.forEach(function (l) {
+      var o = document.createElement('option');
+      o.value = String(l.id);
+      o.setAttribute('translate', 'no');
+      o.textContent = l.code + (l.name && l.name !== l.code ? ' — ' + l.name : '') + ' · ' + l.count;
+      o.title = l.type + ' · ' + TX.count + ': ' + l.count;
+      sel.appendChild(o);
+    });
+    sel.value = loc();
+    sel.addEventListener('change', function () {
+      try { localStorage.setItem(KEY, sel.value); } catch (e) {}
+    });
+    var hint = document.createElement('span');
+    hint.className = 'bom-pick-hint';
+    hint.textContent = TX.hint;
+    bar.appendChild(label);
+    bar.appendChild(sel);
+    bar.appendChild(hint);
+    var h2 = group.querySelector('h2');
+    if (h2 && h2.parentNode) h2.parentNode.insertBefore(bar, h2.nextSibling);
+    else group.insertBefore(bar, group.firstChild);
+  };
+})();
+</script>{% endif %}
 {% endblock %}
 
 {% block object-tools-items %}

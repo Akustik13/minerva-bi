@@ -2835,6 +2835,8 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
         from .admin_currency import card_config
         from .admin_prices import editor_config
         extra_context["bp_config"] = {**editor_config(), **card_config(object_id)}
+        from .admin_bom_pick import config as bom_pick_config     # 📍 склад над таблицею BOM
+        extra_context["bom_pick"] = bom_pick_config()
         if self._ai_fill_can(request):          # «🤖 AI: заповнити з даташита…» (і після помилки форми)
             from .services.ai_fill import config as ai_fill_config
             obj = Product.objects.filter(pk=object_id).first() if str(object_id or "").isdigit() else None
@@ -3685,6 +3687,9 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
             # 📋 Копіювати товар (inventory/admin_copy.py, services/product_copy.py)
             path("<int:pk>/copy/", self.admin_site.admin_view(self._copy_view),
                  name="inventory_product_copy"),
+            # 📍 пошук компонента для BOM з вибраного складу (inventory/admin_bom_pick.py)
+            path("bom-components/", self.admin_site.admin_view(self._bom_components_view),
+                 name="inventory_product_bom_components"),
             path("move-stock/", self.admin_site.admin_view(self._move_stock_bulk_view),
                  name="inventory_product_move_stock_bulk"),
             path("<int:pk>/move-stock/", self.admin_site.admin_view(self._move_stock_view),
@@ -3740,6 +3745,10 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
     def _copy_view(self, request, pk):
         from .admin_copy import copy_view
         return copy_view(self, request, pk)
+
+    def _bom_components_view(self, request):
+        from .admin_bom_pick import view
+        return view(self, request)
 
     def _move_stock_view(self, request, pk):
         from .admin_locations import move_view

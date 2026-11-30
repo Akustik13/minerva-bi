@@ -1094,6 +1094,24 @@ def home_location(product_id, settings=None):
             or order_location(s))
 
 
+def at_location(location_id):
+    """Для annotate (OuterRef — товар): фізичний залишок товару на цій локації, без резервів (пласкі SUM —
+    як _bom_demand_subqueries). Ним «📍 Склад» над BOM картки товару відбирає компоненти (admin_bom_pick)."""
+    rows = (InventoryTransaction.objects
+            .filter(product=OuterRef("pk"), location_id=location_id).exclude(tx_type=TX.RESERVED).order_by()
+            .annotate(t=_sum(F("qty"))).values("t")[:1])
+    return Coalesce(Subquery(rows, output_field=_DEC), _ZERO)
+
+
+def location_counts() -> dict:
+    """{pk локації: скільки різних товарів там лежить (залишок > 0, без резервів)} — для вибору складу."""
+    out = {}
+    for r in (InventoryTransaction.objects.exclude(tx_type=TX.RESERVED).order_by()
+              .values("location_id", "product_id").annotate(t=Sum("qty")).filter(t__gt=0)):
+        out[r["location_id"]] = out.get(r["location_id"], 0) + 1
+    return out
+
+
 def on_hand_by_location(product_ids) -> dict:
     """{pk товару: [{location_id, code, name, type, qty}]} — фізичний залишок по активних локаціях (без
     резервів), нулі й мінуси не показуються; більше — першим, тож перший рядок — звідки списується компонент

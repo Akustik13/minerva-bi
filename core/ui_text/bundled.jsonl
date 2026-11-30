@@ -4966,6 +4966,7 @@
 {"uk": "Без позначки — лист виглядає як від вас.", "en": "No mark — the email looks like it comes from you.", "de": "Ohne Hinweis — die E-Mail sieht aus, als käme sie von Ihnen."}
 {"uk": "Без позначки — лист як від вас", "en": "No mark — the email as if from you", "de": "Ohne Hinweis — E-Mail wie von Ihnen"}
 {"uk": "Без порівняння", "en": "No comparison", "de": "Ohne Vergleich"}
+{"uk": "Без пошуку — лише те, що лежить на цьому складі; пошук за артикулом — на всіх складах, спершу цей.", "en": "Without a search — only what lies in this warehouse; searching by SKU covers all warehouses, this one first.", "de": "Ohne Suche — nur, was in diesem Lager liegt; die Suche nach Artikelnummer umfasst alle Lager, dieses zuerst."}
 {"uk": "Без пресету за замовчуванням", "en": "No default preset", "de": "Keine Standardvorlage"}
 {"uk": "Без прив'язки (поле «Магазин» порожнє), тому працюють з магазином за замовчуванням: {0}", "en": "Not linked (the “Shop” field is empty), so they work with the default shop: {0}", "de": "Ohne Zuordnung (das Feld „Shop“ ist leer), daher arbeiten sie mit dem Standard-Shop: {0}"}
 {"uk": "Без проєкту Minerva", "en": "Without Minerva project", "de": "Ohne Minerva-Projekt"}
@@ -19091,6 +19092,7 @@
 {"uk": "У скількох відправленнях за весь час до злиття була хоча б одна така коробка.", "en": "In how many shipments over all time before the merge there was at least one such box.", "de": "In wie vielen Sendungen vor der Zusammenführung mindestens ein solcher Karton war."}
 {"uk": "У скількох відправленнях за період була хоча б одна така коробка. Три однакові коробки в одному відправленні — 1 відправлення. Рахуються оформлені відправлення від нас: передано перевізнику, етикетка готова, у дорозі, доставлено.", "en": "In how many shipments during the period there was at least one such box. Three identical boxes in one shipment — 1 shipment. Our booked shipments count: handed to the carrier, label ready, in transit, delivered.", "de": "In wie vielen Sendungen im Zeitraum mindestens ein solcher Karton war. Drei gleiche Kartons in einer Sendung — 1 Sendung. Gezählt werden unsere gebuchten Sendungen: an den Versanddienst übergeben, Etikett bereit, unterwegs, zugestellt."}
 {"uk": "У скількох відправленнях за період були такі розміри.", "en": "In how many shipments during the period there were these dimensions.", "de": "In wie vielen Sendungen im Zeitraum diese Maße vorkamen."}
+{"uk": "У списку «Component»", "en": "In the “Component” list", "de": "In der Liste „Component“"}
 {"uk": "У списку замовлень", "en": "In the order list", "de": "In der Bestellliste"}
 {"uk": "У списку замовлень при наведенні на Артикул показує фото товару зі складу. Вимкніть якщо це сповільнює роботу.", "en": "In the order list, hovering over the SKU shows the product photo from stock. Turn off if it slows things down.", "de": "In der Auftragsliste zeigt das Darüberfahren über die Artikelnummer das Artikelfoto aus dem Lager. Deaktivieren, wenn es die Arbeit verlangsamt."}
 {"uk": "У списку замовлень при наведенні на значок 📄 показує маленький попередній перегляд PDF.", "en": "In the order list, hovering over the 📄 icon shows a small PDF preview.", "de": "In der Auftragsliste zeigt das Darüberfahren über das 📄-Symbol eine kleine PDF-Vorschau."}
@@ -22852,6 +22854,7 @@
 {"uk": "кінець раніше за початок", "en": "end is before the start", "de": "Ende liegt vor dem Beginn"}
 {"uk": "кінець раніше за початок.", "en": "the end is before the start.", "de": "das Ende liegt vor dem Beginn."}
 {"uk": "кінець: повернення вихідного стану", "en": "end: restoring the initial state", "de": "Ende: Wiederherstellung des Ausgangszustands"}
+{"uk": "лежить на вибраному складі", "en": "lies in the selected warehouse", "de": "liegt im ausgewählten Lager"}
 {"uk": "лип", "en": "Jul", "de": "Jul"}
 {"uk": "липень", "en": "July", "de": "Juli"}
 {"uk": "липня", "en": "July", "de": "Juli"}
@@ -23174,6 +23177,7 @@
 {"uk": "на бланку Commercial Invoice", "en": "on the Commercial Invoice letterhead", "de": "auf dem Briefbogen der Commercial Invoice"}
 {"uk": "на бланку Commercial Invoice (логотип, реквізити й таблиця адрес — з бланка; бланк CI змінили — Angebot теж)", "en": "on the Commercial Invoice letterhead (logo, company details and address table come from the letterhead; if the CI letterhead changes, so does the Angebot)", "de": "auf dem Commercial-Invoice-Briefbogen (Logo, Firmenangaben und Adresstabelle stammen vom Briefbogen; wird der CI-Briefbogen geändert, ändert sich auch das Angebot)"}
 {"uk": "на бланку Commercial Invoice — логотип, реквізити, печатка й підпис", "en": "on the Commercial Invoice letterhead — logo, company details, stamp and signature", "de": "auf dem Briefbogen der Commercial Invoice — Logo, Firmendaten, Stempel und Unterschrift"}
+{"uk": "на вибраному складі немає", "en": "not in the selected warehouse", "de": "nicht im ausgewählten Lager"}
 {"uk": "на діаграмі — пунктиром кольором наради, у PDF — сторінка «що й чому змінюється», в Excel — аркуш змін, у листі — рядок, що це ще пропозиції; зніміть галочку — план без пропозицій", "en": "on the chart — dashed in the meeting's colour, in the PDF — a page «what changes and why», in Excel — a sheet of changes, in the e-mail — a line saying these are still proposals; untick — the plan without proposals", "de": "im Diagramm — gestrichelt in der Farbe der Besprechung, im PDF — eine Seite «was sich ändert und warum», in Excel — ein Blatt mit Änderungen, in der E-Mail — ein Satz, dass es noch Vorschläge sind; Häkchen entfernen — Plan ohne Vorschläge"}
 {"uk": "на запит", "en": "on request", "de": "auf Anfrage"}
 {"uk": "на картці замовлення показуватиме рекомендовану коробку та розраховану вагу посилки автоматично.", "en": "the order card will automatically show the recommended box and the calculated parcel weight.", "de": "die Auftragskarte zeigt automatisch den empfohlenen Karton und das berechnete Paketgewicht an."}
@@ -25408,6 +25412,7 @@
 {"uk": "товарів ({0} г).", "en": "of products ({0} g).", "de": "der Artikel ({0} g)."}
 {"uk": "товарів ({0} г). Розміри не визначено", "en": "of products ({0} g). Dimensions not determined", "de": "der Artikel ({0} g). Maße nicht ermittelt"}
 {"uk": "товарів на своєму сервері (media/products/…), щоб картки товарів, огляд складу, Angebote й листи відкривали їх", "en": "of products on its own server (media/products/…) so that product cards, the stock overview, Angebote and e-mails open them", "de": "von Artikeln auf dem eigenen Server (media/products/…), damit Artikelkarten, Lagerübersicht, Angebote und E-Mails sie"}
+{"uk": "товарів на складі", "en": "products in the warehouse", "de": "Artikel im Lager"}
 {"uk": "товарів на цій сторінці, одразу після збереження. Позиція магазину далі", "en": "products on this page, immediately after saving. The shop line is then", "de": "Artikel auf dieser Seite, unmittelbar nach dem Speichern. Die Webshop-Position wird danach"}
 {"uk": "товарів на цій сторінці, одразу після збереження. Позиція магазину далі оновлюється разом з базовими цінами; ціна в валюті магазину — за курсом із «Налаштувань цін».", "en": "products on this page, immediately after saving. The shop line is then updated together with the base prices; the price in the shop’s currency — at the rate from “Price settings”.", "de": "Artikel auf dieser Seite, unmittelbar nach dem Speichern. Die Webshop-Position wird danach zusammen mit den Basispreisen aktualisiert; der Preis in der Webshop-Währung — zum Kurs aus den „Preiseinstellungen“."}
 {"uk": "товарів немає", "en": "no products", "de": "keine Artikel"}
@@ -25730,6 +25735,7 @@
 {"uk": "усі місяці", "en": "all months", "de": "alle Monate"}
 {"uk": "усі погодились", "en": "everyone agreed", "de": "alle haben zugestimmt"}
 {"uk": "усі позиції повністю; часткове відправлення — через «Вручну»", "en": "all items in full; partial shipment — via “Manually”", "de": "alle Positionen vollständig; Teilsendung — über „Manuell“"}
+{"uk": "усі склади", "en": "all warehouses", "de": "alle Lager"}
 {"uk": "усі сховано", "en": "all hidden", "de": "alle ausgeblendet"}
 {"uk": "усі фази завершено", "en": "all phases completed", "de": "alle Phasen abgeschlossen"}
 {"uk": "усі факти, номери замовлень, артикули, кількості, дати, адреси й числа — без змін; нічого не додавай від себе", "en": "усі факти, номери замовлень, артикули, кількості, дати, адреси й числа — без змін; нічого не додавай від себе", "de": "усі факти, номери замовлень, артикули, кількості, дати, адреси й числа — без змін; нічого не додавай від себе"}
