@@ -185,6 +185,17 @@ class OAuthTests(TestCase):
         self.assertEqual(r.status_code, 200, r.content)
         fresh = r.json()
         self.assertEqual(self.rpc(fresh['access_token'], 'ping').status_code, 200)
+        # той самий токен оновлення одразу ще раз — паралельні запити клієнта (Claude, 01.12): не відкликати
+        r = self.token(grant_type='refresh_token', refresh_token=tokens['refresh_token'], client_id=client_id)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(self.rpc(r.json()['access_token'], 'ping').status_code, 200)
+        self.assertEqual(self.rpc(fresh['access_token'], 'ping').status_code, 200)
+        key.refresh_from_db()
+        self.assertTrue(key.is_active)
+        # пізніше за REUSE_GRACE — це вже крадіжка: усе підключення відкликано
+        from api import oauth
+        OAuthToken.objects.filter(kind=OAuthToken.REFRESH, used_at__isnull=False).update(
+            used_at=timezone.now() - oauth.REUSE_GRACE - timedelta(seconds=1))
         r = self.token(grant_type='refresh_token', refresh_token=tokens['refresh_token'], client_id=client_id)
         self.assertEqual(r.json()['error'], 'invalid_grant')
         key.refresh_from_db()

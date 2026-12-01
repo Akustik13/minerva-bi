@@ -9,7 +9,8 @@
   власні схеми програм; `REGISTER_PER_HOUR` з адреси);
 - код дозволу + PKCE S256 — `/oauth/authorize/` (людина входить у Minerva й натискає «Дозволити», `approve`);
 - токени — `POST /oauth/token/` (`exchange`: authorization_code, refresh_token з ротацією; повторне використання
-  коду чи токена оновлення відкликає все підключення — `revoke_key`), відкликання RFC 7009 — `POST /oauth/revoke/`;
+  коду чи токена оновлення відкликає все підключення — `revoke_key`; токен оновлення ще раз протягом `REUSE_GRACE`
+  — паралельні запити того самого клієнта, видається ще одна пара), відкликання RFC 7009 — `POST /oauth/revoke/`;
 - resource RFC 8707 — токен діє лише на MCP цього сервера (`same_resource`).
 
 Кожне підключення — 🔒 ключ API (`APIKey.oauth_client`; власник = агент = людина, права — що вона дозволила:
@@ -33,6 +34,7 @@ SCOPES = ('agent:read', 'agent:write')
 CODE_TTL = timedelta(minutes=10)
 ACCESS_TTL = timedelta(hours=1)
 REFRESH_TTL = timedelta(days=60)
+REUSE_GRACE = timedelta(minutes=2)     # той самий токен оновлення ще раз — паралельні запити клієнта, не крадіжка
 REDIRECTS_MAX = 10
 REDIRECT_LEN = 500
 REGISTER_PER_HOUR = 30
@@ -414,8 +416,10 @@ def _from_refresh(client, data) -> dict:
                .filter(token_hash=digest(data.get('refresh_token')), kind=OAuthToken.REFRESH).first())
         if tok is None or tok.client_id != client.pk:
             failed = 'невідомий токен оновлення'
-        elif tok.used_at:
+        elif tok.used_at and now - tok.used_at > REUSE_GRACE:
             failed, replay = 'токен оновлення вже використано — підключення відкликано, дозвольте знову', tok.api_key
+        # used_at у межах REUSE_GRACE — той самий клієнт оновив двічі майже одночасно (Claude шле запити паралельно:
+        # два 401 «прострочено» → два оновлення тим самим токеном) — не крадіжка: видаємо ще одну пару
         elif tok.expires_at < now or not _key_alive(tok.api_key):
             failed = 'підключення вимкнено або прострочено — дозвольте знову'
         elif not can_authorize(tok.user):
@@ -428,8 +432,9 @@ def _from_refresh(client, data) -> dict:
             else:
                 scopes = [s for s in scopes if s in asked]
         if not failed:
-            tok.used_at = now
-            tok.save(update_fields=['used_at'])
+            if not tok.used_at:                     # повтор у межах REUSE_GRACE не подовжує вікно
+                tok.used_at = now
+                tok.save(update_fields=['used_at'])
             out = issue(tok.api_key, client, tok.user, scopes, tok.personal, tok.resource)
     if failed:
         revoke_key(replay)
