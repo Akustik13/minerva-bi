@@ -69,3 +69,17 @@ def _order_paid(sender, instance, created=False, raw=False, **kwargs):
         from .paid_status import safe_apply
         pk = instance.pk
         transaction.on_commit(lambda: safe_apply(pk))
+
+
+@receiver(post_save, sender="shipping.Shipment", dispatch_uid="shop_label_status")
+def _label_created(sender, instance, created=False, raw=False, **kwargs):
+    """Посилка стала «Етикетка готова» → після commit правило магазину «Коли замовлення стає «Відправлено»»
+    (shop/label_status.py). Старий стан ставить pre_save доставки (`_old_ship_status`)."""
+    if raw or not instance.order_id or instance.status != "label_ready":
+        return
+    if not created and getattr(instance, "_old_ship_status", None) == "label_ready":
+        return
+    from django.db import transaction
+    from .label_status import safe_apply
+    pk = instance.pk
+    transaction.on_commit(lambda: safe_apply(pk))

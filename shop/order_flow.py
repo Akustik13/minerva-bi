@@ -134,17 +134,22 @@ def steps(shop: Shop) -> list[dict]:
         "links": [],
     })
     mail = _ship_mail()
+    tracking = _tracking_on()
+    if shop.shipped_on == Shop.SHIPPED_LABEL:      # 🏷 shop/label_status.py
+        ship_who = [(AUTO, "Minerva — щойно створено етикетку (UPS, DHL, FedEx, Jumingo, трек-номер вручну)")]
+    else:
+        ship_who = ([(AUTO, "Трекінг — коли перевізник забрав посилку")] if tracking else []) + [
+            (PERSON, "Ви — «✅ Відправлено» на сторінці відправлення")]
     rows.append({
         "status": "🚚 Відправлено",
-        "who": [(PERSON, "Ви — оформили посилку й «✅ Відправлено» на сторінці відправлення")],
+        "who": ship_who,
         "what": [x for x in (
             {"auto": "✉️ покупцю — лист з трек-номером, сам після оформлення UPS",
              "button": "✉️ покупцю — лист з трек-номером кнопкою «Надіслати клієнту»",
              "off": "✉️ листа з трек-номером немає (вимкнено)"}[mail],
             stock_at("shipped")) if x],
-        "links": [notify_page],
+        "links": [_go("shipped_on", "Коли «Відправлено»"), notify_page],
     })
-    tracking = _tracking_on()
     rows.append({
         "status": "✅ Доставлено",
         "who": [(AUTO, "Трекінг перевізника — сам")] if tracking else [(PERSON, "Ви — трекінг не налаштовано")],
