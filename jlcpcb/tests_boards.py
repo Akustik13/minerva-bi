@@ -167,3 +167,102 @@ class PageTests(TestCase):
         r = self.client.post(self.url, {"count": 1, "g-0-on": "1", "g-0-key": g["key"], "g-0-sku": "X1"})
         self.assertIn(r.status_code, (302, 403))
         self.assertFalse(Product.objects.filter(sku="X1").exists())
+
+
+LA = "LA220102-01A_Rev002_2L_KB6164_1x22x24_Y448"
+
+
+def _bound_order(oid="W2026112621300005", status="shipped"):
+    """W2026112621300005: плата LA220102-01A_Rev002… прив'язана до виробу LA220102-01A (той самий артикул)."""
+    finished = Product.objects.get_or_create(sku="LA220102-01A", defaults={"kind": Product.Kind.FINISHED})[0]
+    order = JLCOrder.objects.create(jlc_order_id=oid, jlc_order_number=oid, quantity=30, local_status=status,
+                                    description=LA, currency="USD", product=finished,
+                                    mapping_status=JLCOrder.MappingStatus.MATCHED)
+    line = JLCOrderLine.objects.create(order=order, file_name=LA, quantity=30, price=Decimal("25.47"),
+                                       status_key=status, product=finished)
+    purchase.sync(order)
+    order.refresh_from_db()
+    return order, line, finished
+
+
+class RebindTests(TestCase):
+    def test_separate_board_product_and_remember(self):
+        from inventory.models import ProductCategory
+        from jlcpcb.services.api import find_product_for_jlc_name
+        ProductCategory.objects.create(slug="pcb", name="Друковані плати")
+        order, line, finished = _bound_order()
+        other, other_line, _f = _bound_order(oid="W2", status="in_production")
+        self.assertTrue(boards.same_sku(line))
+        gs = boards.groups(order, only_line=line.pk)
+        g = gs[0]
+        self.assertEqual((g["key"], g["sku"], g["kind"], g["category"]),
+                         (f"rebind:{line.pk}", "LA220102-01A-PCB", "component", "pcb"))
+        self.assertEqual(g["rebind"], finished)
+        self.assertEqual(g["other_orders"], ["W2"])
+        res = boards.create(order, [{"key": g["key"], "sku": g["sku"], "name": g["name"], "kind": "component",
+                                     "category": "pcb", "others": True, "remember": True}])
+        pcb = Product.objects.get(sku="LA220102-01A-PCB")
+        self.assertEqual((res["created"], res["lines"], res["remembered"]), (["LA220102-01A-PCB"], 2, ["LA220102-01A"]))
+        for o, ln in ((order, line), (other, other_line)):
+            ln.refresh_from_db()
+            o.refresh_from_db()
+            self.assertEqual((ln.product_id, o.product_id), (pcb.pk, pcb.pk))
+            self.assertEqual(PurchaseOrderLine.objects.get(purchase_order=o.purchase_order).product_id, pcb.pk)
+        self.assertEqual(find_product_for_jlc_name("LA220102-01A_Rev003_2L_Y500")[0], pcb)   # наступні — плата
+        self.assertFalse(boards.same_sku(line))                       # «🟩 Окремий товар» більше не пропонується
+        self.assertIsNone(boards.rebind_group(order, line))
+        finished.refresh_from_db()
+        self.assertEqual(finished.kind, Product.Kind.FINISHED)                             # виріб — як був
+
+    def test_same_sku_refused(self):
+        order, line, finished = _bound_order()
+        g = boards.groups(order, only_line=line.pk)[0]
+        res = boards.create(order, [{"key": g["key"], "sku": "la220102-01a"}])
+        self.assertTrue(res["errors"])
+        line.refresh_from_db()
+        self.assertEqual(line.product_id, finished.pk)
+
+    def test_received_line_is_not_moved(self):
+        order, line, finished = _bound_order(status="delivered")
+        JLCOrder.objects.filter(pk=order.pk).update(local_status="delivered")
+        order.refresh_from_db()
+        purchase.receive(order)
+        line.refresh_from_db()
+        self.assertTrue(boards.received(line))
+        self.assertIsNone(boards.rebind_group(order, line))
+        with self.assertRaises(boards.BoardsError):
+            boards.unlink(line)
+        with self.assertRaises(boards.BoardsError):
+            boards.bind(line, Product.objects.create(sku="OTHER"))
+
+    def test_unlink(self):
+        order, line, finished = _bound_order()
+        boards.unlink(line)
+        line.refresh_from_db()
+        order.refresh_from_db()
+        self.assertIsNone(line.product_id)
+        self.assertEqual((order.product_id, order.mapping_status), (None, JLCOrder.MappingStatus.UNMATCHED))
+        self.assertIsNone(PurchaseOrderLine.objects.get(purchase_order=order.purchase_order).product_id)
+        self.assertEqual(len(boards.groups(order)), 1)                       # тепер — «створити товар»
+
+    def test_bind_page_rights_and_unlink(self):
+        from config.models import SystemSettings
+        SystemSettings.objects.update_or_create(pk=1, defaults={"is_onboarding_complete": True})
+        order, line, finished = _bound_order()
+        url = f"/admin/jlcpcb/jlcorder/{order.pk}/line/{line.pk}/bind/"
+        viewer = User.objects.create_user("viewer", "v@x.y", "p", is_staff=True)
+        viewer.user_permissions.add(Permission.objects.get(codename="view_jlcorder"))
+        self.client.force_login(viewer)
+        self.assertEqual(self.client.post(url, {"action": "unlink"}).status_code, 403)
+        self.client.force_login(User.objects.create_superuser("adm", "a@x.y", "p"))
+        html = self.client.get(url).content.decode()
+        self.assertIn("Окремий товар для плати", html)
+        self.assertIn(f"?line={line.pk}", html)
+        html = self.client.get(f"/admin/jlcpcb/jlcorder/{order.pk}/change/").content.decode()
+        self.assertIn("🟩 Окремий товар", html)
+        html = self.client.get(f"/admin/jlcpcb/jlcorder/{order.pk}/boards/?line={line.pk}").content.decode()
+        self.assertIn('value="LA220102-01A-PCB"', html)
+        self.assertIn("Зараз прив'язано до", html)
+        self.assertEqual(self.client.post(url, {"action": "unlink"}).status_code, 302)
+        line.refresh_from_db()
+        self.assertIsNone(line.product_id)

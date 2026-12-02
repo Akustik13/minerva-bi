@@ -32,6 +32,8 @@
 .jb-ex { margin-top: 8px; font-size: 12.5px; }
 .jb-ok { color: var(--ok, #2e7d32); font-weight: 600; }
 .jb-others { margin-top: 8px; font-size: 12.5px; }
+.jb-rebind { margin: 0 0 10px; padding: 6px 10px; border-left: 3px solid var(--warn, #f9a825); border-radius: 4px;
+  background: var(--bg-card-2, rgba(249,168,37,.08)); }
 .jb-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 0;
   background: var(--body-bg, var(--bg, #fff)); border-top: 1px solid var(--border-strong, #ccd3da); }
 .jb-bar .button { padding: 9px 18px; }
@@ -65,11 +67,15 @@
       <input type="hidden" name="g-{{ g.index }}-key" value="{{ g.key }}">
       <div class="jb-head">
         <label><input type="checkbox" name="g-{{ g.index }}-on" value="1" {% if g.checked %}checked{% endif %} {% if not can_change %}disabled{% endif %}>
-          {% if g.existing %}🔗 Прив'язати до наявного товару{% else %}🟩 Створити товар{% endif %}</label>
+          {% if g.rebind %}🟩 Окремий товар для плати{% elif g.existing %}🔗 Прив'язати до наявного товару{% else %}🟩 Створити товар{% endif %}</label>
         <span class="jb-muted">позицій: {{ g.lines|length }} · {{ g.qty }} шт</span>
         {% if g.closed_qty %}<span class="jb-muted">📦 уже доставлено: {{ g.closed_qty|floatformat:"-3" }} шт</span>{% endif %}
       </div>
       <div class="jb-files" translate="no">{% for f in g.files %}{{ f }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+      {% if g.rebind %}
+      <div class="jb-ex jb-rebind">🔁 Зараз прив'язано до <a href="{% url 'admin:inventory_product_change' g.rebind.pk %}" target="_blank" translate="no">{{ g.rebind.sku }}</a>
+        <span class="jb-muted">({{ g.rebind.get_kind_display }})</span> — плату буде перенесено на окремий товар нижче; {{ g.rebind.sku }} лишається як був.</div>
+      {% endif %}
       {% if g.existing %}
         <input type="hidden" name="g-{{ g.index }}-sku" value="{{ g.existing.sku }}">
         <div class="jb-ex">Товар з цим артикулом уже є:
@@ -92,10 +98,16 @@
           </select></div>
       </div>
       {% endif %}
+      {% if g.rebind %}
+      <div class="jb-others">
+        <label><input type="checkbox" name="g-{{ g.index }}-remember" value="1" {% if g.remember %}checked{% endif %}>
+          🧷 Запам'ятати: наступні файли «{{ g.head }}_…» з JLCPCB — теж цей товар</label>
+      </div>
+      {% endif %}
       {% if g.others %}
       <div class="jb-others">
         <label><input type="checkbox" name="g-{{ g.index }}-others" value="1" checked>
-          Також у інших замовленнях JLC без товару:</label>
+          {% if g.rebind %}Також у інших ще не прийнятих замовленнях JLC з {{ g.rebind.sku }}:{% else %}Також у інших замовленнях JLC без товару:{% endif %}</label>
         <span translate="no">{{ g.other_orders|join:", " }}</span> ({{ g.others|length }})
       </div>
       {% endif %}

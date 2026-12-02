@@ -12,7 +12,13 @@
   create(order, rows, …)   — створити товари (або взяти наявні з тим самим артикулом) і прив'язати позиції
                              (+ інших замовлень, якщо вибрано) → purchase.sync кожного замовлення; плати вже
                              доставлено, а позицію закупівлі закрито без товару («прибуло», на склад нічого) —
-                             receive_now оприбутковує їх на location_for (ключ той самий, що в purchase.receive).
+                             receive_now оприбутковує їх на location_for (ключ той самий, що в purchase.receive);
+  rebind_group(order, line)— плата прив'язана до товару з тим самим артикулом (виріб LA220102-01A, а файл
+                             «LA220102-01A_Rev002_…» — його плата): окремий товар «LA220102-01A-PCB», ті самі
+                             позиції ще не прийнятих замовлень, «запам'ятати» → JLCProductMapping (артикул з назви
+                             файлу → плата; прив'язка завжди перемагає авто-матч за артикулом);
+  bind / unlink(line)      — змінити / зняти товар позиції («🔗 Прив'язати»): уже прийняту на склад — ні
+                             (received), позиція закупівлі й товар замовлення — услід (_refresh_order_product).
 Minerva сама товарів не створює — лише людина на сторінці «🟩 Товари для плат» (JLCOrderAdmin.boards_view).
 """
 from __future__ import annotations
@@ -126,7 +132,15 @@ def groups(order, only_line=None) -> list:
             g["qty"] += int(ln.quantity or 0)
             if not g["spec"]:
                 g["spec"] = spec_text(ln.file_name, g["sku"])
+    if only_line:                         # позиція з товаром — окремий товар для плати (rebind_group)
+        target = order.lines.filter(pk=only_line, product__isnull=False).select_related("product", "order").first()
+        rg = rebind_group(order, target)
+        if rg is not None:
+            out.insert(0, rg)
     for i, g in enumerate(out):
+        if g.get("rebind") is not None:
+            g["index"] = i
+            continue
         if not g["spec"]:
             g["spec"] = spec_text(g["lines"][0].file_name, g["sku"])
         sku = g["sku"]
@@ -149,6 +163,143 @@ def groups(order, only_line=None) -> list:
 
 def unbound_count(order) -> int:
     return order.lines.filter(product__isnull=True).count()
+
+
+# ── Плата з тим самим артикулом, що й виріб: окремий товар ───────────────────
+
+PCB_SUFFIX = "-PCB"
+_PCB_WORDS = ("pcb", "плат", "board", "leiterplatte")
+
+
+def received(line) -> bool:
+    """Позицію вже прийнято на склад — товар не змінюємо (рух складу вже на тому товарі)."""
+    from inventory.models import PurchaseOrderLine
+    if Decimal(line.received_qty or 0) > 0:
+        return True
+    po_id = line.order.purchase_order_id
+    return bool(po_id) and PurchaseOrderLine.objects.filter(
+        purchase_order_id=po_id, external_line_id=f"jlc:{line.pk}", product__isnull=False,
+        qty_received__gt=0).exists()
+
+
+def same_sku(line) -> bool:
+    """Позиція прив'язана до товару з тим самим артикулом, що й початок назви файлу (плата «LA220102-01A_Rev002…»
+    → виріб LA220102-01A) — у картці замовлення пропонується «🟩 Окремий товар»."""
+    if not line.product_id:
+        return False
+    head = _sku(line.file_name)
+    return bool(head) and (line.product.sku or "").strip().lower() == head.strip().lower()
+
+
+def _pcb_category():
+    """Категорія для плат: з «pcb» / «плат» / «board» у коді чи назві, інакше як у товарів «…-PCB»; None — немає."""
+    from django.db.models import Q as _Q
+    from inventory.models import Product, ProductCategory
+    q = _Q()
+    for w in _PCB_WORDS:
+        q |= _Q(slug__icontains=w) | _Q(name__icontains=w)
+    cat = ProductCategory.objects.filter(q).order_by("order", "name").values_list("slug", flat=True).first()
+    if cat:
+        return cat
+    cats = Counter(Product.objects.filter(sku__iendswith=PCB_SUFFIX).exclude(category="other")
+                   .values_list("category", flat=True)[:200])
+    return cats.most_common(1)[0][0] if cats else None
+
+
+def rebind_group(order, line) -> dict | None:
+    """Група «окремий товар для плати» для позиції з товаром (None — позиція без товару або вже прийнята)."""
+    from inventory.models import Product
+    from jlcpcb.models import JLCOrderLine
+    if line is None or not line.product_id or received(line):
+        return None
+    old = line.product
+    head = _sku(line.file_name) or old.sku
+    sku = f"{head}{PCB_SUFFIX}"[:255]
+    if (old.sku or "").strip().lower() == sku.lower():
+        return None  # уже окремий товар для плати
+    key = _key(line)
+    lines = [ln for ln in order.lines.filter(product=old).select_related("order").order_by("pk")
+             if _key(ln) == key and not received(ln)]
+    spec = next((spec_text(ln.file_name, head) for ln in lines if ln.status_key != "cancelled"), "") or \
+        spec_text(line.file_name, head)
+    others = [ln for ln in JLCOrderLine.objects.filter(product=old).exclude(order=order)
+              .select_related("order").order_by("-order__order_date", "pk")
+              if _key(ln) == key and not received(ln)]
+    return {
+        "key": f"rebind:{line.pk}", "rebind": old, "sku": sku, "head": head, "lines": lines,
+        "files": [ln.file_name for ln in lines], "spec": spec,
+        "qty": sum(int(ln.quantity or 0) for ln in lines if ln.status_key != "cancelled"),
+        "existing": Product.objects.filter(sku__iexact=sku).first(),
+        "kind": Product.Kind.COMPONENT, "category": _pcb_category() or "other",
+        "name": f"PCB {head} {spec}".strip()[:255], "checked": True, "remember": True,
+        "others": others, "other_orders": list(dict.fromkeys(ln.order.jlc_order_number or ln.order.jlc_order_id
+                                                             for ln in others)),
+    }
+
+
+def _refresh_order_product(order, old_id=None):
+    """Товар замовлення JLC (картка, списки, авто-прийом старих версій) — серед товарів його позицій: інакше перший
+    з них; позицій з товаром не лишилось, а був old_id — порожньо («не прив'язано»)."""
+    from inventory.models import Product
+    from jlcpcb.models import JLCOrder
+    order = JLCOrder.objects.get(pk=order.pk)
+    ids = list(order.lines.filter(product__isnull=False).order_by("pk").values_list("product_id", flat=True))
+    if ids:
+        if order.product_id not in ids:
+            sku = Product.objects.filter(pk=ids[0]).values_list("sku", flat=True).first() or ""
+            JLCOrder.objects.filter(pk=order.pk).update(product_id=ids[0], auto_matched_sku=sku,
+                                                        mapping_status=JLCOrder.MappingStatus.MATCHED)
+    elif old_id and order.product_id == old_id and order.lines.exists():
+        JLCOrder.objects.filter(pk=order.pk).update(product=None, auto_matched_sku="",
+                                                    mapping_status=JLCOrder.MappingStatus.UNMATCHED)
+
+
+def bind(line, product):
+    """Позиція → інший товар («🔗 Прив'язати»): прийняту на склад — ні; закупівля й товар замовлення — услід."""
+    from jlcpcb.models import JLCOrderLine
+    from jlcpcb.services import purchase
+    if line.product_id == product.pk:
+        return
+    if line.product_id and received(line):
+        raise BoardsError(f"Позицію вже прийнято на склад як {line.product.sku} — товар не змінюється. "
+                          f"Щоб перенести плати, виправте склад («🔀 Перемістити» або коригування).")
+    old = line.product_id
+    JLCOrderLine.objects.filter(pk=line.pk).update(product=product)
+    _po_line_product(line, product)
+    _refresh_order_product(line.order, old)
+    purchase.sync(line.order)
+
+
+def unlink(line):
+    """Зняти товар з позиції: прийняту на склад — ні; позиція закупівлі — теж без товару."""
+    from jlcpcb.models import JLCOrderLine
+    from jlcpcb.services import purchase
+    if not line.product_id:
+        return
+    if received(line):
+        raise BoardsError(f"Позицію вже прийнято на склад як {line.product.sku} — відв'язати не можна.")
+    old = line.product_id
+    JLCOrderLine.objects.filter(pk=line.pk).update(product=None)
+    _po_line_product(line, None)
+    _refresh_order_product(line.order, old)
+    purchase.sync(line.order)
+
+
+def _po_line_product(line, product):
+    """Позиція закупівлі цієї позиції JLC (ще нічого не отримано) — той самий товар (purchase.sync сам не знімає)."""
+    from inventory.models import PurchaseOrderLine
+    po_id = line.order.purchase_order_id
+    if po_id:
+        PurchaseOrderLine.objects.filter(purchase_order_id=po_id, external_line_id=f"jlc:{line.pk}",
+                                         qty_received=0).update(product=product)
+
+
+def remember(head, product, order=None):
+    """Файли «<head>_…» з JLCPCB — цей товар (JLCProductMapping перемагає авто-матч за артикулом)."""
+    from jlcpcb.models import JLCProductMapping
+    note = f"🟩 Плата — окремий товар (замовлення {order.jlc_order_number or order.jlc_order_id})" if order else ""
+    JLCProductMapping.objects.update_or_create(
+        jlc_reference=head[:500], defaults={"product": product, "match_type": "manual", "notes": note[:255]})
 
 
 # ── Створити й прив'язати ────────────────────────────────────────────────────
@@ -178,12 +329,16 @@ def create(order, rows, user=None, receive_now=False, can_add=True) -> dict:
     from jlcpcb.models import JLCOrder, JLCOrderLine
     from jlcpcb.services import purchase
     by_key = {g["key"]: g for g in groups(order)}
-    res = {"created": [], "bound": [], "lines": 0, "orders": [], "received": [], "errors": []}
+    res = {"created": [], "bound": [], "lines": 0, "orders": [], "received": [], "errors": [], "remembered": []}
     touched = {order.pk: order}
     new_lines = {}                        # pk позиції JLC → товар (щойно прив'язані)
     kinds = dict(Product.Kind.choices)
     for row in rows:
-        g = by_key.get(row.get("key"))
+        key = row.get("key") or ""
+        if key.startswith("rebind:") and key[7:].isdigit():
+            g = rebind_group(order, order.lines.filter(pk=int(key[7:])).select_related("product").first())
+        else:
+            g = by_key.get(key)
         if g is None:
             res["errors"].append(f"«{row.get('key')}» — уже прив'язано або позиції немає")
             continue
@@ -207,20 +362,28 @@ def create(order, rows, user=None, receive_now=False, can_add=True) -> dict:
                 res["created"].append(product.sku)
             else:
                 res["bound"].append(product.sku)
+            old = g.get("rebind")
+            if old is not None and product.pk == old.pk:
+                res["errors"].append(f"{product.sku} — це той самий товар; для плати потрібен окремий артикул")
+                continue
             lines = list(g["lines"]) + (list(g["others"]) if row.get("others") else [])
             ids = [ln.pk for ln in lines]
-            n = JLCOrderLine.objects.filter(pk__in=ids, product__isnull=True).update(product=product)
+            free = JLCOrderLine.objects.filter(pk__in=ids)
+            free = free.filter(product=old) if old is not None else free.filter(product__isnull=True)
+            n = free.update(product=product)
             res["lines"] += n
             for ln in lines:
                 new_lines[ln.pk] = product
                 touched.setdefault(ln.order_id, ln.order)
+                if old is not None:
+                    _po_line_product(ln, product)
+            if old is not None and row.get("remember"):
+                remember(g["head"], product, order)
+                res["remembered"].append(g["head"])
     for o in touched.values():
+        # товар замовлення (картка, списки) — серед товарів позицій: перший прив'язаний
+        _refresh_order_product(o)
         o = JLCOrder.objects.get(pk=o.pk)
-        if not o.product_id:              # як «🔗 Прив'язати»: перший товар — і товар замовлення (картка, списки)
-            first = o.lines.filter(product__isnull=False).order_by("pk").values_list("product_id", flat=True).first()
-            if first:
-                JLCOrder.objects.filter(pk=o.pk, product__isnull=True).update(
-                    product_id=first, mapping_status=JLCOrder.MappingStatus.MATCHED)
         purchase.sync(o)
         res["orders"].append(o.jlc_order_number or o.jlc_order_id)
         if receive_now:

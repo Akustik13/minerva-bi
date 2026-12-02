@@ -458,6 +458,8 @@
                      title="Такого товару ще немає на складі — створити його й приймати плати на склад для плат">＋ Створити товар</a>{% endif %}
                 {% else %}
                   <a href="{{ sub.bind_url }}" style="color:var(--text-dim);font-size:10px">✏️ Змінити</a>
+                  {% if sub.pcb_url %}<a href="{{ sub.pcb_url }}" style="display:block;color:var(--text-dim);font-size:10px;margin-top:2px"
+                     title="Плата прив'язана до виробу з тим самим артикулом — створити для неї окремий товар">🟩 Окремий товар</a>{% endif %}
                 {% endif %}
                 {% if sub.receive_url %}
                   <a href="{{ sub.receive_url }}" class="jlc-action-btn jlc-action-green" style="margin-top:4px"

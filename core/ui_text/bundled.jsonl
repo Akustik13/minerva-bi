@@ -3446,6 +3446,7 @@
 {"uk": "{0} уже в стані «{1}».", "en": "{0} is already «{1}».", "de": "{0} ist bereits „{1}“."}
 {"uk": "{0} уже надіслано — не видаляється (можна «🚫 Скасовано» в картці).", "en": "{0} has already been sent — it cannot be deleted (you can set “🚫 Cancelled” in the card).", "de": "{0} wurde bereits gesendet — es kann nicht gelöscht werden (in der Karte kann „🚫 Storniert“ gesetzt werden)."}
 {"uk": "{0} уже немає серед отримувачів запиту", "en": "{0} is no longer among the request recipients", "de": "{0} ist nicht mehr unter den Empfängern der Anfrage"}
+{"uk": "{0} уже прийнято на склад як {1} — товар позиції не змінюється. Плати на складі можна перенести «🔀 Перемістити» або коригуванням.", "en": "{0} is already booked into stock as {1} — the line's product is not changed. Boards in stock can be moved with “🔀 Move” or an adjustment.", "de": "{0} ist bereits als {1} eingebucht — der Artikel der Position wird nicht geändert. Leiterplatten im Lager lassen sich mit „🔀 Umlagern“ oder einer Korrektur umbuchen."}
 {"uk": "{0} успішно ❌ {1} помилок", "en": "{0} successful ❌ {1} errors", "de": "{0} erfolgreich ❌ {1} Fehler"}
 {"uk": "{0} файлів · {1} прив'язано", "en": "{0} files · {1} linked", "de": "{0} Dateien · {1} verknüpft"}
 {"uk": "{0} фото надійде окремим альбомом", "en": "{0} photos will arrive as a separate album", "de": "{0} Fotos kommen als separates Album"}
@@ -3505,6 +3506,7 @@
 {"uk": "{0} — більше не в групі «{1}»", "en": "{0} — no longer in the group “{1}”", "de": "{0} — nicht mehr in der Gruppe „{1}“"}
 {"uk": "{0} — більше не пропонувати", "en": "{0} — do not suggest again", "de": "{0} — nicht mehr vorschlagen"}
 {"uk": "{0} — від 1 до {1} шт.", "en": "{0} — from 1 to {1} pcs", "de": "{0} — von 1 bis {1} Stk."}
+{"uk": "{0} — відв'язано від {1}", "en": "{0} — unlinked from {1}", "de": "{0} — Verknüpfung mit {1} gelöst"}
 {"uk": "{0} — до {1}", "en": "{0} — by {1}", "de": "{0} — bis {1}"}
 {"uk": "{0} — додайте {1} у «Курси валют» Minerva або переведіть базові ціни в {2}", "en": "{0} — add {1} to Minerva «Exchange rates» or convert the base prices to {2}", "de": "{0} — fügen Sie {1} zu den «Wechselkursen» von Minerva hinzu oder rechnen Sie die Basispreise in {2} um"}
 {"uk": "{0} — дублікат, пропущено", "en": "{0} — duplicate, skipped", "de": "{0} — Duplikat, übersprungen"}
@@ -3546,6 +3548,7 @@
 {"uk": "{0} — текст{1}", "en": "{0} — text{1}", "de": "{0} — Text{1}"}
 {"uk": "{0} — тексту немає", "en": "{0} — no text", "de": "{0} — kein Text"}
 {"uk": "{0} — уже застосовані нові", "en": "{0} — new ones already applied", "de": "{0} — neue bereits übernommen"}
+{"uk": "{0} — це той самий товар; для плати потрібен окремий артикул", "en": "{0} — this is the same product; the board needs its own SKU", "de": "{0} — das ist derselbe Artikel; die Leiterplatte braucht eine eigene Artikelnummer"}
 {"uk": "{0} — частина дня, заповніть вручну", "en": "{0} — part of a day, fill in manually", "de": "{0} – Teil eines Tages, bitte manuell ausfüllen"}
 {"uk": "{0} — чернетка", "en": "{0} — draft", "de": "{0} — Entwurf"}
 {"uk": "{0} — число", "en": "{0} — a number", "de": "{0} – eine Zahl"}
@@ -6232,6 +6235,7 @@
 {"uk": "Відбиток: вид + лист + цитата — відхилене не пропонується знову", "en": "Fingerprint: kind + email + quote — a rejected one is not suggested again", "de": "Fingerabdruck: Art + E-Mail + Zitat — Abgelehntes wird nicht erneut vorgeschlagen"}
 {"uk": "Відбулась", "en": "Took place", "de": "Hat stattgefunden"}
 {"uk": "Відбір листів…", "en": "Selecting e-mails…", "de": "E-Mails werden ausgewählt…"}
+{"uk": "Відв'язати від {0}", "en": "Unlink from {0}", "de": "Verknüpfung mit {0} lösen"}
 {"uk": "Відвантаження", "en": "Shipping", "de": "Versand"}
 {"uk": "Відвантаження й доставка", "en": "Shipping and delivery", "de": "Versand und Lieferung"}
 {"uk": "Відвантаження, днів", "en": "Shipping, days", "de": "Versand, Tage"}
@@ -8536,6 +8540,7 @@
 {"uk": "Заносити знайдені терміни без підтвердження", "en": "Add found deadlines without confirmation", "de": "Gefundene Fristen ohne Bestätigung eintragen"}
 {"uk": "Запам'ятати", "en": "Remember", "de": "Merken"}
 {"uk": "Запам'ятати ключ у цьому браузері", "en": "Remember the key in this browser", "de": "Schlüssel in diesem Browser merken"}
+{"uk": "Запам'ятати: наступні файли «{0}_…» з JLCPCB — теж цей товар", "en": "Remember: next “{0}_…” files from JLCPCB — this product too", "de": "Merken: nächste Dateien „{0}_…“ von JLCPCB — ebenfalls dieser Artikel"}
 {"uk": "Запас коробок", "en": "Box stock", "de": "Kartonbestand"}
 {"uk": "Запас на складі", "en": "Stock on hand", "de": "Lagerbestand"}
 {"uk": "Запас перед злиттям; «—» — запас цієї коробки не вели.", "en": "Stock before the merge; «—» — stock of this box was not tracked.", "de": "Bestand vor der Zusammenführung; «—» — für diesen Karton wurde kein Bestand geführt."}
@@ -8930,6 +8935,7 @@
 {"uk": "Зараз на складі", "en": "In stock now", "de": "Jetzt auf Lager"}
 {"uk": "Зараз надсилати нічого: критичних товарів і прострочених замовлень немає.", "en": "Nothing to send right now: there are no critical products or overdue orders.", "de": "Derzeit gibt es nichts zu senden: Es gibt keine kritischen Artikel und keine überfälligen Aufträge."}
 {"uk": "Зараз недоступно.", "en": "Not available right now.", "de": "Derzeit nicht verfügbar."}
+{"uk": "Зараз прив'язано до", "en": "Currently linked to", "de": "Derzeit verknüpft mit"}
 {"uk": "Зараз така висота", "en": "Current height", "de": "Aktuelle Höhe"}
 {"uk": "Зараз у програмі увійдено як {0} — вхід буде замінено.", "en": "The app is currently signed in as {0} — this sign-in will be replaced.", "de": "Die App ist gerade als {0} angemeldet — diese Anmeldung wird ersetzt."}
 {"uk": "Зараз у роботі", "en": "In progress now", "de": "Gerade in Arbeit"}
@@ -12251,6 +12257,7 @@
 {"uk": "Наступний щоденний запуск: {0}{1}", "en": "Next daily run: {0}{1}", "de": "Nächster täglicher Lauf: {0}{1}"}
 {"uk": "Наступний: {0}", "en": "Next: {0}", "de": "Nächster: {0}"}
 {"uk": "Наступні &rarr", "en": "Next &rarr", "de": "Nächste &rarr"}
+{"uk": "Наступні файли «{0}_…» з JLCPCB — теж цей товар (Прив'язки JLC → товар)", "en": "Next “{0}_…” files from JLCPCB — this product too (JLC → product links)", "de": "Nächste Dateien „{0}_…“ von JLCPCB — ebenfalls dieser Artikel (JLC → Artikel-Verknüpfungen)"}
 {"uk": "Натисни", "en": "Click", "de": "Klicken Sie"}
 {"uk": "Натисни \"Generate\" якщо він ще не згенерований.", "en": "Click \"Generate\" if it has not been generated yet.", "de": "Klicken Sie auf \"Generate\", falls er noch nicht erzeugt wurde."}
 {"uk": "Натисни «Завантажити»", "en": "Click “Load”", "de": "Klicken Sie auf „Laden“"}
@@ -13452,6 +13459,8 @@
 {"uk": "Окремий Bearer-ключ RAG для /v2/* (не ключ магазину). Лише на сервері Minerva.", "en": "A separate RAG Bearer key for /v2/* (not the shop key). Only on the Minerva server.", "de": "Separater RAG-Bearer-Schlüssel für /v2/* (nicht der Shop-Schlüssel). Nur auf dem Minerva-Server."}
 {"uk": "Окремий лист", "en": "Single e-mail", "de": "Einzelne E-Mail"}
 {"uk": "Окремий прапор від «Нові замовлення» — щоб уникнути дублювання. Рекомендація: увімкніть одне з двох. Нижче — живий приклад на основі реального замовлення з БД.", "en": "A flag separate from “New orders” — to avoid duplication. Recommendation: enable one of the two. Below is a live example based on a real order from the database.", "de": "Eine von „Neue Aufträge“ getrennte Option — um Doppelungen zu vermeiden. Empfehlung: Aktivieren Sie nur eine der beiden. Unten ein Live-Beispiel auf Basis eines echten Auftrags aus der Datenbank."}
+{"uk": "Окремий товар", "en": "Separate product", "de": "Eigener Artikel"}
+{"uk": "Окремий товар для плати", "en": "Separate product for the board", "de": "Eigener Artikel für die Leiterplatte"}
 {"uk": "Окремо для AI (Claude) і для RAG. Після ліміту сайт до кінця доби показує лише підказки за правилами. Повторні запити — з кешу, у ліміт не входять.", "en": "Separately for AI (Claude) and for RAG. After the limit the site shows only rule-based suggestions until the end of the day. Repeated requests come from the cache and do not count toward the limit.", "de": "Getrennt für KI (Claude) und für RAG. Nach Erreichen des Limits zeigt die Website bis zum Tagesende nur regelbasierte Vorschläge. Wiederholte Anfragen kommen aus dem Cache und zählen nicht zum Limit."}
 {"uk": "Окремо для кожного магазину; спільний перемикач — «🖼 Фото й даташити».", "en": "Separately for each shop; the shared switch is “🖼 Photos and datasheets”.", "de": "Getrennt für jeden Shop; der gemeinsame Schalter ist „🖼 Fotos und Datenblätter“."}
 {"uk": "Окремо для кожного товару", "en": "Separately for each product", "de": "Einzeln für jeden Artikel"}
@@ -14565,6 +14574,8 @@
 {"uk": "Плата (CAD)", "en": "Board (CAD)", "de": "Platine (CAD)"}
 {"uk": "Плата Altium", "en": "Altium board", "de": "Altium-Platine"}
 {"uk": "Плата KiCad", "en": "KiCad board", "de": "KiCad-Platine"}
+{"uk": "Плата прив'язана до виробу з тим самим артикулом — створити для неї окремий товар", "en": "The board is linked to the finished item with the same SKU — create a separate product for it", "de": "Die Leiterplatte ist mit dem Erzeugnis gleicher Artikelnummer verknüpft — eigenen Artikel dafür anlegen"}
+{"uk": "Плата — окремий товар (замовлення {0})", "en": "Board is a separate product (order {0})", "de": "Leiterplatte ist ein eigener Artikel (Bestellung {0})"}
 {"uk": "Плата, монтаж, компоненти — ціна за шт. × кількість, як назвав постачальник; «✓ у ціні» — входить, але окремо не назвали.", "en": "PCB, assembly, components — price per piece × quantity as the supplier stated; «✓ in the price» — included, but not stated separately.", "de": "Leiterplatte, Bestückung, Bauteile — Stückpreis × Menge, wie vom Lieferanten angegeben; «✓ im Preis» — enthalten, aber nicht separat angegeben."}
 {"uk": "Платежі", "en": "Payments", "de": "Zahlungen"}
 {"uk": "Платежі (Payment)", "en": "Payments (Payment)", "de": "Zahlungen (Payment)"}
@@ -14792,6 +14803,8 @@
 {"uk": "Позицій прив'язано: {0} · замовлення", "en": "Lines linked: {0} · orders", "de": "Verknüpfte Positionen: {0} · Bestellungen"}
 {"uk": "Позицій: {0}", "en": "Items: {0}", "de": "Positionen: {0}"}
 {"uk": "Позицій: {0}, разом {1} шт.", "en": "Items: {0}, total {1} pcs", "de": "Positionen: {0}, gesamt {1} Stk."}
+{"uk": "Позицію вже прийнято на склад як {0} — відв'язати не можна.", "en": "The line is already booked into stock as {0} — it cannot be unlinked.", "de": "Die Position ist bereits als {0} eingebucht — die Verknüpfung lässt sich nicht lösen."}
+{"uk": "Позицію вже прийнято на склад як {0} — товар не змінюється. Щоб перенести плати, виправте склад («🔀 Перемістити» або коригування).", "en": "The line is already booked into stock as {0} — the product is not changed. To move the boards, correct the stock (“🔀 Move” or an adjustment).", "de": "Die Position ist bereits als {0} eingebucht — der Artikel wird nicht geändert. Um die Leiterplatten umzubuchen, korrigieren Sie den Bestand („🔀 Umlagern“ oder eine Korrektur)."}
 {"uk": "Позиція", "en": "Line", "de": "Position"}
 {"uk": "Позиція (з 1 у кожній коробці)", "en": "Position (from 1 in each box)", "de": "Position (ab 1 in jedem Karton)"}
 {"uk": "Позиція {0}: кількість і ціна не можуть бути від'ємними.", "en": "Item {0}: quantity and price cannot be negative.", "de": "Position {0}: Menge und Preis dürfen nicht negativ sein."}
@@ -18386,6 +18399,7 @@
 {"uk": "Також роль «{0}»", "en": "Also the role «{0}»", "de": "Auch die Rolle «{0}»"}
 {"uk": "Також у Telegram", "en": "Also to Telegram", "de": "Auch an Telegram"}
 {"uk": "Також у інших замовленнях JLC без товару", "en": "Also in other JLC orders without a product", "de": "Auch in anderen JLC-Bestellungen ohne Artikel"}
+{"uk": "Також у інших ще не прийнятих замовленнях JLC з {0}", "en": "Also in other JLC orders with {0} not yet booked in", "de": "Auch in anderen, noch nicht eingebuchten JLC-Bestellungen mit {0}"}
 {"uk": "Також усі інші папки сервера (нові листи за UID) — для крону", "en": "Also all other server folders (new emails by UID) — for cron", "de": "Auch alle anderen Serverordner (neue E-Mails per UID) — für Cron"}
 {"uk": "Такої адреси API для {0} немає.", "en": "There is no such API address for {0}.", "de": "Eine solche API-Adresse für {0} gibt es nicht."}
 {"uk": "Такої адреси API немає (або це не GET).", "en": "There is no such API address (or it is not GET).", "de": "Eine solche API-Adresse gibt es nicht (oder sie ist kein GET)."}
@@ -19294,6 +19308,7 @@
 {"uk": "Уже оплачено й накладений платіж — без банківських реквізитів у рахунку.", "en": "Already paid and cash on delivery — no bank details in the invoice.", "de": "Bereits bezahlt und Nachnahme — keine Bankverbindung in der Rechnung."}
 {"uk": "Уже оплачено — без банківських реквізитів у рахунку.", "en": "Already paid — no bank details in the invoice.", "de": "Bereits bezahlt — keine Bankverbindung in der Rechnung."}
 {"uk": "Уже отримано: закупівля в стані «Отримано» без позицій — склад і «Очікується» не змінюються", "en": "Already received: purchase order in status «Received» without lines — stock and «Expected» do not change", "de": "Bereits erhalten: Bestellung im Status «Erhalten» ohne Positionen — Lager und «Erwartet» ändern sich nicht"}
+{"uk": "Уже прийнято на склад — товар позиції не змінюється (плати на складі переносять «🔀 Перемістити» або коригуванням).", "en": "Already booked into stock — the line's product is not changed (boards in stock are moved with “🔀 Move” or an adjustment).", "de": "Bereits eingebucht — der Artikel der Position wird nicht geändert (Leiterplatten im Lager werden mit „🔀 Umlagern“ oder einer Korrektur umgebucht)."}
 {"uk": "Уже так само", "en": "Already the same", "de": "Bereits gleich"}
 {"uk": "Узбекистан", "en": "Uzbekistan", "de": "Usbekistan"}
 {"uk": "Україна", "en": "Ukraine", "de": "Ukraine"}
@@ -19858,6 +19873,7 @@
 {"uk": "Це останній запис у списку.", "en": "This is the last record in the list.", "de": "Dies ist der letzte Datensatz in der Liste."}
 {"uk": "Це перезапише існуючі налаштування.", "en": "This will overwrite the existing settings.", "de": "Dadurch werden die vorhandenen Einstellungen überschrieben."}
 {"uk": "Це перший запис у списку.", "en": "This is the first record in the list.", "de": "Dies ist der erste Datensatz in der Liste."}
+{"uk": "Це плата, а не виріб з тим самим артикулом?", "en": "Is this a board, not the finished item with the same SKU?", "de": "Ist das eine Leiterplatte und nicht das Erzeugnis mit gleicher Artikelnummer?"}
 {"uk": "Це поле тут змінити не можна — відкрийте картку.", "en": "This field cannot be changed here — open the card.", "de": "Dieses Feld kann hier nicht geändert werden — öffnen Sie die Karte."}
 {"uk": "Це посилання HTML (для браузера). В Outlook після «Опублікувати» скопіюйте посилання ICS (закінчується на .ics).", "en": "This is an HTML link (for the browser). In Outlook, after “Publish”, copy the ICS link (ends with .ics).", "de": "Das ist ein HTML-Link (für den Browser). Kopieren Sie in Outlook nach „Veröffentlichen“ den ICS-Link (endet auf .ics)."}
 {"uk": "Це публічна адреса — Minerva побачить події, лише якщо календар відкрито для всіх. Для свого календаря краще «Секретна адреса у форматі iCal».", "en": "This is a public address — Minerva will see events only if the calendar is open to everyone. For your own calendar, “Secret address in iCal format” is better.", "de": "Das ist eine öffentliche Adresse — Minerva sieht Termine nur, wenn der Kalender für alle geöffnet ist. Für den eigenen Kalender ist die „Geheime Adresse im iCal-Format“ besser."}
@@ -24303,6 +24319,7 @@
 {"uk": "платить RAG своїм ключем. Чим RAG відповідав востаннє — рядок «RAG відповідає» нижче.", "en": "paid by RAG with its own key. What RAG last answered with — the “RAG answers” line below.", "de": "bezahlt RAG mit seinem eigenen Schlüssel. Womit RAG zuletzt geantwortet hat — Zeile „RAG antwortet“ unten."}
 {"uk": "платно", "en": "paid", "de": "kostenpflichtig"}
 {"uk": "платно — ключ RAG", "en": "paid — RAG key", "de": "kostenpflichtig – RAG-Schlüssel"}
+{"uk": "плату буде перенесено на окремий товар нижче; {0} лишається як був.", "en": "the board will be moved to the separate product below; {0} stays as it was.", "de": "die Leiterplatte wird auf den eigenen Artikel unten umgestellt; {0} bleibt unverändert."}
 {"uk": "пн", "en": "пн", "de": "пн"}
 {"uk": "по", "en": "to", "de": "bis"}
 {"uk": "по {0}", "en": "by {0}", "de": "nach {0}"}

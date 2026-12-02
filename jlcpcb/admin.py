@@ -782,25 +782,34 @@ class JLCOrderAdmin(admin.ModelAdmin):
         from django.template.response import TemplateResponse
         from inventory.models import Product
 
+        from django.core.exceptions import PermissionDenied
+        from .services import boards
         order = get_object_or_404(JLCOrder, pk=pk)
-        line  = get_object_or_404(JLCOrderLine, pk=line_pk, order=order)
+        line  = get_object_or_404(JLCOrderLine.objects.select_related('product', 'order'), pk=line_pk, order=order)
+        if not self.has_view_or_change_permission(request, order):
+            raise PermissionDenied
+        can_change = self.has_change_permission(request, order)
 
         if request.method == 'POST':
+            if not can_change:                                # змінює позицію й закупівлю — лише з правом
+                raise PermissionDenied
+            if request.POST.get('action') == 'unlink':        # 🔓 позиція без товару (закупівля — теж)
+                try:
+                    old = line.product.sku if line.product_id else ''
+                    boards.unlink(line)
+                    messages.success(request, f"🔓 {line.file_name[:40]} — відв'язано від {old}")
+                except boards.BoardsError as e:
+                    messages.error(request, f'❌ {e}')
+                return redirect('admin:jlcpcb_jlcorder_change', pk)
             sku = request.POST.get('sku', '').strip()
             if sku:
                 product = Product.objects.filter(sku__iexact=sku).first()
                 if product:
-                    line.product = product
-                    line.save(update_fields=['product'])
-                    from .services import purchase
-                    purchase.sync(order)                      # 🛒 товар — і в позицію закупівлі
-                    # Also sync main order product if none set
-                    if not order.product_id:
-                        order.product        = product
-                        order.mapping_status = JLCOrder.MappingStatus.MATCHED
-                        order.auto_matched_sku = product.sku
-                        order.save(update_fields=['product', 'mapping_status', 'auto_matched_sku', 'updated_at'])
-                    messages.success(request, f"✅ {line.file_name[:40]} → {product.sku}")
+                    try:
+                        boards.bind(line, product)            # 🛒 і позиція закупівлі, і товар замовлення
+                        messages.success(request, f"✅ {line.file_name[:40]} → {product.sku}")
+                    except boards.BoardsError as e:
+                        messages.error(request, f'❌ {e}')
                     return redirect('admin:jlcpcb_jlcorder_change', pk)
                 else:
                     messages.error(request, f'❌ SKU «{sku}» не знайдено в каталозі.')
@@ -817,6 +826,8 @@ class JLCOrderAdmin(admin.ModelAdmin):
         return TemplateResponse(request, 'admin/jlcpcb/jlcorder/line_bind.html', {
             **self.admin_site.each_context(request),
             'boards_url': reverse('admin:jlcpcb_jlcorder_boards', args=[pk]) + f'?line={line.pk}',
+            'is_received': boards.received(line) if line.product_id else False,
+            'can_change': can_change,
             'title':     f"Прив'язати товар: {line.file_name[:50]}",
             'order':     order,
             'line':      line,
@@ -855,6 +866,7 @@ class JLCOrderAdmin(admin.ModelAdmin):
                 if request.POST.get(f'g-{i}-on'):
                     row = {f: request.POST.get(f'g-{i}-{f}', '') for f in ('key', 'sku', 'name', 'kind', 'category')}
                     row['others'] = bool(request.POST.get(f'g-{i}-others'))
+                    row['remember'] = bool(request.POST.get(f'g-{i}-remember'))
                     rows.append(row)
             if not rows:
                 messages.warning(request, '⚠️ Нічого не вибрано.')
@@ -872,6 +884,8 @@ class JLCOrderAdmin(admin.ModelAdmin):
                 messages.success(request, "🔗 Прив'язано до наявних: " + ', '.join(res['bound']))
             if res['lines']:
                 messages.info(request, f"Позицій прив'язано: {res['lines']} · замовлення: " + ', '.join(res['orders']))
+            for head in res['remembered']:
+                messages.info(request, f"🧷 Наступні файли «{head}_…» з JLCPCB — теж цей товар (Прив'язки JLC → товар)")
             for sku, qty, code in res['received']:
                 messages.success(request, f'📥 На склад {code}: {sku} × {qty.normalize():f}')
             for err in res['errors']:
@@ -881,6 +895,11 @@ class JLCOrderAdmin(admin.ModelAdmin):
         only = request.GET.get('line')
         only = int(only) if only and only.isdigit() else None
         groups = boards.groups(order, only_line=only)
+        bound = order.lines.filter(pk=only, product__isnull=False).select_related('product').first() if only else None
+        if bound is not None and not any(g.get('rebind') is not None for g in groups):
+            messages.warning(request, f"⚠️ {bound.file_name[:50]} уже прийнято на склад як {bound.product.sku} — "
+                                      f"товар позиції не змінюється. Плати на складі можна перенести «🔀 Перемістити» "
+                                      f"або коригуванням.")
         loc = boards.location()
         closed = boards.closed_without_stock(order)
         for g in groups:
@@ -1590,7 +1609,7 @@ class JLCOrderAdmin(admin.ModelAdmin):
         obj   = JLCOrder.objects.filter(pk=object_id).select_related('product').first()
         if obj:
             extra['jlc_order'] = obj
-            from .services import purchase
+            from .services import boards, purchase
             if obj.purchase_order_id is None and obj.mapping_status not in (
                     JLCOrder.MappingStatus.TRACK_ONLY, JLCOrder.MappingStatus.IGNORED):
                 try:
@@ -1727,6 +1746,9 @@ class JLCOrderAdmin(admin.ModelAdmin):
                     'bind_url':    reverse('admin:jlcpcb_jlcorder_line_bind', args=[obj.pk, line.pk]),
                     'receive_url': reverse('admin:jlcpcb_jlcorder_line_receive', args=[obj.pk, line.pk])
                                    if is_delivered and line.product_id and not line.is_received else '',
+                    # 🟩 плата прив'язана до виробу з тим самим артикулом — окремий товар (jlcpcb/services/boards)
+                    'pcb_url':     reverse('admin:jlcpcb_jlcorder_boards', args=[obj.pk]) + f'?line={line.pk}'
+                                   if not line.is_received and boards.same_sku(line) else '',
                 })
 
             # Fallback: if no lines in DB yet, show raw pcb_specs

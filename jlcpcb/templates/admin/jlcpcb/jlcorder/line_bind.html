@@ -53,7 +53,22 @@
       <a href="{{ back_url }}" class="lb-btn lb-btn-back">← Назад</a>
     </div>
   </form>
-  {% if boards_url %}
+  {% if line.product %}
+  <div class="lb-suggest" style="margin:16px 0 0">
+    Зараз: <a href="{% url 'admin:inventory_product_change' line.product.pk %}" translate="no"><b>{{ line.product.sku }}</b></a>
+    <span translate="no">{{ line.product.name }}</span>
+    {% if is_received %}
+    <div style="margin-top:4px">📦 Уже прийнято на склад — товар позиції не змінюється (плати на складі переносять «🔀 Перемістити» або коригуванням).</div>
+    {% elif can_change %}
+    <div style="margin-top:8px">🟩 Це плата, а не виріб з тим самим артикулом? <a href="{{ boards_url }}"><b>Окремий товар для плати →</b></a></div>
+    <form method="post" style="margin-top:8px">
+      {% csrf_token %}<input type="hidden" name="action" value="unlink">
+      <button type="submit" class="lb-btn lb-btn-back" style="display:inline-block;width:auto;padding:6px 14px"
+              onclick="return confirm('Відв’язати позицію від {{ line.product.sku|escapejs }}? Позиція закупівлі теж буде без товару.')">🔓 Відв'язати від {{ line.product.sku }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% elif boards_url %}
   <div class="lb-suggest" style="margin:16px 0 0">
     🟩 Такого товару ще немає на складі? <a href="{{ boards_url }}"><b>＋ Створити товар для цієї плати →</b></a>
     <div style="margin-top:4px">Артикул, назва й тип — з назви файлу; плати прийматимуться на склад для плат.</div>
