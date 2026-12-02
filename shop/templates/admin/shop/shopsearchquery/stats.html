@@ -1,0 +1,96 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% translate 'Home' %}</a> ›
+  <a href="{% url 'admin:shop_shopsearchquery_changelist' %}">🔎 Пошук на сайті</a> › Статистика</div>{% endblock %}
+{% block content %}
+<style>
+  #sst { --sst-bar: #1f6feb; --sst-zero: #cf222e; --sst-acc: #2da44e; }
+  #sst .sst-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
+  #sst .sst-row a.on { font-weight: 700; outline: 2px solid var(--sst-bar); }
+  #sst .sst-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  #sst .sst-tile { border: 1px solid var(--hairline-color); border-radius: 8px; padding: 10px 12px; background: var(--body-bg); }
+  #sst .sst-tile b { display: block; font-size: 22px; line-height: 1.2; }
+  #sst .sst-tile span { font-size: 12px; opacity: .75; }
+  #sst h2 { margin: 18px 0 8px; font-size: 15px; }
+  #sst .sst-days { display: flex; align-items: flex-end; gap: 2px; height: 110px; padding: 6px 0;
+                   border-bottom: 1px solid var(--hairline-color); }
+  #sst .sst-day { flex: 1 1 0; min-width: 3px; background: var(--sst-bar); border-radius: 2px 2px 0 0; position: relative; }
+  #sst .sst-day i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--sst-zero); border-radius: 2px 2px 0 0; }
+  #sst .sst-legend { font-size: 12px; opacity: .8; margin-top: 4px; }
+  #sst .sst-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+  #sst table { width: 100%; }
+  #sst td, #sst th { padding: 4px 8px !important; vertical-align: top; }
+  #sst .sst-q { font-family: ui-monospace, Consolas, monospace; }
+  #sst .sst-zero { color: var(--sst-zero); font-weight: 600; }
+  #sst .sst-chips span { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 6px; border-radius: 10px;
+                         border: 1px solid var(--hairline-color); font-size: 12px; }
+  #sst .sst-chips span.z { border-color: var(--sst-zero); color: var(--sst-zero); }
+  #sst .sst-muted { opacity: .7; font-size: 12px; }
+</style>
+<div id="sst">
+  <div class="sst-row">
+    {% if shops|length > 1 %}<form method="get">
+      <select name="shop" onchange="this.form.submit()">{% for s in shops %}<option value="{{ s.pk }}"{% if s == shop %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+      <input type="hidden" name="days" value="{{ data.days|default:30 }}">
+    </form>{% endif %}
+    {% for p in periods %}<a class="button{% if data.days == p %} on{% endif %}" href="?shop={{ shop.pk }}&days={{ p }}">{% if p == 1 %}сьогодні{% else %}{{ p }} дн.{% endif %}</a>{% endfor %}
+    <a href="{{ events_url }}?shop__id__exact={{ shop.pk }}" style="margin-left:auto">🔎 Хто що шукав — кожен пошук →</a>
+  </div>
+  {% if not shop %}<p>Магазинів ще немає.</p>{% elif not data.total %}
+  <p>За цей період пошуків ще немає. Пошуки записуються, коли на сайті увімкнено «Підказки в пошуку» (картка магазину).</p>
+  {% else %}
+  <div class="sst-tiles">
+    <div class="sst-tile"><b>{{ data.total }}</b><span>пошуків</span></div>
+    <div class="sst-tile"><b>{{ data.queries }}</b><span>різних запитів</span></div>
+    <div class="sst-tile"><b class="sst-zero">{{ data.zero }}</b><span>нічого не знайшли · {{ data.zero_pct }} %</span></div>
+    <div class="sst-tile"><b>{{ data.logged }}</b><span>з кабінету · {{ data.logged_pct }} % · покупців {{ data.accounts }}</span></div>
+    <div class="sst-tile"><b>{{ data.guests }}</b><span>гості · відвідувань {{ data.guest_visits }}</span></div>
+  </div>
+
+  <h2>По днях</h2>
+  <div class="sst-days">{% for d in data.per_day %}<div class="sst-day" style="height:{{ d.pct }}%" title="{{ d.d|date:'d.m.Y' }}: пошуків {{ d.n }}, нічого не знайшли {{ d.z }}, з кабінету {{ d.acc }}">{% if d.n %}<i style="height:{% widthratio d.z d.n 100 %}%"></i>{% endif %}</div>{% endfor %}</div>
+  <div class="sst-legend">синє — пошуки, червоне — нічого не знайшли · наведіть на стовпчик — числа дня</div>
+
+  <div class="sst-grid">
+    <div>
+      <h2>Найчастіше шукали</h2>
+      <table><thead><tr><th>Запит</th><th>Разів</th><th>Нічого</th><th>Хто</th></tr></thead><tbody>
+      {% for r in data.top %}<tr><td><a class="sst-q" href="{{ events_url }}?shop__id__exact={{ shop.pk }}&query={{ r.query|urlencode }}" translate="no">{{ r.query }}</a></td><td>{{ r.n }}</td><td>{% if r.z %}<span class="sst-zero">{{ r.z }}</span>{% else %}—{% endif %}</td>
+        <td class="sst-muted">{% if r.accounts %}👤 {{ r.accounts }}{% endif %}{% if r.accounts and r.guests %} · {% endif %}{% if r.guests %}гостей {{ r.guests }}{% endif %}</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+    <div>
+      <h2>Шукали й не знайшли — чого бракує в асортименті</h2>
+      {% if data.top_zero %}<table><thead><tr><th>Запит</th><th>Разів</th><th>Востаннє</th></tr></thead><tbody>
+      {% for r in data.top_zero %}<tr><td><a class="sst-q sst-zero" href="{{ events_url }}?shop__id__exact={{ shop.pk }}&query={{ r.query|urlencode }}" translate="no">{{ r.query }}</a></td><td>{{ r.n }}</td><td class="sst-muted">{{ r.last|date:"d.m H:i" }}</td></tr>{% endfor %}
+      </tbody></table>{% else %}<p class="sst-muted">Усе, що шукали, сайт знаходив.</p>{% endif %}
+    </div>
+  </div>
+
+  <h2>Хто шукав — покупці з кабінетом</h2>
+  {% if data.people %}<table><thead><tr><th>Покупець</th><th>Пошуків</th><th>Нічого</th><th>Востаннє</th><th>Що шукав (новіші першими)</th></tr></thead><tbody>
+  {% for p in data.people %}<tr>
+    <td>{% if can_people %}<a href="{% url 'admin:shop_shopcustomer_change' p.c.pk %}" translate="no">{{ p.c.company|default:p.c.name|default:p.c.email }}</a>
+        <div class="sst-muted" translate="no">{{ p.c.email }}{% if p.c.crm_customer_id %} · <a href="{% url 'admin:crm_customer_change' p.c.crm_customer_id %}">CRM</a>{% endif %}</div>{% else %}покупець #{{ p.c.pk }}{% endif %}</td>
+    <td>{% if can_people %}<a href="{{ events_url }}?customer={{ p.c.pk }}">{{ p.n }}</a>{% else %}{{ p.n }}{% endif %}</td>
+    <td>{% if p.z %}<span class="sst-zero">{{ p.z }}</span>{% else %}—{% endif %}</td>
+    <td class="sst-muted">{{ p.last|date:"d.m H:i" }}</td>
+    <td class="sst-chips" translate="no">{% for q in p.queries %}<span{% if not q.results %} class="z"{% endif %} title="{{ q.at|date:'d.m H:i' }} · знайдено {{ q.results }}">{{ q.query }}</span>{% endfor %}</td>
+  </tr>{% endfor %}
+  </tbody></table>{% else %}<p class="sst-muted">За цей період покупці з кабінетом нічого не шукали (або сайт ще не передає, хто увійшов).</p>{% endif %}
+
+  <h2>Гості — що шукали за одне відвідування</h2>
+  <p class="sst-muted">Анонімно: гість — відбиток на один день (сайт рахує його з адреси й браузера з власним секретом; Minerva не бачить ні IP, ні особи). Наступного дня той самий відвідувач — уже інший гість.</p>
+  {% if data.visits %}<table><thead><tr><th>Гість</th><th>День</th><th>Пошуків</th><th>Нічого</th><th>Що шукав (новіші першими)</th></tr></thead><tbody>
+  {% for v in data.visits %}<tr>
+    <td><a href="{{ events_url }}?visitor={{ v.visitor }}&created_at__date={{ v.d|date:'Y-m-d' }}">гість {{ v.visitor|slice:":6" }}</a></td>
+    <td class="sst-muted">{{ v.d|date:"d.m.Y" }}</td><td>{{ v.n }}</td><td>{% if v.z %}<span class="sst-zero">{{ v.z }}</span>{% else %}—{% endif %}</td>
+    <td class="sst-chips" translate="no">{% for q in v.queries %}<span{% if not q.results %} class="z"{% endif %} title="{{ q.at|date:'H:i' }} · знайдено {{ q.results }}">{{ q.query }}</span>{% endfor %}</td>
+  </tr>{% endfor %}
+  </tbody></table>{% else %}<p class="sst-muted">Гостей з відбитком ще немає (сайт ще не передає X-Visitor).</p>{% endif %}
+
+  {% if data.langs %}<h2>Мова сайту</h2>
+  <p>{% for l in data.langs %}<span style="margin-right:14px"><b translate="no">{{ l.lang|default:"?" }}</b> {{ l.n }}</span>{% endfor %}</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

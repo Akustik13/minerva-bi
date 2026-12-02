@@ -1639,6 +1639,7 @@ class ShopProductAdmin(FormActionMixin, admin.ModelAdmin):
 from . import admin_accounts  # noqa: E402,F401  — акаунти покупців (особистий кабінет)
 from . import admin_templates  # noqa: E402,F401  — шаблони листів
 from . import admin_media  # noqa: E402,F401  — фото й даташити для сайту
+from . import admin_search  # noqa: E402,F401  — 🔎 хто що шукав на сайті
 
 
 
@@ -1659,15 +1660,62 @@ class _ZeroResultsFilter(admin.SimpleListFilter):
 
 @admin.register(ShopSearchQuery)
 class ShopSearchQueryAdmin(admin.ModelAdmin):
-    """Що шукають на сайтах магазинів (shop/search_assist.py) — лише текст запиту й лічильники."""
-    list_display = ["query", "shop", "searches", "zero_results", "last_results", "last_at"]
+    """Що шукають на сайтах магазинів (shop/search_assist.py): запит і лічильники + «Хто шукав» (ShopSearchEvent —
+    покупці з кабінетом і анонімні гості дня), «📊 Статистика пошуку» (shop/search_stats.py)."""
+    list_display = ["query", "shop", "searches", "zero_results", "last_results", "who_col", "last_at"]
     list_filter = ["shop", _ZeroResultsFilter]
     search_fields = ["query"]
     ordering = ["-searches"]
     readonly_fields = ["shop", "query", "searches", "zero_results", "last_results", "first_at", "last_at"]
+    change_list_template = "admin/shop/shopsearchquery/change_list.html"
 
     def has_add_permission(self, request):
         return False
 
     def has_change_permission(self, request, obj=None):
         return False
+
+    def get_urls(self):
+        from django.urls import path
+        return [path("stats/", self.admin_site.admin_view(self.stats_view), name="shop_shopsearchquery_stats")] \
+            + super().get_urls()
+
+    def get_changelist_instance(self, request):
+        """«Хто шукав» — одним запитом для рядків сторінки."""
+        cl = super().get_changelist_instance(request)
+        from .search_stats import who_counts
+        self._who = who_counts((r.shop_id, r.query) for r in cl.result_list)
+        return cl
+
+    @admin.display(description="Хто шукав")
+    def who_col(self, obj):
+        acc, guests = getattr(self, "_who", {}).get((obj.shop_id, obj.query), (0, 0))
+        if not acc and not guests:
+            return "—"
+        from urllib.parse import urlencode
+        url = reverse("admin:shop_shopsearchevent_changelist") + "?" + urlencode(
+            {"shop__id__exact": obj.shop_id, "query": obj.query})
+        bits = ([f"👤 {acc}"] if acc else []) + ([f"гостей {guests}"] if guests else [])
+        return format_html('<a href="{}" title="Хто й коли шукав це">{}</a>', url, " · ".join(bits))
+
+    def stats_view(self, request):
+        """📊 Статистика пошуку: період, магазин — лише перегляд (shop/search_stats.py)."""
+        from django.core.exceptions import PermissionDenied
+        from django.template.response import TemplateResponse
+        from .search_stats import PERIODS, stats
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        shops = list(Shop.objects.order_by("-is_default", "name"))
+        sid = request.GET.get("shop")
+        shop = next((s for s in shops if str(s.pk) == sid), shops[0] if shops else None)
+        try:
+            days = int(request.GET.get("days") or 30)
+        except ValueError:
+            days = 30
+        data = stats(shop, days) if shop is not None else None
+        return TemplateResponse(request, "admin/shop/shopsearchquery/stats.html", {
+            **self.admin_site.each_context(request), "title": "📊 Статистика пошуку на сайті", "opts": self.model._meta,
+            "shops": shops, "shop": shop, "data": data, "periods": PERIODS,
+            "can_people": request.user.has_perm("shop.view_shopcustomer"),
+            "events_url": reverse("admin:shop_shopsearchevent_changelist"),
+        })

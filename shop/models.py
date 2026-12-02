@@ -15,6 +15,7 @@ from decimal import Decimal
 
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
+from django.utils import timezone
 
 from inventory.models import Product
 
@@ -924,6 +925,31 @@ class ShopSearchQuery(models.Model):
         verbose_name_plural = "🔎 Пошук на сайті"
         ordering = ["-last_at"]
         constraints = [models.UniqueConstraint(fields=["shop", "query"], name="shop_search_query_unique")]
+
+    def __str__(self):
+        return self.query
+
+
+class ShopSearchEvent(models.Model):
+    """Один пошук на сайті (shop/search_assist.record): що, скільки знайшов сайт, мова, коли, хто — покупець, що
+    увійшов у кабінет (сайт передає X-Customer-Session), інакше анонімний гість (`visitor` — денний відбиток з
+    заголовка X-Visitor, без особи). Тримаємо `search_assist.EVENT_DAYS` днів; статистика — shop/search_stats.py."""
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="search_events", verbose_name="Магазин")
+    query = models.CharField("Запит", max_length=100, db_index=True)
+    results = models.PositiveIntegerField("Знайдено", default=0)
+    lang = models.CharField("Мова", max_length=8, blank=True, default="")
+    customer = models.ForeignKey("ShopCustomer", null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="search_events", verbose_name="Покупець (кабінет)")
+    visitor = models.CharField("Гість", max_length=16, blank=True, default="", db_index=True,
+                               help_text="Анонімний відбиток відвідувача на один день (сайт: хеш адреси й браузера "
+                                         "з секретом сайту, щодня новий) — без IP, cookie й особи")
+    created_at = models.DateTimeField("Коли", default=timezone.now, db_index=True)
+
+    class Meta:
+        verbose_name = "Пошук покупця на сайті"
+        verbose_name_plural = "🔎 Хто що шукав на сайті"
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["shop", "created_at"], name="shop_search_event_time")]
 
     def __str__(self):
         return self.query

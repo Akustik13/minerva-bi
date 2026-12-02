@@ -102,7 +102,7 @@ class ShopCustomerAdmin(admin.ModelAdmin):
     readonly_fields = ["state_col", "email_verified_at", "last_login_at", "created_at", "updated_at",
                        "customer_number", "claimed_orders",
                        "failed_logins", "locked_until", "sessions_col", "last_mail_at", "last_mail_error",
-                       "cart_col", "orders_list", "payments_col"]
+                       "cart_col", "orders_list", "payments_col", "searches_col"]
     actions = ["action_send_reset", "action_send_invite", "action_resend_verify", "action_unlock",
                "action_logout_all", "action_disable", "action_enable", "action_check_payments"]
     fieldsets = [
@@ -115,6 +115,8 @@ class ShopCustomerAdmin(admin.ModelAdmin):
                              "fields": ["ship_separate", "ship_company", "ship_name", "ship_street", "ship_zip",
                                         "ship_city", "ship_country", "ship_phone"]}),
         ("Замовлення і кошик", {"fields": ["orders_list", "payments_col", "cart_col", "claimed_orders"]}),
+        ("🔎 Що шукав на сайті", {"fields": ["searches_col"],
+                                 "description": "Що покупець шукав на сайті, коли був у кабінеті."}),
         ("Безпека і листи", {"fields": ["last_login_at", "sessions_col", "failed_logins", "locked_until",
                                         "last_mail_at", "last_mail_error", "created_at", "updated_at"]}),
     ]
@@ -183,6 +185,23 @@ class ShopCustomerAdmin(admin.ModelAdmin):
             (timezone.localtime(s.last_used_at).strftime("%d.%m.%Y %H:%M"),
              timezone.localtime(s.expires_at).strftime("%d.%m.%Y"), " · запам'ятати" if s.remember else "")
             for s in rows))
+
+    @admin.display(description="Що шукав")
+    def searches_col(self, obj):
+        if not obj or not obj.pk:
+            return "—"
+        from .search_stats import customer_searches
+        rows = customer_searches(obj, 30)
+        if not rows:
+            return "Ще нічого не шукав у кабінеті (або сайт ще не передає, хто увійшов)."
+        url = reverse("admin:shop_shopsearchevent_changelist") + f"?customer={obj.pk}"
+        items = format_html_join(
+            " ", '<span title="{} · знайдено {}" style="display:inline-block;margin:2px 4px 2px 0;padding:1px 7px;'
+                 'border-radius:10px;border:1px solid {}" translate="no">{}</span>',
+            ((timezone.localtime(r["created_at"]).strftime("%d.%m.%Y %H:%M"), r["results"],
+              "#cf222e" if not r["results"] else "var(--hairline-color)", r["query"]) for r in rows))
+        return format_html('{}<div style="margin-top:6px"><a href="{}">усі пошуки покупця →</a> · червоне — '
+                           'сайт нічого не знайшов</div>', items, url)
 
     @admin.display(description="Кошик")
     def cart_col(self, obj):

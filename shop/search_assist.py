@@ -2,7 +2,8 @@
 
 Розумний пошук і підказки за правилами (частота, роз'єм і стандарт у запиті, схожі товари, підходящі кабелі,
 наступник) рахує сам сайт (shop.js) з даних каталогу — миттєво й без Minerva. Minerva додає:
-- журнал «що шукають і не знаходять» (ShopSearchQuery — лише текст запиту й лічильники, без персональних даних);
+- журнал «що шукають і не знаходять» (ShopSearchQuery — текст запиту й лічильники) і кожен пошук окремо
+  (ShopSearchEvent: покупець, якщо увійшов у кабінет, інакше анонімний гість дня; мова; коли — `record`);
 - «часто купують разом» — з історії замовлень;
 - AI-підказки (режими «ai», «ai_rag»): модель вибирає з каталогу магазину до 3 товарів з коротким поясненням;
   кожен артикул перевіряється (є в магазині й видимий, не з поточних результатів), відповіді кешуються на добу,
@@ -74,12 +75,26 @@ def clean_skus(value) -> list[str]:
 
 # ── Журнал запитів ─────────────────────────────────────────────────────────────
 
-def record(shop: Shop, q, results: int) -> None:
-    """Пошук на сайті (після паузи в наборі): +1 до запиту, без результатів — окремий лічильник."""
+EVENT_DAYS = 365            # скільки днів тримати кожен пошук (хто / коли); лічильники ShopSearchQuery — далі
+EVENT_CLEANUP = 200         # прибирати давні раз на стільки пошуків
+_VISITOR = re.compile(r"^[0-9a-f]{8,64}$")
+_LANG = re.compile(r"^[a-z]{2}(-[a-z]{2})?$")
+
+
+def clean_visitor(value) -> str:
+    """Відбиток гостя від сайту (X-Visitor: hex) → перші 16 знаків; інше — ''."""
+    value = str(value or "").strip().lower()
+    return value[:16] if _VISITOR.match(value) else ""
+
+
+def record(shop: Shop, q, results: int, customer=None, visitor="", lang="") -> None:
+    """Пошук на сайті (після паузи в наборі): +1 до запиту, без результатів — окремий лічильник; і окремий запис
+    ShopSearchEvent — хто (покупець з кабінету або анонімний гість дня), мова, коли."""
     query = normalize(q)
     if len(query) < 2:
         return
     results = max(0, int(results))
+    _event(shop, query, results, customer, visitor, lang)
     zero = 1 if results == 0 else 0
     fields = dict(searches=F("searches") + 1, zero_results=F("zero_results") + zero, last_results=results,
                   last_at=timezone.now())
@@ -95,6 +110,20 @@ def record(shop: Shop, q, results: int) -> None:
     if excess > 0:
         old = list(ShopSearchQuery.objects.filter(shop=shop).order_by("last_at").values_list("pk", flat=True)[:excess])
         ShopSearchQuery.objects.filter(pk__in=old).delete()
+
+
+def _event(shop, query, results, customer, visitor, lang):
+    from .models import ShopSearchEvent
+    lang = str(lang or "").strip().lower()[:8]
+    try:
+        ev = ShopSearchEvent.objects.create(shop=shop, query=query, results=results, customer=customer,
+                                            visitor="" if customer is not None else clean_visitor(visitor),
+                                            lang=lang if _LANG.match(lang) else "")
+    except Exception as e:  # noqa: BLE001 — журнал не важливіший за пошук
+        logger.warning("search event: %s", e)
+        return
+    if ev.pk % EVENT_CLEANUP == 0:
+        ShopSearchEvent.objects.filter(created_at__lt=timezone.now() - timedelta(days=EVENT_DAYS)).delete()
 
 
 # ── Часто купують разом ────────────────────────────────────────────────────────
