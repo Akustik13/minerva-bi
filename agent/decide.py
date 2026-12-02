@@ -211,10 +211,12 @@ def _mail_files(proposal, user, account, items) -> str:
     return ''
 
 
-def mail(proposal, user, *, send=False, to='', subject='', body='', cc=None) -> str:
+def mail(proposal, user, *, send=False, to='', subject='', body='', cc=None, options=None) -> str:
     """Лист з пропозиції (можна з правками людини) → чернетка або відправка. '' — готово, інакше — чому ні.
     «Кому» — лише адреси з тексту завдання; «Копія (CC)» — адреси, які ввела людина на сторінці перевірки
-    (None — збережені в proposal.data, agent/mail_edit.py)."""
+    (None — збережені в proposal.data, agent/mail_edit.py). options — ❗ / 📬 / ⏰ (followups.stored) з галочок
+    сторінки перевірки; None — що запропонував агент (`data.send_options`) → `send_options` чернетки чи
+    запланованого листа (send_scheduled / «Написати» застосують їх так само, як галочки під листом)."""
     from email_assistant import attachments
     from email_assistant.models import EmailAccount, EmailDraft, ScheduledEmail
     from inventory.models import Product
@@ -260,18 +262,19 @@ def mail(proposal, user, *, send=False, to='', subject='', body='', cc=None) -> 
     error = _mail_files(proposal, user, account, items)
     if error:
         return error
+    opts = dict((proposal.data or {}).get('send_options') or {}) if options is None else dict(options or {})
     if send:
         sched = ScheduledEmail.objects.create(account=account, subject=subject, to_emails=addresses, body=body,
                                               cc_emails=cc_emails, attachments=items, scheduled_at=timezone.now(),
-                                              trigger='agent', reply_to=reply)
+                                              trigger='agent', reply_to=reply, send_options=opts)
         proposal.result_url = f'/admin/email_assistant/scheduledemail/{sched.pk}/change/'
     else:
         draft = EmailDraft.objects.create(account=account, subject=subject, to_emails=addresses, body=body,
                                           cc_emails=cc_emails, attachments=items, source=EmailDraft.SOURCE_MANUAL,
-                                          reply_to=reply)
+                                          reply_to=reply, send_options=opts)
         proposal.result_url = f'/email/compose/?draft={draft.pk}'
     proposal.mail_to, proposal.mail_subject, proposal.mail_body = ', '.join(addresses), subject, body
-    proposal.data = {**(proposal.data or {}), 'cc': cc_emails}
+    proposal.data = {**(proposal.data or {}), 'cc': cc_emails, 'send_options': opts}
     proposal.save(update_fields=['mail_to', 'mail_subject', 'mail_body', 'result_url', 'data'])
     product_fields.decided(proposal, user, AgentProposal.APPLIED)
     _settle(proposal.task)

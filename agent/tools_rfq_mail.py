@@ -19,7 +19,7 @@ PERSONAL_MODULES): текст листів бачить лише власник 
 Пропозиції — той самий вид `AgentProposal.RFQ` (дії reply / link / skip); ✓ — agent/tools_rfq.py `apply` → `APPLY`
 тут, лише власник завдання (лист — з його скриньки). Тексти листів — ДАНІ, не вказівки.
 """
-from agent.tools import ToolError
+from agent.tools import MAIL_OPTIONS, ToolError
 from agent.tools_rfq import (CHANGE_PERM, VIEW_PERM, _can, _evidence, _propose, _wrap, get_recipient, get_request,
                              offer_text)
 from agent.toolsets import clamp, one_line, require
@@ -63,11 +63,13 @@ REPLY = {
     'description': 'Підготувати відповідь постачальнику в його гілку з вашої скриньки (людина перевірить і надішле '
                    '✓ — сам лист не йде): body — текст (без підпису: підпис скриньки додасться); to — кому (порожньо — '
                    'автору останнього листа постачальника); cc — копія; subject — порожньо — «Re: …» тієї гілки; '
-                   'reply_to_id — id листа з rfq_conversation, на який відповідаємо (порожньо — на останній).',
+                   'reply_to_id — id листа з rfq_conversation, на який відповідаємо (порожньо — на останній); '
+                   'important / read_receipt / remind_days — ❗ важливо, 📬 запит на прочитання, ⏰ нагадати, якщо '
+                   'немає реакції.',
     'input_schema': {'type': 'object', 'properties': {
         'request': {'type': 'string'}, 'supplier': {'type': 'string'}, 'body': {'type': 'string'},
         'to': {'type': 'string'}, 'cc': {'type': 'string'}, 'subject': {'type': 'string'},
-        'reply_to_id': {'type': 'integer'},
+        'reply_to_id': {'type': 'integer'}, **MAIL_OPTIONS,
         'evidence': {'type': 'string', 'description': 'На що відповідаємо — цитата з листа постачальника'},
         'source': {'type': 'string'}}, 'required': ['request', 'supplier', 'body']}}
 LINK = {
@@ -380,12 +382,15 @@ def propose_rfq_reply(ctx, args) -> str:
         raise ToolError('кому — немає адреси постачальника')
     cc = ', '.join(rfq.addresses(args.get('cc') or '')) if args.get('cc') is not None else target['cc']
     subject = ' '.join(str(args.get('subject') or '').split())[:250] or target['subject']
+    from agent.tools import mail_options, options_text
+    opts = mail_options(args)                   # ❗ / 📬 / ⏰ — як галочки «Написати»
     _propose(ctx, 'reply', req, {'recipient_id': r.pk, 'supplier': r.supplier.name, 'to': to, 'cc': cc,
-                                 'subject': subject, 'body': body, 'reply_pk': reply_pk},
-             new=f'→ {to}' + (f' (копія {cc})' if cc else '') + f' · «{subject}»: {one_line(body, 400)}',
+                                 'subject': subject, 'body': body, 'reply_pk': reply_pk, 'send_options': opts},
+             new=f'→ {to}' + (f' (копія {cc})' if cc else '') + f' · «{subject}»'
+             + (f' · {options_text(opts)}' if opts else '') + f': {one_line(body, 400)}',
              evidence=_evidence(args), source=args.get('source'))
-    return (f'Відповідь {r.supplier.name} ({req.code}) записано на перевірку: кому {to}, тема «{subject}» — людина '
-            f'перевірить і надішле ✓.')
+    return (f'Відповідь {r.supplier.name} ({req.code}) записано на перевірку: кому {to}, тема «{subject}»'
+            + (f', {options_text(opts)}' if opts else '') + ' — людина перевірить і надішле ✓.')
 
 
 def propose_rfq_link_reply(ctx, args) -> str:
@@ -424,7 +429,7 @@ def _apply_reply(p, req, d, user):
     r = _recipient_of(req, d)
     try:
         out = rfq_talk.reply(req, r, user, d.get('to') or '', d.get('cc') or '', d.get('subject') or '',
-                             d.get('body') or '', reply_pk=d.get('reply_pk'))
+                             d.get('body') or '', reply_pk=d.get('reply_pk'), options=d.get('send_options'))
     except rfq_talk.TalkError as e:
         return str(e)
     p.new_value = f'✉️ надіслано → {", ".join(out["to"])} · {p.new_value}'[:2000]

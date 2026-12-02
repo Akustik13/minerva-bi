@@ -188,7 +188,7 @@ Claude Desktop підключається через `mcp-remote` (потріб�
 | `list_packaging`, `packaging_usage`, `similar_packaging` | 📦 коробки: каталог із запасом, скільки використали за період, розміри посилок без коробки, групи схожих коробок (±см) | `agent:read` |
 | `propose_packaging`, `propose_packaging_merge` | нова коробка, зміна полів, прихід, інвентаризація; злити схожі коробки в одну (людина ✓) | `agent:write` |
 | `list_mail`, `search_mail`, `read_email`, `read_mail_attachment`, `open_mail` | 🔒 ваші листи: останні, пошук (слова, відправник, клієнт, проєкт), лист повністю, вкладення | `agent:read` |
-| `propose_email` | 🔒 лист або відповідь (`reply_to_id`) з вашої скриньки з вкладеннями (`attachments` — будь-які ref файлів) — надсилаєте ви ✓ | `agent:write` |
+| `propose_email` | 🔒 лист або відповідь (`reply_to_id`) з вашої скриньки з вкладеннями (`attachments` — будь-які ref файлів) і, як галочки під листом у «Написати», `important` (❗ важливо), `read_receipt` (📬 запит на прочитання), `remind_days` + `remind_until` (⏰ нагадати, якщо немає реакції — [докладно](guide:mail/importance)); ті самі поля — у `propose_rfq_reply` і `propose_project_send` — надсилаєте ви ✓ | `agent:write` |
 | `calendar_days`, `calendar_events` | 🔒 ваш календар: сьогодні й наступні дні, період | `agent:read` |
 | `my_worktime`, `worktime_projects`, `propose_worktime` | 🔒 ваш робочий час askDANTE, проєкти askDANTE, запис часу (записує Minerva після ✓) | `agent:read` / `agent:write` |
 

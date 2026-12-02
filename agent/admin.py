@@ -711,6 +711,11 @@ def mail_langs():
     return LANG_CHOICES
 
 
+def _fu_days():
+    from email_assistant.followups import DAYS
+    return DAYS
+
+
 @admin.register(AgentTask)
 class AgentTaskAdmin(admin.ModelAdmin):
     form = AgentTaskForm
@@ -912,6 +917,7 @@ class AgentTaskAdmin(admin.ModelAdmin):
             'title': task.title, 'task': task, 'rows': rows,
             'mails': list(task.proposals.filter(kind=AgentProposal.MAIL)),
             'mail_langs': mail_langs(),
+            'remind_choices': _fu_days(),                 # ⏰ «через N дн.» — як у «Написати»
             'pending': sum(1 for p in rows if p.status == AgentProposal.PENDING),
             'running': task.status in (AgentTask.QUEUED, AgentTask.RUNNING),
             'stopped': task.status in (AgentTask.FAILED, AgentTask.CANCELLED),
@@ -953,10 +959,13 @@ class AgentTaskAdmin(admin.ModelAdmin):
         elif action in ('mail_draft', 'mail_send'):
             p = task.proposals.filter(pk=request.POST.get('pid') or 0, kind=AgentProposal.MAIL,
                                       status=AgentProposal.PENDING).first()
+            from email_assistant.followups import stored
             error = 'лист уже оброблено' if p is None else decide.mail(
                 p, request.user, send=action == 'mail_send', to=request.POST.get('to', ''),
                 subject=request.POST.get('subject', ''), body=request.POST.get('body', ''),
-                cc=request.POST.get('cc', ''))
+                cc=request.POST.get('cc', ''),
+                # ❗ / 📬 / ⏰ — галочки під листом (форма з ними — opts_form; без неї — як запропонував агент)
+                options=stored(request.POST) if request.POST.get('opts_form') else None)
             if error:
                 messages.error(request, f'⚠️ {error}')
             elif action == 'mail_draft':

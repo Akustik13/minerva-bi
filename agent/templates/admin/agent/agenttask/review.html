@@ -27,6 +27,8 @@
   #agt tr.done td { opacity: .6; }
   #agt .agt-mail label { display: block; font-size: 11px; color: var(--text-muted); margin: 8px 0 2px; }
   #agt .agt-mail input[type=text], #agt .agt-mail textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; }
+  #agt .agt-opts { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 8px; font-size: 13px; }
+  #agt .agt-opts label { display: inline-flex; gap: 5px; align-items: center; margin: 0; font-weight: normal; }
   #agt .agt-redo { margin-top: 12px; padding: 10px 12px; border-radius: 6px; border: 1px dashed var(--border-strong); }
   #agt .agt-redo-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
   #agt .agt-redo-row > div:first-child { flex: 1 1 360px; }
@@ -149,6 +151,26 @@
       <input type="text" name="subject" value="{{ m.mail_subject }}" {% if m.status != 'pending' %}readonly{% endif %} translate="no">
       <label>Текст</label>
       <textarea name="body" rows="8" {% if m.status != 'pending' %}readonly{% endif %} translate="no">{{ m.mail_body }}</textarea>
+      {% with o=m.data.send_options %}
+      <!-- ❗ / 📬 / ⏰ — як під листом у «Написати» (email_assistant/followups.py); агент міг їх запропонувати -->
+      <div class="agt-opts">
+        <input type="hidden" name="opts_form" value="1">
+        <label title="Отримувач побачить позначку «важливо» (Outlook, Thunderbird, Gmail)">
+          <input type="checkbox" name="opt_important" value="1"{% if o.importance %} checked{% endif %}{% if m.status != 'pending' %} disabled{% endif %}> ❗ Важливо</label>
+        <label title="Попросити підтвердження прочитання — поштова програма отримувача запитає його; підтвердження Minerva покаже біля листа">
+          <input type="checkbox" name="opt_receipt" value="1"{% if o.read_receipt %} checked{% endif %}{% if m.status != 'pending' %} disabled{% endif %}> 📬 Запит на прочитання</label>
+        <label title="Якщо до цього часу не буде реакції — Minerva повідомить листом і в Telegram: потрібне ручне втручання">
+          <input type="checkbox" name="opt_remind" value="1"{% if o.remind_days %} checked{% endif %}{% if m.status != 'pending' %} disabled{% endif %}
+                 onchange="this.closest('.agt-opts').querySelector('.agt-opts-more').hidden = !this.checked"> ⏰ Нагадати, якщо немає реакції</label>
+        <span class="agt-opts-more"{% if not o.remind_days %} hidden{% endif %}>
+          через <select name="remind_days"{% if m.status != 'pending' %} disabled{% endif %}>{% for d in remind_choices %}<option value="{{ d }}"{% if d == o.remind_days %} selected{% elif not o.remind_days and d == 3 %} selected{% endif %}>{{ d }}</option>{% endfor %}</select> дн., якщо
+          <select name="remind_until"{% if m.status != 'pending' %} disabled{% endif %}>
+            <option value="reaction">немає ні підтвердження прочитання, ні відповіді</option>
+            <option value="reply"{% if o.until == 'reply' %} selected{% endif %}>немає відповіді</option>
+          </select>
+        </span>
+      </div>
+      {% endwith %}
       {% if m.mail_attach %}<div class="agt-muted" style="margin-top:6px">📎 Даташити: <span translate="no">{{ m.mail_attach|join:", " }}</span></div>{% endif %}
       {% if m.data.attachments %}<div class="agt-muted" style="margin-top:6px">📎 Вкладення:
         {% for a in m.data.attachments %}<a href="{% url 'agent:file' %}?ref={{ a.ref|urlencode }}" target="_blank" translate="no">{{ a.name }}</a>{% if a.size %} <span class="agt-muted">({{ a.size|filesizeformat }})</span>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}

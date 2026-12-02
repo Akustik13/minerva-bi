@@ -580,8 +580,9 @@ def recipients(project) -> list:
     return [e for e in emails if e]
 
 
-def mail(user, project, what, lang, files, today=None, props=None) -> str:
-    """Чернетка у власній скриньці з файлами → адреса форми листа. files: [(name, bytes, content_type)]."""
+def mail(user, project, what, lang, files, today=None, props=None, options=None) -> str:
+    """Чернетка у власній скриньці з файлами → адреса форми листа. files: [(name, bytes, content_type)]; options —
+    ❗ / 📬 / ⏰ чернетки (EmailDraft.send_options, followups.stored)."""
     from email_assistant import attachments
     from email_assistant.models import EmailAccount, EmailDraft
     account = EmailAccount.objects.filter(user=user, is_active=True).order_by("-is_primary").first()
@@ -596,5 +597,6 @@ def mail(user, project, what, lang, files, today=None, props=None) -> str:
     body = t["body"].format(**fmt) + (P[lang]["mail"].format(days=props["days"]) if props else "")
     draft = EmailDraft.objects.create(account=account, to_emails=recipients(project),
                                       subject=t["subject"].format(**fmt)[:500], body=body,
-                                      attachments=items, source=EmailDraft.SOURCE_MANUAL)
+                                      attachments=items, source=EmailDraft.SOURCE_MANUAL,
+                                      send_options=dict(options or {}))
     return f"/email/compose/?draft={draft.pk}"

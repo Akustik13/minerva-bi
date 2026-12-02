@@ -342,11 +342,12 @@ def export_file(project, what="plan", lang="de", fmt="pdf"):
     return export.file_name(project, what, "pdf"), export.pdf(project, what, lang, png, table=True), "application/pdf"
 
 
-def send_draft(user, project, lang="de", formats=("pdf",)) -> str:
-    """Чернетка листа з файлами плану у власній скриньці людини (нічого не надсилається) → адреса форми листа."""
+def send_draft(user, project, lang="de", formats=("pdf",), options=None) -> str:
+    """Чернетка листа з файлами плану у власній скриньці людини (нічого не надсилається) → адреса форми листа.
+    options — ❗ / 📬 / ⏰ (followups.stored): у формі листа галочки вже поставлені."""
     files = [export_file(project, "plan", lang, f) for f in formats]
     from . import export
-    return export.mail(user, project, "plan", lang, files)
+    return export.mail(user, project, "plan", lang, files, options=options)
 
 
 def default_start(project):

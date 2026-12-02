@@ -11695,6 +11695,7 @@
 {"uk": "Нагадати про коробки, яких досі мало (Налаштування доставки → 📦 Запас коробок).", "en": "Remind about boxes that are still low (Shipping settings → 📦 Box stock).", "de": "An Kartons erinnern, die noch knapp sind (Versandeinstellungen → 📦 Kartonbestand)."}
 {"uk": "Нагадати про листи без реакції (⏰ «Нагадати, якщо немає реакції»)", "en": "Remind about emails without a reaction (⏰ «Remind if there is no reaction»)", "de": "An E-Mails ohne Reaktion erinnern (⏰ «Erinnern, wenn keine Reaktion»)"}
 {"uk": "Нагадати, якщо", "en": "Remind if", "de": "Erinnern, wenn"}
+{"uk": "Нагадати, якщо немає реакції", "en": "Remind me if there is no reaction", "de": "Erinnern, wenn keine Reaktion kommt"}
 {"uk": "Нагадати, якщо немає реакції через", "en": "Remind if there is no reaction within", "de": "Erinnern, wenn keine Reaktion innerhalb von"}
 {"uk": "Нагадування", "en": "Reminder", "de": "Erinnerung"}
 {"uk": "Нагадування Клієнт: {0} {1}", "en": "Reminder Customer: {0} {1}", "de": "Erinnerung Kunde: {0} {1}"}
@@ -13839,6 +13840,7 @@
 {"uk": "Отримувач (потрібен його UPS-акаунт)", "en": "Recipient (their UPS account required)", "de": "Empfänger (sein UPS-Konto erforderlich)"}
 {"uk": "Отримувач (як на етикетці)", "en": "Recipient (as on the label)", "de": "Empfänger (wie auf dem Etikett)"}
 {"uk": "Отримувач бачить «Від»", "en": "Recipient sees «From»", "de": "Empfänger sieht „Von“"}
+{"uk": "Отримувач побачить позначку «важливо» (Outlook, Thunderbird, Gmail)", "en": "The recipient will see the «important» flag (Outlook, Thunderbird, Gmail)", "de": "Der Empfänger sieht die Markierung «wichtig» (Outlook, Thunderbird, Gmail)"}
 {"uk": "Отримувач посилки (адреса доставки, лише довідка): {0}", "en": "Отримувач посилки (адреса доставки, лише довідка): {0}", "de": "Отримувач посилки (адреса доставки, лише довідка): {0}"}
 {"uk": "Отримувач посилки (може відрізнятись від білінгового клієнта). Якщо поля порожні — при створенні відправлення беруться з розділу «Клієнт (білінг)».", "en": "Parcel recipient (may differ from the billing customer). If the fields are empty — they are taken from the “Customer (billing)” section when a shipment is created.", "de": "Empfänger des Pakets (kann vom Rechnungskunden abweichen). Sind die Felder leer, werden sie beim Anlegen der Sendung aus dem Bereich „Kunde (Rechnung)“ übernommen."}
 {"uk": "Отримувач посилки (може відрізнятись від клієнта)", "en": "Parcel recipient (may differ from the customer)", "de": "Paketempfänger (kann vom Kunden abweichen)"}
@@ -15254,6 +15256,7 @@
 {"uk": "Попередній: {0} – {1}", "en": "Previous: {0} – {1}", "de": "Vorperiode: {0} – {1}"}
 {"uk": "Поповнювати при отриманні PO", "en": "Replenish on receiving a PO", "de": "Bei Erhalt der PO auffüllen"}
 {"uk": "Попросити зразки", "en": "Ask for samples", "de": "Muster anfragen"}
+{"uk": "Попросити підтвердження прочитання — поштова програма отримувача запитає його; підтвердження Minerva покаже біля листа", "en": "Ask for a read receipt — the recipient's mail program will ask for it; Minerva shows the receipt next to the letter", "de": "Lesebestätigung anfordern — das Mailprogramm des Empfängers fragt danach; Minerva zeigt die Bestätigung beim Brief"}
 {"uk": "Пора дозамовити: {0}{1}", "en": "Time to reorder: {0}{1}", "de": "Nachzubestellen: {0}{1}"}
 {"uk": "Порада AI", "en": "AI advice", "de": "KI-Empfehlung"}
 {"uk": "Порада агента", "en": "Agent advice", "de": "Empfehlung des Agenten"}
@@ -20944,6 +20947,7 @@
 {"uk": "Якщо вказано — правило застосовується ТІЛЬКИ для трекінг-номерів з цим префіксом. Приклади: 1Z (UPS), JD (DHL Paket), 7489 (DHL Express). Порожньо = матчить за типом перевізника.", "en": "If specified, the rule applies ONLY to tracking numbers with this prefix. Examples: 1Z (UPS), JD (DHL Paket), 7489 (DHL Express). Empty = matches by carrier type.", "de": "Wenn angegeben, gilt die Regel NUR für Sendungsnummern mit diesem Präfix. Beispiele: 1Z (UPS), JD (DHL Paket), 7489 (DHL Express). Leer = Zuordnung nach Typ des Versanddienstleisters."}
 {"uk": "Якщо вкл — завантажити свій PDF інвойс замість UPS автогенерації", "en": "If enabled — upload your own PDF invoice instead of UPS auto-generation", "de": "Wenn aktiviert — eigene PDF-Rechnung anstelle der UPS-Autogenerierung hochladen"}
 {"uk": "Якщо дедлайн DigiKey ось-ось, а решта ще не готова, — «Підтвердити все на цей трек-номер».", "en": "If the DigiKey deadline is imminent and the rest is not ready, use “Confirm everything with this tracking number”.", "de": "Läuft die DigiKey-Frist gleich ab und der Rest ist noch nicht fertig, — „Alles mit dieser Sendungsnummer bestätigen“."}
+{"uk": "Якщо до цього часу не буде реакції — Minerva повідомить листом і в Telegram: потрібне ручне втручання", "en": "If there is no reaction by then, Minerva notifies you by e-mail and in Telegram: manual action needed", "de": "Kommt bis dahin keine Reaktion, meldet Minerva sich per E-Mail und in Telegram: manuelles Eingreifen nötig"}
 {"uk": "Якщо замовлення відправлено (є трек-номер), але не підтверджено через DigiKey Marketplace Ship API — надіслати нагадування.", "en": "If the order has been shipped (has a tracking number) but not confirmed via the DigiKey Marketplace Ship API — send a reminder.", "de": "Wenn der Auftrag versendet wurde (Sendungsnummer vorhanden), aber nicht über die DigiKey Marketplace Ship API bestätigt wurde — eine Erinnerung senden."}
 {"uk": "Якщо запис вже існує (по SKU або order_number+source) — пропустити. Безпечно для повторного імпорту.", "en": "If the record already exists (by SKU or order_number+source), skip it. Safe for repeated imports.", "de": "Wenn der Datensatz bereits existiert (nach SKU oder order_number+source), wird er übersprungen. Sicher für wiederholte Importe."}
 {"uk": "Якщо запис існує — оновити всі заповнені поля. Для масового оновлення даних.", "en": "If the record exists, update all filled-in fields. For bulk data updates.", "de": "Wenn der Datensatz existiert, werden alle ausgefüllten Felder aktualisiert. Für die massenhafte Datenaktualisierung."}
@@ -21928,6 +21932,7 @@
 {"uk": "дн. · кроків", "en": "d. · steps", "de": "Tg. · Schritte"}
 {"uk": "дн. від базового плану", "en": "days from the baseline", "de": "Tage vom Basisplan"}
 {"uk": "дн. зсуву від базового плану", "en": "days behind the baseline", "de": "Tage Verzug ggü. Basisplan"}
+{"uk": "дн., якщо", "en": "days, if there is", "de": "Tagen, wenn"}
 {"uk": "дні", "en": "days", "de": "Tage"}
 {"uk": "днів", "en": "days", "de": "Tage"}
 {"uk": "днів дії посилання", "en": "days the link is valid", "de": "Tage Gültigkeit des Links"}

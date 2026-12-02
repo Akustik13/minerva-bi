@@ -32,7 +32,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from agent.models import AgentProposal
-from agent.tools import ToolError
+from agent.tools import MAIL_OPTIONS, ToolError
 from agent.toolsets import mail_viewer, one_line, parse_date, propose, require
 from agent.toolsets import date as fmt_date
 
@@ -230,10 +230,13 @@ PROPOSE_SEND = {
     'description': 'Запропонувати лист клієнту з планом проєкту (людина ✓ — Minerva складе чернетку у ЇЇ скриньці з '
                    'файлами й відкриє форму листа; нічого не надсилається само): formats [pdf — діаграма Ганта й '
                    'таблиця, xlsx, png, json], lang de / en / uk (і мова тексту листа). Кому — учасники-клієнти '
-                   'проєкту, інакше email клієнта CRM; змінити можна у формі листа.',
+                   'проєкту, інакше email клієнта CRM; змінити можна у формі листа. important / read_receipt / '
+                   'remind_days — ❗ важливо, 📬 запит на прочитання, ⏰ нагадати, якщо немає реакції (галочки під '
+                   'листом у формі будуть уже поставлені).',
     'input_schema': {'type': 'object', 'properties': {
         'project': _PROJECT, 'formats': {'type': 'array', 'items': {'type': 'string', 'enum': list(EXPORT_FORMATS)}},
-        'lang': {'type': 'string', 'enum': list(EXPORT_LANGS)}, 'evidence': _EVIDENCE, 'source': _SOURCE},
+        'lang': {'type': 'string', 'enum': list(EXPORT_LANGS)}, **MAIL_OPTIONS, 'evidence': _EVIDENCE,
+        'source': _SOURCE},
         'required': ['project']}}
 
 READ_TOOLS = [FORM, PLAN, LINKS, EXPORT]
@@ -1386,9 +1389,12 @@ def propose_project_send(ctx, args) -> str:
     if _plan_empty(p) and any(f in ('pdf', 'png') for f in formats):
         raise ToolError(f'у проєкті {p.code} ще немає плану — діаграми немає')
     to = ', '.join(export.recipients(p)) or 'кому — впишете у формі листа'
-    text = f'✉️ План {p.code} ({", ".join(f.upper() for f in formats)}, {lang}) → {to}'
-    _propose(ctx, 'send', p, {'formats': formats, 'lang': lang}, new=text, evidence=args.get('evidence'),
-             source=args.get('source'))
+    from agent.tools import mail_options, options_text
+    opts = mail_options(args)                   # ❗ / 📬 / ⏰ — як галочки «Написати»
+    text = f'✉️ План {p.code} ({", ".join(f.upper() for f in formats)}, {lang}) → {to}' + (
+        f' · {options_text(opts)}' if opts else '')
+    _propose(ctx, 'send', p, {'formats': formats, 'lang': lang, 'send_options': opts}, new=text,
+             evidence=args.get('evidence'), source=args.get('source'))
     return (f'Запропоновано {text} — після ✓ людини Minerva складе чернетку в її скриньці й відкриє форму листа; '
             f'нічого не надсилається само.')
 
@@ -1739,7 +1745,8 @@ def _apply_parties(p, project, d, user):
 
 def _apply_send(p, project, d, user):
     from projects import exchange
-    return exchange.send_draft(user, project, d.get('lang') or 'de', d.get('formats') or ['pdf'])
+    return exchange.send_draft(user, project, d.get('lang') or 'de', d.get('formats') or ['pdf'],
+                               options=d.get('send_options'))
 
 
 ACTIONS = {'create': '📁 Новий проєкт', 'edit': '✏️ Проєкт', 'links': '🔗 Зв\'язки проєкту', 'plan': '📅 План проєкту',

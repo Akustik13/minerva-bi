@@ -229,7 +229,9 @@ def ai_reply(req, r, user, wish="", text="", mode="write", model=None) -> dict:
 
 # ── ✉️ відповідь у гілку ──
 
-def reply(req, r, user, to, cc, subject, body, reply_pk=None) -> dict:
+def reply(req, r, user, to, cc, subject, body, reply_pk=None, options=None) -> dict:
+    """options — ❗ / 📬 / ⏰ (email_assistant/followups.stored; з пропозиції агента): важливість і запит на прочитання —
+    у заголовки листа, 📬 / ⏰ — `followups.track` після відправлення."""
     from email_assistant.models import EmailMessage
     from email_assistant.smtp_client import SMTPClient
     from suppliers.models import SupplierEvent
@@ -255,9 +257,12 @@ def reply(req, r, user, to, cc, subject, body, reply_pk=None) -> dict:
         quote = head + "\n" + "\n".join("> " + ln for ln in new_text(prev.body_text or "").splitlines()[:60])
     text, html = rfq.letter(account, body, quote)
     subject = " ".join(str(subject or "").split()) or _re(prev.subject if prev else rfq.render(req, r)[0])
+    opts = options or {}
     try:
         result = SMTPClient(account).send(to_emails=to_list, cc_emails=cc_list, subject=subject, body_text=text,
-                                          body_html=html, reply_to_message=prev, signature=False)
+                                          body_html=html, reply_to_message=prev, signature=False,
+                                          importance=opts.get("importance", ""),
+                                          read_receipt=bool(opts.get("read_receipt")))
     except Exception as e:  # noqa: BLE001
         result = {"ok": False, "error": str(e)}
     if not result.get("ok"):
@@ -269,6 +274,17 @@ def reply(req, r, user, to, cc, subject, body, reply_pk=None) -> dict:
             msg = rfq.store_sent(account, result, to_list, cc_list, subject, text, [], reply_to=prev, body_html=html)
     except Exception:  # noqa: BLE001
         logger.warning("rfq talk: store reply failed", exc_info=True)
+    if opts.get("read_receipt") or opts.get("remind_days"):        # 📬 / ⏰ — чекаємо реакції постачальника
+        try:
+            from email_assistant import followups
+            followups.track(account, msg_id=result.get("message_id", ""), subject=subject, recipients=to_list + cc_list,
+                            message=msg, read_receipt=bool(opts.get("read_receipt")),
+                            remind_days=int(opts.get("remind_days") or 0), until=opts.get("until") or "reaction",
+                            user=user)
+        except Exception:  # noqa: BLE001 — лист уже пішов
+            logger.warning("rfq talk: followup failed", exc_info=True)
+    if msg is not None and opts.get("importance"):
+        type(msg).objects.filter(pk=msg.pk).update(importance=opts["importance"], importance_by="me")
     if msg is not None and msg.thread_id:
         from suppliers.services.rfq_replies import threads
         if not r.thread_id:

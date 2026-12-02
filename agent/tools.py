@@ -55,14 +55,61 @@ ATTR = {'name': 'propose_attribute', 'description': 'Запропонувати 
             'sku': _SKU, 'name': {'type': 'string'}, 'value': {'type': 'string'},
             'evidence': _EVIDENCE, 'source': _SOURCE, 'confidence': _CONF},
             'required': ['sku', 'name', 'value', 'evidence', 'source']}}
+# ❗ / 📬 / ⏰ листа — як галочки форми «Написати» (email_assistant/followups.py); ті самі поля в усіх інструментах, що
+# готують лист (propose_email, propose_rfq_reply, propose_project_send) — `mail_options` → `send_options`
+MAIL_OPTIONS = {
+    'important': {'type': 'boolean', 'description': '❗ Важливо — отримувач побачить позначку «важливо» (Outlook, '
+                                                   'Thunderbird, Gmail)'},
+    'read_receipt': {'type': 'boolean', 'description': '📬 Запит на прочитання — поштова програма отримувача запитає '
+                                                     'підтвердження; Minerva покаже його біля листа'},
+    'remind_days': {'type': 'integer', 'minimum': 1, 'maximum': 60,
+                    'description': '⏰ Нагадати, якщо немає реакції: через стільки днів Minerva повідомить людину листом і '
+                                   'в Telegram (порожньо — без нагадування)'},
+    'remind_until': {'type': 'string', 'enum': ['reaction', 'reply'],
+                     'description': 'Що вважати реакцією для ⏰: reaction — підтвердження прочитання або відповідь (за '
+                                    'замовчуванням), reply — лише відповідь'},
+}
 MAIL = {'name': 'propose_email', 'description': 'Підготувати лист (людина перевірить і надішле). Адреси — лише ті, '
         'що є в тексті завдання або в «Кому надсилати листи» (порожній to — саме їм); копію додає Minerva сама. '
-        'attach_datasheets — артикули, чиї даташити додати до листа; attachments — інші файли (ref).',
+        'attach_datasheets — артикули, чиї даташити додати до листа; attachments — інші файли (ref). important / '
+        'read_receipt / remind_days — ❗ важливо, 📬 запит на прочитання, ⏰ нагадати, якщо немає реакції.',
         'input_schema': {'type': 'object', 'properties': {
             'to': {'type': 'array', 'items': {'type': 'string'}}, 'subject': {'type': 'string'},
             'body': {'type': 'string'}, 'attach_datasheets': {'type': 'array', 'items': {'type': 'string'}},
-            'attachments': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Вкладення — ref файлів з list_files / upload_file / read_email: документи замовлення («order:…»), рахунок («invoice:…»), Angebot («offer:…»), вкладення листа («msg:<id>:<номер>»), файли запиту постачальникам, документи проєкту чи клієнта, даташит / фото («datasheet:<артикул>»), передані агентом («upload:<номер>»); до 10 файлів, 25 МБ разом'}},
+            'attachments': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Вкладення — ref файлів з list_files / upload_file / read_email: документи замовлення («order:…»), рахунок («invoice:…»), Angebot («offer:…»), вкладення листа («msg:<id>:<номер>»), файли запиту постачальникам, документи проєкту чи клієнта, даташит / фото («datasheet:<артикул>»), передані агентом («upload:<номер>»); до 10 файлів, 25 МБ разом'},
+            **MAIL_OPTIONS},
             'required': ['to', 'subject', 'body']}}
+
+
+def mail_options(args) -> dict:
+    """❗ / 📬 / ⏰ з аргументів агента → `send_options` чернетки / запланованого листа (followups.stored); {} — нічого."""
+    from email_assistant import followups
+    days = args.get('remind_days')
+    if days in (None, '', 0, '0', False):
+        days = 0
+    else:
+        try:
+            days = int(days)
+        except (TypeError, ValueError):
+            raise ToolError('remind_days — ціле число днів (1–60)') from None
+        if not 1 <= days <= followups.MAX_DAYS:
+            raise ToolError(f'remind_days — від 1 до {followups.MAX_DAYS} днів')
+    until = str(args.get('remind_until') or 'reaction')
+    if until not in ('reaction', 'reply'):
+        raise ToolError('remind_until — reaction або reply')
+    return followups.stored({'opt_important': bool(args.get('important')), 'opt_receipt': bool(args.get('read_receipt')),
+                             'opt_remind': bool(days), 'remind_days': days or '', 'remind_until': until})
+
+
+def options_text(opts) -> str:
+    """«❗ важливо · 📬 запит на прочитання · ⏰ нагадати через 3 дн., якщо немає відповіді» — '' без параметрів."""
+    opts = opts or {}
+    bits = (['❗ важливо'] if opts.get('importance') else []) + (['📬 запит на прочитання'] if opts.get('read_receipt')
+                                                                 else [])
+    if opts.get('remind_days'):
+        bits.append(f'⏰ нагадати через {opts["remind_days"]} дн., якщо немає '
+                    + ('відповіді' if opts.get('until') == 'reply' else 'реакції'))
+    return ' · '.join(bits)
 WEB_SEARCH = {'type': 'web_search_20260209', 'name': 'web_search', 'max_uses': 8}
 # Haiku 5.5 — без динамічної фільтрації (web_search_20260209 лише в Opus / Sonnet): попередня версія пошуку
 WEB_SEARCH_BASIC = {'type': 'web_search_20250305', 'name': 'web_search', 'max_uses': 8}
@@ -358,6 +405,7 @@ def _mail(ctx, args):
     body = str(args.get('body') or '').strip()
     if not subject or not body:
         raise ToolError('потрібні тема й текст листа')
+    opts = mail_options(args)                   # ❗ / 📬 / ⏰ — як галочки «Написати»
     files_ = _mail_files(ctx, args.get('attachments'), attach)
     cc = [a.lower() for a in EMAIL_RE.findall(' '.join(str(x) for x in (args.get('cc') or [])))] or task_cc
     data = {'cc': cc} if cc else {}
@@ -365,12 +413,15 @@ def _mail(ctx, args):
         data['reply_to'] = reply.pk
     if files_:
         data['attachments'] = files_
+    if opts:
+        data['send_options'] = opts
     AgentProposal.objects.create(task=ctx.task, kind=AgentProposal.MAIL, mail_to=', '.join(to), mail_subject=subject,
                                  mail_body=body[:20000], mail_attach=attach, data=data)
     ctx.proposed += 1
     what = ([f'даташити {", ".join(attach)}'] if attach else []) + [f['name'] for f in files_]
     return (f'Лист на {", ".join(to)} підготовлено' + (f' (відповідь на лист #{reply.pk})' if reply is not None else '')
-            + ' — людина перевірить і надішле' + (f' (вкладення: {"; ".join(what)})' if what else ''))
+            + ' — людина перевірить і надішле' + (f' (вкладення: {"; ".join(what)})' if what else '')
+            + (f' · {options_text(opts)}' if opts else ''))
 
 
 def _mail_files(ctx, refs, datasheets=()) -> list:

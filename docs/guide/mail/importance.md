@@ -5,8 +5,8 @@ summary: Позначки «❗ Важливо / ‼️ Дуже важливо�
 where: 📧 Email → правий клік на листі → ❗ Важливість; 📧 Email → ✏️ Написати → рядок над «Відправити»; ліва колонка → ⏰ Чекаю реакції
 urls: /email/, /email/compose/, /email/?folder=starred, /email/?fu=1
 roles: усі користувачі (кожен — для своєї скриньки)
-keywords: важливо, дуже важливо, важливість, терміново, позначка, мітка, червоний знак оклику, пріоритет, Importance, X-Priority, wichtig, sehr wichtig, Wichtigkeit, urgent, high priority, запит на прочитання, підтвердження прочитання, прочитано, Lesebestätigung, read receipt, MDN, Disposition-Notification-To, нагадування, немає реакції, немає відповіді, не прочитано, не відповіли, ручне втручання, follow-up, Nachfassen, Erinnerung, чекаю реакції, чекаю відповіді
-related: mail/inbox, mail/compose, mail/agent, mail/rules, system/notifications
+keywords: важливо, дуже важливо, важливість, терміново, позначка, мітка, червоний знак оклику, пріоритет, Importance, X-Priority, wichtig, sehr wichtig, Wichtigkeit, urgent, high priority, запит на прочитання, підтвердження прочитання, прочитано, Lesebestätigung, read receipt, MDN, Disposition-Notification-To, нагадування, немає реакції, немає відповіді, не прочитано, не відповіли, ручне втручання, follow-up, Nachfassen, Erinnerung, чекаю реакції, чекаю відповіді, лист агента важливо, MCP запит на прочитання, propose_email important read_receipt remind_days
+related: mail/inbox, mail/compose, mail/agent, mail/rules, system/notifications, api/mcp, inventory/agent-tasks
 ---
 
 ## Що це
@@ -93,6 +93,12 @@ related: mail/inbox, mail/compose, mail/agent, mail/rules, system/notifications
 Відповіді, листи клієнту замовлення й пересилання, які готує [агент](guide:mail/agent), теж можуть іти з ❗, 📬 і ⏰:
 галочки — у дорученні (вікно «🤖 Доручити агенту» або сторінка доручення, блок «📬 Листи агента…»). Чернетка агента
 відкривається в «Написати» з ними вже вибраними, «✉️ Надсилати самому» — запланований лист з ними.
+
+Так само — листи, які готує [🧩 завдання агенту](guide:inventory/agent-tasks) або зовнішній агент через
+[MCP чи REST API](guide:api/mcp) (лист, відповідь постачальнику в запиті, лист клієнту з планом проєкту): агент може
+одразу запропонувати ❗ важливо, 📬 запит на прочитання й ⏰ нагадування через N днів. На сторінці перевірки завдання
+під листом — ті самі галочки: зніміть чи поставте, як вам треба, і натисніть «📝 Відкрити як чернетку» або
+«✉️ Надіслати». Відповідь постачальнику йде одразу після ✓ — з тими ❗ / 📬 / ⏰, що запропонував агент.
 
 ## ❗ Доручення: позначати такі листи самому
 
