@@ -40,10 +40,16 @@ def check_view(request, pk):
     product = get_object_or_404(Product, pk=pk)
     result = datasheet_weight.check(product)
     product.refresh_from_db()
-    cands = [{"grams": _num(c["grams"]), "quote": c["quote"], "page": c["page"], "hits": c["hits"]}
-             for c in result["candidates"]]
+    cands = []
+    for c in result["candidates"]:
+        row = {"grams": _num(c["grams"]), "quote": c["quote"], "page": c["page"], "hits": c["hits"]}
+        if c.get("cmp"):
+            pct = c["cmp"]["diff_pct"]
+            row.update(match=c["cmp"]["match"], diff_pct=f"{pct:+.1f}" if pct is not None else "")
+        cands.append(row)
     return JsonResponse({"ok": True, "status": result["status"], "candidates": cands, "where": result["where"],
-                         "error": result["error"], "state": state_json(product)})
+                         "error": result["error"], "current": _num(result.get("current")),
+                         "verdict": result.get("verdict", ""), "state": state_json(product)})
 
 
 def save_view(request, pk):
@@ -81,10 +87,11 @@ def panel(product, can_change):
     if can_change:
         button = format_html(
             '<div style="margin-top:6px"><button type="button" class="button" data-dsw-check="{}" '
-            'data-dsw-save="{}" data-dsw-sku="{}">🔎 Знайти вагу в даташиті</button>'
+            'data-dsw-save="{}" data-dsw-sku="{}">{}</button>'
             '<div class="dsw-out" style="margin-top:6px;font-size:12.5px"></div></div>',
             reverse("admin:inventory_product_weight_check", args=[product.pk]),
-            reverse("admin:inventory_product_weight_save", args=[product.pk]), product.sku)
+            reverse("admin:inventory_product_weight_save", args=[product.pk]), product.sku,
+            "🔍 Перевірити вагу за даташитом" if s["grams"] else "🔎 Знайти вагу в даташиті")
     return format_html('<div class="dsw-panel" translate="no">{}{}{}</div>{}', head, note, button,
                        SCRIPT if can_change else "")
 
@@ -122,6 +129,14 @@ SCRIPT = mark_safe(r"""<script>
     box.appendChild(inp); box.appendChild(b); out.appendChild(box);
   }
   document.addEventListener('click', function(e){
+    var all = e.target.closest('[data-dsw-all]');
+    if (all) {
+      e.preventDefault();
+      var box = all.closest(all.dataset.dswAll) || document;
+      var list = [].slice.call(box.querySelectorAll('[data-dsw-check]'));
+      (function next(i){ if (i < list.length) { list[i].click(); setTimeout(function(){ next(i + 1); }, 400); } })(0);
+      return;
+    }
     var btn = e.target.closest('[data-dsw-check]'); if (!btn) return;
     e.preventDefault();
     var out = btn.parentNode.querySelector('.dsw-out') || btn.closest('[data-dsw-row]').querySelector('.dsw-out');
@@ -129,17 +144,33 @@ SCRIPT = mark_safe(r"""<script>
     post(btn.dataset.dswCheck, {}).then(function(j){
       btn.disabled = false; out.textContent = '';
       if (!j.ok) { out.textContent = '❌ ' + (j.error || 'Помилка'); return; }
+      var has = !!j.current;
+      if (has && j.status !== 'found') {
+        out.appendChild(el('div', (j.status === 'none' ? '📄 У даташиті ваги немає' : '📄 Даташита немає або він не читається')
+          + ' — перевірити не вдалося, лишається ' + j.current + ' г/шт.', 'color:var(--warn,#ef6c00)'));
+        return;
+      }
       if (j.status === 'found') {
-        out.appendChild(el('div', '📄 Знайдено в даташиті — перевірте й внесіть:', 'color:var(--text-muted)'));
+        if (has && j.verdict === 'match') {
+          var m = j.candidates.filter(function(c){ return c.match; })[0];
+          out.appendChild(el('div', '✅ Збігається з даташитом: ' + m.grams + ' г/шт (у нас ' + j.current + ' г/шт)', 'color:var(--ok,#2e7d32);font-weight:600'));
+          out.appendChild(el('div', '«' + m.quote + '» · с. ' + m.page, 'color:var(--text-muted);font-size:11.5px'));
+          var okRow = btn.closest('[data-dsw-row]'); if (okRow) okRow.setAttribute('data-dsw-done', '1');
+          return;
+        }
+        out.appendChild(el('div', has ? '⚠️ У даташиті інша вага, ніж у нас (' + j.current + ' г/шт). Перевірте й за потреби замініть:'
+                                      : '📄 Знайдено в даташиті — перевірте й внесіть:',
+                           has ? 'color:var(--warn,#ef6c00);font-weight:600' : 'color:var(--text-muted)'));
         j.candidates.forEach(function(c){
           var line = el('div', '', 'margin:4px 0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap');
-          var b = el('button', '💾 ' + c.grams + ' г/шт'); b.type = 'button'; b.className = 'button';
+          var b = el('button', (has ? '💾 Замінити на ' : '💾 ') + c.grams + ' г/шт'); b.type = 'button'; b.className = 'button';
           b.onclick = function(){
             post(btn.dataset.dswSave, {grams: c.grams, source: 'datasheet', note: '«' + c.quote + '» (с. ' + c.page + ')'})
               .then(function(r){ if (!r.ok) { alert(r.error || 'Не вдалося'); return; } saved(btn, out, r); });
           };
           line.appendChild(b);
-          line.appendChild(el('span', '«' + c.quote + '» · с. ' + c.page + (c.hits > 1 ? ' · ×' + c.hits : ''), 'color:var(--text-muted)'));
+          line.appendChild(el('span', '«' + c.quote + '» · с. ' + c.page + (c.hits > 1 ? ' · ×' + c.hits : '')
+            + (has && c.diff_pct ? ' · різниця ' + c.diff_pct + ' %' : ''), 'color:var(--text-muted)'));
           out.appendChild(line);
         });
         manual(btn, out, 'або інше значення:');

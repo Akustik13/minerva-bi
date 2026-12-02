@@ -75,21 +75,53 @@ def datasheet_pages(product) -> tuple:
         raise NoDatasheet(str(e)) from None
 
 
+# Перевірка вказаної ваги: збігається, якщо різниця не більша за MATCH_PCT % або MATCH_G г
+MATCH_PCT = Decimal(3)
+MATCH_G = Decimal("0.5")
+
+
+def compare(current, grams) -> dict:
+    """Вказана вага товару проти ваги з даташита: {match, diff_g, diff_pct}."""
+    diff = grams - current
+    pct = (diff / current * 100) if current else None
+    match = abs(diff) <= MATCH_G or (pct is not None and abs(pct) <= MATCH_PCT)
+    return {"match": match, "diff_g": diff, "diff_pct": pct}
+
+
 def check(product) -> dict:
-    """Шукає вагу в даташиті: {status: found | none | no_datasheet, candidates, where, error}.
-    none / no_datasheet — запам'ятовується в товарі (дата й примітка), вагу не змінює."""
+    """Шукає вагу в даташиті: {status: found | none | no_datasheet, candidates, where, error, current, verdict}.
+    Товар без ваги: none / no_datasheet — запам'ятовується в товарі (дата й примітка), вагу не змінює.
+    Товар з вагою — перевірка: примітка не змінюється, кожен кандидат порівнюється з вказаною вагою
+    (`compare` → candidate["cmp"]); verdict — match (хоч один збігся, дата перевірки оновлюється) / differs /
+    none / no_datasheet."""
+    current = product.net_weight_g or None
     try:
         pages, where = datasheet_pages(product)
     except NoDatasheet as e:
-        _remember(product, f"📄 Даташита немає або він не читається ({e})"[:300])
-        return {"status": "no_datasheet", "candidates": [], "where": "", "error": str(e)}
+        if current is None:
+            _remember(product, f"📄 Даташита немає або він не читається ({e})"[:300])
+        return {"status": "no_datasheet", "candidates": [], "where": "", "error": str(e),
+                "current": current, "verdict": "no_datasheet"}
     candidates = find(pages)
     if not candidates:
-        text = "".join(pages).strip()
-        why = "у даташиті ваги немає" if text else "даташит — скан без тексту, ваги не знайдено"
-        _remember(product, f"📄 {why[0].upper()}{why[1:]}")
-        return {"status": "none", "candidates": [], "where": where, "error": ""}
-    return {"status": "found", "candidates": candidates, "where": where, "error": ""}
+        if current is None:
+            text = "".join(pages).strip()
+            why = "у даташиті ваги немає" if text else "даташит — скан без тексту, ваги не знайдено"
+            _remember(product, f"📄 {why[0].upper()}{why[1:]}")
+        return {"status": "none", "candidates": [], "where": where, "error": "", "current": current,
+                "verdict": "none"}
+    verdict = ""
+    if current is not None:
+        for c in candidates:
+            c["cmp"] = compare(current, c["grams"])
+        verdict = "match" if any(c["cmp"]["match"] for c in candidates) else "differs"
+        if verdict == "match":
+            from inventory.models import Product
+            now = timezone.now()
+            Product.objects.filter(pk=product.pk).update(net_weight_checked_at=now)
+            product.net_weight_checked_at = now
+    return {"status": "found", "candidates": candidates, "where": where, "error": "", "current": current,
+            "verdict": verdict}
 
 
 def _remember(product, note):

@@ -95,6 +95,25 @@ class ViewsTests(TestCase):
         self.assertEqual((j["ok"], j["kg"], j["sku"]), (True, "0.0053", "AN1"))
         self.assertEqual(self.client.get(self.check).status_code, 405)
 
+    def test_verify_existing_weight(self):
+        Product.objects.filter(pk=self.p.pk).update(net_weight_g=Decimal("20"), net_weight_source="manual",
+                                                    net_weight_note="вручну")
+        self.client.force_login(self.boss)
+        with mock.patch.object(dw, "datasheet_pages", return_value=(["Weight: 20.4 g"], "file")):
+            j = self.client.post(self.check).json()
+        self.assertEqual((j["verdict"], j["current"], j["candidates"][0]["match"]), ("match", "20", True))
+        with mock.patch.object(dw, "datasheet_pages", return_value=(["Net weight 35 g"], "file")):
+            j = self.client.post(self.check).json()
+        self.assertEqual((j["verdict"], j["candidates"][0]["match"], j["candidates"][0]["diff_pct"]),
+                         ("differs", False, "+75.0"))
+        with mock.patch.object(dw, "datasheet_pages", side_effect=dw.NoDatasheet("немає")):
+            j = self.client.post(self.check).json()
+        self.assertEqual(j["verdict"], "no_datasheet")
+        self.p.refresh_from_db()                         # перевірка вагу й примітку не змінює
+        self.assertEqual((self.p.net_weight_g, self.p.net_weight_note), (Decimal("20"), "вручну"))
+        page = self.client.get(f"/admin/inventory/product/{self.p.pk}/change/")
+        self.assertContains(page, "Перевірити вагу за даташитом")
+
     def test_no_permission(self):
         viewer = User.objects.create_user("viewer", password="x", is_staff=True)
         self.client.force_login(viewer)
@@ -142,3 +161,5 @@ class ShipmentPageTests(TestCase):
         self.assertContains(page, "Вага посилки:")
         self.assertContains(page, "тара 120 г")
         self.assertContains(page, f"/admin/inventory/product/{self.without.pk}/weight-check/")
+        self.assertContains(page, f"/admin/inventory/product/{self.with_w.pk}/weight-check/")   # перевірити вказану
+        self.assertContains(page, "Перевірити всі ваги за даташитами")

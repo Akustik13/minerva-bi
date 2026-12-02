@@ -4031,6 +4031,7 @@
 {"uk": "«🔄 Запустити оновлення зараз»", "en": "“🔄 Run update now”", "de": "„🔄 Update jetzt ausführen“"}
 {"uk": "«🔄 знову»", "en": "«🔄 знову»", "de": "«🔄 знову»"}
 {"uk": "«🔌 Перевірити пошук RAG»", "en": "“🔌 Check RAG search”", "de": "„🔌 RAG-Suche prüfen“"}
+{"uk": "«🔍 Перевірити за даташитом» — порівнює вказану вагу з даташитом; нічого не змінює, доки ви не натиснете «💾 Замінити».", "en": "«🔍 Check against datasheet» compares the entered weight with the datasheet; nothing changes until you click «💾 Replace».", "de": "«🔍 Mit Datenblatt prüfen» vergleicht das eingetragene Gewicht mit dem Datenblatt; nichts ändert sich, bis Sie «💾 Ersetzen» klicken."}
 {"uk": "«🔍 Що бачить DigiKey» (bots/admin_dk_tools.py): один лістинг (v) — офер і товар наживо у двох видах", "en": "“🔍 What DigiKey sees” (bots/admin_dk_tools.py): one listing (v) — the offer and product live in two views", "de": "„🔍 Was DigiKey sieht“ (bots/admin_dk_tools.py): ein Listing (v) — Offer und Artikel live in zwei Ansichten"}
 {"uk": "«🔍 Що бачить DigiKey» (bots/admin_dk_tools.py): один лістинг (v) — офер і товар наживо у двох видах (перемикач, localStorage dv-mode): «🛒 Як бачить покупець» (v.buyer — картка, як на digikey.com) і «🔧 Усі поля» (поле за полем + v.hidden — службові); або звірка оферів багатьох (bulk).", "en": "“🔍 What DigiKey sees” (bots/admin_dk_tools.py): one listing (v) — the offer and product live in two views (switch, localStorage dv-mode): “🛒 As the buyer sees it” (v.buyer — a card, like on digikey.com) and “🔧 All fields” (field by field + v.hidden — internal fields); or a reconciliation of many offers (bulk).", "de": "„🔍 Was DigiKey sieht“ (bots/admin_dk_tools.py): ein Listing (v) — Offer und Artikel live in zwei Ansichten (Umschalter, localStorage dv-mode): „🛒 So sieht es der Käufer“ (v.buyer — eine Karte wie auf digikey.com) und „🔧 Alle Felder“ (Feld für Feld + v.hidden — interne Felder); oder ein Abgleich vieler Offers (bulk)."}
 {"uk": "«🔎 Доповнити через RAG» → чесне «недоступний»", "en": "“🔎 Supplement via RAG” → an honest “unavailable”", "de": "„🔎 Per RAG ergänzen“ → ehrliches „nicht verfügbar“"}
@@ -8494,6 +8495,7 @@
 {"uk": "Замінити всі ступені на шаблон (", "en": "Replace all tiers with the template (", "de": "Alle Staffeln durch die Vorlage ersetzen ("}
 {"uk": "Замінити його етикеткою з шаблону?", "en": "Replace it with a label from the template?", "de": "Durch ein Etikett aus der Vorlage ersetzen?"}
 {"uk": "Замінити його етикеткою з шаблону? (Скасувати — лише завантажити, файл у базі не зміниться.)", "en": "Replace it with a label from the template? (Cancel — only download, the file in the database will not change.)", "de": "Durch ein Etikett aus der Vorlage ersetzen? (Abbrechen — nur herunterladen, die Datei in der Datenbank bleibt unverändert.)"}
+{"uk": "Замінити на {0} г/шт", "en": "Replace with {0} g/pc", "de": "Ersetzen durch {0} g/Stk."}
 {"uk": "Замінити написане текстом AI?", "en": "Replace what you wrote with the AI text?", "de": "Geschriebenes durch den AI-Text ersetzen?"}
 {"uk": "Замінити написане чернеткою AI?", "en": "Replace what you wrote with the AI draft?", "de": "Geschriebenes durch den AI-Entwurf ersetzen?"}
 {"uk": "Замінити поточний план", "en": "Replace the current plan", "de": "Aktuellen Plan ersetzen"}
@@ -9108,6 +9110,7 @@
 {"uk": "Збудувати scraper-worker", "en": "Build scraper-worker", "de": "scraper-worker erstellen"}
 {"uk": "Збудувати scraper-worker: docker-compose up -d --build scraper-worker (на хості) або кнопкою «Оновлення системи» вище.", "en": "Build scraper-worker: docker-compose up -d --build scraper-worker (on the host) or with the “System update” button above.", "de": "scraper-worker erstellen: docker-compose up -d --build scraper-worker (auf dem Host) oder mit der Schaltfläche „Systemaktualisierung“ oben."}
 {"uk": "Збігаються", "en": "Match", "de": "Übereinstimmend"}
+{"uk": "Збігається з даташитом: {0} г/шт (у нас {1} г/шт)", "en": "Matches the datasheet: {0} g/pc (ours {1} g/pc)", "de": "Stimmt mit dem Datenblatt überein: {0} g/Stk. (bei uns {1} g/Stk.)"}
 {"uk": "Збій під час замовлення в Jumingo: {0}. Перш ніж замовляти знову, перевірте в Jumingo, чи замовлення не створено.", "en": "Failure while ordering on Jumingo: {0}. Before ordering again, check on Jumingo whether the order was not created.", "de": "Fehler bei der Bestellung bei Jumingo: {0}. Prüfen Sie bei Jumingo, ob die Bestellung nicht doch erstellt wurde, bevor Sie erneut bestellen."}
 {"uk": "Збій під час замовлення: {0}", "en": "Failure while ordering: {0}", "de": "Fehler bei der Bestellung: {0}"}
 {"uk": "Збільшує всю сторінку, як Ctrl + «+», але лише в Minerva й на всіх пристроях.", "en": "Enlarges the whole page like Ctrl + “+”, but only in Minerva and on all devices.", "de": "Vergrößert die gesamte Seite wie Strg + „+“, jedoch nur in Minerva und auf allen Geräten."}
@@ -14113,14 +14116,17 @@
 {"uk": "Перевірити RAG", "en": "Test RAG", "de": "RAG prüfen"}
 {"uk": "Перевірити staged → published (DigiKey)", "en": "Check staged → published (DigiKey)", "de": "staged → published prüfen (DigiKey)"}
 {"uk": "Перевірити атрибути", "en": "Check attributes", "de": "Attribute prüfen"}
+{"uk": "Перевірити вагу за даташитом", "en": "Check weight against datasheet", "de": "Gewicht mit Datenblatt prüfen"}
 {"uk": "Перевірити вибрані зараз", "en": "Check selected now", "de": "Ausgewählte jetzt prüfen"}
 {"uk": "Перевірити все заново", "en": "Check everything again", "de": "Alles erneut prüfen"}
+{"uk": "Перевірити всі ваги за даташитами", "en": "Check all weights against datasheets", "de": "Alle Gewichte mit Datenblättern prüfen"}
 {"uk": "Перевірити всі незавершені оплати зараз", "en": "Check all unfinished payments now", "de": "Alle unvollständigen Zahlungen jetzt prüfen"}
 {"uk": "Перевірити відповіді", "en": "Check replies", "de": "Antworten prüfen"}
 {"uk": "Перевірити вікно запису", "en": "Check recording window", "de": "Aufnahmefenster prüfen"}
 {"uk": "Перевірити дані етикетки…", "en": "Check the label data…", "de": "Etikettendaten prüfen…"}
 {"uk": "Перевірити джерела знань (папки й сайти) і передати зміни в базу знань", "en": "Check knowledge sources (folders and websites) and pass changes to the knowledge base", "de": "Wissensquellen (Ordner und Websites) prüfen und Änderungen an die Wissensdatenbank übergeben"}
 {"uk": "Перевірити з'єднання", "en": "Check connection", "de": "Verbindung prüfen"}
+{"uk": "Перевірити за даташитом", "en": "Check against datasheet", "de": "Mit Datenblatt prüfen"}
 {"uk": "Перевірити залишок AK-6060-GR {0}", "en": "Check the stock of AK-6060-GR {0}", "de": "Bestand von AK-6060-GR prüfen {0}"}
 {"uk": "Перевірити зараз", "en": "Check now", "de": "Jetzt prüfen"}
 {"uk": "Перевірити зараз, навіть якщо авто-перевірку вимкнено чи інтервал не минув", "en": "Check now, even if auto-check is off or the interval has not passed", "de": "Jetzt prüfen, auch wenn die automatische Prüfung aus ist oder das Intervall nicht abgelaufen ist"}
@@ -19019,6 +19025,7 @@
 {"uk": "У гіді цього немає", "en": "This is not in the guide", "de": "Das steht nicht im Leitfaden"}
 {"uk": "У гілці листів: {0} · показано останній", "en": "E-mails in the thread: {0} · showing the latest", "de": "E-Mails im Verlauf: {0} · die neueste wird gezeigt"}
 {"uk": "У даташиті ваги немає — позначено в товарі.", "en": "No weight in the datasheet — noted in the product.", "de": "Kein Gewicht im Datenblatt — im Produkt vermerkt."}
+{"uk": "У даташиті інша вага, ніж у нас ({0} г/шт). Перевірте й за потреби замініть:", "en": "The datasheet gives a different weight than ours ({0} g/pc). Check and replace if needed:", "de": "Das Datenblatt nennt ein anderes Gewicht als bei uns ({0} g/Stk.). Prüfen und ggf. ersetzen:"}
 {"uk": "У джерелі «{0}» вже є замовлення з номерами: {1} — їх не перенесено.", "en": "Source “{0}” already has orders with the numbers: {1} — they were not moved.", "de": "In der Quelle „{0}“ gibt es bereits Aufträge mit den Nummern: {1} – sie wurden nicht übertragen."}
 {"uk": "У додатку «⌨ Ввести адресу й код вручну»: адреса", "en": "In the app «⌨ Enter address and code manually»: address", "de": "In der App «⌨ Adresse und Code manuell eingeben»: Adresse"}
 {"uk": "У додатку — «📷 Сканувати QR з Minerva». Телефон працюватиме від вашого імені", "en": "In the app — «📷 Scan QR from Minerva». The phone will work in your name", "de": "In der App — «📷 QR aus Minerva scannen». Das Telefon arbeitet in Ihrem Namen"}
