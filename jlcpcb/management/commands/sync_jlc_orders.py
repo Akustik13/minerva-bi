@@ -92,7 +92,7 @@ class Command(BaseCommand):
         from jlcpcb.models import JLCConfig, JLCOrder, JLCOrderLine
         from jlcpcb.services.api import (
             JLCAPIClient, JLCAPIError,
-            find_product_for_jlc_name, map_jlc_status, status_can_advance,
+            find_product_for_jlc_name, map_jlc_status, raw_status, revive_cancelled, status_moves,
             receive_into_inventory, receive_line_into_inventory,
             extract_pcb_item, _extract_gerber_images,
         )
@@ -116,6 +116,11 @@ class Command(BaseCommand):
 
         if matched_count:
             self.stdout.write(self.style.SUCCESS(f'Auto-matched {matched_count} orders'))
+
+        # «Скасовано», а позиції ще в роботі (статус колись брався з першої позиції) — статус з позицій;
+        # тоді ж замовлення знову оновлюється з API і отримує закупівлю
+        for order, new in revive_cancelled():
+            self.stdout.write(self.style.SUCCESS(f'  {order.jlc_order_id}: cancelled → {new} (from its lines)'))
 
         if options['match_only']:
             self._check_dhl(cfg, options)
@@ -241,7 +246,7 @@ class Command(BaseCommand):
                 raw['order_uuid'] = batch_order_id
 
             status_int      = pcb.get('orderStatus')
-            new_status      = map_jlc_status(status_int)
+            new_status      = raw_status(raw)        # з усіх позицій: «Скасовано» — лише коли скасовано все
             file_name       = pcb.get('fileName', '')
             quantity        = pcb.get('count', 1) or 1
             delivery_time   = pcb.get('deliveryTime')
@@ -371,7 +376,7 @@ class Command(BaseCommand):
                 order.raw_data   = raw
                 order.jlc_status = str(status_int) if status_int is not None else ''
 
-                if status_can_advance(old_status, new_status):
+                if status_moves(old_status, new_status):
                     # Status advanced → save + notify
                     order.local_status = new_status
                     if new_status == 'shipped' and not order.shipped_date:

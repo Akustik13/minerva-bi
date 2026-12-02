@@ -54,6 +54,11 @@ def _items(order) -> list:
     """Що замовлено: [{key, product, qty, total, name, sku, received, jlc_line}] — позиції JLC або саме замовлення."""
     from jlcpcb import contents
     lines = list(order.lines.select_related("product").all())
+    # скасована в JLCPCB позиція (напр. прототип без файлу свердління) не приїде — не в закупівлю, якщо інші
+    # позиції замовлення живі; отримане з неї лишається (його не прибирає й _sync_lines)
+    live = [ln for ln in lines if ln.status_key != "cancelled" or Decimal(ln.received_qty or 0) > 0]
+    if live:
+        lines = live
     out = []
     if lines:
         for ln in lines:
@@ -86,7 +91,30 @@ def _unit(total, qty):
 
 
 def sync(order, history=None):
-    """Закупівля для замовлення JLC — створити або оновити; повертає PurchaseOrder або None."""
+    """Закупівля для замовлення JLC — створити або оновити; повертає PurchaseOrder або None.
+    Трек-номер, вписаний людиною в закупівлю, а в замовленні JLC його ще немає, — у замовлення (tracking_from_po)."""
+    po = _sync(order, history)
+    tracking_from_po(po)
+    return po
+
+
+def tracking_from_po(po) -> list:
+    """📦 Трек-номер закупівлі → замовлення JLC цієї закупівлі без трек-номера (tracking.apply: «Відправлено»,
+    посилка й трекінг перевізника, примітка). Раніше йшло лише JLC → закупівля, і номер, вписаний у PO-…, треба
+    було вбивати в замовлення JLC вдруге. Повертає [номер замовлення JLC]."""
+    from jlcpcb.models import JLCOrder
+    from jlcpcb.services import tracking
+    number = (getattr(po, "tracking_number", "") or "").strip()
+    if po is None or not number:
+        return []
+    out = []
+    for order in JLCOrder.objects.filter(purchase_order=po, tracking_number="").order_by("pk"):
+        if tracking.apply(order, number, po.shipping_service or "", f"закупівля {po.code or f'#{po.pk}'}"):
+            out.append(order.jlc_order_number or order.jlc_order_id)
+    return out
+
+
+def _sync(order, history=None):
     from inventory.models import PurchaseOrder, PurchaseOrderLine
     from inventory.services import purchases
     from jlcpcb.models import JLCOrder
@@ -335,7 +363,12 @@ def catch_up(days=HISTORY_DAYS) -> list:
 def sync_all() -> dict:
     """Закупівлі для замовлень без неї (і доставлених раніше — історією) та оновлення відкритих."""
     from jlcpcb.models import JLCOrder
+    from jlcpcb.services.api import revive_cancelled
     stats = {"created": 0, "updated": 0, "errors": 0}
+    try:
+        stats["revived"] = len(revive_cancelled())   # «Скасовано», а позиції ще в роботі — спершу статус
+    except Exception:  # noqa: BLE001
+        logger.warning("JLC: revive cancelled failed", exc_info=True)
     qs = JLCOrder.objects.exclude(mapping_status__in=[JLCOrder.MappingStatus.TRACK_ONLY, JLCOrder.MappingStatus.IGNORED])
     todo = qs.filter(Q(purchase_order__isnull=True) | ~Q(local_status__in=[
         JLCOrder.LocalStatus.DELIVERED, JLCOrder.LocalStatus.CANCELLED]))

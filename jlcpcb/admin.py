@@ -421,7 +421,7 @@ class JLCOrderAdmin(admin.ModelAdmin):
     def refresh_order_view(self, request, pk):
         """Refresh a single order status from JLCPCB API by batch number."""
         order = get_object_or_404(JLCOrder, pk=pk)
-        from .services.api import JLCAPIClient, JLCAPIError, map_jlc_status, status_can_advance
+        from .services.api import JLCAPIClient, JLCAPIError, raw_status, status_moves
         from .notifications import notify_jlc_status_change
         cfg = JLCConfig.get()
         if not cfg.access_key:
@@ -448,7 +448,7 @@ class JLCOrderAdmin(admin.ModelAdmin):
             old_st = order.local_status
 
             status_int = pcb.get('orderStatus')
-            new_st     = map_jlc_status(status_int)
+            new_st     = raw_status(raw)       # з усіх позицій: «Скасовано» — лише коли скасовано все
             order.raw_data   = raw
             order.jlc_status = str(status_int) if status_int is not None else ''
 
@@ -456,7 +456,7 @@ class JLCOrderAdmin(admin.ModelAdmin):
             if not order.description and pcb.get('fileName'):
                 order.description = pcb['fileName']
 
-            if status_can_advance(old_st, new_st):
+            if old_st != JLCOrder.LocalStatus.DELIVERED and status_moves(old_st, new_st):
                 order.local_status = new_st
                 if new_st == 'shipped' and not order.shipped_date:
                     order.shipped_date = timezone.now().date()
@@ -464,6 +464,15 @@ class JLCOrderAdmin(admin.ModelAdmin):
                     order.delivered_date = timezone.now().date()
 
             order.save()
+            # позиції (статус кожної) і закупівля — так само, як у синхронізації cron
+            from .management.commands.sync_jlc_orders import _sync_order_lines
+            from .services import purchase
+            from .services.api import find_product_for_jlc_name, map_jlc_status
+            _sync_order_lines(order, raw, find_product_for_jlc_name, map_jlc_status)
+            try:
+                purchase.sync(order)
+            except Exception:  # noqa: BLE001 — статус уже записано; закупівлю добере cron
+                logger.warning('JLC %s: purchase sync after refresh failed', order.jlc_order_id, exc_info=True)
             messages.success(request, f'✅ Статус оновлено: {order.get_local_status_display()}')
             if old_st != order.local_status and order.local_status != order.last_notified_status:
                 notify_jlc_status_change(order, old_st, order.local_status)

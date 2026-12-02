@@ -77,6 +77,54 @@ def status_can_advance(current: str, new: str) -> bool:
     return _STATUS_PRIORITY.get(new, 0) > _STATUS_PRIORITY.get(current, 0)
 
 
+def status_moves(current: str, new: str) -> bool:
+    """Чи змінювати статус замовлення: уперед — так; було «Скасовано», а позиції ще в роботі — так (виправлення:
+    раніше статус брався з першої позиції, і скасований через файл прототип «скасовував» усе замовлення)."""
+    if status_can_advance(current, new):
+        return True
+    return current == 'cancelled' and bool(new) and new != 'cancelled'
+
+
+def combine_statuses(statuses) -> str:
+    """Статус замовлення з кількох позицій: усі скасовані — «cancelled»; інакше — найменш просунутий серед
+    нескасованих (замовлення не «відправлене», поки не відправлено все). Порожньо — ''."""
+    sts = [s for s in statuses if s]
+    if not sts:
+        return ''
+    live = [s for s in sts if s != 'cancelled']
+    if not live:
+        return 'cancelled'
+    return min(live, key=lambda s: _STATUS_PRIORITY.get(s, 0))
+
+
+def _live(pcb: dict) -> bool:
+    return str(pcb.get('orderStatus')) != '0'          # 0 — скасовано в JLCPCB
+
+
+def raw_status(raw: dict) -> str:
+    """Статус замовлення з усіх позицій відповіді API (orderItem → pcbItem) — combine_statuses."""
+    sts = [map_jlc_status(it['pcbItem'].get('orderStatus'))
+           for it in (raw.get('orderItem') or []) if (it.get('pcbItem') or {}).get('orderStatus') is not None]
+    return combine_statuses(sts) or map_jlc_status(extract_pcb_item(raw).get('orderStatus'))
+
+
+def revive_cancelled() -> list:
+    """Замовлення «Скасовано», у яких є нескасована позиція (статус був з першої позиції) — статус з позицій.
+    Без API: позиції вже записані синхронізацією. Повертає [(замовлення, новий статус)]."""
+    from jlcpcb.models import JLCOrder
+    out = []
+    qs = JLCOrder.objects.filter(local_status=JLCOrder.LocalStatus.CANCELLED, lines__isnull=False).distinct()
+    for order in qs.prefetch_related('lines'):
+        new = combine_statuses([ln.status_key for ln in order.lines.all()])
+        if new and new != 'cancelled':
+            JLCOrder.objects.filter(pk=order.pk, local_status=JLCOrder.LocalStatus.CANCELLED).update(
+                local_status=new)
+            order.local_status = new
+            logger.info('JLC %s: cancelled → %s (status from all lines)', order.jlc_order_id, new)
+            out.append((order, new))
+    return out
+
+
 def map_jlc_status(status_int) -> str:
     """Map API integer orderStatus to local_status. Accepts int or string int."""
     if status_int is None:
@@ -95,13 +143,15 @@ def extract_pcb_item(raw: dict) -> dict:
     Returns pcbItem dict or {}.
     """
     items = raw.get('orderItem', [])
-    # Prefer prototype (1) then batch (0), skip stencil (3)
-    for order_type in (1, 0):
-        for item in items:
-            if item.get('orderType') == order_type:
-                pcb = item.get('pcbItem') or {}
-                if pcb:
-                    return pcb
+    # Prefer a live item (not cancelled in JLCPCB), then prototype (1) before batch (0), skip stencil (3):
+    # a prototype cancelled for a file problem must not stand for a running batch of the same order
+    for only_live in (True, False):
+        for order_type in (1, 0):
+            for item in items:
+                if item.get('orderType') == order_type:
+                    pcb = item.get('pcbItem') or {}
+                    if pcb and (_live(pcb) or not only_live):
+                        return pcb
     # Final fallback: any pcbItem
     for item in items:
         pcb = item.get('pcbItem')

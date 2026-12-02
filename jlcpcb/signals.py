@@ -30,6 +30,29 @@ def sync_jlc_shipment(sender, instance, **kwargs):
         logger.warning("JLC signal: shipment sync failed for %s: %s", instance.jlc_order_number, e)
 
 
+@receiver(post_save, sender='inventory.PurchaseOrder')
+def jlc_tracking_from_purchase(sender, instance, **kwargs):
+    """📦 Трек-номер, вписаний у закупівлю замовлення JLC, → у замовлення JLC (purchase.tracking_from_po), після
+    commit. Синхронізація пише в закупівлю через .update() — сигналу немає, тож петлі теж."""
+    if not (instance.tracking_number or "").strip():
+        return
+    try:
+        from django.db import transaction
+        from jlcpcb.models import JLCOrder
+        if not JLCOrder.objects.filter(purchase_order=instance, tracking_number="").exists():
+            return
+
+        def run(pk=instance.pk):
+            from inventory.models import PurchaseOrder
+            from jlcpcb.services import purchase
+            po = PurchaseOrder.objects.filter(pk=pk).first()
+            if po is not None:
+                purchase.tracking_from_po(po)
+        transaction.on_commit(run)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("JLC signal: tracking from purchase #%s failed: %s", instance.pk, e)
+
+
 @receiver(post_save, sender='email_assistant.EmailMessage')
 def jlc_tracking_from_mail(sender, instance, created, **kwargs):
     """📨 Лист JLCPCB «відправлено» з номером замовлення W… і трек-номером → трек-номер у замовлення JLC."""
