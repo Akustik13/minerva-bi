@@ -41,7 +41,13 @@ LIST_MAX = 50
 OUT_MAX = 6000
 RECENT = 10
 OPEN_PO = ('draft', 'ordered', 'partial')
-STATUSES = ('active', 'potential', 'paused', 'blocked')
+# 🚦 етапи (inventory.Supplier.STATUS_CHOICES, suppliers/services/stages.py) — у порядку роботи
+STATUSES = ('potential', 'review', 'contact', 'waiting', 'replied', 'testing', 'active', 'paused', 'rejected',
+            'blocked')
+STATUS_TEXT = ('potential — 🌱 нові (ще не дивились), review — 🔍 перевірити, contact — ✉️ написати, waiting — '
+               '⏳ чекаємо відповідь, replied — 💬 відповіли, testing — 🧪 тестуємо (зразки, пробна закупівля), '
+               'active — ✅ працюємо, paused — ⏸ не зараз, rejected — ✖ не підходить (з причиною stage_reason), '
+               'blocked — ⛔ не працювати')
 SOURCES = ('fair', 'fair_any', 'manual', 'mail', 'card', 'discover', 'ai', 'import')
 CONTACTS_MAX = 10
 NOTE_MAX = 4000
@@ -49,7 +55,8 @@ EVENTS_SHOW = 40
 # поле → найбільша довжина (як inventory.Supplier)
 FIELDS = {'name': 255, 'email': 254, 'phone': 50, 'website': 200, 'domains': 300, 'contact_person': 255,
           'addr_street': 300, 'addr_zip': 20, 'addr_city': 100, 'addr_country': 2, 'vat_id': 40,
-          'payment_terms': 100, 'currency': 3, 'description': 4000, 'notes': 4000}
+          'payment_terms': 100, 'currency': 3, 'description': 4000, 'notes': 4000, 'stage_reason': 300,
+          'next_step': 200}
 CONTACT_FIELDS = {'name': 200, 'position': 200, 'email': 254, 'phone': 60, 'mobile': 80, 'notes': 2000}
 CHECKS = {'history': '🧵 Історія з пошти', 'evaluate': '🧠 AI-оцінка з листування',
           'research': '🌐 Пошук в інтернеті (AI)'}
@@ -62,9 +69,10 @@ _EVIDENCE = {'type': 'string', 'description': 'Підстава — точна �
 _SOURCE = {'type': 'string', 'description': 'Звідки: лист (від кого, тема, дата), сайт, візитка, нарада'}
 _FIELD_PROPS = {
     'name': {'type': 'string', 'description': 'Назва фірми'},
-    'status': {'type': 'string', 'enum': list(STATUSES),
-               'description': 'active — ✅ працюємо, potential — 🌱 потенційний, paused — ⏸ не працюємо зараз, '
-                              'blocked — ⛔ не працювати'},
+    'status': {'type': 'string', 'enum': list(STATUSES), 'description': 'Етап: ' + STATUS_TEXT},
+    'stage_reason': {'type': 'string', 'description': 'Чому — коротко (MOQ 10 000, дорого, не відповідають…); '
+                                                      'для status rejected — обовʼязково'},
+    'next_step': {'type': 'string', 'description': 'Наступний крок: «надіслати RFQ на плати»…'},
     'rating': {'type': 'integer', 'minimum': 0, 'maximum': 5, 'description': 'Наша оцінка 1–5 ⭐ (0 — прибрати)'},
     'email': {'type': 'string'}, 'phone': {'type': 'string'}, 'website': {'type': 'string'},
     'domains': {'type': 'string', 'description': 'Поштові домени через кому: «pcbway.com, pcbway.cn»'},
@@ -84,7 +92,7 @@ FIND = {
     'name': 'find_suppliers',
     'description': 'Пошук постачальників — як список «📦 Склад → Постачальники»: query — частина назви, email, домену, '
                    'сайту, контактної особи чи категорії; category — назва або #id (з підкатегоріями; «none» — без '
-                   'категорії); status — active / potential / paused / blocked; source — звідки взявся: fair (🎪 з '
+                   'категорії); status — етап: ' + STATUS_TEXT + '; source — звідки взявся: fair (🎪 з '
                    'виставки), fair_any (зустрічали на виставці), manual, mail, card, discover, ai, import; where — '
                    'де взяли (подія з візиток: «Electronica 2026»; «-» — не вказано); country — ISO-2; has_email; '
                    'rating_min. Значення для фільтрів — supplier_filters. Повертає #pk, назву, стан, звідки, '
@@ -678,6 +686,8 @@ def clean_fields(args) -> dict:
     if args.get('status') not in (None, ''):
         if args['status'] not in STATUSES:
             raise ToolError(f'status — один з: {", ".join(STATUSES)}')
+        if args['status'] == 'rejected' and not out.get('stage_reason'):
+            raise ToolError('status rejected — додайте stage_reason: коротко, чому не підходить')
         out['status'] = args['status']
     if args.get('rating') is not None:
         try:
@@ -1029,6 +1039,7 @@ def _apply_edit(p, d, user) -> str:
     for k, v in fields.items():
         setattr(s, k, v)
     if fields:
+        s._stage_user, s._stage_note = user, 'пропозиція агента'      # 🚦 етап — в історію (suppliers/signals.py)
         s.save(update_fields=list(fields))
     extras = _extras()
     if extras:

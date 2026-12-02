@@ -7,6 +7,7 @@
     <a href="{% url 'admin:inventory_supplier_change' s.pk %}" target="_blank" translate="no"><b>{{ s.name }}</b></a>
     <span class="spf-muted">— {{ why }}{% if s.email %} · <span translate="no">{{ s.email }}</span>{% endif %}</span>
     {% if can_change %}<button type="submit" name="supplier" value="{{ s.pk }}" class="button" formnovalidate onclick="this.form.querySelector('[name=action]').value='attach'">➕ Додати до нього</button>{% endif %}
+    {% if s.inv %}{% include "admin/suppliers/_involvement.html" with inv=s.inv %}{% endif %}
   </div>
   {% endfor %}
   {% if can_change %}<label class="spf-muted"><input type="checkbox" name="fill_empty" value="1" checked> заодно дописати порожні поля його картки (сайт, адреса, VAT…) і категорії, що позначені нижче; контактну особу — якщо її ще немає</label>{% endif %}

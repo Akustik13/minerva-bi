@@ -10,6 +10,7 @@
 {% endblock %}
 {% block content %}
 {% include "admin/suppliers/_styles.html" %}
+{% include "admin/suppliers/_stage_styles.html" %}
 <div class="spp">
   <div class="spf-two">
     <div>
@@ -75,7 +76,8 @@
           <div class="cr-vis">{% if can_vis %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="visibility">
             Хто бачить: <select name="visibility" onchange="this.form.submit()" title="«🔒 Лише я» — цю візитку не бачить ніхто, крім вас (і адміністратор теж)">{% for v, n in visibility %}<option value="{{ v }}" {% if v == m.visibility %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></form>
             {% else %}{% if m.visibility == "private" %}🔒 Лише {{ who|default:"автор" }}{% else %}👥 Бачать усі{% endif %}{% endif %}</div>
-          {% if m.supplier %}<div>🏭 <a href="{% url 'admin:inventory_supplier_change' m.supplier.pk %}" translate="no">{{ m.supplier.name }}</a></div>{% endif %}
+          {% if m.supplier %}<div>🏭 <a href="{% url 'admin:inventory_supplier_change' m.supplier.pk %}" translate="no">{{ m.supplier.name }}</a></div>
+          {% if m.supplier.inv %}{% include "admin/suppliers/_involvement.html" with inv=m.supplier.inv %}{% endif %}{% endif %}
           {% if m.customer %}<div>👤 {% if crm_view %}<a href="{% url 'admin:crm_customer_change' m.customer.pk %}" translate="no">{{ m.customer.company|default:m.customer.name }}</a>{% else %}у CRM{% endif %}</div>{% endif %}</div>
         <div class="spf-row">
           <form method="post" target="_blank" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="share"><button type="submit" class="button" title="Чернетка листа з фото обох боків, даними й vCard — кому, впишете самі">✉️ Поділитись поштою</button></form>
@@ -190,6 +192,11 @@
   </div>
 </div>
 <style>
+  /* 🧾 де вже працювали (suppliers/services/involvement.py) */
+  .cr-inv { margin: 4px 0 2px; font-size: 12.5px; line-height: 1.5; }
+  .cr-inv-line { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+  .cr-inv-line > span:first-child { font-weight: 600; }
+  .cr-inv-item { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .cr-customer { display: flex; flex-direction: column; }
   .cr-webbox { border-left: 4px solid var(--primary, #5b8def); }
   .cr-xph { margin-top: 10px; }

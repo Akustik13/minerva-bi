@@ -1140,7 +1140,8 @@ class SourceEventListTests(Base):
         self.assertEqual(names(self.client.get(url + "?where=electronica 2026")), ["HongRong", "Kontron",
                                                                                     "Victory PCB"])
         self.assertEqual(names(self.client.get(url + "?where=-")), ["Ring PCB", "Shenzhen PCBWay Co., Ltd"])
-        lookups = dict(self.client.get(url).context["cl"].filter_specs[3].lookup_choices)
+        specs = self.client.get(url).context["cl"].filter_specs                     # етап — чипами, не фільтром
+        lookups = dict(next(f for f in specs if getattr(f, "parameter_name", "") == "where").lookup_choices)
         self.assertEqual(list(lookups), ["-", "Electronica 2026"])                 # регістр — одна подія
         cl = self.client.get(url + "?o=-5").context["cl"]                          # «Де взяли» за спаданням
         self.assertEqual({o.name for o in cl.result_list[:2]}, {"Victory PCB", "HongRong"})

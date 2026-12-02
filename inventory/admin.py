@@ -4619,12 +4619,20 @@ class SupplierAdmin(SupplierCardMixin, ProjectsBlockMixin, admin.ModelAdmin):
     projects_block_after = "📊 Огляд"
     list_display  = ("name", "categories_col", "status_col", "source_col", "event_col", "contact_person", "email",
                      "addr_country", "po_col", "rating_col")
-    list_filter   = ("status", CategoryFilter, SourceFilter, EventFilter, "addr_country")
+    # 🚦 етап — чипами над списком (suppliers/sup_views.py: «✅ Працюємо», «🌱 Нові», «🔎 У пошуку»… і вибір людини)
+    list_filter   = (CategoryFilter, SourceFilter, EventFilter, "addr_country")
     search_fields = ("name", "contact_person", "email", "website", "domains", "description",
                      "contacts__name", "contacts__email")
+    change_list_template = "admin/inventory/supplier/change_list.html"
     fieldsets = (
         ("🏢 Постачальник", {
-            "fields": ("name", "status", "categories", "website", "description", "rating", "notes")
+            "fields": ("name", "categories", "website", "description", "rating", "notes")
+        }),
+        ("🚦 Етап", {
+            "fields": ("status", "stage_reason", ("next_step", "next_date"), "sup_stage"),
+            "description": "Один етап на постачальника: 🌱 Нові → 🔍 Перевірити → ✉️ Написати → ⏳ Чекаємо відповідь → "
+                           "💬 Відповіли → 🧪 Тестуємо → ✅ Працюємо; осторонь — ⏸ Не зараз, ✖ Не підходить (з причиною), "
+                           "⛔ Не працювати. Надіслали запит (RFQ) чи відповіли — Minerva переводить сама.",
         }),
         ("📊 Огляд", {
             "fields": ("sup_overview",),

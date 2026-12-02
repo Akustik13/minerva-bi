@@ -1,0 +1,13 @@
+{# 🧾 Де вже працювали з постачальником — suppliers/services/involvement.py; змінна inv #}
+<div class="cr-inv">
+{% if inv.stage %}{% include "admin/suppliers/_stage_badge.html" with st=inv.stage %}{% endif %}
+{% if inv.empty %}<span class="spf-muted">🧾 Закупівель і запитів з ним ще не було.</span>
+{% else %}
+  {% if inv.pos %}<div class="cr-inv-line"><span title="Закупівлі в нього — останні (без скасованих)">🛒 Закупівлі{% if inv.pos_total > inv.pos|length %} ({{ inv.pos|length }} з {{ inv.pos_total }}){% endif %}:</span>
+    {% for p in inv.pos %}<span class="cr-inv-item">{% if p.url %}<a href="{{ p.url }}" target="_blank" translate="no">{{ p.code }}</a>{% else %}<span translate="no">{{ p.code }}</span>{% endif %} <span class="spf-muted">{{ p.date|date:"d.m.Y" }} · {{ p.state }}{% if p.what %} · <span translate="no">{{ p.what }}</span>{% endif %}{% if p.sum %} · <span translate="no">{{ p.sum }}</span>{% endif %}</span></span>{% endfor %}</div>{% endif %}
+  {% if inv.rfqs %}<div class="cr-inv-line"><span title="Запити пропозицій (RFQ), що йому надсилали">📨 Запити{% if inv.rfqs_total > inv.rfqs|length %} ({{ inv.rfqs|length }} з {{ inv.rfqs_total }}){% endif %}:</span>
+    {% for q in inv.rfqs %}<span class="cr-inv-item">{% if q.url %}<a href="{{ q.url }}" target="_blank" translate="no">{{ q.code }}</a>{% else %}<span translate="no">{{ q.code }}</span>{% endif %}{% if q.chosen %} <span title="Вибрали його пропозицію">🏆</span>{% endif %} <span class="spf-muted"><span translate="no">{{ q.title|truncatechars:50 }}</span> · {{ q.state }}</span></span>{% endfor %}</div>{% endif %}
+  {% if inv.projects %}<div class="cr-inv-line"><span title="Проєкти, де були ці закупівлі чи запити">📁 Проєкти:</span>
+    {% for p in inv.projects %}<span class="cr-inv-item">{% if p.url %}<a href="{{ p.url }}" target="_blank" translate="no">{{ p.code }}</a>{% else %}<span translate="no">{{ p.code }}</span>{% endif %} <span class="spf-muted" translate="no">{{ p.name|truncatechars:40 }}</span></span>{% endfor %}</div>{% endif %}
+{% endif %}
+</div>

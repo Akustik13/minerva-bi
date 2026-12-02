@@ -1,0 +1,9 @@
+{# 🚦 Етап постачальника коротко — suppliers/services/stages.py info(); змінна st; стилі — _stage_styles.html #}
+<div class="stg-b" data-tone="{{ st.tone }}">
+  <span class="stg-l" title="Етап постачальника{% if st.since %} — з {{ st.since|date:'d.m.Y' }}{% endif %}">{{ st.label }}</span>{% if st.days is not None %} <span class="stg-d">· {{ st.days }} дн.</span>{% endif %}
+  {% if st.reason %}<div class="stg-why" title="Чому"><span translate="no">{{ st.reason }}</span></div>{% endif %}
+  {% if st.next_step or st.next_date %}<div class="stg-next{% if st.overdue %} late{% endif %}" title="Наступний крок">→ <span translate="no">{{ st.next_step }}</span>{% if st.next_date %} · {{ st.next_date|date:"d.m" }}{% endif %}</div>{% endif %}
+  {% if st.history %}<details class="stg-h"><summary>Як рухався ({{ st.history|length }})</summary>
+    {% for h in st.history %}<div>{{ h.at|date:"d.m.Y" }} · <span translate="no">{{ h.text }}</span>{% if h.who %} — <span translate="no">{{ h.who }}</span>{% endif %}</div>{% endfor %}
+  </details>{% endif %}
+</div>

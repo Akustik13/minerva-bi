@@ -1,0 +1,44 @@
+{% extends "admin/base_site.html" %}
+{# 🚦 Етап вибраним постачальникам — suppliers/admin_supplier.py stage_view, suppliers/services/stages.py #}
+{% block title %}{{ title }} | Minerva{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Домівка</a> &rsaquo;
+  <a href="{{ back }}">Постачальники</a> &rsaquo; {{ title }}
+</div>
+{% endblock %}
+{% block content %}
+{% include "admin/suppliers/_styles.html" %}
+{{ style }}
+<style>
+  .stg-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .stg-list label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--border, #30363d); cursor: pointer; font-weight: 600; }
+  .stg-list label:has(input:checked) { border-color: var(--accent, #58a6ff); box-shadow: inset 0 0 0 1px var(--accent, #58a6ff); }
+  .stg-list input { margin: 0; }
+  .stg-flow { font-size: 12.5px; margin-bottom: 4px; }
+</style>
+<div class="spp">
+  <div class="spf-card">
+    <div class="spf-h">Вибрано: {{ sups|length }}</div>
+    <div class="sp-chips" translate="no">{% for s in sups %}<a class="sp-chip" href="{% url 'admin:inventory_supplier_change' s.pk %}" target="_blank">{{ s.name }}</a>{% endfor %}</div>
+  </div>
+  <form method="post" class="spf-card">{% csrf_token %}
+    <input type="hidden" name="ids" value="{{ ids }}">
+    <div class="spf-h">🚦 Новий етап</div>
+    <div class="spf-muted stg-flow">🌱 Нові → 🔍 Перевірити → ✉️ Написати → ⏳ Чекаємо відповідь → 💬 Відповіли → 🧪 Тестуємо → ✅ Працюємо; осторонь — ⏸ Не зараз, ✖ Не підходить, ⛔ Не працювати.</div>
+    {% if err %}<div class="spf-bad">⚠️ {{ err }}</div>{% endif %}
+    <div class="stg-list" role="radiogroup" aria-label="Етап">{% for k, v, tone in stage_choices %}
+      <label><input type="radio" name="status" value="{{ k }}" required {% if k == picked %}checked{% endif %}> {{ v }}</label>{% endfor %}</div>
+    <label class="spf-wide">Чому <span class="spf-muted">(для «✖ Не підходить» — обов’язково; ⏸ / ⛔ — бажано)</span>
+      <input name="reason" value="{{ reason }}" maxlength="300" placeholder="Напр.: MOQ 10 000 · дорого · лише кабелі · не відповідають"></label>
+    <div class="spf-grid">
+      <label>Наступний крок<input name="next_step" value="{{ next_step }}" maxlength="200" placeholder="Напр.: надіслати RFQ на плати"></label>
+      <label>Коли<input type="date" name="next_date" value="{{ next_date }}"></label>
+    </div>
+    <label class="spf-muted"><input type="checkbox" name="clear_next" value="1"> прибрати наступний крок і дату</label>
+    <div class="spf-row"><button type="submit" class="button default">🚦 Змінити етап</button> <a class="button" href="{{ back }}">Скасувати</a></div>
+    <div class="spf-muted">Кожна зміна — в «🕘 Історії» постачальника (хто, коли, чому) і на його візитках.</div>
+  </form>
+</div>
+{% endblock %}

@@ -241,10 +241,11 @@ class CardAppDevice(models.Model):
 
 class SupplierEvent(models.Model):
     """🕘 Історія постачальника: звідки взявся, що додали, які аналізи й запити — «звідки все пішло»."""
-    CREATED, MAIL, CARD, CONTACT, AI, REQUEST, NOTE, MERGE = (
-        "created", "mail", "card", "contact", "ai", "request", "note", "merge")
+    CREATED, MAIL, CARD, CONTACT, AI, REQUEST, NOTE, MERGE, STAGE = (
+        "created", "mail", "card", "contact", "ai", "request", "note", "merge", "stage")
     KINDS = [(CREATED, "🆕 Створено"), (MAIL, "✉️ Лист"), (CARD, "📷 Візитка / флаєр"), (CONTACT, "👤 Контакт"),
-             (AI, "🧠 AI"), (REQUEST, "📨 Запит"), (NOTE, "📝 Примітка"), (MERGE, "🔀 Злиття")]
+             (AI, "🧠 AI"), (REQUEST, "📨 Запит"), (NOTE, "📝 Примітка"), (MERGE, "🔀 Злиття"),
+             (STAGE, "🚦 Етап")]
     supplier = models.ForeignKey("inventory.Supplier", on_delete=models.CASCADE, related_name="events")
     kind = models.CharField(max_length=10, choices=KINDS, default=NOTE)
     text = models.TextField(blank=True, default="")

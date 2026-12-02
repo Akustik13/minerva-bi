@@ -10,6 +10,7 @@
 {% endblock %}
 {% block content %}
 {% include "admin/suppliers/_styles.html" %}
+{% include "admin/suppliers/_stage_styles.html" %}
 {{ style }}
 <style>
 .spc{width:236px;display:flex;flex-direction:column;gap:2px;position:relative}
@@ -64,6 +65,7 @@
     <select name="show"><option value="">усі</option><option value="new" {% if show == "new" %}selected{% endif %}>ще не внесені ({{ unassigned }})</option><option value="inbase" {% if show == "inbase" %}selected{% endif %}>✅ не внесені, але вже є в базі</option></select>
     <select name="vis" title="Хто бачить візитку"><option value="">👁 усі доступні</option>{% for v, n in visibility %}<option value="{{ v }}" {% if v == vis %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
     <select name="role" title="Хто це для нас: постачальник чи клієнт"><option value="">👥 усі</option>{% for v, n, c in role_opts %}<option value="{{ v|default:'-' }}" {% if v|default:'-' == role %}selected{% endif %}>{{ n }} ({{ c }})</option>{% endfor %}</select>
+    <select name="stage" title="Етап постачальника, до якого внесено візитку"><option value="">🚦 усі етапи</option>{% for v, n in stage_opts %}<option value="{{ v }}" {% if v == stage %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
     <select name="ai" title="Чи прочитав AI">
       <option value="">🧠 AI: усі</option>
       <option value="done" {% if ai_filter == "done" %}selected{% endif %}>🧠 прочитано AI</option>
@@ -134,12 +136,14 @@
       <div class="sp-muted spc-f-date">{{ m.created_at|date:"d.m.Y" }}{% if m.event %} · <span translate="no">{{ m.event }}</span>{% endif %}</div>
       {% if i.who or i.source %}<div class="sp-muted spc-f-who" title="Хто зняв і звідки">👤 <span translate="no">{{ i.who|default:"—" }}</span>{% if i.source %} · <span translate="no">{{ i.source }}</span>{% endif %}</div>{% endif %}
       <div class="spc-f-where">
-        {% if m.supplier %}🏭 <a href="{% url 'admin:inventory_supplier_change' m.supplier.pk %}" translate="no">{{ m.supplier.name }}</a>{% endif %}
+        {% if m.supplier %}🏭 <a href="{% url 'admin:inventory_supplier_change' m.supplier.pk %}" translate="no">{{ m.supplier.name }}</a>
+          {% if m.stage %}{% include "admin/suppliers/_stage_badge.html" with st=m.stage %}{% endif %}{% endif %}
         {% if m.customer %}{% if crm_view %}👤 <a href="{% url 'admin:crm_customer_change' m.customer.pk %}" translate="no">{{ m.customer.company|default:m.customer.name }}</a>{% else %}👤 у CRM{% endif %}{% endif %}
         {% if not m.supplier and not m.customer %}<span class="spf-warn">ще не внесено</span>{% endif %}
       </div>
       {% if i.base %}<div class="spc-base spc-f-base{% if not i.base.strong %} spc-base-maybe{% endif %}">
         {% if i.base.strong %}✅ Уже в базі:{% else %}❔ Схоже на:{% endif %} <a href="{% url 'admin:inventory_supplier_change' i.base.supplier.pk %}" target="_blank" translate="no">{{ i.base.supplier.name }}</a> <span class="sp-muted">· {{ i.base.why }}</span>
+        {% if m.base_stage %}{% include "admin/suppliers/_stage_badge.html" with st=m.base_stage %}{% endif %}
         {% if i.base.strong and can_read %}<form method="post" style="display:inline;margin:0">{% csrf_token %}<input type="hidden" name="action" value="to_suppliers"><input type="hidden" name="ids" value="{{ m.pk }}"><button type="submit" class="button" style="padding:1px 6px;font-size:11px" title="Фото — у його картці, контактна особа, порожні поля й категорії з візитки">➕ Додати до нього</button></form>
         {% elif not i.base.strong %}<a class="button" style="padding:1px 6px;font-size:11px" href="{{ review }}">Перевірити</a>{% endif %}
       </div>{% endif %}

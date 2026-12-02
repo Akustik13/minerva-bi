@@ -252,6 +252,7 @@
 {"uk": "({0} USD без ПДВ) вже існує.", "en": "({0} USD excl. VAT) already exists.", "de": "({0} USD ohne MwSt.) existiert bereits."}
 {"uk": "({0} г)", "en": "({0} g)", "de": "({0} g)"}
 {"uk": "({0} дн. тому)", "en": "({0} days ago)", "de": "(vor {0} Tg.)"}
+{"uk": "({0} з {1})", "en": "({0} of {1})", "de": "({0} von {1})"}
 {"uk": "({0} к-стей)", "en": "({0} quantities)", "de": "({0} Mengen)"}
 {"uk": "({0} лістингів)", "en": "({0} listings)", "de": "({0} Listings)"}
 {"uk": "({0} позиції разом)", "en": "({0} items in total)", "de": "({0} Positionen insgesamt)"}
@@ -323,6 +324,7 @@
 {"uk": "(даташит|datasheet|datenblatt|параметр|характеристик|ваг[аиуі]|\\bhs\\b|країн|склад|товар|артикул|лист|e-?mail|імейл|lieferschein|накладн|прихід|відправлен|замовлен|трек|магазин|\\bshop|digikey|календар|зустріч|дедлайн|ціни|ціну|строк)", "en": "(даташит|datasheet|datenblatt|параметр|характеристик|ваг[аиуі]|\\bhs\\b|країн|склад|товар|артикул|лист|e-?mail|імейл|lieferschein|накладн|прихід|відправлен|замовлен|трек|магазин|\\bshop|digikey|календар|зустріч|дедлайн|ціни|ціну|строк)", "de": "(даташит|datasheet|datenblatt|параметр|характеристик|ваг[аиуі]|\\bhs\\b|країн|склад|товар|артикул|лист|e-?mail|імейл|lieferschein|накладн|прихід|відправлен|замовлен|трек|магазин|\\bshop|digikey|календар|зустріч|дедлайн|ціни|ціну|строк)"}
 {"uk": "(даташит|datasheet|datenblatt|частот|frequen|ghz|mhz|dbi|антен|antenn|фільтр|filter|кабел|cable|kabel|роз'?єм|connector|stecker|sma\\b|u\\.fl|ipex|mhf|vswr|gain|підсил|характеристик|параметр|наявн|на складі|in stock|аналог|замін|сумісн|lte|5g\\b|gnss|gps|lora|bluetooth|wi-?fi|nb-iot|zigbee|uwb|потужн|імпеданс|ohm|ом\\b|ваг[аиу]\\b|weight|gewicht|розмір|габарит|dimension|матеріал|температур)", "en": "(даташит|datasheet|datenblatt|частот|frequen|ghz|mhz|dbi|антен|antenn|фільтр|filter|кабел|cable|kabel|роз'?єм|connector|stecker|sma\\b|u\\.fl|ipex|mhf|vswr|gain|підсил|характеристик|параметр|наявн|на складі|in stock|аналог|замін|сумісн|lte|5g\\b|gnss|gps|lora|bluetooth|wi-?fi|nb-iot|zigbee|uwb|потужн|імпеданс|ohm|ом\\b|ваг[аиу]\\b|weight|gewicht|розмір|габарит|dimension|матеріал|температур)", "de": "(даташит|datasheet|datenblatt|частот|frequen|ghz|mhz|dbi|антен|antenn|фільтр|filter|кабел|cable|kabel|роз'?єм|connector|stecker|sma\\b|u\\.fl|ipex|mhf|vswr|gain|підсил|характеристик|параметр|наявн|на складі|in stock|аналог|замін|сумісн|lte|5g\\b|gnss|gps|lora|bluetooth|wi-?fi|nb-iot|zigbee|uwb|потужн|імпеданс|ohm|ом\\b|ваг[аиу]\\b|weight|gewicht|розмір|габарит|dimension|матеріал|температур)"}
 {"uk": "(дефолтний)", "en": "(default)", "de": "(Standard)"}
+{"uk": "(для «✖ Не підходить» — обов’язково; ⏸ / ⛔ — бажано)", "en": "(required for «✖ Not a fit»; ⏸ / ⛔ — preferably)", "de": "(Pflicht für „✖ Passt nicht“; ⏸ / ⛔ — möglichst)"}
 {"uk": "(для фото", "en": "(for photos", "de": "(für Fotos"}
 {"uk": "(до 5, через кому) з вашої скриньки: тема з «[TEST]», текст, змінні й файли — як отримає постачальник, вибраний у «👁» (не вибрано — зразок «Example Supplier Ltd»). Без копії, у запит і в картку постачальника не записується; постачальникам нічого не йде.", "en": "(up to 5, comma-separated) from your mailbox: subject with «[TEST]», text, variables and files — exactly as the supplier selected in «👁» will receive it (none selected — the sample «Example Supplier Ltd»). No copy, nothing is recorded in the request or the supplier card; nothing goes to suppliers.", "de": "(bis zu 5, durch Komma getrennt) aus Ihrem Postfach: Betreff mit «[TEST]», Text, Variablen und Dateien — genau so, wie der in «👁» gewählte Lieferant sie erhält (keiner gewählt — Muster «Example Supplier Ltd»). Ohne Kopie, nichts wird in der Anfrage oder in der Lieferantenkarte gespeichert; an Lieferanten geht nichts."}
 {"uk": "(до {0})", "en": "(by {0})", "de": "(bis {0})"}
@@ -1994,6 +1996,8 @@
 {"uk": "Minerva: {0} задач потребують уваги", "en": "Minerva: {0} tasks need attention", "de": "Minerva: {0} Aufgaben erfordern Aufmerksamkeit"}
 {"uk": "Minerva: {0} — {1} нових, {2} оновлено", "en": "Minerva: {0} — {1} new, {2} updated", "de": "Minerva: {0} — {1} neu, {2} aktualisiert"}
 {"uk": "Minerva: Нове замовлення {0}", "en": "Minerva: New order {0}", "de": "Minerva: Neuer Auftrag {0}"}
+{"uk": "Minerva: відповіли на запит {0}", "en": "Minerva: replied to request {0}", "de": "Minerva: auf Anfrage {0} geantwortet"}
+{"uk": "Minerva: надіслали запит {0}", "en": "Minerva: request {0} sent", "de": "Minerva: Anfrage {0} gesendet"}
 {"uk": "ModuleBundle }o--o{ ModuleRegistry : \"містить модулі (M2M)\"", "en": "ModuleBundle }o--o{ ModuleRegistry : \"contains modules (M2M)\"", "de": "ModuleBundle }o--o{ ModuleRegistry : \"enthält Module (M2M)\""}
 {"uk": "ModuleRegistry: не вдалося зареєструвати модулі", "en": "ModuleRegistry: failed to register modules", "de": "ModuleRegistry: Module konnten nicht registriert werden"}
 {"uk": "Mounting Type — тип монтажу", "en": "Mounting Type — mounting type", "de": "Mounting Type — Montageart"}
@@ -3506,6 +3510,7 @@
 {"uk": "{0} — закупівлі для {1} проєктів одночасно: {2}.", "en": "{0} — purchases for {1} projects at the same time: {2}.", "de": "{0} — Einkäufe für {1} Projekte gleichzeitig: {2}."}
 {"uk": "{0} — затверджено DigiKey! Offer створено: {1}. Товар тепер активний у маркетплейсі.", "en": "{0} — approved by DigiKey! Offer created: {1}. The product is now active in the marketplace.", "de": "{0} — von DigiKey genehmigt! Offer erstellt: {1}. Der Artikel ist jetzt im Marketplace aktiv."}
 {"uk": "{0} — звідси списується", "en": "{0} — taken from here", "de": "{0} — wird von hier entnommen"}
+{"uk": "{0} — змінено: {1} з {2}", "en": "{0} — changed: {1} of {2}", "de": "{0} — geändert: {1} von {2}"}
 {"uk": "{0} — клік: дані постачальника праворуч", "en": "{0} — click: supplier data on the right", "de": "{0} — Klick: Lieferantendaten rechts"}
 {"uk": "{0} — кожен новий такий лист{1}.", "en": "{0} — every new such email{1}.", "de": "{0} — jede neue solche E-Mail{1}."}
 {"uk": "{0} — копія DigiKey", "en": "{0} — DigiKey copy", "de": "{0} — DigiKey-Kopie"}
@@ -4342,6 +4347,7 @@
 {"uk": "Історія, останні {0}", "en": "History, last {0}", "de": "Verlauf, letzte {0}"}
 {"uk": "Історія: стан і хронологія (замовлення, відправлення, нотатки CRM)", "en": "History: status and timeline (orders, shipments, CRM notes)", "de": "Verlauf: Stand und Chronologie (Aufträge, Sendungen, CRM-Notizen)"}
 {"uk": "Історії немає", "en": "No history", "de": "Kein Verlauf"}
+{"uk": "Історії переходів ще немає", "en": "No stage history yet", "de": "Noch kein Phasenverlauf"}
 {"uk": "Італія", "en": "Italy", "de": "Italien"}
 {"uk": "Ієрархія · довідник", "en": "Hierarchy · reference list", "de": "Hierarchie · Verzeichnis"}
 {"uk": "АВСТРІЯ", "en": "AUSTRIA", "de": "ÖSTERREICH"}
@@ -5466,6 +5472,7 @@
 {"uk": "Виберіть один товар, з якого зробити копію.", "en": "Select one product to copy.", "de": "Wählen Sie einen Artikel aus, der kopiert werden soll."}
 {"uk": "Виберіть одне завдання.", "en": "Select one task.", "de": "Wählen Sie eine Aufgabe aus."}
 {"uk": "Виберіть постачальника.", "en": "Choose a supplier.", "de": "Lieferanten auswählen."}
+{"uk": "Виберіть постачальників у списку (галочки ліворуч).", "en": "Select suppliers in the list (checkboxes on the left).", "de": "Wählen Sie Lieferanten in der Liste (Häkchen links)."}
 {"uk": "Виберіть постачальників у таблиці (галочки ліворуч).", "en": "Select suppliers in the table (checkboxes on the left).", "de": "Lieferanten in der Tabelle auswählen (Häkchen links)."}
 {"uk": "Виберіть проєкт", "en": "Choose a project", "de": "Projekt wählen"}
 {"uk": "Виберіть проєкт askDANTE або «створити новий».", "en": "Select an askDANTE project or “create new”.", "de": "Wählen Sie ein askDANTE-Projekt oder „neu erstellen“."}
@@ -5493,6 +5500,7 @@
 {"uk": "Вибирається в таблиці «Що звідки йде»: для «Willkommen» / оплат, команди й сайту — скринька або SMTP сповіщень; не вибрано — як «Відправник листів покупцям».", "en": "Chosen in the «Що звідки йде» table: for «Willkommen» / payments, team and site — a mailbox or the notification SMTP; not chosen — as «Відправник листів покупцям».", "de": "Wird in der Tabelle «Що звідки йде» gewählt: für «Willkommen» / Zahlungen, Team und Website — ein Postfach oder SMTP der Benachrichtigungen; nicht gewählt — wie «Відправник листів покупцям»."}
 {"uk": "Вибрав AI — ще не підтверджено", "en": "Chosen by AI — not confirmed yet", "de": "Von der KI gewählt — noch nicht bestätigt"}
 {"uk": "Вибрав AI — ще не підтверджено.", "en": "Chosen by AI — not confirmed yet.", "de": "Von der KI gewählt — noch nicht bestätigt."}
+{"uk": "Вибрали його пропозицію", "en": "Their offer was chosen", "de": "Sein Angebot wurde gewählt"}
 {"uk": "Вибраним людям Minerva запише рівно такі самі права, які", "en": "Minerva will give the selected people exactly the same rights as those", "de": "Minerva gibt den ausgewählten Personen genau dieselben Rechte, die"}
 {"uk": "Вибраним ще не надсилали запит — спершу «📤 Надіслати».", "en": "The request has not been sent to the selected ones yet — first «📤 Надіслати».", "de": "Die Anfrage wurde an die Ausgewählten noch nicht gesendet — zuerst «📤 Надіслати»."}
 {"uk": "Вибрано", "en": "Selected", "de": "Ausgewählt"}
@@ -6507,6 +6515,7 @@
 {"uk": "Відповіли постачальнику → {0}", "en": "Replied to the supplier → {0}", "de": "Lieferanten geantwortet → {0}"}
 {"uk": "Відповіли телефоном", "en": "Replied by phone", "de": "Telefonisch beantwortet"}
 {"uk": "Відповіли іншим шляхом", "en": "Replied another way", "de": "Auf anderem Weg beantwortet"}
+{"uk": "Відповіли — розмова, пропозиція, уточнення", "en": "Replied — conversation, offer, clarifications", "de": "Geantwortet — Gespräch, Angebot, Rückfragen"}
 {"uk": "Відповісти", "en": "Reply", "de": "Antworten"}
 {"uk": "Відповісти в Minerva", "en": "Reply in Minerva", "de": "In Minerva antworten"}
 {"uk": "Відповісти листом не можна — DigiKey приймає відповідь лише в Marketplace: у Minerva («💬 Messages Hub») або на supplier.digikey.com.", "en": "Replying by e-mail is not possible — DigiKey accepts replies only in the Marketplace: in Minerva (\"💬 Messages Hub\") or on supplier.digikey.com.", "de": "Per E-Mail kann nicht geantwortet werden — DigiKey nimmt Antworten nur im Marketplace an: in Minerva („💬 Messages Hub“) oder auf supplier.digikey.com."}
@@ -6662,6 +6671,7 @@
 {"uk": "Відсутності", "en": "Absences", "de": "Abwesenheiten"}
 {"uk": "Відсутній", "en": "Missing", "de": "Fehlt"}
 {"uk": "Відсутність", "en": "Absence", "de": "Abwesenheit"}
+{"uk": "Відсіяли — з причиною", "en": "Dropped — with a reason", "de": "Aussortiert — mit Grund"}
 {"uk": "Відхилена адреса кабінету", "en": "Rejected account link address", "de": "Abgelehnte Adresse des Kundenkontos"}
 {"uk": "Відхилення частоти від номінальної в ppm", "en": "Frequency deviation from nominal in ppm", "de": "Frequenzabweichung vom Nennwert in ppm"}
 {"uk": "Відхилено", "en": "Rejected", "de": "Abgelehnt"}
@@ -6684,6 +6694,7 @@
 {"uk": "Відхід", "en": "Clock-out", "de": "Gehen"}
 {"uk": "Відхід за замовчуванням", "en": "Default clock-out", "de": "Standard-Gehen"}
 {"uk": "Відхід має бути пізніше за прихід (той самий день; 00:00 — кінець доби).", "en": "Clock-out must be later than clock-in (same day; 00:00 — end of day).", "de": "Gehen muss später sein als Kommen (am selben Tag; 00:00 – Ende des Tages)."}
+{"uk": "Відібрали — оцінити: сайт, профіль, що роблять", "en": "Shortlisted — assess: website, profile, what they make", "de": "Vorausgewählt — bewerten: Website, Profil, was sie machen"}
 {"uk": "Візитка", "en": "Business card", "de": "Visitenkarte"}
 {"uk": "Візитка / флаєр", "en": "Business card / flyer", "de": "Visitenkarte / Flyer"}
 {"uk": "Візитка покупця — внести клієнтом у CRM", "en": "A buyer's business card — add as a CRM customer", "de": "Visitenkarte eines Käufers — als CRM-Kunden erfassen"}
@@ -7773,10 +7784,14 @@
 {"uk": "Есватіні", "en": "Eswatini", "de": "Eswatini"}
 {"uk": "Естонія", "en": "Estonia", "de": "Estland"}
 {"uk": "Етап", "en": "Stage", "de": "Phase"}
+{"uk": "Етап з", "en": "Stage since", "de": "Phase seit"}
+{"uk": "Етап постачальника", "en": "Supplier stage", "de": "Phase des Lieferanten"}
+{"uk": "Етап постачальника, до якого внесено візитку", "en": "Stage of the supplier the business card belongs to", "de": "Phase des Lieferanten, zu dem die Visitenkarte gehört"}
 {"uk": "Етап публікації", "en": "Publishing stage", "de": "Veröffentlichungsstufe"}
 {"uk": "Етапи з DigiKey", "en": "Stages from DigiKey", "de": "Stufen von DigiKey"}
 {"uk": "Етапи з DigiKey (вибрані)", "en": "Stages from DigiKey (selected)", "de": "Phasen von DigiKey (ausgewählte)"}
 {"uk": "Етапи звірено з DigiKey: лістингів {0}, оновлено {1}, без офера {2}.", "en": "Stages reconciled with DigiKey: listings {0}, updated {1}, without offer {2}.", "de": "Phasen mit DigiKey abgeglichen: Listings {0}, aktualisiert {1}, ohne Offer {2}."}
+{"uk": "Етапи пошуку", "en": "Sourcing stages", "de": "Suchphasen"}
 {"uk": "Етапи публікації", "en": "Publishing stages", "de": "Veröffentlichungsphasen"}
 {"uk": "Етапи індексації", "en": "Indexing stages", "de": "Indexierungsphasen"}
 {"uk": "Етикетка", "en": "Label", "de": "Etikett"}
@@ -8219,6 +8234,7 @@
 {"uk": "Закріплено на {0} місці — завжди вгорі таблиці; правий клік — змінити", "en": "Pinned in place {0} — always at the top of the table; right-click to change", "de": "Auf Platz {0} angeheftet — immer oben in der Tabelle; Rechtsklick zum Ändern"}
 {"uk": "Закупівель", "en": "Purchase orders", "de": "Bestellungen"}
 {"uk": "Закупівель ще не було.", "en": "No purchase orders yet.", "de": "Noch keine Bestellungen."}
+{"uk": "Закупівель і запитів з ним ще не було.", "en": "No purchases or requests with them yet.", "de": "Noch keine Einkäufe oder Anfragen mit ihm."}
 {"uk": "Закупівлю «{0}» не знайдено.", "en": "Purchase order “{0}” not found.", "de": "Bestellung „{0}“ nicht gefunden."}
 {"uk": "Закупівлю веде Minerva із замовлення JLCPCB — через API вона лише читається.", "en": "Minerva keeps this purchase order from the JLCPCB order — via the API it is read-only.", "de": "Diese Bestellung führt Minerva aus dem JLCPCB-Auftrag — über die API ist sie nur lesbar."}
 {"uk": "Закупівлю вносити самому", "en": "Create the purchase order by itself", "de": "Bestellung selbst anlegen"}
@@ -8253,6 +8269,7 @@
 {"uk": "Закупівлі (PO)", "en": "Purchase orders (PO)", "de": "Bestellungen (PO)"}
 {"uk": "Закупівлі (PO) у постачальників: код, постачальник, стан, номер підтвердження постачальника, позиції (замовлено / отримано), посилки з трек-номерами. Шукає за постачальником, кодом PO, номером підтвердження, артикулом або трек-номером. Перед propose_purchase_order — перевір, чи такої закупівлі чи трек-номера ще немає.", "en": "Purchase orders (PO) with suppliers: code, supplier, state, supplier confirmation number, lines (ordered / received), parcels with tracking numbers. Searches by supplier, PO code, confirmation number, SKU or tracking number. Before propose_purchase_order — check that this purchase order or tracking number does not exist yet.", "de": "Bestellungen (PO) bei Lieferanten: Code, Lieferant, Status, Bestätigungsnummer des Lieferanten, Positionen (bestellt / erhalten), Pakete mit Sendungsnummern. Sucht nach Lieferant, PO-Code, Bestätigungsnummer, Artikel oder Sendungsnummer. Vor propose_purchase_order — prüfen, ob es die Bestellung oder Sendungsnummer schon gibt."}
 {"uk": "Закупівлі (замовлення постачальникам)", "en": "Purchase orders (to suppliers)", "de": "Bestellungen (an Lieferanten)"}
+{"uk": "Закупівлі в нього — останні (без скасованих)", "en": "Purchases from them — the latest (without cancelled)", "de": "Einkäufe bei ihm — die letzten (ohne stornierte)"}
 {"uk": "Закупівлі в постачальників і їхні посилки", "en": "Purchase orders with suppliers and their parcels", "de": "Bestellungen bei Lieferanten und ihre Pakete"}
 {"uk": "Закупівлі з CRM", "en": "Purchase orders from CRM", "de": "Bestellungen aus dem CRM"}
 {"uk": "Закупівлі й JLC-замовлення з товарами проєкту за останній рік", "en": "Purchase orders and JLC orders with project products from the last year", "de": "Bestellungen und JLC-Bestellungen mit Projektartikeln aus dem letzten Jahr"}
@@ -8684,6 +8701,7 @@
 {"uk": "Запитати трекінг-номер і кур'єра з DigiKey Marketplace API та автоматично вставити в поля форми.", "en": "Request the tracking number and courier from the DigiKey Marketplace API and insert them into the form fields automatically.", "de": "Sendungsnummer und Kurier über die DigiKey Marketplace API abfragen und automatisch in die Formularfelder einfügen."}
 {"uk": "Запитати трекінг-номер і кур'єра з DigiKey Marketplace API та автоматично вставити в поля форми. Важливо: дані форми не збережуться — після оновлення потрібно натиснути «Зберегти» вручну. Продовжити?", "en": "Request the tracking number and courier from the DigiKey Marketplace API and insert them into the form fields automatically. Important: form data will not be saved — after the refresh you need to click “Save” manually. Continue?", "de": "Sendungsnummer und Kurier über die DigiKey Marketplace API abfragen und automatisch in die Formularfelder einfügen. Wichtig: Die Formulardaten werden nicht gespeichert — nach der Aktualisierung müssen Sie manuell auf „Speichern“ klicken. Fortfahren?"}
 {"uk": "Запитати трекінг-номер і кур'єра з DigiKey Marketplace API та вставити в поля форми.", "en": "Request the tracking number and courier from the DigiKey Marketplace API and insert them into the form fields.", "de": "Sendungsnummer und Kurier über die DigiKey Marketplace API abfragen und in die Formularfelder einfügen."}
+{"uk": "Запити", "en": "Requests", "de": "Anfragen"}
 {"uk": "Запити (RFQ)", "en": "Requests (RFQ)", "de": "Anfragen (RFQ)"}
 {"uk": "Запити (RFQ), останні {0}", "en": "Requests (RFQ), last {0}", "de": "Anfragen (RFQ), letzte {0}"}
 {"uk": "Запити до API цієї Minerva (/api/v1/) з вибраним ключем — відповідь одразу на сторінці.", "en": "Requests to the API of this Minerva (/api/v1/) with the selected key — the response appears right on the page.", "de": "Anfragen an die API dieser Minerva (/api/v1/) mit dem ausgewählten Schlüssel — die Antwort erscheint direkt auf der Seite."}
@@ -8692,6 +8710,7 @@
 {"uk": "Запити постачальникам (RFQ)", "en": "Requests to suppliers (RFQ)", "de": "Lieferantenanfragen (RFQ)"}
 {"uk": "Запити постачальникам (RFQ): отримувачі, пропозиції, порівняння, файли; листування — лише своїх скриньок", "en": "Supplier requests (RFQ): recipients, offers, comparison, files; correspondence — only from own mailboxes", "de": "Lieferantenanfragen (RFQ): Empfänger, Angebote, Vergleich, Dateien; Korrespondenz – nur aus eigenen Postfächern"}
 {"uk": "Запити постачальникам за фільтрами списку", "en": "Supplier requests by the list filters", "de": "Lieferantenanfragen nach den Listenfiltern"}
+{"uk": "Запити пропозицій (RFQ), що йому надсилали", "en": "Requests for quotation (RFQ) sent to them", "de": "Angebotsanfragen (RFQ), die an ihn gingen"}
 {"uk": "Запити пропозицій з пошти", "en": "Quote requests from mail", "de": "Angebotsanfragen aus E-Mail"}
 {"uk": "Запити пропозицій у пошті", "en": "Quote requests in mail", "de": "Angebotsanfragen in der E-Mail"}
 {"uk": "Запити пропозицій у пошті без Angebot: {0}", "en": "Quote requests in mail without an Angebot: {0}", "de": "Angebotsanfragen in der E-Mail ohne Angebot: {0}"}
@@ -9382,6 +9401,8 @@
 {"uk": "Змінити джерело...", "en": "Change source...", "de": "Quelle ändern..."}
 {"uk": "Змінити джерело... (відкриває форму вибору)", "en": "Change source... (opens a selection form)", "de": "Quelle ändern... (öffnet ein Auswahlformular)"}
 {"uk": "Змінити доступ", "en": "Change access", "de": "Zugriff ändern"}
+{"uk": "Змінити етап", "en": "Change stage", "de": "Phase ändern"}
+{"uk": "Змінити етап…", "en": "Change stage…", "de": "Phase ändern…"}
 {"uk": "Змінити залишок — лише після вашого «так»", "en": "Change a stock level — only after your “yes”", "de": "Bestand ändern – nur nach Ihrem „Ja“"}
 {"uk": "Змінити замовлення (усі поля)", "en": "Edit order (all fields)", "de": "Auftrag bearbeiten (alle Felder)"}
 {"uk": "Змінити заміну", "en": "Change replacement", "de": "Ersatz ändern"}
@@ -9629,6 +9650,7 @@
 {"uk": "Зони з DigiKey", "en": "Zones from DigiKey", "de": "Zonen von DigiKey"}
 {"uk": "Зразки", "en": "Samples", "de": "Muster"}
 {"uk": "Зразки клієнту", "en": "Samples to the customer", "de": "Muster an den Kunden"}
+{"uk": "Зразки чи перша пробна закупівля", "en": "Samples or a first trial purchase", "de": "Muster oder ein erster Probeeinkauf"}
 {"uk": "Зразок", "en": "Sample", "de": "Beispiel"}
 {"uk": "Зразок погоджено", "en": "Sample approved", "de": "Muster freigegeben"}
 {"uk": "Зразок тексту", "en": "Sample text", "de": "Beispieltext"}
@@ -10159,6 +10181,7 @@
 {"uk": "Кожен шаблон містить", "en": "Each template contains", "de": "Jede Vorlage enthält"}
 {"uk": "Кожна вибрана: такий постачальник уже є — фото й контакт до нього; немає — новий постачальник (🌱 потенційний); уже внесені й без даних — пропускаються", "en": "Each selected: the supplier already exists — photo and contact go to it; otherwise a new supplier (🌱 potential); already entered ones and ones without data are skipped", "de": "Jede ausgewählte: Lieferant existiert bereits — Foto und Kontakt zu ihm; sonst ein neuer Lieferant (🌱 potenziell); bereits erfasste und ohne Daten werden übersprungen"}
 {"uk": "Кожна вибрана: той самий email чи фірма вже в CRM — фото й нотатка до нього; немає — новий клієнт; уже в CRM і без даних — пропускаються", "en": "Each selected: same e-mail or company already in CRM — photo and note to it; none — new customer; already in CRM and without data — skipped", "de": "Jede ausgewählte: gleiche E-Mail oder Firma schon im CRM — Foto und Notiz dazu; keine — neuer Kunde; schon im CRM und ohne Daten — übersprungen"}
+{"uk": "Кожна зміна — в «🕘 Історії» постачальника (хто, коли, чому) і на його візитках.", "en": "Every change goes to the supplier's «🕘 History» (who, when, why) and to their business cards.", "de": "Jede Änderung steht in der „🕘 Historie“ des Lieferanten (wer, wann, warum) und auf seinen Visitenkarten."}
 {"uk": "Кожна зміна — у", "en": "Every change is recorded in the", "de": "Jede Änderung steht im"}
 {"uk": "Кожна коробка йде до перевізника окремо — ціна для всієї посилки.", "en": "Every box goes to the carrier separately — the price is for the whole shipment.", "de": "Jeder Karton geht einzeln an den Versanddienst — der Preis gilt für die ganze Sendung."}
 {"uk": "Кожна надіслана версія Angebot (DOCX / PDF) — документ бази знань, прив'язаний до клієнта й проєкту.", "en": "Every sent version of an Angebot (DOCX / PDF) is a knowledge base document linked to the customer and the project.", "de": "Jede versendete Version eines Angebots (DOCX / PDF) ist ein Dokument der Wissensdatenbank, das dem Kunden und dem Projekt zugeordnet ist."}
@@ -10449,6 +10472,7 @@
 {"uk": "Коротко й по ділу: 1–2 речення суті, далі нумеровані кроки «де натиснути → що з'явиться».", "en": "Short and to the point: 1–2 sentences of substance, then numbered steps “where to click → what appears”.", "de": "Kurz und sachlich: 1–2 Sätze zum Kern, danach nummerierte Schritte „wo klicken → was erscheint“."}
 {"uk": "Коротко про нараду", "en": "The meeting in brief", "de": "Die Besprechung in Kürze"}
 {"uk": "Коротко про постачальника праворуч: візитки, контакти, закупівлі, запити", "en": "The supplier in short on the right: business cards, contacts, purchases, requests", "de": "Kurz zum Lieferanten rechts: Visitenkarten, Kontakte, Einkäufe, Anfragen"}
+{"uk": "Коротко, чому відсіяли чи відклали: «MOQ 10 000», «дорого», «не відповідають», «лише кабелі». Для «✖ Не підходить» — обов'язково.", "en": "Briefly why they were dropped or put off: «MOQ 10 000», «expensive», «no reply», «cables only». Required for «✖ Not a fit».", "de": "Kurz, warum aussortiert oder zurückgestellt: „MOQ 10 000“, „teuer“, „keine Antwort“, „nur Kabel“. Für „✖ Passt nicht“ — Pflicht."}
 {"uk": "Коротко, що потрібно", "en": "Briefly, what is needed", "de": "Kurz, was benötigt wird"}
 {"uk": "Коротко: продукція, технології, сильні сторони.", "en": "Briefly: products, technologies, strengths.", "de": "Kurz: Produkte, Technologien, Stärken."}
 {"uk": "Коротко: що вирішили, що пообіцяли, що далі", "en": "Briefly: what was decided, what was promised, what is next", "de": "Kurz: was beschlossen, was zugesagt wurde, wie es weitergeht"}
@@ -11396,6 +11420,7 @@
 {"uk": "Можливо", "en": "Maybe", "de": "Vielleicht"}
 {"uk": "Можливо потрібні Ausfuhrdokumente", "en": "Ausfuhrdokumente may be required", "de": "Möglicherweise sind Ausfuhrdokumente erforderlich"}
 {"uk": "Можливо, відправлення прострочено або ще не оброблено Jumingo (~1-2 хв).", "en": "The shipment may have expired or has not yet been processed by Jumingo (~1-2 min).", "de": "Möglicherweise ist die Sendung abgelaufen oder von Jumingo noch nicht verarbeitet worden (~1-2 Min.)."}
+{"uk": "Можливо, пізніше", "en": "Maybe later", "de": "Vielleicht später"}
 {"uk": "Можливості", "en": "Features", "de": "Funktionen"}
 {"uk": "Можливості ключа", "en": "Key capabilities", "de": "Möglichkeiten des Schlüssels"}
 {"uk": "Можливості системи", "en": "System features", "de": "Systemfunktionen"}
@@ -12040,6 +12065,7 @@
 {"uk": "Напис (українською)", "en": "Text (Ukrainian)", "de": "Text (Ukrainisch)"}
 {"uk": "Напис інтерфейсу", "en": "Interface text", "de": "Oberflächentext"}
 {"uk": "Написав агент Minerva{0} · {1}", "en": "Written by the Minerva agent{0} · {1}", "de": "Vom Minerva-Agenten verfasst{0} · {1}"}
+{"uk": "Написали чи надіслали запит — чекаємо відповідь", "en": "Written to or request sent — waiting for a reply", "de": "Angeschrieben oder Anfrage gesendet — warten auf Antwort"}
 {"uk": "Написане не надіслано — закрити?", "en": "What you wrote is not sent — close?", "de": "Das Geschriebene ist nicht gesendet — schließen?"}
 {"uk": "Написане не надіслано — перейти до іншого постачальника?", "en": "What you wrote is not sent — go to another supplier?", "de": "Das Geschriebene ist nicht gesendet — zu einem anderen Lieferanten wechseln?"}
 {"uk": "Написати", "en": "Compose", "de": "Verfassen"}
@@ -12059,6 +12085,8 @@
 {"uk": "Напишіть завдання своїми словами. Агент читає картки товарів, їхні даташити, лист завдання з вкладеннями (і за бажанням — сайти виробників), а потім ПРОПОНУЄ: зміни в картках, прихід на склад, нові товари, події в календарі, лист. Ви бачите «було → стане» з цитатою з джерела й підтверджуєте ✓. Лист агент лише готує — і лише на адреси, які ви написали тут.", "en": "Describe the task in your own words. The agent reads the product cards, their datasheets, the task e-mail with its attachments (and, optionally, manufacturer websites), and then PROPOSES: changes to the cards, stock receipts, new products, calendar events, an e-mail. You see “was → will be” with a quote from the source and confirm with ✓. The agent only prepares the e-mail — and only to the addresses you wrote here.", "de": "Beschreiben Sie die Aufgabe mit eigenen Worten. Der Agent liest die Artikelkarten, deren Datenblätter, die Aufgaben-E-Mail samt Anhängen (und auf Wunsch die Websites der Hersteller) und SCHLÄGT dann VOR: Änderungen in den Karten, Wareneingänge, neue Artikel, Kalendereinträge, eine E-Mail. Sie sehen „vorher → nachher“ mit einem Zitat aus der Quelle und bestätigen mit ✓. Die E-Mail bereitet der Agent nur vor – und nur an die Adressen, die Sie hier angegeben haben."}
 {"uk": "Напишіть запитання", "en": "Write a question", "de": "Schreiben Sie eine Frage"}
 {"uk": "Напишіть коротко, про що йшла мова, або «Без опису»", "en": "Write briefly what it was about, or «Without a note»", "de": "Schreiben Sie kurz, worum es ging, oder «Ohne Beschreibung»"}
+{"uk": "Напишіть коротко, чому не підходить — через пів року це знадобиться.", "en": "Write briefly why they are not a fit — you will need it in half a year.", "de": "Schreiben Sie kurz, warum er nicht passt — in einem halben Jahr braucht man das."}
+{"uk": "Напишіть коротко, чому не підходить.", "en": "Write briefly why they are not a fit.", "de": "Schreiben Sie kurz, warum er nicht passt."}
 {"uk": "Напишіть назву кроку", "en": "Enter the step name", "de": "Geben Sie den Namen des Schritts ein"}
 {"uk": "Напишіть назву наради", "en": "Enter the meeting title", "de": "Geben Sie den Titel der Besprechung ein"}
 {"uk": "Напишіть назву сторони", "en": "Enter the party name", "de": "Geben Sie den Namen des Beteiligten ein"}
@@ -12098,12 +12126,14 @@
 {"uk": "Напр. скринька магазину shop@… — усе, що в неї приходить і з неї йде.", "en": "E.g. the shop mailbox shop@… — everything that arrives in it and leaves from it.", "de": "Z. B. das Postfach des Shops shop@… — alles, was dort eingeht und von dort ausgeht."}
 {"uk": "Напр.: \"Electronic components\"", "en": "E.g.: \"Electronic components\"", "de": "Z. B.: \"Electronic components\""}
 {"uk": "Напр.: \"Payment in advance, 30 days net\"", "en": "E.g.: \"Payment in advance, 30 days net\"", "de": "Z. B.: \"Payment in advance, 30 days net\""}
+{"uk": "Напр.: MOQ 10 000 · дорого · лише кабелі · не відповідають", "en": "E.g.: MOQ 10 000 · expensive · cables only · no reply", "de": "Z. B.: MOQ 10 000 · teuer · nur Kabel · keine Antwort"}
 {"uk": "Напр.: UPS пише, що клієнт не оплатив мито / брокерський збір. Ввічливо попроси клієнта оплатити їх у місцевому офісі UPS до вказаної в листі дати; назви суму й трек-номер з листа.", "en": "E.g.: UPS says the customer has not paid the duties / brokerage fee. Politely ask the customer to pay them at the local UPS office by the date in the email; give the amount and tracking number from the email.", "de": "Z. B.: UPS schreibt, dass der Kunde Zoll / Brokerage Fee nicht bezahlt hat. Bitte den Kunden höflich, sie bis zum Datum aus der E-Mail beim örtlichen UPS-Büro zu bezahlen; nenne Betrag und Sendungsnummer."}
 {"uk": "Напр.: Глянь, будь ласка, пропозиції — кого беремо?", "en": "E.g.: Please have a look at the offers — whom do we take?", "de": "Z. B.: Schau dir bitte die Angebote an — wen nehmen wir?"}
 {"uk": "Напр.: Знайди в даташитах вагу однієї штуки й країну виробника і внеси. Або: Знайди даташити цих антен і надішли їх на anna@kunde.de з коротким листом.", "en": "E.g.: Find the weight of one piece and the manufacturer's country in the datasheets and enter them. Or: Find the datasheets of these antennas and send them to anna@kunde.de with a short e-mail.", "de": "Z. B.: Suche in den Datenblättern das Gewicht eines Stücks und das Herstellerland und trage sie ein. Oder: Suche die Datenblätter dieser Antennen und sende sie mit einer kurzen E-Mail an anna@kunde.de."}
 {"uk": "Напр.: Знайди в листі номер замовлення DigiKey і трек-номер UPS і внеси трек-номер у це замовлення.", "en": "E.g.: Find the DigiKey order number and the UPS tracking number in the email and enter the tracking number into that order.", "de": "Z. B.: Finde in der E-Mail die DigiKey-Auftragsnummer und die UPS-Sendungsnummer und trage die Sendungsnummer in diesen Auftrag ein."}
 {"uk": "Напр.: Подякуй за документ і підтверди, що отримали. Якщо питають про строк відправки — візьми його із замовлення. Пиши коротко, мовою листа. Якщо просять знижку — не відповідай.", "en": "E.g.: Thank them for the document and confirm we received it. If they ask about the shipping date — take it from the order. Write briefly, in the email's language. If they ask for a discount — do not reply.", "de": "Z. B.: Bedanke dich für das Dokument und bestätige den Erhalt. Fragen sie nach dem Versanddatum — nimm es aus dem Auftrag. Schreib kurz, in der Sprache der E-Mail. Bitten sie um Rabatt — nicht antworten."}
 {"uk": "Напр.: Сума з ENIG", "en": "E.g.: Total with ENIG", "de": "Z. B.: Summe mit ENIG"}
+{"uk": "Напр.: надіслати RFQ на плати", "en": "E.g.: send RFQ for boards", "de": "Z. B.: RFQ für Platinen senden"}
 {"uk": "Напр.: подякуй за пропозицію й запитай, скільки коштуватиме плата з позолотою контактів (ENIG / hard gold) для тих самих кількостей", "en": "E.g.: thank them for the offer and ask how much the PCB with gold-plated contacts (ENIG / hard gold) would cost for the same quantities", "de": "Z. B.: bedanke dich für das Angebot und frage, was die Platine mit vergoldeten Kontakten (ENIG / hard gold) für dieselben Mengen kosten würde"}
 {"uk": "Напр.: сума за кількість з покриттям ENIG 1u&quot; замість HASL", "en": "E.g.: total for the quantity with ENIG 1u&quot; finish instead of HASL", "de": "Z. B.: Summe für die Menge mit ENIG 1u&quot; statt HASL"}
 {"uk": "Напр.: чого не вистачає на складі? що обіцяли клієнту щодо строку? де посилка?", "en": "E.g.: what is missing in stock? what did we promise the customer about the deadline? where is the parcel?", "de": "Z. B.: Was fehlt im Lager? Was wurde dem Kunden zur Frist zugesagt? Wo ist das Paket?"}
@@ -12250,6 +12280,7 @@
 {"uk": "Наші категорії лістингів", "en": "Our listing categories", "de": "Unsere Eintragskategorien"}
 {"uk": "Наші листи теж з текстом", "en": "Our e-mails with text too", "de": "Unsere E-Mails auch mit Text"}
 {"uk": "Наші лістинги DigiKey з такими словами: назва, опис, категорія, параметри — щоб нова картка була в тому самому стилі.", "en": "Our DigiKey listings with these words: title, description, category, parameters — so that the new listing follows the same style.", "de": "Unsere DigiKey-Einträge mit diesen Wörtern: Titel, Beschreibung, Kategorie, Parameter — damit der neue Eintrag im gleichen Stil ist."}
+{"uk": "Наші постачальники — купуємо в них", "en": "Our suppliers — we buy from them", "de": "Unsere Lieferanten — wir kaufen bei ihnen"}
 {"uk": "Наші примітки", "en": "Our notes", "de": "Unsere Notizen"}
 {"uk": "Наші примітки й позначки", "en": "Our notes and marks", "de": "Unsere Notizen und Markierungen"}
 {"uk": "Наші файли запиту ({0})", "en": "Our request files ({0})", "de": "Unsere Dateien der Anfrage ({0})"}
@@ -12409,6 +12440,7 @@
 {"uk": "Не заповнено для публікації", "en": "Not filled in for publication", "de": "Für die Veröffentlichung nicht ausgefüllt"}
 {"uk": "Не запускалось", "en": "Not run", "de": "Nicht gestartet"}
 {"uk": "Не запускається: {0}", "en": "Does not run: {0}", "de": "Läuft nicht: {0}"}
+{"uk": "Не зараз", "en": "Not now", "de": "Nicht jetzt"}
 {"uk": "Не застосовувати", "en": "Do not apply", "de": "Nicht übernehmen"}
 {"uk": "Не збережено — не схоже на email чи Chat ID", "en": "Not saved — does not look like an email or Chat ID", "de": "Nicht gespeichert — sieht nicht wie E-Mail oder Chat-ID aus"}
 {"uk": "Не збережено — немає зв’язку", "en": "Not saved — no connection", "de": "Nicht gespeichert — keine Verbindung"}
@@ -12491,6 +12523,7 @@
 {"uk": "Не підтверджено: у замовленні DigiKey цього немає або вже відправлено", "en": "Not confirmed: not in the DigiKey order or already shipped", "de": "Nicht bestätigt: nicht im DigiKey-Auftrag oder bereits versendet"}
 {"uk": "Не підтримується (405) — через API це не видаляється.", "en": "Not supported (405) — this cannot be deleted via the API.", "de": "Nicht unterstützt (405) — dies wird über die API nicht gelöscht."}
 {"uk": "Не підходить", "en": "Not suitable", "de": "Passt nicht"}
+{"uk": "Не підходять", "en": "Not a fit", "de": "Passen nicht"}
 {"uk": "Не раніше дати", "en": "Not earlier than date", "de": "Nicht früher als Datum"}
 {"uk": "Не рахувати", "en": "Do not count", "de": "Nicht zählen"}
 {"uk": "Не рахувати в часі на пошту", "en": "Do not count in time on mail", "de": "Nicht in der Zeit für E-Mails zählen"}
@@ -12548,6 +12581,7 @@
 {"uk": "Невідоме значення «{0}».", "en": "Unknown value “{0}”.", "de": "Unbekannter Wert „{0}“."}
 {"uk": "Невідоме налаштування", "en": "Unknown setting", "de": "Unbekannte Einstellung"}
 {"uk": "Невідомий", "en": "Unknown", "de": "Unbekannt"}
+{"uk": "Невідомий етап", "en": "Unknown stage", "de": "Unbekannte Phase"}
 {"uk": "Невідомий ключ", "en": "Unknown key", "de": "Unbekannter Schlüssel"}
 {"uk": "Невідомий ключ {0}", "en": "Unknown key {0}", "de": "Unbekannter Schlüssel {0}"}
 {"uk": "Невідомий перемикач: {0}", "en": "Unknown switch: {0}", "de": "Unbekannter Schalter: {0}"}
@@ -12965,6 +12999,7 @@
 {"uk": "Новий акаунт через реєстрацію", "en": "New account via registration", "de": "Neues Konto über die Registrierung"}
 {"uk": "Новий артикул", "en": "New SKU", "de": "Neue Artikelnummer"}
 {"uk": "Новий вигляд Minerva", "en": "New Minerva look", "de": "Neue Minerva-Ansicht"}
+{"uk": "Новий етап", "en": "New stage", "de": "Neue Phase"}
 {"uk": "Новий залишок (абсолютне значення)", "en": "New stock level (absolute value)", "de": "Neuer Bestand (absoluter Wert)"}
 {"uk": "Новий залишок (шт.) — для всіх {0} лістингів", "en": "New stock (pcs) — for all {0} listings", "de": "Neuer Bestand (Stk.) — für alle {0} Listings"}
 {"uk": "Новий запис", "en": "New entry", "de": "Neuer Eintrag"}
@@ -13056,6 +13091,7 @@
 {"uk": "Нові ціни", "en": "New prices", "de": "Neue Preise"}
 {"uk": "Нові ціни для всіх {0} лістингів", "en": "New prices for all {0} listings", "de": "Neue Preise für alle {0} Listings"}
 {"uk": "Нові → Старі", "en": "Newest → Oldest", "de": "Neueste → Älteste"}
+{"uk": "Нові → 🔍 Перевірити → ✉️ Написати → ⏳ Чекаємо відповідь → 💬 Відповіли → 🧪 Тестуємо → ✅ Працюємо; осторонь — ⏸ Не зараз, ✖ Не підходить, ⛔ Не працювати.", "en": "New → 🔍 Check → ✉️ Write → ⏳ Waiting for reply → 💬 Replied → 🧪 Testing → ✅ Working with; aside — ⏸ Not now, ✖ Not a fit, ⛔ Do not work with.", "de": "Neu → 🔍 Prüfen → ✉️ Schreiben → ⏳ Warten auf Antwort → 💬 Geantwortet → 🧪 Im Test → ✅ Arbeiten zusammen; abseits — ⏸ Nicht jetzt, ✖ Passt nicht, ⛔ Nicht zusammenarbeiten."}
 {"uk": "Номер", "en": "Number", "de": "Nummer"}
 {"uk": "Номер / версія", "en": "Number / version", "de": "Nummer / Version"}
 {"uk": "Номер / трек-номер замовлення з джерел", "en": "Order number / tracking number from sources", "de": "Auftragsnummer / Sendungsnummer aus Quellen"}
@@ -13339,6 +13375,7 @@
 {"uk": "Одержувач отримав посилку", "en": "The recipient received the parcel", "de": "Der Empfänger hat das Paket erhalten"}
 {"uk": "Один PDF і одразу вікно друку", "en": "One PDF and the print dialog right away", "de": "Ein PDF und sofort das Druckfenster"}
 {"uk": "Один вебхук цього ключа", "en": "One webhook of this key", "de": "Ein Webhook dieses Schlüssels"}
+{"uk": "Один етап на постачальника: 🌱 Нові → 🔍 Перевірити → ✉️ Написати → ⏳ Чекаємо відповідь → 💬 Відповіли → 🧪 Тестуємо → ✅ Працюємо; осторонь — ⏸ Не зараз, ✖ Не підходить (з причиною), ⛔ Не працювати. Надіслали запит (RFQ) чи відповіли — Minerva переводить сама.", "en": "One stage per supplier: 🌱 New → 🔍 Check → ✉️ Write → ⏳ Waiting for reply → 💬 Replied → 🧪 Testing → ✅ Working with; aside — ⏸ Not now, ✖ Not a fit (with a reason), ⛔ Do not work with. Request (RFQ) sent or replied — Minerva moves it itself.", "de": "Eine Phase pro Lieferant: 🌱 Neu → 🔍 Prüfen → ✉️ Schreiben → ⏳ Warten auf Antwort → 💬 Geantwortet → 🧪 Im Test → ✅ Arbeiten zusammen; abseits — ⏸ Nicht jetzt, ✖ Passt nicht (mit Grund), ⛔ Nicht zusammenarbeiten. Anfrage (RFQ) gesendet oder beantwortet — Minerva stellt selbst um."}
 {"uk": "Один клієнт CRM", "en": "One CRM customer", "de": "Ein CRM-Kunde"}
 {"uk": "Один лист (копія у Вхідних і в Надісланих) — одна подія", "en": "One email (a copy in Inbox and in Sent) — one event", "de": "Eine E-Mail (Kopie im Posteingang und in „Gesendet“) — ein Ereignis"}
 {"uk": "Один раз (при першому виявленні)", "en": "Once (on first detection)", "de": "Einmal (bei der ersten Erkennung)"}
@@ -14421,6 +14458,7 @@
 {"uk": "Перетягнути", "en": "Drag", "de": "Ziehen"}
 {"uk": "Перетягніть смугу — нові дати, її правий край — тривалість; клік — вікно кроку.", "en": "Drag a bar — new dates, its right edge — duration; click — step window.", "de": "Balken ziehen — neue Daten, rechter Rand — Dauer; Klick — Schrittfenster."}
 {"uk": "Перетягніть сюди", "en": "Drag here", "de": "Hierher ziehen"}
+{"uk": "Переходів ще не було.", "en": "No stage changes yet.", "de": "Noch keine Phasenwechsel."}
 {"uk": "Перехресні впливи", "en": "Cross-project impacts", "de": "Projektübergreifende Auswirkungen"}
 {"uk": "Перехресні впливи · {0}", "en": "Cross-project impacts · {0}", "de": "Projektübergreifende Auswirkungen · {0}"}
 {"uk": "Перехід «{0}» → «{1}» неможливий.", "en": "Transition “{0}” → “{1}” is not possible.", "de": "Der Übergang „{0}“ → „{1}“ ist nicht möglich."}
@@ -14883,6 +14921,7 @@
 {"uk": "Показати на екрані (Minerva підсвітить елемент, сама нічого не натискає)", "en": "Show on screen (Minerva highlights the element, does not click anything itself)", "de": "Auf dem Bildschirm zeigen (Minerva hebt das Element hervor, klickt selbst nichts an)"}
 {"uk": "Показати одну фазу", "en": "Show one phase", "de": "Eine Phase zeigen"}
 {"uk": "Показати папки", "en": "Show folders", "de": "Ordner anzeigen"}
+{"uk": "Показати постачальників за етапом", "en": "Show suppliers by stage", "de": "Lieferanten nach Phase anzeigen"}
 {"uk": "Показати розклад всіх активних сайтів і вийти.", "en": "Show the schedule of all active sites and exit.", "de": "Zeitplan aller aktiven Websites anzeigen und beenden."}
 {"uk": "Показати рядок у списку", "en": "Show the row in the list", "de": "Zeile in der Liste anzeigen"}
 {"uk": "Показати список IMAP папок для кожного юзера і вийти (діагностика)", "en": "Show the list of IMAP folders for each user and exit (diagnostics)", "de": "Liste der IMAP-Ordner für jeden Benutzer anzeigen und beenden (Diagnose)"}
@@ -16163,6 +16202,7 @@
 {"uk": "Проєкти — записувати автоматично", "en": "Projects — record automatically", "de": "Projekte – automatisch eintragen"}
 {"uk": "Проєкти, гілки пошти, Angebote, документи бази знань, зустрічі календаря, проєкти askDANTE", "en": "Projects, mail threads, Angebote, knowledge base documents, calendar meetings, askDANTE projects", "de": "Projekte, E-Mail-Verläufe, Angebote, Dokumente der Wissensdatenbank, Kalendertermine, askDANTE-Projekte"}
 {"uk": "Проєкти, гілки пошти, Angebote, документи бази знань, зустрічі календаря, проєкти askDANTE, акаунти магазину й файли «📎 Документи» — теж до основного; нічого не лишається без клієнта", "en": "Projects, mail threads, Angebote, knowledge base documents, calendar meetings, askDANTE projects, web shop accounts and “📎 Documents” files — also go to the primary customer; nothing is left without a customer", "de": "Projekte, E-Mail-Verläufe, Angebote, Dokumente der Wissensdatenbank, Kalendertermine, askDANTE-Projekte, Webshop-Konten und Dateien unter „📎 Dokumente“ – gehen ebenfalls an den Hauptkunden; nichts bleibt ohne Kunden"}
+{"uk": "Проєкти, де були ці закупівлі чи запити", "en": "Projects with these purchases or requests", "de": "Projekte mit diesen Einkäufen oder Anfragen"}
 {"uk": "Проєкти, з якими пов'язаний цей запис: фаза, стан, наступний крок, строк клієнту.", "en": "Projects this record is linked to: phase, state, next step, customer deadline.", "de": "Projekte, mit denen dieser Datensatz verbunden ist: Phase, Zustand, nächster Schritt, Kundentermin."}
 {"uk": "Проєкти: немає.", "en": "Projects: none.", "de": "Projekte: keine."}
 {"uk": "Проєкти: потребує уваги", "en": "Projects: need attention", "de": "Projekte: erfordern Aufmerksamkeit"}
@@ -16415,6 +16455,7 @@
 {"uk": "Підтримуються файли .eml або .zip", "en": "Supported files: .eml or .zip", "de": "Unterstützt werden .eml- oder .zip-Dateien"}
 {"uk": "Підтримується лише формат .xlsx", "en": "Only the .xlsx format is supported", "de": "Es wird nur das Format .xlsx unterstützt"}
 {"uk": "Підтримується формат .xlsx", "en": "The .xlsx format is supported", "de": "Das Format .xlsx wird unterstützt"}
+{"uk": "Підходять — написати чи надіслати запит (RFQ)", "en": "Look suitable — write or send a request (RFQ)", "de": "Passen — schreiben oder Anfrage (RFQ) senden"}
 {"uk": "Пізніше", "en": "Later", "de": "Später"}
 {"uk": "Пізніше теж можна: «🪪 У Minerva» → візитка → «📷 Фото: знову, зворотний бік, ще фото».", "en": "Later is possible too: «🪪 У Minerva» → card → «📷 Фото: знову, зворотний бік, ще фото».", "de": "Auch später möglich: «🪪 У Minerva» → Karte → «📷 Фото: знову, зворотний бік, ще фото»."}
 {"uk": "Після", "en": "After", "de": "Nach"}
@@ -17493,6 +17534,7 @@
 {"uk": "Скільки візиток, людей і фірм з кожної виставки, що вже внесено", "en": "How many business cards, people and companies from each trade fair, what is already entered", "de": "Wie viele Visitenkarten, Personen und Firmen von jeder Messe, was schon erfasst ist"}
 {"uk": "Скільки днів записів часу askDANTE Minerva тримає в себе (оновлення — щоночі й кнопкою).", "en": "How many days of askDANTE time entries Minerva keeps locally (refreshed every night and via the button).", "de": "Wie viele Tage an askDANTE-Zeiteinträgen Minerva bei sich vorhält (Aktualisierung – jede Nacht und per Schaltfläche)."}
 {"uk": "Скільки днів зберігати (замість API_LOG_DAYS)", "en": "How many days to keep (instead of API_LOG_DAYS)", "de": "Wie viele Tage aufbewahrt werden (statt API_LOG_DAYS)"}
+{"uk": "Скільки днів на цьому етапі", "en": "Days at this stage", "de": "Tage in dieser Phase"}
 {"uk": "Скільки днів назад перевіряти рахунки при кожному запуску.", "en": "How many days back to check invoices on each run.", "de": "Wie viele Tage rückwirkend Rechnungen bei jedem Lauf geprüft werden."}
 {"uk": "Скільки днів назад шукати нові замовлення при синхронізації. Рекомендовано: 30–90 днів. Більше = повільніше.", "en": "How many days back to look for new orders during synchronization. Recommended: 30–90 days. More = slower.", "de": "Wie viele Tage zurück bei der Synchronisierung nach neuen Bestellungen gesucht wird. Empfohlen: 30–90 Tage. Mehr = langsamer."}
 {"uk": "Скільки днів тому було останнє замовлення.", "en": "How many days ago the last order was placed.", "de": "Wie viele Tage der letzte Auftrag zurückliegt."}
@@ -18541,6 +18583,7 @@
 {"uk": "Тестові замовлення та клієнти", "en": "Test orders and customers", "de": "Testaufträge und Testkunden"}
 {"uk": "Тестування", "en": "Testing", "de": "Prüfung"}
 {"uk": "Тестування (Windows PowerShell)", "en": "Testing (Windows PowerShell)", "de": "Testen (Windows PowerShell)"}
+{"uk": "Тестуємо", "en": "Testing", "de": "Im Test"}
 {"uk": "Тестуємо...", "en": "Testing...", "de": "Test läuft..."}
 {"uk": "Тех. атрибути", "en": "Tech. attributes", "de": "Techn. Attribute"}
 {"uk": "Технологія", "en": "Process", "de": "Verfahren"}
@@ -19081,6 +19124,7 @@
 {"uk": "У посилці нічого немає", "en": "The parcel is empty", "de": "Das Paket ist leer"}
 {"uk": "У посилці нічого немає — впишіть, скільки чого в ній лежить.", "en": "The parcel is empty — enter how much of each item it holds.", "de": "Das Paket ist leer — tragen Sie ein, wie viel von jeder Position darin ist."}
 {"uk": "У постачальники", "en": "To suppliers", "de": "Zu Lieferanten"}
+{"uk": "У пошуку", "en": "In sourcing", "de": "In der Suche"}
 {"uk": "У проєкт askDANTE «{0}» час записувати не можна (архів або вимкнено).", "en": "Time cannot be recorded in the askDANTE project “{0}” (archived or disabled).", "de": "Im askDANTE-Projekt „{0}“ kann keine Zeit erfasst werden (archiviert oder deaktiviert)."}
 {"uk": "У проєкті вже {0} сторін", "en": "The project already has {0} parties", "de": "Das Projekt hat bereits {0} Beteiligte"}
 {"uk": "У проєкті вже є план — AI складає чернетку лише для порожнього плану", "en": "The project already has a plan — the AI drafts only for an empty plan", "de": "Das Projekt hat bereits einen Plan — die KI erstellt Entwürfe nur für einen leeren Plan"}
@@ -19295,6 +19339,7 @@
 {"uk": "Усі відправлення й «упаковано»", "en": "All shipments and «packed»", "de": "Alle Sendungen und «Verpackt»"}
 {"uk": "Усі візитки", "en": "All business cards", "de": "Alle Visitenkarten"}
 {"uk": "Усі доріжки", "en": "All lanes", "de": "Alle Spuren"}
+{"uk": "Усі етапи пошуку разом: перевірити, написати, чекаємо, відповіли, тестуємо", "en": "All sourcing stages together: check, write, waiting, replied, testing", "de": "Alle Suchphasen zusammen: prüfen, schreiben, warten, geantwortet, im Test"}
 {"uk": "Усі закупівлі, будь-який статус", "en": "All purchase orders, any status", "de": "Alle Bestellungen, jeder Status"}
 {"uk": "Усі замовлення з сайту оплачені.", "en": "All website orders are paid.", "de": "Alle Bestellungen von der Website sind bezahlt."}
 {"uk": "Усі записи відповіді", "en": "All records of the response", "de": "Alle Datensätze der Antwort"}
@@ -19325,6 +19370,7 @@
 {"uk": "Усі поля й службові", "en": "All fields and internal", "de": "Alle und interne Felder"}
 {"uk": "Усі поля.", "en": "All fields.", "de": "Alle Felder."}
 {"uk": "Усі постачальники", "en": "All suppliers", "de": "Alle Lieferanten"}
+{"uk": "Усі постачальники, будь-який етап", "en": "All suppliers, any stage", "de": "Alle Lieferanten, jede Phase"}
 {"uk": "Усі проєкти", "en": "All projects", "de": "Alle Projekte"}
 {"uk": "Усі проєкти клієнта", "en": "All customer projects", "de": "Alle Projekte des Kunden"}
 {"uk": "Усі підписи мовою документа (L.date, L.customer, L.qty, L.total, L.net…)", "en": "All labels in the document language (L.date, L.customer, L.qty, L.total, L.net…)", "de": "Alle Beschriftungen in der Dokumentsprache (L.date, L.customer, L.qty, L.total, L.net…)"}
@@ -20124,6 +20170,7 @@
 {"uk": "Чекаємо", "en": "Waiting", "de": "Warten"}
 {"uk": "Чекаємо {0} {1} дн. понад план: «{2}»", "en": "Waiting for {0} {1} d. longer than planned: “{2}”", "de": "Warten auf {0} {1} Tg. länger als geplant: „{2}“"}
 {"uk": "Чекаємо {0}: «{1}» — мало бути {2}", "en": "Waiting for {0}: “{1}” — was due {2}", "de": "Warten auf {0}: „{1}“ — fällig war {2}"}
+{"uk": "Чекаємо відповідь", "en": "Waiting for reply", "de": "Warten auf Antwort"}
 {"uk": "Чекаємо відповідь до", "en": "Reply expected by", "de": "Antwort erwartet bis"}
 {"uk": "Чекаємо на", "en": "Waiting for", "de": "Warten auf"}
 {"uk": "Чекаємо поставку від постачальника", "en": "Waiting for the supplier delivery", "de": "Warten auf die Lieferung des Lieferanten"}
@@ -20245,6 +20292,7 @@
 {"uk": "Чому: цитата з листа чи даних проєкту (що просив клієнт)", "en": "Why: a quote from the e-mail or project data (what the customer asked for)", "de": "Warum: ein Zitat aus der E-Mail oder den Projektdaten (was der Kunde angefragt hat)"}
 {"uk": "Чому: цитата з листа чи документа", "en": "Why: a quote from the email or document", "de": "Warum: Zitat aus der E-Mail oder dem Dokument"}
 {"uk": "Чому: цифри використання, розміри, лист постачальника…", "en": "Why: usage figures, dimensions, supplier e-mail…", "de": "Warum: Verbrauchszahlen, Maße, Lieferanten-E-Mail…"}
+{"uk": "Чорний список — поганий досвід", "en": "Blacklist — bad experience", "de": "Schwarze Liste — schlechte Erfahrung"}
 {"uk": "Чорногорія", "en": "Montenegro", "de": "Montenegro"}
 {"uk": "Чт", "en": "Thu", "de": "Do"}
 {"uk": "ШІ-асистент", "en": "AI assistant", "de": "KI-Assistent"}
@@ -20562,6 +20610,7 @@
 {"uk": "Що зробив би агент", "en": "What the agent would do", "de": "Was der Agent tun würde"}
 {"uk": "Що зробили ви", "en": "What you did", "de": "Was Sie getan haben"}
 {"uk": "Що зробити", "en": "What to do", "de": "Was zu tun ist"}
+{"uk": "Що зробити далі: «надіслати RFQ на плати», «попросити зразки»…", "en": "What to do next: «send RFQ for boards», «ask for samples»…", "de": "Was als Nächstes: „RFQ für Platinen senden“, „Muster anfragen“…"}
 {"uk": "Що зробити з рештою варіантів", "en": "What to do with the other options", "de": "Was mit den übrigen Optionen geschehen soll"}
 {"uk": "Що зробити й про що звітувати", "en": "What to do and what to report", "de": "Was tun und worüber berichten"}
 {"uk": "Що зробити перед переходом до створення відправки?", "en": "What to do before proceeding to create the shipment?", "de": "Was ist vor dem Erstellen der Sendung zu tun?"}
@@ -20677,6 +20726,7 @@
 {"uk": "Щодня заповнює порожні робочі дні працівників, яким увімкнено автозаповнення. День, де вже є записи, не чіпається.", "en": "Fills empty working days daily for employees with auto-fill enabled. A day that already has entries is left untouched.", "de": "Füllt täglich leere Arbeitstage von Mitarbeitern, für die das automatische Ausfüllen aktiviert ist. Ein Tag, an dem bereits Einträge vorhanden sind, wird nicht angetastet."}
 {"uk": "Щодня о {0}", "en": "Daily at {0}", "de": "Täglich um {0}"}
 {"uk": "Щойно відкрито — одразу запитати тарифи всіх перевізників і вибрати", "en": "As soon as the page opens — ask all carriers for rates and pick one", "de": "Sobald die Seite offen ist — Tarife aller Versanddienste abfragen und wählen"}
+{"uk": "Щойно додані (візитка, пошта, інтернет) — ще ніхто не дивився: розберіть", "en": "Just added (business card, mail, internet) — nobody has looked yet: sort them", "de": "Gerade hinzugefügt (Visitenkarte, Mail, Internet) — noch niemand hat sie angesehen: sortieren"}
 {"uk": "Щойно замовлення з сайту стало «Оплачено» (Stripe або ви позначили оплату в картці), а статус ще «Отримано», Minerva ставить «В обробці». Інші статуси (уже в обробці, відправлено, скасовано) не змінюються. Склад не рухається: «Отримано» і «В обробці» тримають товар однаково.", "en": "As soon as a website order becomes «Paid» (Stripe, or you marked the payment in the order card) and its status is still «Received», Minerva sets «Processing». Other statuses (already processing, shipped, cancelled) are not changed. Stock does not move: «Received» and «Processing» hold the goods the same way.", "de": "Sobald ein Auftrag von der Website «Bezahlt» ist (Stripe oder Sie haben die Zahlung in der Auftragskarte eingetragen) und sein Status noch «Eingegangen» ist, setzt Minerva «In Bearbeitung». Andere Status (bereits in Bearbeitung, versendet, storniert) werden nicht geändert. Der Lagerbestand bewegt sich nicht: «Eingegangen» und «In Bearbeitung» halten die Ware gleich."}
 {"uk": "Щойно запис почався, скажіть", "en": "As soon as recording starts, say", "de": "Sobald die Aufnahme läuft, sagen Sie"}
 {"uk": "Щойно змінену базову ціну не відправляти одразу — раптом її ще редагують.", "en": "Do not send a just-changed base price immediately — it may still be being edited.", "de": "Einen soeben geänderten Basispreis nicht sofort senden — möglicherweise wird er noch bearbeitet."}
@@ -20768,6 +20818,8 @@
 {"uk": "Як раніше", "en": "As before", "de": "Wie früher"}
 {"uk": "Як рахувати ціну для DigiKey", "en": "How to calculate the price for DigiKey", "de": "Wie der Preis für DigiKey berechnet wird"}
 {"uk": "Як рахується ціна", "en": "How the price is calculated", "de": "Wie der Preis berechnet wird"}
+{"uk": "Як рухався", "en": "How it moved", "de": "Verlauf"}
+{"uk": "Як рухався ({0})", "en": "How it moved ({0})", "de": "Verlauf ({0})"}
 {"uk": "Як рухалось", "en": "How it went", "de": "Verlauf"}
 {"uk": "Як створити Angebot з листа?", "en": "How do I create an Angebot from an e-mail?", "de": "Wie erstelle ich ein Angebot aus einer E-Mail?"}
 {"uk": "Як створити шаблон", "en": "How to create a template", "de": "So erstellen Sie eine Vorlage"}
@@ -24564,6 +24616,7 @@
 {"uk": "прибрано фазу «{0}»", "en": "removed phase «{0}»", "de": "Phase «{0}» entfernt"}
 {"uk": "прибрати", "en": "remove", "de": "entfernen"}
 {"uk": "прибрати з плану", "en": "remove from the plan", "de": "aus dem Plan entfernen"}
+{"uk": "прибрати наступний крок і дату", "en": "remove the next step and date", "de": "nächsten Schritt und Datum entfernen"}
 {"uk": "прибрати фазу", "en": "remove phase", "de": "Phase entfernen"}
 {"uk": "прибрати фазу (кроки лишаться без фази)", "en": "remove phase (steps stay without a phase)", "de": "Phase entfernen (Schritte bleiben ohne Phase)"}
 {"uk": "прив'язаний", "en": "linked", "de": "zugeordnet"}
@@ -25741,6 +25794,7 @@
 {"uk": "усі джерела", "en": "all sources", "de": "alle Quellen"}
 {"uk": "усі документи джерела", "en": "all source documents", "de": "alle Dokumente der Quelle"}
 {"uk": "усі доступні", "en": "all available", "de": "alle verfügbaren"}
+{"uk": "усі етапи", "en": "all stages", "de": "alle Phasen"}
 {"uk": "усі категорії", "en": "all categories", "de": "alle Kategorien"}
 {"uk": "усі коробки", "en": "all boxes", "de": "alle Kartons"}
 {"uk": "усі кроки виконано ({0})", "en": "all steps done ({0})", "de": "alle Schritte erledigt ({0})"}

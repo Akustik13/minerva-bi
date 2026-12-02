@@ -428,11 +428,20 @@ class Supplier(models.Model):
     addr_country   = models.CharField("Країна (ISO 2)", max_length=2, blank=True, default="")
 
     # ── 🏭 Постачальники: категорії, стан, звідки взявся (suppliers/ — контакти, візитки, запити, аналіз) ──
+    # 🚦 етап — один на постачальника, у порядку роботи (suppliers/services/stages.py: групи, переходи, історія)
     STATUS_ACTIVE, STATUS_POTENTIAL, STATUS_PAUSED, STATUS_BLOCKED = "active", "potential", "paused", "blocked"
+    STATUS_REVIEW, STATUS_CONTACT, STATUS_WAITING, STATUS_REPLIED, STATUS_TESTING, STATUS_REJECTED = (
+        "review", "contact", "waiting", "replied", "testing", "rejected")
     STATUS_CHOICES = [
+        (STATUS_POTENTIAL, "🌱 Нові"),
+        (STATUS_REVIEW, "🔍 Перевірити"),
+        (STATUS_CONTACT, "✉️ Написати"),
+        (STATUS_WAITING, "⏳ Чекаємо відповідь"),
+        (STATUS_REPLIED, "💬 Відповіли"),
+        (STATUS_TESTING, "🧪 Тестуємо"),
         (STATUS_ACTIVE, "✅ Працюємо"),
-        (STATUS_POTENTIAL, "🌱 Потенційний"),
-        (STATUS_PAUSED, "⏸ Не працюємо зараз"),
+        (STATUS_PAUSED, "⏸ Не зараз"),
+        (STATUS_REJECTED, "✖ Не підходить"),
         (STATUS_BLOCKED, "⛔ Не працювати"),
     ]
     SOURCE_CHOICES = [("manual", "вручну"), ("mail", "з листа"), ("card", "з візитки / флаєра"),
@@ -440,7 +449,15 @@ class Supplier(models.Model):
     categories = models.ManyToManyField(
         "suppliers.SupplierCategory", blank=True, related_name="suppliers", verbose_name="Категорії",
         help_text="Виробники кабелів, виробники плат, закупка компонентів… — постачальник може бути в кількох.")
-    status = models.CharField("Стан", max_length=12, choices=STATUS_CHOICES, default=STATUS_ACTIVE, db_index=True)
+    status = models.CharField("Етап", max_length=12, choices=STATUS_CHOICES, default=STATUS_ACTIVE, db_index=True)
+    stage_reason = models.CharField(
+        "Чому", max_length=300, blank=True, default="",
+        help_text="Коротко, чому відсіяли чи відклали: «MOQ 10 000», «дорого», «не відповідають», «лише кабелі». "
+                  "Для «✖ Не підходить» — обов'язково.")
+    next_step = models.CharField("Наступний крок", max_length=200, blank=True, default="",
+                                 help_text="Що зробити далі: «надіслати RFQ на плати», «попросити зразки»…")
+    next_date = models.DateField("Коли", null=True, blank=True)
+    stage_at = models.DateTimeField("Етап з", null=True, blank=True, editable=False)
     description = models.TextField("Що роблять / продають", blank=True, default="",
                                    help_text="Коротко: продукція, технології, сильні сторони.")
     vat_id = models.CharField("VAT ID / USt-IdNr.", max_length=40, blank=True, default="")
@@ -455,6 +472,12 @@ class Supplier(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.status == self.STATUS_REJECTED and not (self.stage_reason or "").strip():
+            raise ValidationError({"stage_reason": "Напишіть коротко, чому не підходить — через пів року це "
+                                                   "знадобиться."})
 
 
 class PurchaseOrder(models.Model):

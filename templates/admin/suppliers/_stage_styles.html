@@ -1,0 +1,14 @@
+{# 🚦 Стилі _stage_badge.html — раз на сторінку (візитки, сторінка візитки) #}
+<style>
+  .stg-b { --stg: var(--accent, #58a6ff); margin: 3px 0; font-size: 12px; line-height: 1.45; }
+  .stg-b[data-tone="ok"] { --stg: var(--ok, #3fb950); }
+  .stg-b[data-tone="warn"] { --stg: var(--warn, #e3b341); }
+  .stg-b[data-tone="err"] { --stg: var(--err, #f85149); }
+  .stg-b[data-tone="muted"] { --stg: var(--text-muted, #8b949e); }
+  .stg-b .stg-l { display: inline-block; padding: 0 8px; border-radius: 999px; font-weight: 600; white-space: nowrap;
+    border: 1px solid color-mix(in srgb, var(--stg) 55%, transparent); background: color-mix(in srgb, var(--stg) 14%, transparent); }
+  .stg-b .stg-d, .stg-b .stg-why, .stg-b .stg-h { color: var(--text-muted, #8b949e); }
+  .stg-b .stg-next { color: var(--accent, #58a6ff); }
+  .stg-b .stg-next.late { color: var(--err, #f85149); }
+  .stg-b .stg-h summary { cursor: pointer; }
+</style>

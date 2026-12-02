@@ -1,6 +1,67 @@
 {% extends "admin/change_list.html" %}
-{# 🏭 Постачальники: кнопки нових сторінок (suppliers/admin_supplier.py SupplierCardMixin.changelist_view) #}
+{# 🏭 Постачальники: кнопки нових сторінок (suppliers/admin_supplier.py SupplierCardMixin.changelist_view); #}
+{# 🚦 чипи етапів над списком (suppliers/sup_views.py; вибір людини — core/list_views.py) #}
 {% block object-tools-items %}
   {% for url, label in sup_tools %}<li><a href="{{ url }}">{{ label }}</a></li>{% endfor %}
   {{ block.super }}
+{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .sup-chips { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 8px; }
+  .sup-chips .sup-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+  .sup-chips .sup-row[data-row="stage"] { padding-left: 14px; border-left: 2px solid var(--border, #30363d); }
+  .sup-chips .sup-row-t { font-size: 12px; color: var(--text-muted, #8b949e); margin-right: 2px; }
+  .sup-chips .sup-chip {
+    --sup-tone: var(--accent, #58a6ff);
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 8px 5px 12px; border-radius: 999px;
+    border: 1px solid var(--border, #30363d); background: var(--bg-card, #161b22); color: var(--text, #e6edf3);
+    font-size: 13px; font-weight: 600; line-height: 1.25; text-decoration: none; white-space: nowrap;
+  }
+  .sup-chips .sup-row[data-row="stage"] .sup-chip { font-size: 12px; padding: 3px 7px 3px 10px; }
+  .sup-chips .sup-chip[data-tone="ok"] { --sup-tone: var(--ok, #3fb950); }
+  .sup-chips .sup-chip[data-tone="warn"] { --sup-tone: var(--warn, #e3b341); }
+  .sup-chips .sup-chip[data-tone="err"] { --sup-tone: var(--err, #f85149); }
+  .sup-chips .sup-chip[data-tone="muted"] { --sup-tone: var(--text-muted, #8b949e); }
+  .sup-chips .sup-chip:hover, .sup-chips .sup-chip:focus-visible {
+    color: var(--text, #e6edf3); text-decoration: none; border-color: var(--sup-tone);
+    background: color-mix(in srgb, var(--sup-tone) 10%, var(--bg-card, #161b22));
+  }
+  .sup-chips .sup-chip:focus-visible { outline: 2px solid var(--focus-ring, var(--sup-tone)); outline-offset: 2px; }
+  .sup-chips .sup-n { min-width: 18px; padding: 1px 6px; border-radius: 999px; text-align: center; font-size: 11px;
+    font-weight: 700; color: var(--text-muted, #8b949e); background: color-mix(in srgb, var(--text-muted, #8b949e) 18%, transparent); }
+  .sup-chips .sup-chip.on { border-color: var(--sup-tone); box-shadow: inset 0 0 0 1px var(--sup-tone);
+    background: color-mix(in srgb, var(--sup-tone) 18%, var(--bg-card, #161b22)); }
+  .sup-chips .sup-chip.on .sup-n { color: var(--text, #e6edf3); background: color-mix(in srgb, var(--sup-tone) 42%, transparent); }
+  .sup-chips .sup-chip.zero:not(.on) { opacity: .55; }
+  /* 🚦 етап у рядку */
+  .sup-stage { --sup-tone: var(--accent, #58a6ff); display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px;
+    font-weight: 600; white-space: nowrap; border: 1px solid color-mix(in srgb, var(--sup-tone) 55%, transparent);
+    background: color-mix(in srgb, var(--sup-tone) 14%, transparent); }
+  .sup-stage[data-tone="ok"] { --sup-tone: var(--ok, #3fb950); }
+  .sup-stage[data-tone="warn"] { --sup-tone: var(--warn, #e3b341); }
+  .sup-stage[data-tone="err"] { --sup-tone: var(--err, #f85149); }
+  .sup-stage[data-tone="muted"] { --sup-tone: var(--text-muted, #8b949e); }
+  .sup-why { font-size: 11.5px; color: var(--text-muted, #8b949e); max-width: 240px; }
+  .sup-next { font-size: 11.5px; color: var(--accent, #58a6ff); max-width: 240px; }
+  .sup-next.late { color: var(--err, #f85149); }
+  @media (max-width: 768px) { .sup-chips .sup-row[data-row="stage"] { padding-left: 8px; } }
+</style>
+{% endblock %}
+
+{% block search %}{{ block.super }}
+{% if cl.sup_chips %}
+<nav class="sup-chips" aria-label="Показати постачальників за етапом">
+  {% for row in cl.sup_chips %}
+  <div class="sup-row" data-row="{{ row.row }}">{% if row.row == "stage" %}<span class="sup-row-t">Етапи пошуку:</span>{% endif %}
+    {% for c in row.items %}
+    <a class="sup-chip{% if c.on %} on{% endif %}{% if not c.count %} zero{% endif %}" href="{{ c.href }}"
+       data-tone="{{ c.tone }}" data-view="{{ c.key }}" title="{{ c.hint }}"{% if c.on %} aria-current="page"{% endif %}>
+      <span>{{ c.label }}</span><span class="sup-n">{{ c.count }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</nav>
+{% endif %}
 {% endblock %}

@@ -14,6 +14,7 @@ from urllib.parse import urlencode
 
 from django import forms
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Exists, Max, OuterRef, Q, Subquery
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import redirect
@@ -33,7 +34,7 @@ VIEWER = "_sup_viewer"
 def _card_photos_max() -> int:
     from suppliers.services import card_photos
     return card_photos.MAX
-PANELS = ("sup_overview", "sup_mail", "sup_media", "sup_requests", "sup_ai", "sup_history")
+PANELS = ("sup_overview", "sup_mail", "sup_media", "sup_requests", "sup_ai", "sup_history", "sup_stage")
 
 
 def _money(m) -> str:
@@ -206,7 +207,52 @@ class EventFilter(admin.SimpleListFilter):
 class SupplierCardMixin:
     """Підмішується в inventory.admin.SupplierAdmin."""
     inlines = (SupplierContactInline,)
-    actions = ["action_history", "action_evaluate", "action_research", "action_rfq"]
+    actions = ["action_stage", "action_history", "action_evaluate", "action_research", "action_rfq"]
+
+    # ── 🚦 етап для вибраних: сторінка …/supplier/stage/?ids= (stage_view) ──
+    @admin.action(description="🚦 Змінити етап…", permissions=["change"])
+    def action_stage(self, request, queryset):
+        ids = ",".join(str(pk) for pk in queryset.values_list("pk", flat=True)[:200])
+        return redirect(reverse("admin:inventory_supplier_stage") + f"?ids={ids}")
+
+    def stage_view(self, request):
+        """🚦 Етап вибраним: етап, причина (для «✖ Не підходить» — обов'язкова), наступний крок і дата."""
+        from django.utils.dateparse import parse_date
+        from suppliers.services import stages
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        ids = [int(x) for x in str(request.POST.get("ids") or request.GET.get("ids") or "").split(",") if x.isdigit()]
+        sups = list(self.get_queryset(request).filter(pk__in=ids).order_by("name"))
+        back = reverse("admin:inventory_supplier_changelist")
+        if not sups:
+            self.message_user(request, "Виберіть постачальників у списку (галочки ліворуч).", messages.WARNING)
+            return redirect(back)
+        err = ""
+        if request.method == "POST":
+            status = request.POST.get("status", "")
+            reason = request.POST.get("reason", "")
+            next_step = request.POST.get("next_step", "").strip()
+            next_date = parse_date(request.POST.get("next_date") or "") if request.POST.get("next_date") else None
+            try:
+                done = sum(1 for s in sups if stages.set_stage(
+                    s, status, user=request.user, reason=reason,
+                    next_step=next_step if (next_step or request.POST.get("clear_next")) else None,
+                    next_date=next_date if next_date else ("" if request.POST.get("clear_next") else None)))
+            except ValueError as e:
+                err = str(e)
+            else:
+                self.message_user(request, f"🚦 {stages.label(status)} — змінено: {done} з {len(sups)}",
+                                  messages.SUCCESS)
+                return redirect(back)
+        return TemplateResponse(request, "admin/suppliers/stage.html", self._ctx(
+            request, "🚦 Етап постачальників", sups=sups, ids=",".join(str(s.pk) for s in sups), err=err,
+            stage_choices=[(k, v, stages.tone(k)) for k, v in self.model.STATUS_CHOICES],
+            picked=request.POST.get("status") or (sups[0].status if len(sups) == 1 else ""),
+            reason=request.POST.get("reason", sups[0].stage_reason if len(sups) == 1 else ""),
+            next_step=request.POST.get("next_step", sups[0].next_step if len(sups) == 1 else ""),
+            next_date=request.POST.get("next_date", sups[0].next_date.isoformat()
+                                       if len(sups) == 1 and sups[0].next_date else ""),
+            back=back))
 
     # ── дії для вибраних у списку — те саме, що в картці; сторінка …/supplier/bulk/ (bulk_view) ──
     def _bulk_redirect(self, do, queryset):
@@ -344,15 +390,51 @@ class SupplierCardMixin:
                            format_html(' <span style="color:var(--text-muted);font-size:11px">· {}</span>',
                                        last.strftime("%d.%m.%Y")) if last else "")
 
-    @admin.display(description="Стан", ordering="status")
+    @admin.display(description="Етап", ordering="status")
     def status_col(self, obj):
-        return obj.get_status_display()
+        """🚦 етап, скільки днів у ньому, причина (відсіяли / відклали), наступний крок; підказка — історія."""
+        from suppliers.services import stages
+        st = stages.info(obj, (getattr(self, "_stage_hist", None) or {}).get(obj.pk, []))
+        hist = " \n".join(f"{h['at']:%d.%m.%Y} {h['text']}" + (f" ({h['who']})" if h["who"] else "")
+                          for h in st["history"])
+        days = format_html(' <span class="sp-muted" title="{}">· {} дн.</span>', "Скільки днів на цьому етапі",
+                           st["days"]) if st["days"] is not None else ""
+        reason = format_html('<div class="sup-why" translate="no">{}</div>', st["reason"]) if st["reason"] else ""
+        nxt = ""
+        if st["next_step"] or st["next_date"]:
+            nxt = format_html('<div class="sup-next{}" title="{}">→ <span translate="no">{}</span>{}</div>',
+                              " late" if st["overdue"] else "", "Наступний крок" + (" — прострочено" if st["overdue"]
+                                                                                    else ""),
+                              st["next_step"] or "",
+                              format_html(" · {}", st["next_date"].strftime("%d.%m")) if st["next_date"] else "")
+        return format_html('<span class="sup-stage" data-tone="{}" title="{}">{}</span>{}{}{}', st["tone"],
+                           hist or "Історії переходів ще немає", st["label"], days, reason, nxt)
+
+    def get_changelist(self, request, **kwargs):
+        from suppliers.sup_views import SupplierChangeList
+        return SupplierChangeList
+
+    def get_changelist_instance(self, request):
+        """Чипи етапів над списком і історія етапів рядків сторінки — одним запитом."""
+        from suppliers import sup_views
+        from suppliers.services import stages
+        cl = super().get_changelist_instance(request)
+        cl.sup_chips = sup_views.chips(cl, request)
+        self._stage_hist = stages.history([s.pk for s in cl.result_list])
+        return cl
 
     @admin.display(description="Оцінка", ordering="rating")
     def rating_col(self, obj):
         return _stars(obj.rating) if obj.rating else ""
 
     def changelist_view(self, request, extra_context=None):
+        # 🚦 без параметрів — останній вибраний чип людини; явний ?view= — запам'ятати (suppliers/sup_views.py)
+        from suppliers import sup_views
+        start = sup_views.start_url(request)
+        if start and not request.GET.get("_popup"):
+            return redirect(start)
+        if request.method == "GET" and request.GET.get(sup_views.PARAM) in sup_views.KEYS:
+            sup_views.remember(request.user, request.GET[sup_views.PARAM])
         extra = {"sup_tools": [
             (reverse("admin:inventory_supplier_find_in_mail"), "🔎 Знайти постачальників у пошті"),
             (reverse("admin:inventory_supplier_card"), "📷 Візитка / флаєр"),
@@ -394,6 +476,7 @@ class SupplierCardMixin:
         return out
 
     def save_model(self, request, obj, form, change):
+        obj._stage_user = request.user                 # 🚦 хто змінив етап — у подію історії (suppliers/signals.py)
         super().save_model(request, obj, form, change)
         if not change:
             SupplierEvent.objects.create(supplier=obj, kind=SupplierEvent.CREATED, user=request.user,
@@ -678,6 +761,21 @@ class SupplierCardMixin:
                                     (e.user.get_full_name() or e.user.username) if e.user else "Minerva"))
         return format_html('<table class="sp-table">{}</table>', mark_safe("".join(rows)))
 
+    @admin.display(description="Як рухався")
+    def sup_stage(self, obj):
+        """🚦 Етап коротко: скільки днів на ньому й історія переходів (хто, коли, чому)."""
+        if not obj or not obj.pk:
+            return "—"
+        from suppliers.services import stages
+        st = stages.info(obj)
+        head = format_html('<span class="sup-stage" data-tone="{}">{}</span>{}', st["tone"], st["label"],
+                           format_html(' <span class="sp-muted">з {} · {} дн.</span>', st["since"].strftime("%d.%m.%Y"),
+                                       st["days"]) if st["since"] else "")
+        rows = format_html_join("", '<div class="sp-muted">{} · {}{}</div>', (
+            (h["at"].strftime("%d.%m.%Y"), h["text"], f" — {h['who']}" if h["who"] else "") for h in st["history"]))
+        return format_html("<div>{}</div>{}", head, rows or format_html('<div class="sp-muted">{}</div>',
+                                                                         "Переходів ще не було."))
+
     # ── сторінки ──
     def get_urls(self):
         view = self.admin_site.admin_view
@@ -690,6 +788,7 @@ class SupplierCardMixin:
             path("cards/crm-search/", view(self.crm_search_view), name="inventory_supplier_crm_search"),
             path("cards/app/", view(self.card_app_view), name="inventory_supplier_card_app"),
             path("bulk/", view(self.bulk_view), name="inventory_supplier_bulk"),
+            path("stage/", view(self.stage_view), name="inventory_supplier_stage"),
             path("<int:pk>/brief/", view(self.brief_view), name="inventory_supplier_brief"),
             path("card/presets/", view(self.card_presets_view), name="inventory_supplier_card_presets"),
             path("job/<str:job_id>/", view(self.job_view), name="inventory_supplier_job"),
@@ -1189,6 +1288,11 @@ class SupplierCardMixin:
             qs = qs.filter(event="")
         elif event:
             qs = qs.filter(event__iexact=event)
+        stage = request.GET.get("stage", "")                # 🚦 етап постачальника, до якого внесено візитку
+        if stage in dict(self.model.STATUS_CHOICES):
+            qs = qs.filter(supplier__status=stage)
+        else:
+            stage = ""
         ai_filter = request.GET.get("ai", "")
         if ai_filter == "done":
             qs = qs.filter(cost_usd__gt=0)
@@ -1225,6 +1329,19 @@ class SupplierCardMixin:
             items.append(m)
             if len(items) >= 120:
                 break
+        # 🚦 етап постачальника на плитці: внесеного й «✅ Уже в базі» — підпис, чому, коротка історія
+        from suppliers.services import stages
+        sups = {}
+        for m in items:
+            for s in (m.supplier, (m.info.get("base") or {}).get("supplier")):
+                if s is not None:
+                    sups[s.pk] = s
+        hist = stages.history(list(sups))
+        infos = {pk: stages.info(s, hist.get(pk, [])) for pk, s in sups.items()}
+        for m in items:
+            m.stage = infos.get(m.supplier_id)
+            base = m.info.get("base") or {}
+            m.base_stage = infos.get(base["supplier"].pk) if base.get("supplier") is not None else None
         u = request.user
         stats = cards.stats(request.user)
         by_cat = stats["total"].get("by_cat", {})
@@ -1234,6 +1351,7 @@ class SupplierCardMixin:
             role=role, role_opts=cards.role_counts(request.user), vis=vis, visibility=SupplierMedia.VISIBILITY,
             ai_filter=ai_filter, can_read=can_read, prefs=cards.tile_prefs(u), tile_fields=cards.TILE_FIELDS,
             event=event, stats=stats, cat_id=cat_id, cat_opts=cat_opts,
+            stage=stage, stage_opts=self.model.STATUS_CHOICES,
             cat_now=next((c for c in all_cats if c.pk == cat_id), None),
             desc_modes=cards.DESC_MODES,
             counts=cards.card_counts(u, _can(request, "change")) if can_read else {},
@@ -1612,6 +1730,12 @@ class SupplierCardMixin:
         picked += [c for c in m.categories.values_list("pk", flat=True) if c not in picked]
         matches = draft.existing(data) if (data.get("name") or data.get("email") or data.get("website")) else []
         u = request.user
+        # 🧾 де вже працювали — прив'язаний постачальник і схожі (закупівлі, запити, проєкти; посилання — за правами)
+        from suppliers.services import involvement
+        if m.supplier_id:
+            m.supplier.inv = involvement.summary(m.supplier, u)
+        for s, _why in matches:
+            s.inv = involvement.summary(s, u)
         crm_view = u.has_perm("crm.view_customer")
         new_cat = data.get("new_category") if isinstance(data.get("new_category"), dict) and not picked else {}
         return TemplateResponse(request, "admin/suppliers/card_review.html", self._ctx(
