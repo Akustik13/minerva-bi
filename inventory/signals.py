@@ -56,7 +56,11 @@ def update_inventory_on_purchase_receipt(sender, instance, created, **kwargs):
         return
 
     product = instance.product
-    if product.kind == product.Kind.COMPONENT:
+    # склад, вибраний тим, хто приймає (напр. JLCPCB — «Склад для плат»: jlcpcb.services.boards); інакше — як завжди
+    location = getattr(instance, "_receive_location", None)
+    if location is not None:
+        pass
+    elif product.kind == product.Kind.COMPONENT:
         # компонент — туди, де він уже лежить (stock.home_location; так само його списують продаж і BOM).
         # Раніше прихід компонента перемикав тип основного складу на «Компоненти», а продаж — назад
         from inventory.services.stock import home_location
@@ -225,3 +229,11 @@ def po_document_file_delete(sender, instance, **kwargs):
             instance.file.delete(save=False)
         except OSError:
             pass
+
+
+@receiver(post_save, sender=Location)
+@receiver(post_delete, sender=Location)
+def _location_look_forget(sender, **kwargs):
+    """Мітки складів за кодом (location_look.info) — перечитати після зміни складу."""
+    from inventory.location_look import forget
+    forget()

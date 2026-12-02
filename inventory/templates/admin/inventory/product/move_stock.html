@@ -1,5 +1,5 @@
 {% extends "admin/base_site.html" %}
-{% load i18n %}
+{% load i18n location_tags %}
 {# 🔀 Склади товару й переміщення між ними — inventory/admin_locations.py (рух — stock.move_stock). #}
 
 {% block extrastyle %}{{ block.super }}
@@ -40,7 +40,7 @@
         <th style="text-align:right">{% trans "Резерв" %}</th><th style="text-align:right">{% trans "Доступно" %}</th></tr>
     {% for r in rows %}
     <tr>
-      <td><b translate="no">{{ r.location }}</b> <span style="color:var(--text-muted)">{{ r.location_name }}</span>
+      <td>{{ r.location|loc_badge }} <span style="color:var(--text-muted)">{{ r.location_name }}</span>
         {% if home and home.code == r.location %}<span title="{% trans "Звідси списують продаж і BOM" %}">· {% trans "списується звідси" %}</span>{% endif %}</td>
       <td style="color:var(--text-muted)">{% if r.loc %}{{ r.loc.get_location_type_display }}{% endif %}</td>
       <td class="n">{{ r.on_hand|floatformat:"-3" }}</td>
@@ -61,13 +61,13 @@
       <select name="source" id="mvs-src" required>
         <option value="">—</option>
         {% for s in sources %}<option value="{{ s.location_id }}" data-qty="{{ s.qty|floatformat:'-3' }}"
-          {% if form.source == s.location_id|stringformat:'s' %}selected{% endif %}>{{ s.code }} · {{ s.qty|floatformat:"-3" }}</option>{% endfor %}
+          {% if form.source == s.location_id|stringformat:'s' %}selected{% endif %}>{{ s.code|loc_icon }} {{ s.code }} · {{ s.qty|floatformat:"-3" }}</option>{% endfor %}
       </select></div>
     <div><label for="mvs-dst">{% trans "На який склад" %}</label>
       <select name="target" id="mvs-dst" required>
         <option value="">—</option>
         {% for t in targets %}<option value="{{ t.loc.pk }}" data-fix="{{ t.fix_label }}"
-          {% if form.target == t.loc.pk|stringformat:'s' %}selected{% endif %}>{{ t.loc.code }} · {{ t.loc.name }}{% if t.fix %} — {% trans "змінить тип" %}{% endif %}</option>{% endfor %}
+          {% if form.target == t.loc.pk|stringformat:'s' %}selected{% endif %}>{{ t.loc|loc_icon }} {{ t.loc.code }} · {{ t.loc.name }}{% if t.fix %} — {% trans "змінить тип" %}{% endif %}</option>{% endfor %}
       </select></div>
     <div><label for="mvs-qty">{% trans "Скільки (порожньо — усе)" %}</label>
       <input type="text" name="qty" id="mvs-qty" value="{{ form.qty }}" inputmode="decimal" placeholder="{% trans "усе" %}"></div>
@@ -130,7 +130,7 @@
     <div><label for="mvs-dst">{% trans "На який склад" %}</label>
       <select name="target" id="mvs-dst" required>
         <option value="">—</option>
-        {% for t in targets %}<option value="{{ t.loc.pk }}">{{ t.loc.code }} · {{ t.loc.name }} ({{ t.loc.get_location_type_display }})</option>{% endfor %}
+        {% for t in targets %}<option value="{{ t.loc.pk }}">{{ t.loc|loc_icon }} {{ t.loc.code }} · {{ t.loc.name }} ({{ t.loc.get_location_type_display }})</option>{% endfor %}
       </select></div>
     <div><button type="submit" class="button default"
       onclick="return confirm('{% trans "Перемістити все, що лежить, на вибраний склад?" %}')">🔀 {% trans "Перемістити" %}</button></div>

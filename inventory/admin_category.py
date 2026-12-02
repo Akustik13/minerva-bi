@@ -11,9 +11,11 @@ from .models import ProductCategory
 
 
 class CategoryColorWidget(forms.TextInput):
-    """HEX у полі + готові кольори кліком + «🎨 Свій колір…» (вікно кольору браузера)."""
+    """HEX у полі + готові кольори кліком + «🎨 Свій колір…» (вікно кольору браузера).
+    reset — підпис кнопки «порожньо» (склад: «↺ Як у типу складу»); без нього кнопки немає."""
 
-    def __init__(self, attrs=None):
+    def __init__(self, attrs=None, reset=""):
+        self.reset = reset
         super().__init__(attrs={"maxlength": 16, "spellcheck": "false", "autocomplete": "off",
                                 "class": "pcb-hex", **(attrs or {})})
 
@@ -23,21 +25,25 @@ class CategoryColorWidget(forms.TextInput):
         swatches = format_html_join(
             "", '<button type="button" class="pcb-sw" data-v="{}" style="background:{}" title="{}" '
                 'aria-label="{}"></button>', ((c, c, c, c) for c in cb.COLORS))
+        reset = (format_html('<button type="button" class="pcb-ib pcb-none pcb-reset" data-v="">{}</button>',
+                             self.reset) if self.reset else "")
         return format_html(
             '<div class="pcb-color" data-pcb="color">'
             '<div class="pcb-line">{}'
             '<label class="pcb-own" title="{}"><input type="color" class="pcb-native" value="{}" aria-label="{}">'
-            '<span>🎨 {}</span></label>'
+            '<span>🎨 {}</span></label>{}'
             '<span class="pcb-err" hidden>{}</span></div>'
             '<div class="pcb-swatches" aria-label="{}">{}</div></div>',
-            field, "Будь-який колір у вікні вибору кольору", native, "Свій колір", "Свій колір…",
+            field, "Будь-який колір у вікні вибору кольору", native, "Свій колір", "Свій колір…", reset,
             "Колір — # і 6 знаків 0-9 / a-f, напр. #e91e63", "Готові кольори", swatches)
 
 
 class CategoryIconWidget(forms.TextInput):
-    """Емодзі в полі + сітка готових значків за групами + «✕ Без значка»."""
+    """Емодзі в полі + сітка готових значків за групами + «✕ Без значка» (none — свій підпис цієї кнопки:
+    склад — «↺ Як у типу складу»)."""
 
-    def __init__(self, attrs=None):
+    def __init__(self, attrs=None, none=("✕ Без значка", "Бейдж без значка — лише назва")):
+        self.none = none
         super().__init__(attrs={"maxlength": cb.ICON_MAX, "autocomplete": "off", "class": "pcb-emoji",
                                 **(attrs or {})})
 
@@ -50,11 +56,11 @@ class CategoryIconWidget(forms.TextInput):
         return format_html(
             '<div class="pcb-icon" data-pcb="icon">'
             '<div class="pcb-line">{}'
-            '<button type="button" class="pcb-ib pcb-none" data-v="" title="{}">✕ {}</button>'
+            '<button type="button" class="pcb-ib pcb-none" data-v="" title="{}">{}</button>'
             '<span class="pcb-hint">{}</span>'
             '<span class="pcb-err" hidden>{}</span></div>'
             '<div class="pcb-groups">{}</div></div>',
-            field, "Бейдж без значка — лише назва", "Без значка",
+            field, self.none[1], self.none[0],
             "← свій емодзі або виберіть нижче (Win + . — усі емодзі Windows)",
             "Значок — один емодзі або символ, без літер і цифр", groups)
 

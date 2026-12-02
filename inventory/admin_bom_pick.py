@@ -14,6 +14,7 @@ from django.db.models import Case, IntegerField, Value, When
 from django.urls import reverse
 
 from .admin_locations import _num
+from . import location_look
 from .models import Location, ProductComponent
 from .services import stock
 
@@ -51,7 +52,9 @@ class BomComponentsView(AutocompleteJsonView):
     def serialize_result(self, obj, to_field_name):
         out = super().serialize_result(obj, to_field_name)
         rows = (self.where or {}).get(obj.pk) or []
-        out["where"] = " · ".join(f"{r['code']} {_num(r['qty'])}" for r in rows[:WHERE_MAX]) + (
+        icons = location_look.info()
+        out["where"] = " · ".join(f"{icons.get(r['code'], {}).get('icon', '')} {r['code']} {_num(r['qty'])}".strip()
+                                  for r in rows[:WHERE_MAX]) + (
             " …" if len(rows) > WHERE_MAX else "")
         if self.location is not None:
             out["here"] = any(r["location_id"] == self.location.pk for r in rows)
@@ -68,6 +71,6 @@ def config():
     return {
         "url": reverse("admin:inventory_product_bom_components"),
         "locations": [{"id": loc.pk, "code": loc.code, "name": loc.name, "type": loc.get_location_type_display(),
-                       "count": counts.get(loc.pk, 0)}
+                       "count": counts.get(loc.pk, 0), "icon": location_look.look(loc)[0]}
                       for loc in Location.objects.filter(is_active=True).order_by("code")],
     }

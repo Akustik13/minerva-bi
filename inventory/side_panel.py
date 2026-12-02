@@ -368,6 +368,7 @@ def subtitle(p, request) -> str:
 # ── 1. Склад зараз ─────────────────────────────────────────────────────────────
 
 def stock_block(p, request):
+    from inventory.location_look import badge_code
     from inventory.services import stock
     s = _stock_now(p)
     available, reserved, incoming = _num(s["available"]), _num(s["reserved"]), _num(s["incoming"])
@@ -395,8 +396,8 @@ def stock_block(p, request):
         body = []
         for r in places:
             name = r.get("location_name") or ""
-            place = (format_html('{} <span class="mvp-note">{}</span>', sp.data(r["location"]), sp.data(name))
-                     if name and name != r["location"] else (r["location"] or "—"))
+            place = (format_html('{} <span class="mvp-note">{}</span>', badge_code(r["location"]), sp.data(name))
+                     if name and name != r["location"] else badge_code(r["location"]))
             body.append((place, sp.qty(r["on_hand"]), sp.qty(r["reserved"]), sp.qty(r["available"])))
         where = _group("📍 По локаціях", sp.table(("Локація", "На складі", "Резерв", "Доступно"), body))
     return format_html("{}{}", sp.kv(rows), where)

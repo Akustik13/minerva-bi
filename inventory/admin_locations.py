@@ -8,6 +8,7 @@ home_location); тут — сторінки й HTML для картки това
 """
 from decimal import Decimal
 
+from django import forms
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
@@ -15,6 +16,7 @@ from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 
+from .location_look import badge_code
 from .models import Location, Product
 from .services import stock
 
@@ -274,12 +276,12 @@ def where_html(product, where=None):
         return format_html('<span style="color:var(--text-dim)" title="{}">📍 ніде немає</span>',
                            "Немає на жодному складі — прихід піде на локацію за замовчуванням")
     first, rest = rows[0], rows[1:]
-    head = format_html('<b title="{}">📍 {}</b> {}', f"{first['name']} — звідси списується", first["code"],
-                       _num(first["qty"]))
+    head = format_html('<span title="{}">{} <b>{}</b></span>', f"{first['name']} — звідси списується",
+                       badge_code(first["code"]), _num(first["qty"]))
     if not rest:
         return head
     more = format_html_join(" · ", '<span title="{}">{} {}</span>',
-                            ((r["name"], r["code"], _num(r["qty"])) for r in rest))
+                            ((r["name"], badge_code(r["code"]), _num(r["qty"])) for r in rest))
     return format_html('{} <span style="color:var(--text-muted);font-size:11px">· також {}</span>', head, more)
 
 
@@ -292,9 +294,10 @@ def where_list_html(product, rows=None):
         return format_html('<span style="color:var(--text-dim)">—</span>')
     return format_html_join(
         '<span style="color:var(--text-dim)"> · </span>',
-        '<span style="white-space:nowrap" title="{}"><a href="{}" translate="no" style="{}">{}</a> {}</span>',
+        '<span style="white-space:nowrap" title="{}"><a href="{}" style="text-decoration:none">{}</a> '
+        '<span style="{}">{}</span></span>',
         ((r["name"] or r["code"], reverse("admin:inventory_location_stock", args=[r["location_id"]]),
-          "font-weight:700" if i == 0 else "color:var(--text-muted)", r["code"], _num(r["qty"]))
+          badge_code(r["code"]), "font-weight:700" if i == 0 else "color:var(--text-muted)", _num(r["qty"]))
          for i, r in enumerate(rows)))
 
 
@@ -304,11 +307,64 @@ def locations_panel(product):
         return "—"
     rows = _breakdown(product)
     url = reverse("admin:inventory_product_move_stock", args=[product.pk])
-    body = format_html_join("", '<tr><td style="padding:3px 10px 3px 0"><b>{}</b> <span style="color:var(--text-muted)">'
+    body = format_html_join("", '<tr><td style="padding:3px 10px 3px 0">{} <span style="color:var(--text-muted)">'
                                 '{}</span></td><td style="padding:3px 10px;text-align:right">{}</td>'
                                 '<td style="padding:3px 10px;text-align:right;color:var(--text-muted)">{}</td></tr>',
-                            ((r["location"], r["location_name"], _num(r["on_hand"]),
+                            ((badge_code(r["location"]), r["location_name"], _num(r["on_hand"]),
                               f"резерв {_num(r['reserved'])}" if r["reserved"] else "") for r in rows))
     table = (format_html('<table style="border-collapse:collapse;font-size:12px;margin-bottom:6px">{}</table>', body)
              if rows else format_html('<div style="color:var(--text-dim);font-size:12px">{}</div>', "Руху ще не було"))
     return format_html('{}<a class="button" href="{}">🔀 Перемістити між складами</a>', table, url)
+
+
+# ── Картка складу: код сам, значок і колір мітки ─────────────────────────────
+
+class LocationAdminForm(forms.ModelForm):
+    """Код необов'язковий (порожньо — Location.save дасть з назви), значок і колір — палітри категорій товарів
+    (порожньо — як у типу складу, location_look.TYPE_LOOK)."""
+
+    class Meta:
+        model = Location
+        fields = ("code", "name", "location_type", "icon", "color", "is_active")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .admin_category import CategoryColorWidget, CategoryIconWidget
+        self.fields["code"].required = False
+        self.fields["code"].widget.attrs.update({"placeholder": "порожньо — з назви", "autocomplete": "off",
+                                                 "spellcheck": "false"})
+        if self.instance and self.instance.pk:
+            self.fields["code"].help_text = ("Код уже в налаштуваннях і рухах складу; змінюйте, лише якщо "
+                                             "впевнені.")
+        self.fields["icon"].widget = CategoryIconWidget(none=("↺ Як у типу складу",
+                                                              "Значок типу складу (🏭 / 🔧 / 🟩 / 📦)"))
+        self.fields["color"].widget = CategoryColorWidget(reset="↺ Як у типу складу")
+
+    def clean_code(self):
+        code = (self.cleaned_data.get("code") or "").strip()
+        if code and Location.objects.filter(code__iexact=code).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("Склад з таким кодом уже є.")
+        return code
+
+    def clean_icon(self):
+        from . import category_badges as cb
+        value = cb.clean_icon(self.cleaned_data.get("icon") or "")
+        if value is None:
+            raise forms.ValidationError("Значок — один емодзі або символ, без літер і цифр (до 8 знаків).")
+        return value
+
+    def clean_color(self):
+        from . import category_badges as cb
+        raw = (self.cleaned_data.get("color") or "").strip()
+        if not raw:
+            return ""
+        value = cb.clean_color(raw)
+        if value is None:
+            raise forms.ValidationError("Колір — # і 6 знаків 0-9 / a-f, напр. #00897b.")
+        return value
+
+
+def type_looks() -> dict:
+    """{тип: {icon, color, code}} — для JS картки складу (що буде, коли значок / колір порожні)."""
+    from .location_look import TYPE_CODE, TYPE_LOOK
+    return {t: {"icon": i, "color": c, "code": TYPE_CODE.get(t, "LOC")} for t, (i, c) in TYPE_LOOK.items()}

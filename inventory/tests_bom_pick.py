@@ -33,7 +33,7 @@ class BomPickTests(StockBase):
     def test_without_location_like_autocomplete_plus_where(self):
         res = {x["text"]: x for x in self.get()}
         self.assertEqual(set(res), {"CA-1000", "CA-0500", "AN-1", "CA-ZERO", "FT220407", "AN220213"})
-        self.assertEqual(res["CA-1000"]["where"], "COMPONENTS 3 · MAIN 2")
+        self.assertEqual(res["CA-1000"]["where"], "🔧 COMPONENTS 3 · 🏭 MAIN 2")
         self.assertEqual(res["CA-ZERO"]["where"], "")
         self.assertNotIn("here", res["CA-1000"])
 

@@ -23,6 +23,7 @@ from django.urls import path, reverse
 from . import category_badges, param_filters, thumbs
 from .admin_category import ProductCategoryAdminForm
 from .admin_currency import BaseCurrencyFilter
+from .admin_locations import LocationAdminForm
 from django.utils import timezone
 from django.utils.html import escape, format_html, format_html_join
 from django.utils.safestring import mark_safe
@@ -73,7 +74,7 @@ def _get_stock(product, for_sale=True):
         query = query.filter(
             location__location_type__in=[
                 Location.LocationType.FINISHED,
-                Location.LocationType.OTHER
+                *Location.MIXED_TYPES
             ]
         )
     elif for_sale and product.kind == product.Kind.COMPONENT:
@@ -81,7 +82,7 @@ def _get_stock(product, for_sale=True):
         query = query.filter(
             location__location_type__in=[
                 Location.LocationType.COMPONENTS,
-                Location.LocationType.OTHER
+                *Location.MIXED_TYPES
             ]
         )
 
@@ -1887,27 +1888,46 @@ class ProductAliasAdmin(admin.ModelAdmin):
 
 @admin.register(Location)
 class LocationAdmin(admin.ModelAdmin):
-    list_display  = ("code", "name", "location_type", "stock_col", "is_active")
+    # код сам з назви, значок і колір мітки — admin_locations.LocationAdminForm, location_look
+    form = LocationAdminForm
+    change_form_template = "admin/inventory/location/change_form.html"
+    list_display  = ("code_badge", "name", "type_col", "stock_col", "is_active")
+    list_display_links = ("code_badge", "name")
     list_filter   = ("location_type", "is_active")
     search_fields = ("code", "name")
     readonly_fields = ("stock_col",)
     fieldsets = (
-        (None, {"fields": ("code", "name", "location_type", "is_active", "stock_col")}),
-        ("📝 Інформація", {
-            "fields": (),
-            "description": "Типи складів: Готова продукція (finished) — для готових товарів; "
-                          "Компоненти (components) — для частин та матеріалів; "
-                          "Інше (other) — для змішаних складів.",
-            "classes": ("collapse",),
+        (None, {"fields": ("name", "code", "location_type", "is_active", "stock_col")}),
+        ("🎨 Мітка складу в списках", {
+            "fields": ("icon", "color"),
+            "description": "Значок і колір, з якими склад видно в рухах складу, картці товару, «🔀 Перемістити», "
+                           "BOM. Порожньо — як у типу складу: 🏭 готова продукція, 🔧 компоненти, 🟩 плати, "
+                           "📦 інше.",
         }),
     )
+
+    @admin.display(description="Код", ordering="code")
+    def code_badge(self, obj):
+        from .location_look import badge
+        return badge(obj)
+
+    @admin.display(description="Тип складу", ordering="location_type")
+    def type_col(self, obj):
+        from .location_look import TYPE_LOOK
+        icon, _c = TYPE_LOOK.get(obj.location_type, TYPE_LOOK["other"])
+        label = obj.get_location_type_display()
+        return label if label.endswith(icon) else f"{label} {icon}"
 
     def changelist_view(self, request, extra_context=None):
         self._totals = None          # підсумки — раз на сторінку списку (admin_locations.location_totals)
         return super().changelist_view(request, extra_context)
 
     def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        from .admin_locations import type_looks
+        from .location_look import TRANSLIT, CODE_MAX
         self._totals = None          # картка — свіжі підсумки, не з попереднього списку
+        extra_context = {**(extra_context or {}),
+                         "loc_look": {"types": type_looks(), "translit": TRANSLIT, "max": CODE_MAX}}
         return super().changeform_view(request, object_id, form_url, extra_context)
 
     @admin.display(description="📦 На складі")
@@ -1934,7 +1954,7 @@ class LocationAdmin(admin.ModelAdmin):
 class InventoryTransactionAdmin(AuditableMixin, admin.ModelAdmin):
     form = InventoryTransactionForm   # знак qty за типом руху (Outgoing / Резерв — мінус, Incoming — плюс)
     list_display  = ("date_col", "tx_type_badge", "product_link", "qty_col",
-                     "balance_col", "ref_doc_link", "location", "performer_col")
+                     "balance_col", "ref_doc_link", "location_col", "performer_col")
     search_fields = ("product__sku", "ref_doc", "external_key")
     list_filter   = ("tx_type", "location__code", "product__category")
     date_hierarchy = "created_at"
@@ -1960,7 +1980,7 @@ class InventoryTransactionAdmin(AuditableMixin, admin.ModelAdmin):
                         kwargs['queryset'] = Location.objects.filter(
                             location_type__in=[
                                 Location.LocationType.COMPONENTS,
-                                Location.LocationType.OTHER
+                                *Location.MIXED_TYPES
                             ],
                             is_active=True,
                         ).order_by('location_type', 'code')
@@ -1968,7 +1988,7 @@ class InventoryTransactionAdmin(AuditableMixin, admin.ModelAdmin):
                         kwargs['queryset'] = Location.objects.filter(
                             location_type__in=[
                                 Location.LocationType.FINISHED,
-                                Location.LocationType.OTHER
+                                *Location.MIXED_TYPES
                             ],
                             is_active=True,
                         ).order_by('location_type', 'code')
@@ -2175,7 +2195,7 @@ class InventoryTransactionAdmin(AuditableMixin, admin.ModelAdmin):
         from django.db.models import Case, When, Value, DecimalField as _DF
         return (
             super().get_queryset(request)
-            .select_related('product', 'performed_by')
+            .select_related('product', 'performed_by', 'location')
             .annotate(running_balance=Window(
                 expression=Sum(Case(
                     When(tx_type=InventoryTransaction.TxType.RESERVED,
@@ -2218,6 +2238,12 @@ class InventoryTransactionAdmin(AuditableMixin, admin.ModelAdmin):
             '<a href="{}" style="font-weight:600;color:var(--link-fg)">{}</a>',
             url, obj.product.sku,
         )
+
+    @admin.display(description=_("Локація"), ordering="location__code")
+    def location_col(self, obj):
+        """Мітка складу «🟩 PCB» кольором складу (inventory/location_look.py)."""
+        from .location_look import badge
+        return badge(obj.location) if obj.location_id else "—"
 
     @admin.display(description=_("Виконавець"))
     def performer_col(self, obj):

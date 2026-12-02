@@ -1264,7 +1264,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var o = document.createElement('option');
       o.value = String(l.id);
       o.setAttribute('translate', 'no');
-      o.textContent = l.code + (l.name && l.name !== l.code ? ' — ' + l.name : '') + ' · ' + l.count;
+      o.textContent = (l.icon ? l.icon + ' ' : '') + l.code + (l.name && l.name !== l.code ? ' — ' + l.name : '') + ' · ' + l.count;
       o.title = l.type + ' · ' + TX.count + ': ' + l.count;
       sel.appendChild(o);
     });

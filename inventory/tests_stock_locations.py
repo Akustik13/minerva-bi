@@ -114,7 +114,7 @@ class MovePagesTests(LocationsBase):
         r = c.get(f"/admin/inventory/product/{self.antenna.pk}/change/")
         self.assertContains(r, "🔀 Перемістити між складами")
         self.assertContains(r, "📍 Звідки")
-        self.assertContains(r, "📍 MAIN</b> 14")
+        self.assertContains(r, "MAIN</span> <b>14</b>")              # мітка складу (location_look) і кількість
         r = c.get("/admin/inventory/reorderproxy/supply/")
         row = next(x for x in r.context["rows"] if x["product"].pk == self.antenna.pk)
         self.assertEqual(row["bom_info"]["components"][0]["where"], "MAIN 14")
@@ -255,4 +255,5 @@ class ProductListLocationColumnTests(LocationsBase):
         row = html[html.index("CA-SMAM-RG316-1000-SMAM"):]
         row = row[:row.index("</tr>")]
         self.assertIn(f"/admin/inventory/location/{self.comp.pk}/stock/", row)
-        self.assertLess(row.index(">COMPONENTS</a> 10"), row.index(">MAIN</a> 4"))   # більше — першим
+        self.assertLess(row.index("COMPONENTS</span></a>"), row.index("MAIN</span></a>"))   # більше — першим
+        self.assertIn("mv-cat-badge", row)                                   # мітка складу кольором

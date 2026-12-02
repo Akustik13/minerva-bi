@@ -1,0 +1,57 @@
+{# 🏷️ Палітри значка й кольору бейджа (inventory/admin_category.py: CategoryIconWidget, CategoryColorWidget) — картка категорії й картка складу. #}
+<style>
+/* 🏷️ Картка категорії: палітри значка й кольору + «Як виглядатиме» (inventory/admin_category.py) */
+.pcb-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pcb-hex { width: 8.5em; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.pcb-emoji { width: 4.2em; font-size: 20px !important; text-align: center; padding: 2px 4px !important; }
+.pcb-hex.pcb-bad, .pcb-emoji.pcb-bad { border-color: var(--err, #d32f2f) !important;
+  box-shadow: 0 0 0 1px var(--err, #d32f2f); }
+.pcb-err { font-size: 12px; color: var(--err, #d32f2f); }
+.pcb-hint { font-size: 12px; color: var(--text-muted, #6b7785); }
+.pcb-own { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px;
+  padding: 3px 10px 3px 4px; border: 1px solid var(--border-strong, #ccd3da); border-radius: 8px;
+  background: var(--bg-card-2, transparent); color: var(--text, inherit); }
+.pcb-own:hover { border-color: var(--accent, #1e6fa8); }
+.pcb-own input[type="color"] { width: 28px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pcb-swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-width: 560px; }
+.pcb-sw { width: 28px; height: 28px; border-radius: 50%; padding: 0; cursor: pointer; display: inline-flex;
+  align-items: center; justify-content: center;
+  border: 2px solid var(--bg-card, #fff); box-shadow: 0 0 0 1px var(--border-strong, #ccd3da);
+  transition: transform .08s; }
+.pcb-sw:hover { transform: scale(1.12); }
+.pcb-sw:focus-visible, .pcb-ib:focus-visible { outline: 2px solid var(--accent, #1e6fa8); outline-offset: 2px; }
+.pcb-sw.on { box-shadow: 0 0 0 2px var(--accent, #1e6fa8); transform: scale(1.12); }
+.pcb-sw.on::after { content: "✓"; font-size: 14px; font-weight: 700; color: var(--pcb-on, #fff); }
+.pcb-groups { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; max-width: 980px; }
+.pcb-gt { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted, #6b7785);
+  margin-bottom: 3px; }
+.pcb-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+.pcb-ib { font-size: 19px; width: 36px; height: 36px; padding: 0; cursor: pointer; border-radius: 8px;
+  border: 1px solid var(--border-strong, #ccd3da); background: var(--bg-card-2, transparent); color: var(--text, inherit);
+  line-height: 1; }
+.pcb-ib:hover { border-color: var(--accent, #1e6fa8); }
+.pcb-ib.on { border-color: var(--accent, #1e6fa8); box-shadow: 0 0 0 2px var(--accent, #1e6fa8);
+  background: var(--accent-subtle, rgba(30,111,168,.12)); }
+.pcb-ib.pcb-none { width: auto; height: 32px; font-size: 12.5px; padding: 0 10px; color: var(--text-muted, #6b7785); }
+.pcb-preview { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 22px; }
+.pcb-pv-big .mv-cat-badge { font-size: 15px !important; padding: 5px 16px !important; border-radius: 14px !important; }
+.pcb-pv-list { border: 1px solid var(--border-strong, #ccd3da); border-radius: 8px; overflow: hidden; min-width: 300px;
+  font-size: 12.5px; background: var(--bg-card, #fff); }
+.pcb-pv-h, .pcb-pv-r { display: grid; grid-template-columns: 9.5em 1fr 3.5em; gap: 10px; align-items: center;
+  padding: 5px 10px; }
+.pcb-pv-h { background: var(--bg-card-2, #f4f6f8); color: var(--text-muted, #6b7785); font-size: 11px;
+  text-transform: uppercase; letter-spacing: .03em; }
+.pcb-pv-r + .pcb-pv-r { border-top: 1px solid var(--border, rgba(0,0,0,.06)); }
+.pcb-pv-sku { font-weight: 600; color: var(--accent, #1e6fa8); }
+.pcb-pv-n { text-align: right; color: var(--text, inherit); }
+.pcb-pv-filter { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; min-width: 150px;
+  padding: 6px 10px; border: 1px solid var(--border-strong, #ccd3da); border-radius: 8px; background: var(--bg-card, #fff); }
+.pcb-pv-ft { font-weight: 600; color: var(--text, inherit); margin-bottom: 2px; }
+.pcb-pv-fi { color: var(--text-muted, #6b7785); }
+.pcb-pv-on { color: var(--accent, #1e6fa8); font-weight: 600; }
+.pcb-pv-note { flex-basis: 100%; font-size: 12px; color: var(--text-muted, #6b7785); max-width: 760px; }
+@media (max-width: 768px) {
+  .pcb-pv-list { min-width: 0; width: 100%; }
+  .pcb-groups { gap: 6px 10px; }
+}
+</style>

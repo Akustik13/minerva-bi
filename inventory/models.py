@@ -289,17 +289,29 @@ class Location(models.Model):
     class LocationType(models.TextChoices):
         FINISHED = "finished", "Готова продукція 🏭"
         COMPONENTS = "components", "Компоненти & Матеріали 🔧"
+        PCB = "pcb", "Плати (PCB) 🟩"
         OTHER = "other", "Інше (загальний склад)"
 
-    code = models.CharField("Код", max_length=50, unique=True)
+    # склади, що приймають будь-який товар (готовий і компонент); «Готова продукція» — лише готові,
+    # «Компоненти & Матеріали» — лише компоненти (stock._check_location_kind)
+    MIXED_TYPES = ("other", "pcb")
+
+    code = models.CharField("Код", max_length=50, unique=True, blank=True,
+                            help_text="Порожньо — Minerva дасть код сама з назви (напр. «Плати» → PLATY).")
     name = models.CharField("Назва", max_length=255, blank=True, default="")
     location_type = models.CharField(
         "Тип складу",
         max_length=20,
         choices=LocationType.choices,
         default=LocationType.OTHER,
-        help_text="Розділяє готову продукцію від компонентів для збирання",
+        help_text="Що тут може лежати: «Готова продукція» — лише готові товари, «Компоненти & Матеріали» — "
+                  "лише компоненти, «Плати (PCB)» і «Інше» — будь-що.",
     )
+    # вигляд мітки складу в списках (inventory/location_look.py); порожньо — значок / колір типу складу
+    icon = models.CharField("Значок", max_length=8, blank=True, default="",
+                            help_text="Емодзі перед кодом складу в списках; порожньо — значок типу складу.")
+    color = models.CharField("Колір", max_length=16, blank=True, default="",
+                             help_text="Колір мітки складу; порожньо — колір типу складу.")
     is_active = models.BooleanField("Активна", default=True)
 
     class Meta:
@@ -308,6 +320,16 @@ class Location(models.Model):
 
     def __str__(self) -> str:
         return f"{self.code} ({self.get_location_type_display()})"
+
+    def save(self, *args, **kwargs):
+        # код порожній — з назви (або типу), без повтору; назва порожня — код
+        self.code = (self.code or "").strip()
+        if not self.code:
+            from inventory.location_look import make_code
+            self.code = make_code(self.name, self.location_type, exclude_pk=self.pk)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = list(set(kwargs["update_fields"]) | {"code"})
+        super().save(*args, **kwargs)
 
 
 class InventoryTransaction(models.Model):

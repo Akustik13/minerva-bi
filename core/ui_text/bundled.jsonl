@@ -3408,6 +3408,7 @@
 {"uk": "{0} поз.", "en": "{0} items", "de": "{0} Pos."}
 {"uk": "{0} позицій", "en": "{0} lines", "de": "{0} Positionen"}
 {"uk": "{0} позицій, усі сховані", "en": "{0} items, all hidden", "de": "{0} Positionen, alle ausgeblendet"}
+{"uk": "{0} позиція", "en": "{0} line", "de": "{0} Position"}
 {"uk": "{0} позначено як доставлено.", "en": "{0} marked as delivered.", "de": "{0} als geliefert markiert."}
 {"uk": "{0} показується / {1} усього", "en": "{0} shown / {1} total", "de": "{0} angezeigt / {1} insgesamt"}
 {"uk": "{0} пол.", "en": "{0} fields", "de": "{0} Felder"}
@@ -3522,8 +3523,10 @@
 {"uk": "{0} — на склад: {1}", "en": "{0} — into stock: {1}", "de": "{0} — eingelagert: {1}"}
 {"uk": "{0} — на сторінці немає тексту", "en": "{0} — the page has no text", "de": "{0} — die Seite enthält keinen Text"}
 {"uk": "{0} — надіслано ({1}).", "en": "{0} — sent ({1}).", "de": "{0} — gesendet ({1})."}
+{"uk": "{0} — не вказано артикул", "en": "{0} — no SKU given", "de": "{0} — keine Artikelnummer angegeben"}
 {"uk": "{0} — не відкрилось ({1})", "en": "{0} — did not open ({1})", "de": "{0} — ließ sich nicht öffnen ({1})"}
 {"uk": "{0} — немає в довіднику джерел", "en": "{0} — not in the sources list", "de": "{0} – nicht im Quellenverzeichnis"}
+{"uk": "{0} — немає права створювати товари", "en": "{0} — no right to create products", "de": "{0} — keine Berechtigung, Artikel anzulegen"}
 {"uk": "{0} — новий лист від {1}", "en": "{0} — new email from {1}", "de": "{0} — neue E-Mail von {1}"}
 {"uk": "{0} — один з", "en": "{0} — one of", "de": "{0} — einer von"}
 {"uk": "{0} — оновлено: {1}", "en": "{0} — updated: {1}", "de": "{0} — aktualisiert: {1}"}
@@ -3538,6 +3541,7 @@
 {"uk": "{0} — продажі по місяцях", "en": "{0} — sales by month", "de": "{0} — Verkäufe pro Monat"}
 {"uk": "{0} — система очищена.", "en": "{0} — system cleared.", "de": "{0} — System bereinigt."}
 {"uk": "{0} — склад «{1}» для типу «{2}»", "en": "{0} — location «{1}» is for type «{2}»", "de": "{0} — Lager «{1}» ist für Typ «{2}»"}
+{"uk": "{0} — склад неактивний або його немає", "en": "{0} — the warehouse is inactive or does not exist", "de": "{0} — das Lager ist inaktiv oder existiert nicht"}
 {"uk": "{0} — список рядків", "en": "{0} — a list of strings", "de": "{0} – eine Liste von Zeichenketten"}
 {"uk": "{0} — текст{1}", "en": "{0} — text{1}", "de": "{0} — Text{1}"}
 {"uk": "{0} — тексту немає", "en": "{0} — no text", "de": "{0} — kein Text"}
@@ -3865,6 +3869,7 @@
 {"uk": "«{0}» — такий файл AI не прочитає (потрібно PDF, фото, TXT, CSV, HTML, DOCX, XLSX)", "en": "«{0}» — AI cannot read this file type (PDF, photo, TXT, CSV, HTML, DOCX, XLSX needed)", "de": "«{0}» — diesen Dateityp kann die KI nicht lesen (PDF, Foto, TXT, CSV, HTML, DOCX, XLSX nötig)"}
 {"uk": "«{0}» — у файлі немає тексту", "en": "«{0}» — the file contains no text", "de": "«{0}» — die Datei enthält keinen Text"}
 {"uk": "«{0}» — уже аліас іншого товару.", "en": "“{0}” is already an alias of another product.", "de": "„{0}“ ist bereits ein Alias eines anderen Artikels."}
+{"uk": "«{0}» — уже прив'язано або позиції немає", "en": "“{0}” — already linked or the line is gone", "de": "„{0}“ — bereits verknüpft oder die Position gibt es nicht mehr"}
 {"uk": "«{0}» — фото не відкривається ({1})", "en": "«{0}» — the photo cannot be opened ({1})", "de": "«{0}» — das Foto lässt sich nicht öffnen ({1})"}
 {"uk": "«{0}» — ціна не число", "en": "“{0}” — price is not a number", "de": "„{0}“ — Preis ist keine Zahl"}
 {"uk": "«{0}» → {1}, надіслано {2}", "en": "«{0}» → {1}, надіслано {2}", "de": "«{0}» → {1}, надіслано {2}"}
@@ -4456,6 +4461,7 @@
 {"uk": "Автоматично створювати транзакцію Incoming при статусі \"Доставлено\". Вимкніть для ручного підтвердження через кнопку в адміні.", "en": "Automatically create an Incoming transaction when the status is \"Delivered\". Turn off for manual confirmation via the button in the admin.", "de": "Bei Status \"Geliefert\" automatisch eine Incoming-Transaktion erstellen. Deaktivieren Sie dies für eine manuelle Bestätigung über die Schaltfläche im Admin-Bereich."}
 {"uk": "Автоматично через signal", "en": "Automatically via signal", "de": "Automatisch über Signal"}
 {"uk": "Автоматично — RAG, коли потрібна історія інших листувань", "en": "Automatic — RAG when the history of other correspondence is needed", "de": "Automatisch — RAG, wenn der Verlauf anderer Korrespondenz benötigt wird"}
+{"uk": "Автоматично — склад типу «Плати (PCB)», без нього — як звичайна закупівля", "en": "Automatic — a “Boards (PCB)” warehouse, without one — like a normal purchase", "de": "Automatisch — ein Lager vom Typ „Leiterplatten (PCB)“, ohne eines — wie ein normaler Einkauf"}
 {"uk": "Автоматично: RAG-ПК визначає мову сам; браузер — мовою інтерфейсу.", "en": "Automatic: the RAG PC detects the language itself; the browser uses the interface language.", "de": "Automatisch: Der RAG-PC erkennt die Sprache selbst; der Browser nutzt die Sprache der Oberfläche."}
 {"uk": "Автоматично: Німеччина / Австрія / Швейцарія — Deutsch, інші — English", "en": "Automatic: Germany / Austria / Switzerland — Deutsch, others — English", "de": "Automatisch: Deutschland / Österreich / Schweiz — Deutsch, andere — English"}
 {"uk": "Автоматично: коли вперше пройдено кожен крок публікації (bots/services/dk_publish.py)", "en": "Automatic: when each publishing step was first completed (bots/services/dk_publish.py)", "de": "Automatisch: wann jeder Veröffentlichungsschritt erstmals abgeschlossen wurde (bots/services/dk_publish.py)"}
@@ -4772,6 +4778,7 @@
 {"uk": "Артикул у назві файлу → товар", "en": "SKU in the file name → product", "de": "Artikelnummer im Dateinamen → Artikel"}
 {"uk": "Артикул із зовнішньої системи", "en": "SKU from the external system", "de": "Artikelnummer aus dem externen System"}
 {"uk": "Артикул, кількість і рік перевірено — зауважень немає.", "en": "SKU, quantity and year checked — no remarks.", "de": "Artikelnummer, Menge und Jahr geprüft — keine Anmerkungen."}
+{"uk": "Артикул, назва й тип — з назви файлу; плати прийматимуться на склад для плат.", "en": "SKU, name and type come from the file name; the boards will be received into the boards warehouse.", "de": "Artikelnummer, Name und Typ kommen aus dem Dateinamen; die Leiterplatten werden ins Leiterplattenlager eingebucht."}
 {"uk": "Артикули / номери", "en": "SKUs / numbers", "de": "Artikelnummern / Nummern"}
 {"uk": "Артикули з назв документів, файлів у ZIP-архіві (Gerber), теми листа й тексту рахунку → поле «Що замовляли». Лише дописує.", "en": "Item numbers from document names, files in the ZIP archive (Gerber), the e-mail subject and the invoice text → the “Ordered items” field. Only adds.", "de": "Artikelnummern aus Dokumentnamen, Dateien im ZIP-Archiv (Gerber), dem E-Mail-Betreff und dem Rechnungstext → Feld „Bestellte Artikel“. Ergänzt nur."}
 {"uk": "Артикули що передаються до Jumingo для позаєвропейських відправлень.", "en": "SKUs passed to Jumingo for non-European shipments.", "de": "Artikelnummern, die bei außereuropäischen Sendungen an Jumingo übergeben werden."}
@@ -7778,6 +7785,7 @@
 {"uk": "Електроніка", "en": "Electronics", "de": "Elektronik"}
 {"uk": "Елемент", "en": "Element", "de": "Element"}
 {"uk": "Емодзі в пошті замість 📁 (правий клік на проєкті → «🎨 Значок…»)", "en": "Emoji in mail instead of 📁 (right-click a project → “🎨 Icon…”)", "de": "Emoji in der E-Mail anstelle von 📁 (Rechtsklick auf ein Projekt → „🎨 Symbol…“)"}
+{"uk": "Емодзі перед кодом складу в списках; порожньо — значок типу складу.", "en": "Emoji before the warehouse code in lists; empty — the icon of the warehouse type.", "de": "Emoji vor dem Lagercode in Listen; leer — das Symbol des Lagertyps."}
 {"uk": "Емодзі перед назвою категорії в списках; порожньо — без значка.", "en": "Emoji in front of the category name in lists; empty — no icon.", "de": "Emoji vor dem Kategorienamen in Listen; leer — ohne Symbol."}
 {"uk": "Емодзі перед назвою своїх категорій і проєктів у лівій колонці й мітках листів", "en": "Emoji before the names of your categories and projects in the left column and email labels", "de": "Emoji vor den Namen eigener Kategorien und Projekte in der linken Spalte und in den E-Mail-Markierungen"}
 {"uk": "Еритрея", "en": "Eritrea", "de": "Eritrea"}
@@ -9567,8 +9575,10 @@
 {"uk": "Значок для", "en": "Icon for", "de": "Symbol für"}
 {"uk": "Значок людини в меню (зелена крапка — увійшов). Сторінка", "en": "The person icon in the menu (green dot — logged in). The page", "de": "Das Personensymbol im Menü (grüner Punkt — angemeldet). Die Seite"}
 {"uk": "Значок сайту домену відправника замість букви в кружку (email_assistant/logos.py)", "en": "The site icon of the sender’s domain instead of a letter in the circle (email_assistant/logos.py)", "de": "Das Website-Symbol der Absender-Domain statt eines Buchstabens im Kreis (email_assistant/logos.py)"}
+{"uk": "Значок типу складу (🏭 / 🔧 / 🟩 / 📦)", "en": "Icon of the warehouse type (🏭 / 🔧 / 🟩 / 📦)", "de": "Symbol des Lagertyps (🏭 / 🔧 / 🟩 / 📦)"}
 {"uk": "Значок фази", "en": "Phase icon", "de": "Phasensymbol"}
 {"uk": "Значок як був", "en": "Icon as it was", "de": "Symbol wie zuvor"}
+{"uk": "Значок і колір, з якими склад видно в рухах складу, картці товару, «🔀 Перемістити», BOM. Порожньо — як у типу складу: 🏭 готова продукція, 🔧 компоненти, 🟩 плати, 📦 інше.", "en": "Icon and colour the warehouse is shown with in stock movements, the product card, “🔀 Move”, BOM. Empty — same as the warehouse type: 🏭 finished goods, 🔧 components, 🟩 boards, 📦 other.", "de": "Symbol und Farbe, mit denen das Lager in Lagerbewegungen, der Artikelkarte, „🔀 Umlagern“ und der BOM erscheint. Leer — wie beim Lagertyp: 🏭 Fertigware, 🔧 Komponenten, 🟩 Leiterplatten, 📦 Sonstiges."}
 {"uk": "Значок — лише емодзі чи символ, без літер і цифр.", "en": "The icon must be an emoji or symbol only, without letters or digits.", "de": "Das Symbol darf nur ein Emoji oder Zeichen sein, ohne Buchstaben und Ziffern."}
 {"uk": "Значок — один емодзі або символ, без літер і цифр", "en": "Icon — one emoji or symbol, no letters or digits", "de": "Symbol — ein Emoji oder Zeichen, ohne Buchstaben und Ziffern"}
 {"uk": "Значок — один емодзі або символ, без літер і цифр (до 8 знаків).", "en": "Icon — one emoji or symbol, no letters or digits (up to 8 characters).", "de": "Symbol — ein Emoji oder Zeichen, ohne Buchstaben und Ziffern (bis 8 Zeichen)."}
@@ -10133,6 +10143,7 @@
 {"uk": "Код валюти ISO-4217. За замовч.: USD", "en": "ISO-4217 currency code. Default: USD", "de": "Währungscode nach ISO 4217. Standard: USD"}
 {"uk": "Код валюти з 3 літер, напр. EUR або USD", "en": "3-letter currency code, e.g. EUR or USD", "de": "Dreibuchstabiger Währungscode, z. B. EUR oder USD"}
 {"uk": "Код виробництва", "en": "Production code", "de": "Fertigungscode"}
+{"uk": "Код дасть Minerva", "en": "Minerva will give the code", "de": "Den Code vergibt Minerva"}
 {"uk": "Код джерела з довідника «Джерела замовлень».", "en": "Source code from the “Order sources” list.", "de": "Quellcode aus der Liste „Auftragsquellen“."}
 {"uk": "Код для наклейки й штрихкоду, напр. BX-M-02", "en": "Code for the label and barcode, e.g. BX-M-02", "de": "Code für Etikett und Barcode, z. B. BX-M-02"}
 {"uk": "Код дозволу", "en": "Authorization code", "de": "Autorisierungscode"}
@@ -10156,6 +10167,8 @@
 {"uk": "Код підключення недійсний, уже використаний або застарів — у браузері на сторінці «🖥 Пошта Minerva для Windows» натисніть «🔗 Підключити програму» ще раз.", "en": "The connection code is invalid, already used or expired — in the browser, on the page «🖥 Minerva Mail for Windows», click «🔗 Connect the app» again.", "de": "Der Verbindungscode ist ungültig, bereits verwendet oder abgelaufen — klicken Sie im Browser auf der Seite «🖥 Minerva Mail für Windows» erneut auf «🔗 App verbinden»."}
 {"uk": "Код підключення сайту", "en": "Site connection code", "de": "Verbindungscode der Website"}
 {"uk": "Код складської локації для нових транзакцій (наприклад: MAIN, WAREHOUSE-A).", "en": "Warehouse location code for new transactions (for example: MAIN, WAREHOUSE-A).", "de": "Code des Lagerorts für neue Transaktionen (zum Beispiel: MAIN, WAREHOUSE-A)."}
+{"uk": "Код складу, на який приймаються плати JLCPCB. Порожньо — автоматично: перший склад типу «Плати (PCB)», а без нього — як звичайна закупівля (готовий товар — основний склад, компонент — туди, де він уже лежить).", "en": "Code of the warehouse JLCPCB boards are received into. Empty — automatic: the first “Boards (PCB)” warehouse, without one — like a normal purchase (finished product — main warehouse, component — where it already lies).", "de": "Code des Lagers, in das JLCPCB-Leiterplatten eingebucht werden. Leer — automatisch: das erste Lager vom Typ „Leiterplatten (PCB)“, ohne eines — wie ein normaler Einkauf (Fertigprodukt — Hauptlager, Komponente — dorthin, wo sie schon liegt)."}
+{"uk": "Код уже в налаштуваннях і рухах складу; змінюйте, лише якщо впевнені.", "en": "The code is already used in settings and stock movements; change it only if you are sure.", "de": "Der Code steckt schon in Einstellungen und Lagerbewegungen; ändern Sie ihn nur, wenn Sie sicher sind."}
 {"uk": "Код і назва коробки, клік — картка коробки. «—» — коду ще немає (дайте його дією «🏷 Класифікація, назви й коди…»), 🗄 — коробка в архіві.", "en": "Box code and name, click — the box card. «—» — no code yet (give it one with the action «🏷 Classification, names and codes…»), 🗄 — the box is archived.", "de": "Code und Name des Kartons, Klick — Kartonkarte. «—» — noch kein Code (über die Aktion «🏷 Klassifizierung, Namen und Codes…» vergeben), 🗄 — Karton im Archiv."}
 {"uk": "Код — це «Джерело» в замовленнях, за ним фільтруються продажі; після перших замовлень його не змінюйте.", "en": "The code is the “Source” in orders and sales are filtered by it; do not change it after the first orders.", "de": "Der Code ist die „Quelle“ in den Aufträgen, danach werden die Verkäufe gefiltert; ändern Sie ihn nach den ersten Aufträgen nicht mehr."}
 {"uk": "Код, назва, клієнт…", "en": "Code, name, customer…", "de": "Code, Name, Kunde…"}
@@ -10246,11 +10259,13 @@
 {"uk": "Колір бейджу", "en": "Badge color", "de": "Farbe des Badges"}
 {"uk": "Колір бейджу (мітки) у форматі HEX", "en": "Badge (label) color in HEX format", "de": "Farbe des Badges (der Markierung) im HEX-Format"}
 {"uk": "Колір запропоновано з «потребує уваги», текст — з даних тижня (кроки, моменти, ризики). Змініть, як вважаєте правильним.", "en": "The color is suggested from “needs attention”, the text from the week's data (steps, moments, risks). Change it as you see fit.", "de": "Die Farbe ist aus „Erfordert Aufmerksamkeit“ vorgeschlagen, der Text aus den Daten der Woche (Schritte, Momente, Risiken). Ändern Sie es nach Ihrem Ermessen."}
+{"uk": "Колір мітки складу; порожньо — колір типу складу.", "en": "Colour of the warehouse label; empty — the colour of the warehouse type.", "de": "Farbe des Lagerkennzeichens; leer — die Farbe des Lagertyps."}
 {"uk": "Колір рамки вузла", "en": "Node border color", "de": "Rahmenfarbe des Knotens"}
 {"uk": "Колір рамок таблиць, карток, розділювальних ліній (--border-strong).", "en": "Color of the borders of tables, cards and divider lines (--border-strong).", "de": "Farbe der Rahmen von Tabellen, Karten und Trennlinien (--border-strong)."}
 {"uk": "Колір статусу", "en": "Status color", "de": "Statusfarbe"}
 {"uk": "Колір тексту", "en": "Text color", "de": "Textfarbe"}
 {"uk": "Колір тексту (білий чи чорний) Minerva вибирає сама.", "en": "Minerva picks the text colour (white or black) itself.", "de": "Die Textfarbe (weiß oder schwarz) wählt Minerva selbst."}
+{"uk": "Колір — # і 6 знаків 0-9 / a-f, напр. #00897b.", "en": "Colour — # and 6 characters 0-9 / a-f, e.g. #00897b.", "de": "Farbe — # und 6 Zeichen 0-9 / a-f, z. B. #00897b."}
 {"uk": "Колір — # і 6 знаків 0-9 / a-f, напр. #e91e63", "en": "Colour — # and 6 characters 0-9 / a-f, e.g. #e91e63", "de": "Farbe — # und 6 Zeichen 0-9 / a-f, z. B. #e91e63"}
 {"uk": "Колір — # і 6 знаків 0-9 / a-f, напр. #e91e63.", "en": "Colour — # and 6 characters 0-9 / a-f, e.g. #e91e63.", "de": "Farbe — # und 6 Zeichen 0-9 / a-f, z. B. #e91e63."}
 {"uk": "Колір — з «Потребує уваги»: є термінове — червоний, важливе — жовтий, нічого — зелений", "en": "The colour comes from \"Needs attention\": urgent — red, important — yellow, nothing — green", "de": "Die Farbe kommt aus „Erfordert Aufmerksamkeit“: dringend — rot, wichtig — gelb, nichts — grün"}
@@ -11542,6 +11557,7 @@
 {"uk": "Місячні підсумки askDANTE", "en": "askDANTE monthly summaries", "de": "askDANTE-Monatssummen"}
 {"uk": "Мітка відсутня", "en": "Label missing", "de": "Etikett fehlt"}
 {"uk": "Мітка готова", "en": "Label ready", "de": "Etikett bereit"}
+{"uk": "Мітка складу в списках", "en": "Warehouse label in lists", "de": "Lagerkennzeichen in Listen"}
 {"uk": "Мітки", "en": "Labels", "de": "Etiketten"}
 {"uk": "Мітки перевізника (UPS/DHL): автозбереження в", "en": "Carrier labels (UPS/DHL): auto-saving in", "de": "Versandetiketten (UPS/DHL): automatische Speicherung in"}
 {"uk": "НІ", "en": "NO", "de": "NEIN"}
@@ -11615,6 +11631,7 @@
 {"uk": "На сайті — сторінка /admin/: ключі, паролі, оплата, пошта, магазин без перенесення файлів. Хто має доступ — таблиця «👥 Доступ до адмінки сайту» внизу. Новий сайт підключається кодом: Minerva сама видає йому ключ API й налаштовує вебхук.", "en": "On the site — the /admin/ page: keys, passwords, payment, mail, shop, without transferring files. Who has access — the “👥 Access to the site admin” table at the bottom. A new site is connected with a code: Minerva itself issues it an API key and sets up the webhook.", "de": "Auf der Website — die Seite /admin/: Schlüssel, Passwörter, Zahlung, E-Mail, Shop, ohne Dateiübertragung. Wer Zugriff hat — Tabelle „👥 Zugriff auf die Website-Administration“ unten. Eine neue Website wird per Code verbunden: Minerva stellt ihr selbst einen API-Schlüssel aus und richtet den Webhook ein."}
 {"uk": "На сайті: /admin/ → «🔌 Minerva» → «🔗 Підключити до Minerva кодом»; код — кнопка «🔗 Підключити сайт (код)» у блоці «🌐 Адмінка сайту» (діє 30 хв). Сайт отримає власний ключ і вебхук. Потім — «🔌 Перевірити зв'язок із сайтом».", "en": "On the site: /admin/ → “🔌 Minerva” → “🔗 Connect to Minerva with a code”; the code — the button “🔗 Connect site (code)” in the “🌐 Site admin” block (valid for 30 min). The site gets its own key and webhook. Then — “🔌 Check connection with the site”.", "de": "Auf der Website: /admin/ → „🔌 Minerva“ → „🔗 Per Code mit Minerva verbinden“; den Code erzeugt die Schaltfläche „🔗 Website verbinden (Code)“ im Block „🌐 Website-Verwaltung“ (gültig 30 Min.). Die Website erhält einen eigenen Schlüssel und Webhook. Danach – „🔌 Verbindung zur Website prüfen“."}
 {"uk": "На склад", "en": "To stock", "de": "Ins Lager"}
+{"uk": "На склад {0}: {1} × {2}", "en": "Into warehouse {0}: {1} × {2}", "de": "Ins Lager {0}: {1} × {2}"}
 {"uk": "На складі", "en": "In stock", "de": "Auf Lager"}
 {"uk": "На складі (точно)", "en": "In stock (exact)", "de": "Auf Lager (exakt)"}
 {"uk": "На складі Minerva ціни немає", "en": "No price in Minerva stock", "de": "Im Minerva-Lager ist kein Preis hinterlegt"}
@@ -12799,6 +12816,7 @@
 {"uk": "Немає права змінювати закупівлю", "en": "No permission to change the purchase order", "de": "Keine Berechtigung, die Bestellung zu ändern"}
 {"uk": "Немає права змінювати закупівлі.", "en": "No permission to change purchase orders.", "de": "Keine Berechtigung, Bestellungen zu ändern."}
 {"uk": "Немає права змінювати замовлення", "en": "No permission to change orders", "de": "Keine Berechtigung, Aufträge zu ändern"}
+{"uk": "Немає права змінювати замовлення JLCPCB.", "en": "No right to change JLCPCB orders.", "de": "Keine Berechtigung, JLCPCB-Bestellungen zu ändern."}
 {"uk": "Немає права змінювати замовлення.", "en": "No permission to change orders.", "de": "Keine Berechtigung, Aufträge zu ändern."}
 {"uk": "Немає права змінювати запити постачальникам", "en": "No permission to change supplier requests", "de": "Keine Berechtigung, Lieferantenanfragen zu ändern"}
 {"uk": "Немає права змінювати категорії листів.", "en": "You do not have permission to change e-mail categories.", "de": "Sie haben keine Berechtigung, E-Mail-Kategorien zu ändern."}
@@ -12832,6 +12850,7 @@
 {"uk": "Немає права створювати ключі API", "en": "No permission to create API keys", "de": "Keine Berechtigung, API-Schlüssel zu erstellen"}
 {"uk": "Немає права створювати клієнтів CRM", "en": "No permission to create CRM customers", "de": "Keine Berechtigung zum Anlegen von CRM-Kunden"}
 {"uk": "Немає права створювати рахунки.", "en": "No permission to create invoices.", "de": "Keine Berechtigung, Rechnungen zu erstellen."}
+{"uk": "Немає права створювати товари — лише прив'язка до наявних.", "en": "No right to create products — only linking to existing ones.", "de": "Keine Berechtigung, Artikel anzulegen — nur Verknüpfen mit vorhandenen."}
 {"uk": "Немає права читати візитки AI.", "en": "No permission to read business cards with AI.", "de": "Keine Berechtigung, Visitenkarten mit KI zu lesen."}
 {"uk": "Немає продажів", "en": "No sales", "de": "Keine Verkäufe"}
 {"uk": "Немає продукту", "en": "No product", "de": "Kein Artikel"}
@@ -14541,6 +14560,7 @@
 {"uk": "Плану ще немає.", "en": "There is no plan yet.", "de": "Es gibt noch keinen Plan."}
 {"uk": "Планувати замовлення", "en": "Plan orders", "de": "Bestellung planen"}
 {"uk": "Планую відправку...", "en": "Scheduling send...", "de": "Versand wird geplant..."}
+{"uk": "Плат без товару на складі: {0} — створити товари й приймати плати на склад для плат", "en": "Boards without a product in stock: {0} — create products and receive the boards into the boards warehouse", "de": "Leiterplatten ohne Artikel im Lager: {0} — Artikel anlegen und die Leiterplatten ins Leiterplattenlager einbuchen"}
 {"uk": "Плата", "en": "PCB", "de": "Leiterplatte"}
 {"uk": "Плата (CAD)", "en": "Board (CAD)", "de": "Platine (CAD)"}
 {"uk": "Плата Altium", "en": "Altium board", "de": "Altium-Platine"}
@@ -14549,7 +14569,11 @@
 {"uk": "Платежі", "en": "Payments", "de": "Zahlungen"}
 {"uk": "Платежі (Payment)", "en": "Payments (Payment)", "de": "Zahlungen (Payment)"}
 {"uk": "Плати", "en": "Boards", "de": "Leiterplatten"}
+{"uk": "Плати (PCB)", "en": "Boards (PCB)", "de": "Leiterplatten (PCB)"}
 {"uk": "Плати + складання (PCBA під ключ)", "en": "Boards + assembly (turnkey PCBA)", "de": "Leiterplatten + Bestückung (PCBA schlüsselfertig)"}
+{"uk": "Плати вже доставлено — оприбуткувати їх зараз", "en": "The boards are already delivered — book them in now", "de": "Die Leiterplatten sind schon geliefert — jetzt einbuchen"}
+{"uk": "Плати приймаються на склад", "en": "Boards are received into the warehouse", "de": "Leiterplatten werden eingebucht in"}
+{"uk": "Плати, яких ще немає на складі. Minerva підказала артикул з назви файлу Gerber, назву, тип і категорію — як у товарів з тим самим початком артикула. Позначте потрібні й натисніть «Створити»: товар з'явиться в «📦 Товари», позиції замовлення й закупівлі прив'яжуться до нього, і плати прийдуть на склад, коли замовлення доставлять.", "en": "Boards that are not in stock yet. Minerva suggested the SKU from the Gerber file name, the name, type and category — as for products whose SKU starts the same way. Tick the ones you need and press “Create”: the product appears in “📦 Products”, the order and purchase lines are linked to it, and the boards reach the warehouse when the order is delivered.", "de": "Leiterplatten, die es im Lager noch nicht gibt. Minerva hat die Artikelnummer aus dem Gerber-Dateinamen, den Namen, Typ und die Kategorie vorgeschlagen — wie bei Artikeln mit gleichem Anfang der Artikelnummer. Markieren Sie die gewünschten und klicken Sie „Anlegen“: Der Artikel erscheint unter „📦 Artikel“, die Bestell- und Einkaufspositionen werden mit ihm verknüpft, und die Leiterplatten kommen ins Lager, sobald die Bestellung geliefert ist."}
 {"uk": "Платники", "en": "Payers", "de": "Zahler"}
 {"uk": "Платформи", "en": "Platforms", "de": "Plattformen"}
 {"uk": "Платіж", "en": "Payment", "de": "Zahlung"}
@@ -14765,6 +14789,7 @@
 {"uk": "Позицій", "en": "Items", "de": "Positionen"}
 {"uk": "Позицій не знайдено в {0}", "en": "No items found in {0}", "de": "Keine Positionen in {0} gefunden"}
 {"uk": "Позицій немає.", "en": "No items.", "de": "Keine Positionen."}
+{"uk": "Позицій прив'язано: {0} · замовлення", "en": "Lines linked: {0} · orders", "de": "Verknüpfte Positionen: {0} · Bestellungen"}
 {"uk": "Позицій: {0}", "en": "Items: {0}", "de": "Positionen: {0}"}
 {"uk": "Позицій: {0}, разом {1} шт.", "en": "Items: {0}, total {1} pcs", "de": "Positionen: {0}, gesamt {1} Stk."}
 {"uk": "Позиція", "en": "Line", "de": "Position"}
@@ -15238,6 +15263,7 @@
 {"uk": "Порожньо = за роллю", "en": "Empty = by role", "de": "Leer = nach Rolle"}
 {"uk": "Порожньо = спільний запис (видно всім); вказано = особистий", "en": "Empty = shared record (visible to everyone); specified = personal", "de": "Leer = gemeinsamer Eintrag (für alle sichtbar); angegeben = persönlich"}
 {"uk": "Порожньо = шаблон за замовчуванням", "en": "Empty = default template", "de": "Leer = Standardvorlage"}
+{"uk": "Порожньо — Minerva дасть код сама з назви (напр. «Плати» → PLATY).", "en": "Empty — Minerva makes the code from the name (e.g. “Плати” → PLATY).", "de": "Leer — Minerva bildet den Code aus dem Namen (z. B. „Плати“ → PLATY)."}
 {"uk": "Порожньо — Minerva створить свою папку (MEDIA/knowledge_sources/", "en": "Empty — Minerva will create its own folder (MEDIA/knowledge_sources/", "de": "Leer — Minerva legt einen eigenen Ordner an (MEDIA/knowledge_sources/"}
 {"uk": "Порожньо — SMTP сповіщень (Налаштування → Сповіщення).", "en": "Empty — notification SMTP (Settings → Notifications).", "de": "Leer – Benachrichtigungs-SMTP (Einstellungen → Benachrichtigungen)."}
 {"uk": "Порожньо — pdf, docx, txt, csv, md, html, htm, xlsx", "en": "Empty — pdf, docx, txt, csv, md, html, htm, xlsx", "de": "Leer – pdf, docx, txt, csv, md, html, htm, xlsx"}
@@ -15797,10 +15823,12 @@
 {"uk": "Прив'язано", "en": "Linked", "de": "Verknüpft"}
 {"uk": "Прив'язано {0} замовлень", "en": "{0} orders linked", "de": "{0} Bestellungen verknüpft"}
 {"uk": "Прив'язано до {0} ({1})", "en": "Linked to {0} ({1})", "de": "Mit {0} verknüpft ({1})"}
+{"uk": "Прив'язано до наявних", "en": "Linked to existing ones", "de": "Mit vorhandenen verknüpft"}
 {"uk": "Прив'язано клієнтів CRM: {0}.", "en": "CRM customers linked: {0}.", "de": "Verknüpfte CRM-Kunden: {0}."}
 {"uk": "Прив'язані об'єкти", "en": "Linked objects", "de": "Verknüpfte Objekte"}
 {"uk": "Прив'язати", "en": "Link", "de": "Verknüpfen"}
 {"uk": "Прив'язати до модуля", "en": "Link to module", "de": "Mit Modul verknüpfen"}
+{"uk": "Прив'язати до наявного товару", "en": "Link to the existing product", "de": "Mit dem vorhandenen Artikel verknüpfen"}
 {"uk": "Прив'язати товар до позиції", "en": "Link a product to the line", "de": "Artikel mit der Position verknüpfen"}
 {"uk": "Прив'язати товар: {0}", "en": "Link product: {0}", "de": "Artikel verknüpfen: {0}"}
 {"uk": "Прив'язка", "en": "Link", "de": "Zuordnung"}
@@ -17421,7 +17449,9 @@
 {"uk": "Склад Minerva: на складі, резерв, доступно, очікується (замовлено в постачальника), точка дозамовлення і скільки замовити з поясненням. mode: low — що пора дозамовити (як «Сигнали»), reorder — товари з продажами / точкою дозамовлення, яким бракує, all — усі активні. category — частина назви категорії, query — артикул, назва чи виробник.", "en": "Minerva stock: in stock, reserved, available, expected (ordered from the supplier), reorder point and how much to order, with an explanation. mode: low — what to reorder now (as in “Signals”), reorder — products with sales / a reorder point that are short, all — all active ones. category — part of the category name, query — SKU, name or manufacturer.", "de": "Minerva-Lager: auf Lager, reserviert, verfügbar, erwartet (beim Lieferanten bestellt), Meldebestand und wie viel zu bestellen ist, mit Erklärung. mode: low — was jetzt nachbestellt werden sollte (wie „Signale“), reorder — Artikel mit Verkäufen / Meldebestand, bei denen etwas fehlt, all — alle aktiven. category — Teil des Kategorienamens, query — Artikelnummer, Name oder Hersteller."}
 {"uk": "Склад «{0}» — для типу «{1}». Позначте «змінити тип товару» або виберіть інший склад.", "en": "Location «{0}» is for type «{1}». Tick «change the product type» or choose another location.", "de": "Lager «{0}» ist für Typ «{1}». Haken Sie «Artikeltyp ändern» an oder wählen Sie ein anderes Lager."}
 {"uk": "Склад автоматично скориговано: {0}", "en": "Stock was adjusted automatically: {0}", "de": "Lager automatisch korrigiert: {0}"}
+{"uk": "Склад для плат", "en": "Warehouse for boards", "de": "Lager für Leiterplatten"}
 {"uk": "Склад для іншого типу — змінити тип товару на", "en": "The location is for another type — change the product type to", "de": "Das Lager ist für einen anderen Typ — Artikeltyp ändern auf"}
+{"uk": "Склад з таким кодом уже є.", "en": "A warehouse with this code already exists.", "de": "Ein Lager mit diesem Code gibt es bereits."}
 {"uk": "Склад зараз", "en": "Stock now", "de": "Aktueller Bestand"}
 {"uk": "Склад зараз/залишок", "en": "Stock now/remaining", "de": "Lager jetzt/Rest"}
 {"uk": "Склад зміниться так само, як при зміні статусу в картці.", "en": "Stock will change in the same way as when the status is changed in the card.", "de": "Das Lager ändert sich genauso wie bei einer Statusänderung in der Karte."}
@@ -17902,6 +17932,7 @@
 {"uk": "Створено відправлення {0} {1}", "en": "Shipment {0} {1} created", "de": "Sendung {0} {1} erstellt"}
 {"uk": "Створено з API тестера", "en": "Created from the API tester", "de": "Aus dem API-Tester erstellt"}
 {"uk": "Створено з Angebot (легка форма)", "en": "Created from Angebot (quick form)", "de": "Erstellt aus Angebot (Schnellformular)"}
+{"uk": "Створено з замовлення JLCPCB {0} (файл {1}).", "en": "Created from JLCPCB order {0} (file {1}).", "de": "Aus der JLCPCB-Bestellung {0} angelegt (Datei {1})."}
 {"uk": "Створено з листа", "en": "Created from e-mail", "de": "Aus E-Mail erstellt"}
 {"uk": "Створено з листа «{0}» {1}", "en": "Created from email “{0}” {1}", "de": "Erstellt aus E-Mail „{0}“ {1}"}
 {"uk": "Створено з листування", "en": "Created from correspondence", "de": "Aus Korrespondenz erstellt"}
@@ -17922,6 +17953,7 @@
 {"uk": "Створено постачальника {0} — фото збережено в його картці", "en": "Supplier {0} created — the photo is saved in its card", "de": "Lieferant {0} angelegt — das Foto ist in seiner Karte gespeichert"}
 {"uk": "Створено постачальників: {0} · ➕ додано до наявних: {1}{2}{3}", "en": "Suppliers created: {0} · ➕ added to existing: {1}{2}{3}", "de": "Lieferanten angelegt: {0} · ➕ zu vorhandenen hinzugefügt: {1}{2}{3}"}
 {"uk": "Створено проєкт", "en": "Project created", "de": "Projekt erstellt"}
+{"uk": "Створено товари", "en": "Products created", "de": "Artikel angelegt"}
 {"uk": "Створено шаблонів зі стандартних текстів: {0} (наявні не змінено). Тепер їх можна редагувати.", "en": "Templates created from standard texts: {0} (existing ones unchanged). You can now edit them.", "de": "Aus Standardtexten erstellte Vorlagen: {0} (vorhandene unverändert). Sie können jetzt bearbeitet werden."}
 {"uk": "Створено: {0}", "en": "Created: {0}", "de": "Erstellt: {0}"}
 {"uk": "Створено: {0} ({1} кроків)", "en": "Created: {0} ({1} steps)", "de": "Erstellt: {0} ({1} Schritte)"}
@@ -17949,6 +17981,7 @@
 {"uk": "Створити замовлення", "en": "Create order", "de": "Auftrag anlegen"}
 {"uk": "Створити замовлення — лише після вашого «так»", "en": "Create an order — only after your “yes”", "de": "Auftrag anlegen – nur nach Ihrem „Ja“"}
 {"uk": "Створити замовлення. Потребує підтвердження (confirm=true).", "en": "Create an order. Requires confirmation (confirm=true).", "de": "Auftrag anlegen. Erfordert eine Bestätigung (confirm=true)."}
+{"uk": "Створити й прив'язати вибрані", "en": "Create and link the selected ones", "de": "Ausgewählte anlegen und verknüpfen"}
 {"uk": "Створити картки", "en": "Create cards", "de": "Karten erstellen"}
 {"uk": "Створити картку DigiKey зі складу", "en": "Create a DigiKey card from stock", "de": "DigiKey-Karte aus dem Lager erstellen"}
 {"uk": "Створити карток", "en": "Create cards", "de": "Karten erstellen"}
@@ -17977,8 +18010,11 @@
 {"uk": "Створити профіль", "en": "Create profile", "de": "Profil erstellen"}
 {"uk": "Створити рахунок", "en": "Create invoice", "de": "Rechnung erstellen"}
 {"uk": "Створити склад", "en": "Create location", "de": "Lager anlegen"}
+{"uk": "Створити склад «Плати»", "en": "Create the “Плати” warehouse", "de": "Lager „Плати“ anlegen"}
 {"uk": "Створити тестове замовлення", "en": "Create test order", "de": "Testauftrag anlegen"}
 {"uk": "Створити товар", "en": "Create product", "de": "Artikel anlegen"}
+{"uk": "Створити товар для цієї плати", "en": "Create a product for this board", "de": "Artikel für diese Leiterplatte anlegen"}
+{"uk": "Створити товари для плат ({0})", "en": "Create products for boards ({0})", "de": "Artikel für Leiterplatten anlegen ({0})"}
 {"uk": "Створювати й змінювати джерела знань: папки, файли з ПК, сайти.", "en": "Create and edit knowledge sources: folders, files from a PC, websites.", "de": "Wissensquellen erstellen und bearbeiten: Ordner, Dateien vom PC, Websites."}
 {"uk": "Створювати постачальників може той, хто має право додавати постачальників.", "en": "Suppliers can be created by those with permission to add suppliers.", "de": "Lieferanten kann anlegen, wer Lieferanten hinzufügen darf."}
 {"uk": "Створювати товар якщо нема на складі", "en": "Create the product if it is not in stock", "de": "Artikel anlegen, wenn er nicht im Lager vorhanden ist"}
@@ -18337,6 +18373,8 @@
 {"uk": "Такого коду немає в «Категоріях товарів»", "en": "This code is not in «Product categories»", "de": "Diesen Code gibt es nicht in «Artikelkategorien»"}
 {"uk": "Такого листа немає.", "en": "No such e-mail.", "de": "Diese E-Mail gibt es nicht."}
 {"uk": "Такого правила в категорії вже немає", "en": "There is no such rule in the category anymore", "de": "Eine solche Regel gibt es in der Kategorie nicht mehr"}
+{"uk": "Такого товару ще немає на складі — створити його й приймати плати на склад для плат", "en": "This product is not in stock yet — create it and receive the boards into the boards warehouse", "de": "Diesen Artikel gibt es im Lager noch nicht — anlegen und die Leiterplatten ins Leiterplattenlager einbuchen"}
+{"uk": "Такого товару ще немає на складі?", "en": "This product is not in stock yet?", "de": "Diesen Artikel gibt es im Lager noch nicht?"}
 {"uk": "Такого файлу в архіві немає.", "en": "There is no such file in the archive.", "de": "Diese Datei gibt es im Archiv nicht."}
 {"uk": "Також зберегти на ПК", "en": "Also save to PC", "de": "Zusätzlich auf dem PC speichern"}
 {"uk": "Також зсунулись: {0}", "en": "Also shifted: {0}", "de": "Ebenfalls verschoben: {0}"}
@@ -18347,6 +18385,7 @@
 {"uk": "Також роль", "en": "Also the role", "de": "Auch die Rolle"}
 {"uk": "Також роль «{0}»", "en": "Also the role «{0}»", "de": "Auch die Rolle «{0}»"}
 {"uk": "Також у Telegram", "en": "Also to Telegram", "de": "Auch an Telegram"}
+{"uk": "Також у інших замовленнях JLC без товару", "en": "Also in other JLC orders without a product", "de": "Auch in anderen JLC-Bestellungen ohne Artikel"}
 {"uk": "Також усі інші папки сервера (нові листи за UID) — для крону", "en": "Also all other server folders (new emails by UID) — for cron", "de": "Auch alle anderen Serverordner (neue E-Mails per UID) — für Cron"}
 {"uk": "Такої адреси API для {0} немає.", "en": "There is no such API address for {0}.", "de": "Eine solche API-Adresse für {0} gibt es nicht."}
 {"uk": "Такої адреси API немає (або це не GET).", "en": "There is no such API address (or it is not GET).", "de": "Eine solche API-Adresse gibt es nicht (oder sie ist kein GET)."}
@@ -18762,6 +18801,7 @@
 {"uk": "Товар з артикулом", "en": "A product with SKU", "de": "Ein Artikel mit der Artikelnummer"}
 {"uk": "Товар з артикулом «{0}» уже є.", "en": "A product with SKU “{0}” already exists.", "de": "Ein Artikel mit der Artikelnummer „{0}“ existiert bereits."}
 {"uk": "Товар з каталогу", "en": "Catalog product", "de": "Katalogartikel"}
+{"uk": "Товар з цим артикулом уже є", "en": "A product with this SKU already exists", "de": "Ein Artikel mit dieser Artikelnummer existiert bereits"}
 {"uk": "Товар з'являється в магазині на сайті (через API).", "en": "The product appears in the shop on the website (via the API).", "de": "Der Artikel erscheint im Shop auf der Website (über die API)."}
 {"uk": "Товар затверджено — Minerva створить офер з цінами, залишком (зараз {0} шт), MOQ {1} і строком {2} дн", "en": "Product approved — Minerva will create the offer with prices, stock (now {0} pcs), MOQ {1} and {2} days shipping time", "de": "Artikel freigegeben — Minerva erstellt das Angebot mit Preisen, Bestand (jetzt {0} Stk.), MOQ {1} und {2} Tagen Versandzeit"}
 {"uk": "Товар затверджено — Minerva створить офер з цінами, залишком (зараз {0} шт), MOQ {1} і строком {2} дн.", "en": "The product is approved — Minerva will create an offer with prices, stock (currently {0} pcs), MOQ {1} and lead time {2} d.", "de": "Artikel freigegeben — Minerva erstellt ein Offer mit Preisen, Bestand (aktuell {0} Stk.), MOQ {1} und Lieferzeit {2} Tg."}
@@ -18799,6 +18839,8 @@
 {"uk": "Товари Minerva (?with_stock=1 — разом із залишками)", "en": "Minerva products (?with_stock=1 — together with stock levels)", "de": "Minerva-Artikel (?with_stock=1 — zusammen mit Beständen)"}
 {"uk": "Товари без ціни покупець додає «в запит». У Продажах з'являється документ «Запит пропозиції» (QUOTE): без цін, склад не змінюється. Невідомі номери деталей записуються в примітку.", "en": "The buyer adds products without a price “to the request”. A “Quote request” document (QUOTE) appears in Sales: without prices, stock is not changed. Unknown part numbers are written into the note.", "de": "Artikel ohne Preis legt der Käufer „in die Anfrage“. Im Verkauf erscheint ein Dokument „Angebotsanfrage“ (QUOTE): ohne Preise, der Bestand ändert sich nicht. Unbekannte Teilenummern werden in die Notiz geschrieben."}
 {"uk": "Товари без ціни — кнопка «Zur Anfrage hinzufügen». В одному кошику можуть бути і замовлення, і запит; надсилаються разом.", "en": "Products without a price get the button “Zur Anfrage hinzufügen”. One cart can contain both an order and a request; they are sent together.", "de": "Artikel ohne Preis haben die Schaltfläche „Zur Anfrage hinzufügen“. Im selben Warenkorb können sowohl Bestellung als auch Anfrage liegen; sie werden zusammen gesendet."}
+{"uk": "Товари для плат", "en": "Products for boards", "de": "Artikel für Leiterplatten"}
+{"uk": "Товари для плат · {0}", "en": "Products for boards · {0}", "de": "Artikel für Leiterplatten · {0}"}
 {"uk": "Товари з відповіді", "en": "Products from the answer", "de": "Artikel aus der Antwort"}
 {"uk": "Товари з запасом менше 1.5 місяців (на основі продажів за 90 днів).", "en": "Products with less than 1.5 months of stock (based on sales over 90 days).", "de": "Artikel mit weniger als 1,5 Monaten Vorrat (basierend auf den Verkäufen der letzten 90 Tage)."}
 {"uk": "Товари з запасом менше 1.5 місяців.", "en": "Products with less than 1.5 months of stock.", "de": "Artikel mit weniger als 1,5 Monaten Vorrat."}
@@ -19365,6 +19407,7 @@
 {"uk": "Усі мої наради", "en": "All my meetings", "de": "Alle meine Besprechungen"}
 {"uk": "Усі налаштування панелі…", "en": "All panel settings…", "de": "Alle Panel-Einstellungen…"}
 {"uk": "Усі наради звірки (кілька — у порядку дат, пізніше рішення важливіше)", "en": "All meetings of the review (several — in date order, the later decision counts more)", "de": "Alle Besprechungen des Abgleichs (mehrere — nach Datum, die spätere Entscheidung zählt mehr)"}
+{"uk": "Усі плати цього замовлення вже прив'язано до товарів складу.", "en": "All boards of this order are already linked to stock products.", "de": "Alle Leiterplatten dieser Bestellung sind bereits mit Lagerartikeln verknüpft."}
 {"uk": "Усі події", "en": "All events", "de": "Alle Termine"}
 {"uk": "Усі поля", "en": "All fields", "de": "Alle Felder"}
 {"uk": "Усі поля й службові", "en": "All fields and internal", "de": "Alle und interne Felder"}
@@ -20690,6 +20733,7 @@
 {"uk": "Що стане (ціна за 1 шт.)", "en": "What it will be (price per 1 pc)", "de": "Ergebnis (Preis pro 1 Stk.)"}
 {"uk": "Що таке RFM-аналіз і де його знайти?", "en": "What is RFM analysis and where to find it?", "de": "Was ist die RFM-Analyse und wo finde ich sie?"}
 {"uk": "Що тоді відбувається", "en": "What happens then", "de": "Was dann passiert"}
+{"uk": "Що тут може лежати: «Готова продукція» — лише готові товари, «Компоненти & Матеріали» — лише компоненти, «Плати (PCB)» і «Інше» — будь-що.", "en": "What may be stored here: “Finished goods” — finished products only, “Components & Materials” — components only, “Boards (PCB)” and “Other” — anything.", "de": "Was hier liegen darf: „Fertigware“ — nur Fertigprodukte, „Komponenten & Materialien“ — nur Komponenten, „Leiterplatten (PCB)“ und „Sonstiges“ — alles."}
 {"uk": "Що це", "en": "What this is", "de": "Was das ist"}
 {"uk": "Що шукати", "en": "What to search for", "de": "Suchbegriff"}
 {"uk": "Що шукати AI в листах", "en": "What AI should look for in the e-mails", "de": "Was die AI in den E-Mails suchen soll"}
@@ -20834,6 +20878,7 @@
 {"uk": "Як у ролі / пакеті", "en": "As in role / bundle", "de": "Wie in Rolle / Paket"}
 {"uk": "Як у системі", "en": "As in the system", "de": "Wie im System"}
 {"uk": "Як у системі (Windows / macOS: «менше анімацій»)", "en": "As in the system (Windows / macOS: “reduce motion”)", "de": "Wie im System (Windows / macOS: „Animationen reduzieren“)"}
+{"uk": "Як у типу складу", "en": "Same as the warehouse type", "de": "Wie beim Lagertyp"}
 {"uk": "Як у шаблоні магазину", "en": "As in the shop template", "de": "Wie in der Shop-Vorlage"}
 {"uk": "Як увімкнути", "en": "How to enable", "de": "So aktivieren Sie es"}
 {"uk": "Як часто", "en": "How often", "de": "Wie oft"}
@@ -21003,6 +21048,7 @@
 {"uk": "автоматично оновить статус на ✅ Опубліковано.", "en": "will automatically update the status to ✅ Published.", "de": "aktualisiert den Status automatisch auf ✅ Veröffentlicht."}
 {"uk": "автоматично підбере", "en": "will automatically pick", "de": "wählt automatisch aus"}
 {"uk": "автоматично системою", "en": "automatically by the system", "de": "automatisch durch das System"}
+{"uk": "автоматично — склад типу «{0}»", "en": "automatic — a “{0}” warehouse", "de": "automatisch — ein Lager vom Typ „{0}“"}
 {"uk": "автоматично.", "en": "automatically.", "de": "automatisch."}
 {"uk": "автооновлення вимкнено", "en": "auto-update disabled", "de": "Auto-Aktualisierung deaktiviert"}
 {"uk": "автоперевірка", "en": "auto-check", "de": "automatische Prüfung"}
@@ -21379,6 +21425,7 @@
 {"uk": "вибраний раніше", "en": "chosen earlier", "de": "früher gewählt"}
 {"uk": "вибрано", "en": "selected", "de": "ausgewählt"}
 {"uk": "вибрано {0}", "en": "chosen {0}", "de": "ausgewählt {0}"}
+{"uk": "вибрано в налаштуваннях JLCPCB", "en": "selected in the JLCPCB settings", "de": "in den JLCPCB-Einstellungen gewählt"}
 {"uk": "вибрано вручну", "en": "chosen manually", "de": "manuell gewählt"}
 {"uk": "вибрано товарів з артикулів у тексті: {0}", "en": "products selected from SKUs in the text: {0}", "de": "Artikel anhand der Artikelnummern im Text ausgewählt: {0}"}
 {"uk": "вибрані", "en": "selected", "de": "ausgewählte"}
@@ -22056,6 +22103,7 @@
 {"uk": "з джерела знань", "en": "from a knowledge source", "de": "aus einer Wissensquelle"}
 {"uk": "з домену постачальника", "en": "from the supplier’s domain", "de": "von der Domain des Lieferanten"}
 {"uk": "з закритими", "en": "with closed ones", "de": "mit abgeschlossenen"}
+{"uk": "з замовлення JLCPCB {0}", "en": "from JLCPCB order {0}", "de": "aus der JLCPCB-Bestellung {0}"}
 {"uk": "з календаря прибереться: подій", "en": "will be removed from the calendar: events", "de": "wird aus dem Kalender entfernt: Termine"}
 {"uk": "з картки клієнта", "en": "from the customer card", "de": "aus der Kundenkarte"}
 {"uk": "з картки товару", "en": "from the product card", "de": "aus der Artikelkarte"}
@@ -23975,6 +24023,7 @@
 {"uk": "окремо для DigiKey. Фото DigiKey приймає полем товару, даташит — лише додатковим полем DigiKey, якщо воно є.", "en": "separately for DigiKey. DigiKey accepts the photo as a product field, the datasheet only as an additional DigiKey field, if one exists.", "de": "separat für DigiKey. DigiKey nimmt das Foto als Artikelfeld an, das Datenblatt nur als zusätzliches DigiKey-Feld, sofern vorhanden."}
 {"uk": "окремо для кожної кількості; що рахувати — «⚖ Рахувати в сумі» над таблицею.", "en": "separately for each quantity; what to count — «⚖ Count in the sum» above the table.", "de": "für jede Menge separat; was gezählt wird — „⚖ In der Summe zählen“ über der Tabelle."}
 {"uk": "окремо, у «Разом» не входить", "en": "separately, not in «Total»", "de": "separat, nicht in «Gesamt»"}
+{"uk": "окремого складу немає — як звичайна закупівля: готовий товар — основний склад, компонент — туди, де він уже лежить.", "en": "no separate warehouse — like a normal purchase: finished product — main warehouse, component — where it already lies.", "de": "kein eigenes Lager — wie ein normaler Einkauf: Fertigprodukt — Hauptlager, Komponente — dorthin, wo sie schon liegt."}
 {"uk": "окремі абзаци; все між ними (заголовок, таблиця, розмір/вага) повторюється для кожної коробки.", "en": "separate paragraphs; everything between them (heading, table, size/weight) is repeated for each box.", "de": "eigene Absätze; alles dazwischen (Überschrift, Tabelle, Größe/Gewicht) wird für jeden Karton wiederholt."}
 {"uk": "окремі абзаци; все між ними (заголовок, таблиця, розмір/вага) повторюється для кожної коробки. У таблиці рядки з", "en": "separate paragraphs; everything between them (heading, table, size/weight) is repeated for each box. In the table, rows with", "de": "eigene Absätze; alles dazwischen (Überschrift, Tabelle, Größe/Gewicht) wird für jeden Karton wiederholt. In der Tabelle stehen Zeilen mit"}
 {"uk": "окремі рядки-маркери над і під рядком даних. Нумерація", "en": "separate marker rows above and below the data row. Numbering", "de": "eigene Markierungszeilen über und unter der Datenzeile. Die Nummerierung"}
@@ -24317,6 +24366,7 @@
 {"uk": "позицій замовлень: {0}", "en": "order lines: {0}", "de": "Auftragspositionen: {0}"}
 {"uk": "позицій немає", "en": "no lines", "de": "keine Positionen"}
 {"uk": "позицій: {0}", "en": "items: {0}", "de": "Positionen: {0}"}
+{"uk": "позицій: {0} · {1} шт", "en": "lines: {0} · {1} pcs", "de": "Positionen: {0} · {1} Stk"}
 {"uk": "позицію вже отримано", "en": "the line has already been received", "de": "die Position wurde bereits erhalten"}
 {"uk": "позицію сховано — сайт її не отримує", "en": "the item is hidden — the site does not receive it", "de": "Position ausgeblendet — die Website erhält sie nicht"}
 {"uk": "позиція", "en": "item", "de": "Position"}
@@ -24434,8 +24484,10 @@
 {"uk": "порада порожня", "en": "the advice is empty", "de": "die Empfehlung ist leer"}
 {"uk": "порожньо", "en": "empty", "de": "leer"}
 {"uk": "порожньо — Minerva", "en": "empty — Minerva", "de": "leer — Minerva"}
+{"uk": "порожньо — буде", "en": "empty — it will be", "de": "leer — es wird"}
 {"uk": "порожньо — вам", "en": "empty — to you", "de": "leer — an Sie"}
 {"uk": "порожньо — ваш Telegram", "en": "empty — your Telegram", "de": "leer — Ihr Telegram"}
+{"uk": "порожньо — з назви", "en": "empty — from the name", "de": "leer — aus dem Namen"}
 {"uk": "порожньо — немає приходу й відходу", "en": "empty — no clock-in and clock-out", "de": "leer — kein Kommen und Gehen"}
 {"uk": "порожньо → ціна продажу", "en": "empty → sale price", "de": "leer → Verkaufspreis"}
 {"uk": "порожньо: {0}", "en": "empty: {0}", "de": "leer: {0}"}
@@ -25741,6 +25793,7 @@
 {"uk": "уже внесено", "en": "already entered", "de": "bereits eingetragen"}
 {"uk": "уже все є", "en": "everything is already there", "de": "alles bereits vorhanden"}
 {"uk": "уже відповів {0}{1}: «{2}»", "en": "{0}{1} has already replied: “{2}”", "de": "{0}{1} hat bereits geantwortet: „{2}“"}
+{"uk": "уже доставлено: {0} шт", "en": "already delivered: {0} pcs", "de": "bereits geliefert: {0} Stk"}
 {"uk": "уже замовлено {0}", "en": "already ordered {0}", "de": "bereits bestellt {0}"}
 {"uk": "уже записано з Minerva", "en": "already recorded from Minerva", "de": "bereits aus Minerva eingetragen"}
 {"uk": "уже зроблено", "en": "already done", "de": "bereits erledigt"}

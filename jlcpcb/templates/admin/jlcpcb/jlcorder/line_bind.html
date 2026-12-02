@@ -53,5 +53,11 @@
       <a href="{{ back_url }}" class="lb-btn lb-btn-back">← Назад</a>
     </div>
   </form>
+  {% if boards_url %}
+  <div class="lb-suggest" style="margin:16px 0 0">
+    🟩 Такого товару ще немає на складі? <a href="{{ boards_url }}"><b>＋ Створити товар для цієї плати →</b></a>
+    <div style="margin-top:4px">Артикул, назва й тип — з назви файлу; плати прийматимуться на склад для плат.</div>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}

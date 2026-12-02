@@ -256,14 +256,16 @@ def _locked_lines(po):
 def receive(order, user=None, line=None) -> list:
     """Оприбуткувати доставлене — залишок позицій закупівлі (усіх або однієї позиції JLC line).
     Повертає [(артикул, к-сть)] того, що додано на склад."""
-    from inventory.models import (InventorySettings, InventoryTransaction, Location, PurchaseOrder,
+    from inventory.models import (InventorySettings, InventoryTransaction, PurchaseOrder,
                                   PurchaseOrderLine)
     from inventory.services import purchases
-    from jlcpcb.models import JLCConfig, JLCOrder, JLCOrderLine
+    from jlcpcb.models import JLCOrder, JLCOrderLine
     po = sync(order, history=False)
     if po is None or po.status == PurchaseOrder.Status.CANCELLED:
         return []
+    from jlcpcb.services import boards
     direct = not InventorySettings.get().add_on_po_receive
+    boards_loc = boards.location()        # 🟩 «Склад для плат» (JLCConfig / склад типу «Плати (PCB)»)
     out = []
     with transaction.atomic():
         qs = _locked_lines(po)
@@ -277,10 +279,9 @@ def receive(order, user=None, line=None) -> list:
                 if line is None:      # без товару: на склад нічого, лише «прибуло», щоб закупівля закрилась
                     PurchaseOrderLine.objects.filter(pk=pl.pk).update(qty_received=pl.qty_ordered)
                 continue
+            location = boards.location_for(pl.product, boards_loc)   # None — як звичайна закупівля
             if direct:                # «Додавати при надходженні» вимкнено — як раніше в JLC, рух напряму
-                cfg = JLCConfig.get()
-                loc_code = cfg.default_location or "MAIN"
-                location, _ = Location.objects.get_or_create(code=loc_code, defaults={"name": loc_code})
+                location = location or boards.standard_location(pl.product)
                 key = f"jlc-{order.jlc_order_id}-po-{pl.pk}"
                 if not InventoryTransaction.objects.filter(external_key=key).exists():
                     InventoryTransaction.objects.create(
@@ -289,7 +290,8 @@ def receive(order, user=None, line=None) -> list:
                 PurchaseOrderLine.objects.filter(pk=pl.pk).update(qty_received=pl.qty_ordered)
             else:
                 pl.qty_received = pl.qty_ordered
-                pl.save()             # сигнал складу → Incoming (ref PO-…)
+                pl._receive_location = location
+                pl.save()             # сигнал складу → Incoming (ref PO-…) на склад для плат або як завжди
             out.append((pl.product.sku, rest))
             if pl.external_line_id.startswith("jlc:") and pl.external_line_id != ORDER_KEY:
                 JLCOrderLine.objects.filter(pk=int(pl.external_line_id[4:])).update(received_qty=pl.qty_ordered)

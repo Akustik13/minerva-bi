@@ -1,0 +1,132 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{# 🟩 Товари для плат JLCPCB: позиції без товару → створити товар (або взяти наявний) і прив'язати — JLCOrderAdmin.boards_view, jlcpcb/services/boards.py. #}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Головна</a> ›
+  <a href="{% url 'admin:jlcpcb_jlcorder_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a> ›
+  <a href="{{ back_url }}" translate="no">{{ order.jlc_order_number|default:order.jlc_order_id }}</a> ›
+  Товари для плат
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+.jb-wrap { max-width: 1100px; }
+.jb-loc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; margin-bottom: 16px;
+  border: 1px solid var(--border-strong, #ccd3da); border-radius: 10px; background: var(--bg-card, #fff); }
+.jb-loc-t { font-weight: 600; }
+.jb-muted { color: var(--text-muted, #6b7785); font-size: 12.5px; }
+.jb-warn { border-color: var(--warn, #f9a825); }
+.jb-card { border: 1px solid var(--border-strong, #ccd3da); border-radius: 10px; background: var(--bg-card, #fff);
+  padding: 12px 16px; margin-bottom: 12px; }
+.jb-card.off { opacity: .6; }
+.jb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; }
+.jb-head label { font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.jb-files { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; color: var(--text-muted, #6b7785);
+  word-break: break-all; margin-bottom: 10px; }
+.jb-grid { display: grid; grid-template-columns: 1.1fr 2fr 1.2fr 1.2fr; gap: 8px 12px; }
+.jb-grid label { display: block; font-size: 11.5px; color: var(--text-muted, #6b7785); margin-bottom: 3px; }
+.jb-grid input, .jb-grid select { width: 100%; box-sizing: border-box; }
+.jb-ex { margin-top: 8px; font-size: 12.5px; }
+.jb-ok { color: var(--ok, #2e7d32); font-weight: 600; }
+.jb-others { margin-top: 8px; font-size: 12.5px; }
+.jb-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 0;
+  background: var(--body-bg, var(--bg, #fff)); border-top: 1px solid var(--border-strong, #ccd3da); }
+.jb-bar .button { padding: 9px 18px; }
+@media (max-width: 768px) { .jb-grid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="jb-wrap">
+  <div class="jb-loc{% if not location %} jb-warn{% endif %}">
+    <span class="jb-loc-t">📍 Плати приймаються на склад:</span>
+    {% if location %}
+      {{ location_badge }}
+      <span class="jb-muted">{% if location_set %}вибрано в налаштуваннях JLCPCB{% else %}автоматично — склад типу «{{ pcb_type }}»{% endif %}</span>
+    {% else %}
+      <span class="jb-muted">окремого складу немає — як звичайна закупівля: готовий товар — основний склад, компонент — туди, де він уже лежить.</span>
+      <a href="{{ new_location_url }}" target="_blank">＋ Створити склад «Плати»</a>
+    {% endif %}
+    <a href="{{ settings_url }}#id_default_location" class="jb-muted">⚙ Змінити</a>
+  </div>
+
+  {% if not groups %}
+    <p>✅ Усі плати цього замовлення вже прив'язано до товарів складу.</p>
+    <p><a href="{{ back_url }}">← До замовлення</a></p>
+  {% else %}
+  <p class="jb-muted">Плати, яких ще немає на складі. Minerva підказала артикул з назви файлу Gerber, назву, тип і категорію — як у товарів з тим самим початком артикула. Позначте потрібні й натисніть «Створити»: товар з'явиться в «📦 Товари», позиції замовлення й закупівлі прив'яжуться до нього, і плати прийдуть на склад, коли замовлення доставлять.</p>
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="count" value="{{ groups|length }}">
+    {% for g in groups %}
+    <div class="jb-card" data-jb>
+      <input type="hidden" name="g-{{ g.index }}-key" value="{{ g.key }}">
+      <div class="jb-head">
+        <label><input type="checkbox" name="g-{{ g.index }}-on" value="1" {% if g.checked %}checked{% endif %} {% if not can_change %}disabled{% endif %}>
+          {% if g.existing %}🔗 Прив'язати до наявного товару{% else %}🟩 Створити товар{% endif %}</label>
+        <span class="jb-muted">позицій: {{ g.lines|length }} · {{ g.qty }} шт</span>
+        {% if g.closed_qty %}<span class="jb-muted">📦 уже доставлено: {{ g.closed_qty|floatformat:"-3" }} шт</span>{% endif %}
+      </div>
+      <div class="jb-files" translate="no">{% for f in g.files %}{{ f }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+      {% if g.existing %}
+        <input type="hidden" name="g-{{ g.index }}-sku" value="{{ g.existing.sku }}">
+        <div class="jb-ex">Товар з цим артикулом уже є:
+          <a href="{% url 'admin:inventory_product_change' g.existing.pk %}" target="_blank" class="jb-ok" translate="no">{{ g.existing.sku }}</a>
+          <span translate="no">{{ g.existing.name }}</span></div>
+      {% else %}
+      <div class="jb-grid">
+        <div><label for="jb-sku-{{ g.index }}">Артикул (SKU)</label>
+          <input id="jb-sku-{{ g.index }}" name="g-{{ g.index }}-sku" value="{{ g.sku }}" maxlength="255" autocomplete="off" spellcheck="false" translate="no"></div>
+        <div><label for="jb-name-{{ g.index }}">Назва</label>
+          <input id="jb-name-{{ g.index }}" name="g-{{ g.index }}-name" value="{{ g.name }}" maxlength="255" translate="no"></div>
+        <div><label for="jb-kind-{{ g.index }}">Тип товару</label>
+          <select id="jb-kind-{{ g.index }}" name="g-{{ g.index }}-kind">
+            {% for v, l in kinds %}<option value="{{ v }}" {% if v == g.kind %}selected{% endif %}>{{ l }}</option>{% endfor %}
+          </select></div>
+        <div><label for="jb-cat-{{ g.index }}">Категорія</label>
+          <select id="jb-cat-{{ g.index }}" name="g-{{ g.index }}-category">
+            {% if g.category == "other" %}<option value="other" selected>other</option>{% endif %}
+            {% for v, l in categories %}<option value="{{ v }}" {% if v == g.category %}selected{% endif %}>{{ l }}</option>{% endfor %}
+          </select></div>
+      </div>
+      {% endif %}
+      {% if g.others %}
+      <div class="jb-others">
+        <label><input type="checkbox" name="g-{{ g.index }}-others" value="1" checked>
+          Також у інших замовленнях JLC без товару:</label>
+        <span translate="no">{{ g.other_orders|join:", " }}</span> ({{ g.others|length }})
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    <div class="jb-bar">
+      {% if can_change %}
+      <button type="submit" class="button default">✅ Створити й прив'язати вибрані</button>
+      {% if delivered and closed %}
+      <label><input type="checkbox" name="receive_now" value="1" checked>
+        📥 Плати вже доставлено — оприбуткувати їх зараз{% if location %} на <b translate="no">{{ location.code }}</b>{% endif %}</label>
+      {% endif %}
+      {% if not can_add %}<span class="jb-muted">⚠️ Немає права створювати товари — лише прив'язка до наявних.</span>{% endif %}
+      {% else %}
+      <span class="jb-muted">Немає права змінювати замовлення JLCPCB.</span>
+      {% endif %}
+      <a href="{{ back_url }}">← До замовлення</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+<script>
+(function () {
+  document.querySelectorAll('[data-jb]').forEach(function (card) {
+    var cb = card.querySelector('input[type=checkbox][name$="-on"]');
+    if (!cb) return;
+    function paint() { card.classList.toggle('off', !cb.checked); }
+    cb.addEventListener('change', paint);
+    paint();
+  });
+})();
+</script>
+{% endblock %}

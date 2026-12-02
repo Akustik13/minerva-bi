@@ -209,6 +209,10 @@
       {% elif is_unmatched %}
       <span class="jlc-info-chip jlc-chip-warn">⚠️ Товар не прив'язано</span>
       {% endif %}
+      {% if jlc_boards %}
+      <a class="jlc-info-chip jlc-chip-warn" href="{{ jlc_boards.url }}"
+         title="Плат без товару на складі: {{ jlc_boards.count }} — створити товари й приймати плати на склад для плат">🟩 Створити товари для плат ({{ jlc_boards.count }})</a>
+      {% endif %}
       {% if jlc_order.tracking_number %}
       <span class="jlc-info-chip">📍 {{ jlc_order.tracking_number }}{% if jlc_order.tracking_carrier %} ({{ jlc_order.tracking_carrier }}){% elif jlc_shipping_method %} ({{ jlc_shipping_method }}){% endif %}</span>
       {% endif %}
@@ -450,6 +454,8 @@
               {% if sub.line_pk %}
                 {% if not sub.product %}
                   <a href="{{ sub.bind_url }}" class="jlc-action-btn">🔗 Прив'язати</a>
+                  {% if jlc_boards %}<a href="{{ jlc_boards.url }}?line={{ sub.line_pk }}" class="jlc-action-btn" style="margin-top:4px"
+                     title="Такого товару ще немає на складі — створити його й приймати плати на склад для плат">＋ Створити товар</a>{% endif %}
                 {% else %}
                   <a href="{{ sub.bind_url }}" style="color:var(--text-dim);font-size:10px">✏️ Змінити</a>
                 {% endif %}

@@ -113,7 +113,26 @@ class JLCConfigAdmin(admin.ModelAdmin):
         if db_field.name in ('notify_email_to', 'notify_email_cc'):
             from core import email_list      # адреси чипами + «＋ З акаунтів»
             return email_list.formfield(db_field, request)
+        if db_field.name == 'default_location':
+            return self._boards_location_field(db_field)
         return super().formfield_for_dbfield(db_field, request, **kwargs)
+
+    @staticmethod
+    def _boards_location_field(db_field):
+        """«📍 Склад для плат»: «Автоматично» + активні склади зі значками (збережений неактивний / невідомий — теж)."""
+        from django import forms
+        from inventory.location_look import label
+        from inventory.models import Location
+        cur = (JLCConfig.objects.filter(pk=1).values_list('default_location', flat=True).first() or '').strip()
+        choices = [('', '🟩 Автоматично — склад типу «Плати (PCB)», без нього — як звичайна закупівля')]
+        seen = set()
+        for loc in Location.objects.filter(is_active=True).order_by('location_type', 'code'):
+            choices.append((loc.code, label(loc) + f' — {loc.get_location_type_display()}'))
+            seen.add(loc.code)
+        if cur and cur not in seen:
+            choices.append((cur, f'{cur} — склад неактивний або його немає'))
+        return forms.ChoiceField(choices=choices, required=False, label=db_field.verbose_name,
+                                 help_text=db_field.help_text)
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
@@ -355,6 +374,9 @@ class JLCOrderAdmin(admin.ModelAdmin):
             path('<int:pk>/line/<int:line_pk>/receive/',
                  self.admin_site.admin_view(self.line_receive_view),
                  name='jlcpcb_jlcorder_line_receive'),
+            path('<int:pk>/boards/',
+                 self.admin_site.admin_view(self.boards_view),
+                 name='jlcpcb_jlcorder_boards'),
             # Gerber workflow
             path('gerber/',
                  self.admin_site.admin_view(self.gerber_page_view),
@@ -794,6 +816,7 @@ class JLCOrderAdmin(admin.ModelAdmin):
 
         return TemplateResponse(request, 'admin/jlcpcb/jlcorder/line_bind.html', {
             **self.admin_site.each_context(request),
+            'boards_url': reverse('admin:jlcpcb_jlcorder_boards', args=[pk]) + f'?line={line.pk}',
             'title':     f"Прив'язати товар: {line.file_name[:50]}",
             'order':     order,
             'line':      line,
@@ -801,6 +824,80 @@ class JLCOrderAdmin(admin.ModelAdmin):
             'products':  products,
             'back_url':  reverse('admin:jlcpcb_jlcorder_change', args=[pk]),
             'opts':      JLCOrder._meta,
+        })
+
+    def boards_view(self, request, pk):
+        """🟩 Товари для плат: позиції без товару → створити товар (або взяти наявний) і прив'язати
+        (jlcpcb/services/boards.py). GET — сторінка, POST — з правом змінювати замовлення JLC (створити товар —
+        ще й inventory.add_product)."""
+        from decimal import Decimal
+        from django.core.exceptions import PermissionDenied
+        from django.template.response import TemplateResponse
+        from inventory import category_badges
+        from inventory.location_look import badge
+        from inventory.models import Location, Product
+        from .services import boards
+        order = get_object_or_404(JLCOrder, pk=pk)
+        if not self.has_view_or_change_permission(request, order):
+            raise PermissionDenied
+        can_change = self.has_change_permission(request, order)
+        can_add = request.user.has_perm('inventory.add_product')
+        back = reverse('admin:jlcpcb_jlcorder_change', args=[pk])
+        if request.method == 'POST':
+            if not can_change:
+                raise PermissionDenied
+            rows = []
+            try:
+                count = min(int(request.POST.get('count') or 0), 200)
+            except ValueError:
+                count = 0
+            for i in range(count):
+                if request.POST.get(f'g-{i}-on'):
+                    row = {f: request.POST.get(f'g-{i}-{f}', '') for f in ('key', 'sku', 'name', 'kind', 'category')}
+                    row['others'] = bool(request.POST.get(f'g-{i}-others'))
+                    rows.append(row)
+            if not rows:
+                messages.warning(request, '⚠️ Нічого не вибрано.')
+                return redirect(request.get_full_path())
+            res = boards.create(order, rows, user=request.user, receive_now=bool(request.POST.get('receive_now')),
+                                can_add=can_add)
+            for sku in res['created']:
+                product = Product.objects.filter(sku=sku).first()
+                if product is not None:
+                    self.log_addition(request, product,
+                                      f'🟩 з замовлення JLCPCB {order.jlc_order_number or order.jlc_order_id}')
+            if res['created']:
+                messages.success(request, '🟩 Створено товари: ' + ', '.join(res['created']))
+            if res['bound']:
+                messages.success(request, "🔗 Прив'язано до наявних: " + ', '.join(res['bound']))
+            if res['lines']:
+                messages.info(request, f"Позицій прив'язано: {res['lines']} · замовлення: " + ', '.join(res['orders']))
+            for sku, qty, code in res['received']:
+                messages.success(request, f'📥 На склад {code}: {sku} × {qty.normalize():f}')
+            for err in res['errors']:
+                messages.error(request, '❌ ' + err)
+            return redirect(back)
+
+        only = request.GET.get('line')
+        only = int(only) if only and only.isdigit() else None
+        groups = boards.groups(order, only_line=only)
+        loc = boards.location()
+        closed = boards.closed_without_stock(order)
+        for g in groups:
+            g['closed_qty'] = sum((q for ln, q in closed if ln in g['lines']), Decimal('0'))
+        cfg = JLCConfig.get()
+        return TemplateResponse(request, 'admin/jlcpcb/jlcorder/boards.html', {
+            **self.admin_site.each_context(request),
+            'title': f'🟩 Товари для плат · {order.jlc_order_number or order.jlc_order_id}',
+            'order': order, 'groups': groups, 'opts': JLCOrder._meta, 'original': order,
+            'kinds': Product.Kind.choices, 'categories': category_badges.choices(),
+            'location': loc, 'location_badge': badge(loc, name=True) if loc else '',
+            'location_set': bool((cfg.default_location or '').strip()),
+            'settings_url': reverse('admin:jlcpcb_jlcconfig_change', args=[cfg.pk]),
+            'new_location_url': reverse('admin:inventory_location_add') + '?location_type=pcb&name=%D0%9F%D0%BB%D0%B0%D1%82%D0%B8',
+            'closed': bool(closed), 'delivered': order.local_status == JLCOrder.LocalStatus.DELIVERED,
+            'can_change': can_change, 'can_add': can_add, 'back_url': back,
+            'pcb_type': Location.LocationType.PCB.label,
         })
 
     def line_receive_view(self, request, pk, line_pk):
@@ -1653,6 +1750,12 @@ class JLCOrderAdmin(admin.ModelAdmin):
                     })
 
             extra['jlc_sub_orders'] = sub_orders
+            # 🟩 плати без товару → «Створити товари для плат» (jlcpcb/services/boards.py)
+            from .contents import _guess_sku          # плати з тим самим артикулом — один товар
+            unbound = len({(_guess_sku(sub['file_name']) or sub['file_name']).upper()
+                           for sub in sub_orders if sub['line_pk'] and not sub['product']})
+            extra['jlc_boards'] = ({'count': unbound, 'url': reverse('admin:jlcpcb_jlcorder_boards', args=[obj.pk])}
+                                   if unbound else None)
 
             # Gerber file download URL (from pcbItem.orderFileUrl — may expire after ~24h)
             _raw_gerber_url = next(

@@ -1,5 +1,5 @@
 {% extends "admin/base_site.html" %}
-{% load i18n %}
+{% load i18n location_tags %}
 {# 📍 Що лежить на складі — inventory/admin_locations.location_stock_view #}
 
 {% block extrastyle %}{{ block.super }}
@@ -29,6 +29,7 @@
 {% block content %}
 <div class="ls-box">
   <div class="ls-sum">
+    <span>{{ location|loc_badge:"1" }}</span>
     <span>{{ location.get_location_type_display }}{% if not location.is_active %} · <b style="font-size:13px;color:var(--err)">{% trans "неактивна" %}</b>{% endif %}</span>
     <span><b>{{ units }}</b> {% trans "шт" %}</span>
     <span>{% trans "Товарів:" %} <b>{{ products }}</b></span>
@@ -52,7 +53,7 @@
       <td class="ls-muted">{{ r.product.name|truncatechars:50 }}</td>
       <td class="ls-muted">{{ r.product.get_kind_display }}{% if r.home and r.product.kind == "component" %} · <span title="{% trans "Звідси списують продаж і BOM" %}">{% trans "списується звідси" %}</span>{% endif %}</td>
       <td class="n" {% if r.minus %}style="color:var(--err,#ef5350)" title="{% trans "Списали більше, ніж тут лежало" %}"{% endif %}>{% if r.minus %}⚠️ {% endif %}{{ r.qty_txt }}</td>
-      <td class="ls-muted" translate="no">{% for o in r.others %}{{ o.code }} {{ o.qty }}{% if not forloop.last %} · {% endif %}{% empty %}—{% endfor %}</td>
+      <td class="ls-muted" translate="no">{% for o in r.others %}{{ o.code|loc_badge }} {{ o.qty }}{% if not forloop.last %} · {% endif %}{% empty %}—{% endfor %}</td>
       <td style="white-space:nowrap">{% if can_move %}<a href="{% url 'admin:inventory_product_move_stock' r.product.pk %}{% if not r.minus %}?from={{ location.pk }}{% endif %}">🔀 {% trans "Перемістити" %}</a>{% endif %}</td>
     </tr>
     {% endfor %}

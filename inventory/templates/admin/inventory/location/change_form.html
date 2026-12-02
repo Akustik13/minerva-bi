@@ -1,0 +1,135 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+{# 📍 Картка складу: код сам з назви (підказка — та сама транслітерація, що location_look.slug), значок і колір мітки з палітр категорій (порожньо — як у типу складу), «Як виглядатиме» наживо. #}
+
+{% block extrastyle %}
+{{ block.super }}
+{% include "admin/inventory/_badge_palettes_css.html" %}
+<style>
+.loc-pv { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 4px 0 14px; padding: 10px 14px;
+  border: 1px solid var(--border-strong, #ccd3da); border-radius: 10px; background: var(--bg-card, #fff); max-width: 760px; }
+.loc-pv-t { font-size: 12px; color: var(--text-muted, #6b7785); }
+.loc-pv .mv-cat-badge { font-size: 14px !important; padding: 4px 14px !important; border-radius: 12px !important; }
+.loc-pv-code { font-size: 12px; color: var(--text-muted, #6b7785); }
+.loc-pv-code b { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--text, inherit); }
+</style>
+{% endblock %}
+
+{% block admin_change_form_document_ready %}
+{{ block.super }}
+{{ loc_look|json_script:"loc-look" }}
+<script>
+/* 📍 Код складу з назви (підказка в полі «Код»), значок і колір мітки: палітри → поля, порожньо — як у типу. */
+(function () {
+  var cfg = JSON.parse(document.getElementById('loc-look').textContent || '{}');
+  var codeIn = document.getElementById('id_code'), nameIn = document.getElementById('id_name');
+  var typeIn = document.getElementById('id_location_type');
+  var hexIn = document.querySelector('[data-pcb="color"] .pcb-hex');
+  var native = document.querySelector('[data-pcb="color"] .pcb-native');
+  var iconIn = document.querySelector('[data-pcb="icon"] .pcb-emoji');
+  if (!codeIn || !hexIn || !iconIn) return;
+  var T = cfg.types || {}, TR = cfg.translit || {}, MAX = cfg.max || 20;
+
+  function slug(text) {
+    var low = '', s = String(text || '').trim().toLowerCase();
+    for (var i = 0; i < s.length; i++) { var ch = s[i]; low += Object.prototype.hasOwnProperty.call(TR, ch) ? TR[ch] : ch; }
+    var words = low.split(/[^a-z0-9]+/).filter(Boolean), out = '';
+    for (var j = 0; j < words.length; j++) {
+      var nxt = out ? out + '-' + words[j] : words[j];
+      if (nxt.length > MAX) { if (!out) out = words[j].slice(0, MAX); break; }
+      out = nxt;
+    }
+    return out.toUpperCase();
+  }
+  function hex(v) {
+    var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(v || '').trim());
+    if (!m) return null;
+    var h = m[1].toLowerCase();
+    if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join('');
+    return '#' + h;
+  }
+  function lum(h) {
+    function ch(x) { var c = parseInt(x, 16) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+    return 0.2126 * ch(h.substr(1, 2)) + 0.7152 * ch(h.substr(3, 2)) + 0.0722 * ch(h.substr(5, 2));
+  }
+  function fg(h) { var L = lum(h); return 1.05 / (L + 0.05) >= (L + 0.05) / 0.05 ? '#ffffff' : '#000000'; }
+  function icon(v) {
+    v = String(v || '').trim();
+    if (!v) return '';
+    if (Array.from(v).length > 8 || /[A-Za-z0-9<>&"'\\s;:{}()]/.test(v)) return null;
+    return v;
+  }
+  function err(input, bad) {
+    input.classList.toggle('pcb-bad', bad);
+    var e = input.closest('[data-pcb]').querySelector('.pcb-err');
+    if (e) e.hidden = !bad;
+  }
+
+  // «Як виглядатиме» — над полями
+  var pv = document.createElement('div');
+  pv.className = 'loc-pv';
+  pv.innerHTML = '<span class="loc-pv-t"></span><span class="mv-cat-badge" translate="no"></span>' +
+    '<span class="loc-pv-code"></span>';
+  pv.querySelector('.loc-pv-t').textContent = 'Як виглядатиме:';
+  var fs = document.querySelector('#content-main fieldset');
+  if (fs) fs.parentNode.insertBefore(pv, fs);
+  var pvBadge = pv.querySelector('.mv-cat-badge'), pvCode = pv.querySelector('.loc-pv-code');
+
+  function paint() {
+    var t = T[typeIn ? typeIn.value : 'other'] || T.other || {icon: '📦', color: '#6d4c41', code: 'LOC'};
+    var own = (hexIn.value || '').trim(), c = own ? hex(own) : '';
+    var ic = icon(iconIn.value);
+    err(hexIn, c === null);
+    err(iconIn, ic === null);
+    var col = c || t.color, ico = ic || t.icon;
+    var auto = slug(nameIn ? nameIn.value : '') || t.code;
+    codeIn.placeholder = auto ? 'порожньо — буде ' + auto : '';
+    var code = (codeIn.value || '').trim() || auto;
+    document.querySelectorAll('[data-pcb="color"] .pcb-sw').forEach(function (b) {
+      var on = b.dataset.v === c;
+      b.classList.toggle('on', on);
+      b.style.setProperty('--pcb-on', fg(b.dataset.v));
+    });
+    document.querySelectorAll('[data-pcb="color"] .pcb-reset, [data-pcb="icon"] .pcb-none').forEach(function (b) {
+      var forColor = !!b.closest('[data-pcb="color"]');
+      b.classList.toggle('on', forColor ? !own : !(iconIn.value || '').trim());
+    });
+    document.querySelectorAll('[data-pcb="icon"] .pcb-ib:not(.pcb-none)').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.v === ic);
+    });
+    if (c && native && native.value !== c) native.value = c;
+    if (!c && native) native.value = t.color;
+    pvBadge.style.background = col;
+    pvBadge.style.color = fg(col);
+    pvBadge.textContent = '';
+    var s = document.createElement('span');
+    s.setAttribute('aria-hidden', 'true');
+    s.textContent = ico;
+    pvBadge.appendChild(s);
+    pvBadge.appendChild(document.createTextNode(code));
+    pvCode.textContent = '';
+    if (!(codeIn.value || '').trim()) {
+      pvCode.appendChild(document.createTextNode('Код дасть Minerva: '));
+      var b = document.createElement('b');
+      b.textContent = auto;
+      pvCode.appendChild(b);
+    }
+  }
+  function set(input, v) {
+    input.value = v;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  document.querySelectorAll('[data-pcb="color"] .pcb-sw, [data-pcb="color"] .pcb-reset').forEach(function (b) {
+    b.addEventListener('click', function () { set(hexIn, b.dataset.v); });
+  });
+  document.querySelectorAll('[data-pcb="icon"] .pcb-ib').forEach(function (b) {
+    b.addEventListener('click', function () { set(iconIn, b.dataset.v); });
+  });
+  if (native) native.addEventListener('input', function () { set(hexIn, native.value); });
+  [hexIn, iconIn, nameIn, codeIn].forEach(function (el) { if (el) el.addEventListener('input', paint); });
+  if (typeIn) typeIn.addEventListener('change', paint);
+  hexIn.addEventListener('blur', function () { var c = hex(hexIn.value); if (c && c !== hexIn.value) hexIn.value = c; });
+  paint();
+})();
+</script>
+{% endblock %}
