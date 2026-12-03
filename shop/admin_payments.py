@@ -196,6 +196,39 @@ def stripe_tools(shop: Shop) -> str:
 
 ORDERS_LIMIT = 50
 OPEN_PAYMENT = ("unpaid", "pending", "failed")
+ONLINE_PAY = ("stripe", "paypal")        # стан оплати приходить сам — вручну лише з підтвердженням
+
+
+def pay_states() -> list:
+    """Стани оплати для швидкої зміни в блоці (без «—»)."""
+    from sales.models import SalesOrder
+    return [(k, label) for k, label in SalesOrder.PAYMENT_STATUS_CHOICES if k]
+
+
+def set_payment_status(request, pk: int, value: str, expect: str) -> str:
+    """«🧾 Замовлення з сайту: оплата» → новий стан оплати замовлення магазину тим самим шляхом, що картка замовлення
+    (shop.intake.save_order: блокування, право, форма поля → save_model: правило «після оплати», рахунок, сповіщення,
+    історія). `expect` — стан, який людина бачила (інший зараз — PortalError 409). «Оплачено» — ще й рядок у журналі
+    порталу (`ShopPortalAction` paid: портал бачить, хто й коли; строк прийняття — від оплати). → текст повідомлення."""
+    from sales.models import SalesOrder
+    from .intake import PortalError, _log, save_order
+    states = dict(pay_states())
+    if value not in states:
+        raise PortalError(400, "bad_state", "Невідомий стан оплати.")
+    o = get_object_or_404(SalesOrder.objects.exclude(document_type="QUOTE"), pk=pk)
+    shop = Shop.objects.filter(slug=o.source).first()
+    if shop is None:
+        raise PortalError(404, "not_shop", "Це не замовлення з сайту магазину.")
+    old = o.get_payment_status_display() if o.payment_status else "—"
+    if o.payment_status == value:
+        return f"{o.order_number}: уже «{states[value]}»."
+    was_paid = o.payment_status == "paid"
+    o, _held = save_order(request.user, o.pk, {"payment_status": value}, request=request,
+                          stale=lambda obj: (obj.payment_status or "") != (expect or ""))
+    if value == "paid" and not was_paid:
+        _log(shop, o, request.user, "paid", (o.get_payment_method_display() if o.payment_method else ""),
+             {"via": "minerva"})
+    return f"{o.order_number}: стан оплати «{old}» → «{states[value]}»."
 
 
 def shop_orders_overview(request) -> dict | None:
@@ -226,8 +259,11 @@ def shop_orders_overview(request) -> dict | None:
                      else f"{payments._money(o.total_price):.2f} {o.currency or ''} нетто",
                      "stripe": attempt.get_status_display() if attempt else ""})
     base = reverse("admin:sales_salesorder_changelist")
+    can_pay = request.user.has_perm("sales.change_salesorder")
     return {"rows": rows, "mode": mode, "open_count": open_qs.count(), "total": qs.count(), "limit": ORDERS_LIMIT,
-            "orders_url": f"{base}?from_shop=1", "open_url": f"{base}?from_shop=1&pay=open"}
+            "orders_url": f"{base}?from_shop=1", "open_url": f"{base}?from_shop=1&pay=open",
+            "can_pay": can_pay, "states": pay_states() if can_pay else [], "online": ONLINE_PAY,
+            "back": "?orders=all" if mode == "all" else ""}
 
 
 def _attach_customers(payments_, user):
@@ -318,6 +354,7 @@ class ShopPaymentAdmin(admin.ModelAdmin):
             path("check-open/", view(self._check_open_view), name="shop_shoppayment_check_open"),
             path("check-crm/<int:pk>/", view(self._check_crm_view), name="shop_shoppayment_check_crm"),
             path("check-account/<int:pk>/", view(self._check_account_view), name="shop_shoppayment_check_account"),
+            path("order-pay/<int:pk>/", view(self._order_pay_view), name="shop_shoppayment_order_pay"),
         ] + super().get_urls()
 
     def _guard(self, request):
@@ -331,6 +368,21 @@ class ShopPaymentAdmin(admin.ModelAdmin):
             qs = qs.filter(shop_id=request.GET["shop"])
         self.message_user(request, payments.stats_text(payments.check_payments(qs)))
         return redirect(request.META.get("HTTP_REFERER") or reverse("admin:shop_shoppayment_changelist"))
+
+    def _order_pay_view(self, request, pk):
+        """POST {payment_status | state, expect, back}: швидка зміна стану оплати з блоку «🧾 Замовлення з сайту»."""
+        from .intake import PortalError
+        if request.method != "POST":
+            raise PermissionDenied
+        if not request.user.has_perm("sales.change_salesorder"):
+            raise PermissionDenied
+        value = request.POST.get("payment_status") or request.POST.get("state") or ""
+        try:
+            self.message_user(request, set_payment_status(request, pk, value, request.POST.get("expect", "")))
+        except PortalError as e:
+            self.message_user(request, e.message, messages.ERROR)
+        back = "?orders=all" if request.POST.get("back") == "?orders=all" else ""   # лише вкладка блоку
+        return redirect(reverse("admin:shop_shoppayment_changelist") + back)
 
     def _check_crm_view(self, request, pk):
         from crm.models import Customer

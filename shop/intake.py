@@ -72,26 +72,49 @@ def _has_info(o) -> bool:
         return False
 
 
+def paid_at(o) -> datetime | None:
+    """Коли оплатили: оплата Stripe (paid_at) або «💶 Оплачено» в порталі; позначку в картці Minerva без часу
+    не видно — тоді строк рахується від надходження."""
+    from .models import ShopPayment
+    times = [p.paid_at for p in o.shop_payments.all() if p.status == ShopPayment.PAID and p.paid_at]
+    times += [a.at for a in o.portal_actions.all() if a.action == "paid"]
+    return max(times) if times else None
+
+
 def waiting(o, shop, now=None) -> dict | None:
-    """Нове (Отримано) замовлення: {since, hours, limit, overdue}; інше — None."""
+    """Нове (Отримано) замовлення: {since, hours, limit, overdue, awaiting_payment}; інше — None.
+    Чекає оплати (Vorkasse, картка…) — його не обробляють, тож не «прострочено»; після оплати строк — від оплати."""
+    from .customer_data import awaits_payment
     if o.document_type != "SALE" or o.status != "received":
         return None
     now = now or timezone.now()
     since = arrived(o)
-    hours = max(0, int((now - since).total_seconds() // 3600))
     limit = int(shop.intake_hours or 0)
-    return {"since": since, "hours": hours, "limit": limit, "overdue": bool(limit and hours >= limit)}
+    unpaid = awaits_payment(o)
+    if not unpaid:
+        paid = paid_at(o)
+        since = max(since, paid) if paid else since
+    hours = max(0, int((now - since).total_seconds() // 3600))
+    return {"since": since, "hours": hours, "limit": limit, "awaiting_payment": unpaid,
+            "overdue": bool(limit and not unpaid and hours >= limit)}
 
 
 def overdue_q(shop, now=None) -> Q:
-    """Нові замовлення, що чекають прийняття довше `intake_hours` (0 — жодне)."""
+    """Нові замовлення, що чекають прийняття довше `intake_hours` (0 — жодне); ті, що чекають оплати, — ні,
+    оплачені — від часу оплати (`waiting`)."""
+    from sales.models import SalesOrder
+    from .customer_data import awaiting_payment_q
     limit = int(shop.intake_hours or 0)
     if not limit or shop.intake_mode == shop.INTAKE_AUTO:
         return Q(pk__in=[])
-    cutoff = (now or timezone.now()) - timedelta(hours=limit)
-    return (Q(document_type="SALE", status="received")
-            & (Q(shop_info__created_at__lte=cutoff)
-               | Q(shop_info__isnull=True, order_date__lt=timezone.localdate(cutoff))))
+    now = now or timezone.now()
+    cutoff = now - timedelta(hours=limit)
+    candidates = (SalesOrder.objects.filter(source=shop.slug, document_type="SALE", status="received")
+                  .exclude(awaiting_payment_q())
+                  .filter(Q(shop_info__created_at__lte=cutoff)
+                          | Q(shop_info__isnull=True, order_date__lt=timezone.localdate(cutoff)))
+                  .select_related("shop_info").prefetch_related("shop_payments", "portal_actions"))
+    return Q(pk__in=[o.pk for o in candidates if (waiting(o, shop, now) or {}).get("overdue")])
 
 
 # ── Що можна зробити із замовленням ────────────────────────────────────────────────────────────────────────────
@@ -153,24 +176,32 @@ def _form_value(value):
 
 
 def _save(staff, shop, pk, values: dict, *, do: str, expect: str = ""):
-    """Змінює поля замовлення від імені людини: блокування рядка, повторна перевірка дії й стану, одна форма полів →
-    save_form / save_model / save_related / log_change адмінки замовлення (сигнали складу, CRM, сповіщення)."""
+    """Дія порталу: `save_order` від імені людини порталу + повторна перевірка дії й статусу під блокуванням."""
+    return save_order(staff.user, pk, values, check=lambda obj: _check(staff, shop, obj, do),
+                      stale=(lambda obj: obj.status != expect) if expect else None)
+
+
+def save_order(user, pk, values: dict, *, request=None, check=None, stale=None):
+    """Змінює поля замовлення від імені людини: блокування рядка, `stale(obj)` → 409, `check(obj)` (може кинути
+    PortalError), одна форма полів → save_form / save_model / save_related / log_change адмінки замовлення (сигнали
+    складу, CRM, сповіщення, правило «після оплати»). `request` — справжній запит адмінки (повідомлення — людині),
+    без нього — запит-заглушка. → (замовлення, `_parcels_held`)."""
     from django.contrib import admin
     from django.forms import modelform_factory
     from django.forms.models import model_to_dict
     from sales.models import SalesOrder
     ma = admin.site._registry.get(SalesOrder)
-    user = staff.user
-    request = _request(user)
+    request = request or _request(user)
     if ma is None or not ma.get_queryset(request).filter(pk=pk).exists():
         raise PortalError(404, "order_not_found", "Замовлення не знайдено.")
     with transaction.atomic():
         obj = SalesOrder.objects.select_for_update(of=("self",)).get(pk=pk)
         if not (user.has_perm("sales.change_salesorder") and ma.has_change_permission(request, obj)):
             raise PortalError(403, "forbidden", READ_ONLY)
-        if expect and obj.status != expect:
+        if stale is not None and stale(obj):
             raise PortalError(409, "stale", STALE)
-        _check(staff, shop, obj, do)
+        if check is not None:
+            check(obj)
         fields = list(values)
         form_cls = modelform_factory(SalesOrder, fields=fields,
                                      formfield_callback=functools.partial(ma.formfield_for_dbfield, request=request))

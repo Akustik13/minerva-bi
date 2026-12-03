@@ -15,6 +15,7 @@
     <thead><tr>
       <th>Замовлення</th><th>Дата</th><th>Клієнт</th><th>Статус</th>
       <th>Спосіб і стан оплати</th><th style="text-align:right">До оплати (брутто)</th><th>Stripe</th>
+      {% if shop_orders.can_pay %}<th>Змінити оплату</th>{% endif %}
     </tr></thead>
     <tbody>
     {% for r in shop_orders.rows %}
@@ -26,6 +27,21 @@
       <td><b style="color:{{ r.color }}">{% if r.pay %}💳 {{ r.pay.text }}{% else %}Спосіб оплати не вказано{% endif %}</b>{% if r.pay.reference %} <span style="opacity:.7" translate="no">· {{ r.pay.reference }}</span>{% endif %}</td>
       <td style="text-align:right;white-space:nowrap" translate="no">{{ r.amount }}</td>
       <td>{{ r.stripe|default:"—" }}</td>
+      {% if shop_orders.can_pay %}
+      <td style="white-space:nowrap">
+        <form method="post" action="{% url 'admin:shop_shoppayment_order_pay' r.order.pk %}" class="sp-pay"
+              {% if r.order.payment_method in shop_orders.online %}data-online="1"{% endif %} style="display:flex;gap:6px;align-items:center;margin:0">
+          {% csrf_token %}
+          <input type="hidden" name="expect" value="{{ r.order.payment_status }}">
+          <input type="hidden" name="back" value="{{ shop_orders.back }}">
+          {% if r.order.payment_status != "paid" %}<button type="submit" name="payment_status" value="paid" class="button" style="padding:3px 10px">💶 Оплачено</button>{% endif %}
+          <select name="state" class="sp-state" title="Інший стан оплати" aria-label="Стан оплати">
+            {% if not r.order.payment_status %}<option value="" selected disabled>—</option>{% endif %}
+            {% for k, label in shop_orders.states %}<option value="{{ k }}"{% if k == r.order.payment_status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </form>
+      </td>
+      {% endif %}
     </tr>
     {% endfor %}
     </tbody>
@@ -36,7 +52,25 @@
   {% else %}
   <div style="opacity:.75">{% if shop_orders.mode == "open" %}Усі замовлення з сайту оплачені.{% else %}Замовлень з сайту ще немає.{% endif %}</div>
   {% endif %}
-  <div style="margin-top:6px;font-size:12px;opacity:.75">Передоплата (Vorkasse) і рахунок — без Stripe: коли прийде переказ, поставте в замовленні «Статус оплати» → «Оплачено». Нижче — лише спроби онлайн-оплати Stripe.</div>
+  <div style="margin-top:6px;font-size:12px;opacity:.75">Передоплата (Vorkasse) і рахунок — без Stripe: коли прийде переказ, натисніть «💶 Оплачено» в рядку (інший стан — у списку поруч), як у картці замовлення. Нижче — лише спроби онлайн-оплати Stripe.</div>
+  {% if shop_orders.can_pay %}
+  <script>
+  (function () {
+    var ASK = "Змінити стан оплати цього замовлення?";
+    var ONLINE = "Оплату Stripe / PayPal Minerva отримує сама. Змінити стан вручну?";
+    document.querySelectorAll("form.sp-pay").forEach(function (f) {
+      var sel = f.querySelector("select.sp-state"), start = sel.value;
+      sel.addEventListener("change", function () {
+        if (!confirm(f.dataset.online ? ONLINE : ASK)) { sel.value = start; return; }
+        f.submit();
+      });
+      f.addEventListener("submit", function (e) {
+        if (f.dataset.online && !confirm(ONLINE)) e.preventDefault();
+      });
+    });
+  })();
+  </script>
+  {% endif %}
 </div>
 {% endif %}
 <div class="module" style="padding:10px 14px;margin:0 0 12px;border-left:4px solid var(--accent, #79aec8)">

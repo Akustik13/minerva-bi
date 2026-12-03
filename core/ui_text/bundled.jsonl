@@ -3756,6 +3756,7 @@
 {"uk": "{0}: скасування знято", "en": "{0}: cancellation reverted", "de": "{0}: Stornierung aufgehoben"}
 {"uk": "{0}: скасування знято (компонент BOM)", "en": "{0}: cancellation reverted (BOM component)", "de": "{0}: Stornierung aufgehoben (BOM-Komponente)"}
 {"uk": "{0}: склад не показано — у ключа немає права stock:read (для демо додайте його)", "en": "{0}: stock not shown — the key lacks the stock:read permission (add it for the demo)", "de": "{0}: Bestand nicht angezeigt — dem Schlüssel fehlt die Berechtigung stock:read (für die Demo hinzufügen)"}
+{"uk": "{0}: стан оплати «{1}» → «{2}».", "en": "{0}: payment status «{1}» → «{2}».", "de": "{0}: Zahlungsstatus «{1}» → «{2}»."}
 {"uk": "{0}: ступені змінено вручну — позицію від'єднано від базових цін.", "en": "{0}: price breaks were changed manually — the item has been detached from base prices.", "de": "{0}: Die Staffelpreise wurden manuell geändert — die Position wurde von den Basispreisen getrennt."}
 {"uk": "{0}: схоже на «{1}» ({2}) — перевірте на сторінці фото", "en": "{0}: looks like «{1}» ({2}) — check on the photo page", "de": "{0}: ähnlich wie «{1}» ({2}) — auf der Fotoseite prüfen"}
 {"uk": "{0}: термін «{1}» — не ціле число днів.", "en": "{0}: lead time “{1}” is not a whole number of days.", "de": "{0}: Lieferzeit „{1}“ ist keine ganze Zahl von Tagen."}
@@ -3768,6 +3769,7 @@
 {"uk": "{0}: у товару немає базових цін.", "en": "{0}: the product has no base prices.", "de": "{0}: Der Artikel hat keine Basispreise."}
 {"uk": "{0}: у шапці немає «{1}»", "en": "{0}: header has no “{1}”", "de": "{0}: im Kopf fehlt „{1}“"}
 {"uk": "{0}: увімкнути / вимкнути", "en": "{0}: turn on / off", "de": "{0}: ein- / ausschalten"}
+{"uk": "{0}: уже «{1}».", "en": "{0}: already «{1}».", "de": "{0}: bereits «{1}»."}
 {"uk": "{0}: уже в CRM", "en": "{0}: already in CRM", "de": "{0}: schon im CRM"}
 {"uk": "{0}: уже в картці «{1}»", "en": "{0}: already in the card of «{1}»", "de": "{0}: bereits in der Karte von «{1}»"}
 {"uk": "{0}: уже позначено", "en": "{0}: already marked", "de": "{0}: bereits markiert"}
@@ -4332,6 +4334,7 @@
 {"uk": "Інший перевізник", "en": "Other carrier", "de": "Anderer Versanddienstleister"}
 {"uk": "Інший перерахунок листів ще йде — після нього натисніть «🔄 Перерахувати листи за правилами» в «🏷 Свої категорії».", "en": "Another e-mail recalculation is still running — afterwards click “🔄 Recalculate e-mails by rules” in “🏷 Own categories”.", "de": "Eine andere Neuberechnung der E-Mails läuft noch – klicken Sie danach in „🏷 Eigene Kategorien“ auf „🔄 E-Mails nach Regeln neu berechnen“."}
 {"uk": "Інший розбір уже йде — зачекайте.", "en": "Another sorting run is already in progress — please wait.", "de": "Ein anderer Sortierlauf läuft bereits — bitte warten Sie."}
+{"uk": "Інший стан оплати", "en": "Other payment status", "de": "Anderer Zahlungsstatus"}
 {"uk": "Іншим шляхом", "en": "Another way", "de": "Auf anderem Weg"}
 {"uk": "Інших компонентів у BOM ще немає", "en": "There are no other components in the BOM yet", "de": "Es gibt noch keine anderen Komponenten in der BOM"}
 {"uk": "Іншому…", "en": "To someone else…", "de": "An jemand anderen…"}
@@ -9497,12 +9500,14 @@
 {"uk": "Змінити окремі поля клієнта CRM", "en": "Edit individual CRM customer fields", "de": "Einzelne Felder eines CRM-Kunden bearbeiten"}
 {"uk": "Змінити окремі поля товару", "en": "Edit individual product fields", "de": "Einzelne Artikelfelder bearbeiten"}
 {"uk": "Змінити округлення, повернутись до вибору параметрів", "en": "Change rounding, go back to the parameter selection", "de": "Rundung ändern, zurück zur Parameterauswahl"}
+{"uk": "Змінити оплату", "en": "Change payment", "de": "Zahlung ändern"}
 {"uk": "Змінити поля вебхука", "en": "Edit webhook fields", "de": "Webhook-Felder bearbeiten"}
 {"uk": "Змінити поля коробки (в архів — is_active: false)", "en": "Change box fields (to archive — is_active: false)", "de": "Kartonfelder ändern (ins Archiv — is_active: false)"}
 {"uk": "Змінити правило", "en": "Change the rule", "de": "Regel ändern"}
 {"uk": "Змінити після копіювання", "en": "Change after copying", "de": "Nach dem Kopieren ändern"}
 {"uk": "Змінити рекомендовану заміну", "en": "Change recommended replacement", "de": "Empfohlenen Ersatz ändern"}
 {"uk": "Змінити свою наліпку…", "en": "Change your own sticker…", "de": "Eigenen Aufkleber ändern…"}
+{"uk": "Змінити стан оплати цього замовлення?", "en": "Change the payment status of this order?", "de": "Zahlungsstatus dieser Bestellung ändern?"}
 {"uk": "Змінити стандартні", "en": "Change the defaults", "de": "Standards ändern"}
 {"uk": "Змінити статус", "en": "Change status", "de": "Status ändern"}
 {"uk": "Змінити текст і записати, що вирішили", "en": "Edit the text and note what was decided", "de": "Text ändern und festhalten, was beschlossen wurde"}
@@ -12714,6 +12719,7 @@
 {"uk": "Невідомий перемикач: {0}", "en": "Unknown switch: {0}", "de": "Unbekannter Schalter: {0}"}
 {"uk": "Невідомий рівень важливості", "en": "Unknown importance level", "de": "Unbekannte Wichtigkeitsstufe"}
 {"uk": "Невідомий сайт: {0}", "en": "Unknown site: {0}", "de": "Unbekannte Website: {0}"}
+{"uk": "Невідомий стан оплати.", "en": "Unknown payment status.", "de": "Unbekannter Zahlungsstatus."}
 {"uk": "Невідомий стан пункту", "en": "Unknown item status", "de": "Unbekannter Status des Punkts"}
 {"uk": "Невідомий тип документа для «{0}».", "en": "Unknown document type for «{0}».", "de": "Unbekannter Dokumenttyp für «{0}»."}
 {"uk": "Невідомий тип імпорту: {0}", "en": "Unknown import type: {0}", "de": "Unbekannter Importtyp: {0}"}
@@ -13737,6 +13743,7 @@
 {"uk": "Оплата на сторінці сайту: {0}", "en": "Payment on the site page: {0}", "de": "Zahlung auf der Website: {0}"}
 {"uk": "Оплата отримана, новий акаунт покупця — ще й повідомленням у Telegram (бот — «Налаштування → Сповіщення»).", "en": "Payment received, new customer account — also as a Telegram message (bot — «Settings → Notifications»).", "de": "Zahlung erhalten, neues Kundenkonto — auch als Telegram-Nachricht (Bot — «Einstellungen → Benachrichtigungen»)."}
 {"uk": "Оплата протягом 14 днів після рахунку.", "en": "Payment within 14 days of the invoice.", "de": "Zahlung innerhalb von 14 Tagen nach Rechnung."}
+{"uk": "Оплата після відправки", "en": "Payment after shipping", "de": "Zahlung nach Versand"}
 {"uk": "Оплата цього замовлення вже обробляється (напр. SEPA) — дочекайтесь результату.", "en": "The payment for this order is already being processed (e.g. SEPA) — wait for the result.", "de": "Die Zahlung für diesen Auftrag wird bereits verarbeitet (z. B. SEPA) – warten Sie das Ergebnis ab."}
 {"uk": "Оплата є", "en": "Payment present", "de": "Zahlung vorhanden"}
 {"uk": "Оплата: {0}", "en": "Payment: {0}", "de": "Zahlung: {0}"}
@@ -13744,6 +13751,7 @@
 {"uk": "Оплатити до", "en": "Payment due", "de": "Zahlbar bis"}
 {"uk": "Оплатити протягом, днів (передоплата)", "en": "Pay within, days (prepayment)", "de": "Zahlbar innerhalb, Tage (Vorkasse)"}
 {"uk": "Оплатити протягом, днів (рахунок)", "en": "Pay within, days (invoice)", "de": "Zahlbar innerhalb, Tage (Rechnung)"}
+{"uk": "Оплату Stripe / PayPal Minerva отримує сама. Змінити стан вручну?", "en": "Minerva receives Stripe / PayPal payments by itself. Change the status manually?", "de": "Stripe- / PayPal-Zahlungen erhält Minerva selbst. Status manuell ändern?"}
 {"uk": "Оплату Stripe позначає Stripe сам.", "en": "Stripe marks Stripe payments itself.", "de": "Stripe-Zahlungen markiert Stripe selbst."}
 {"uk": "Оплату додано", "en": "Payment added", "de": "Zahlung hinzugefügt"}
 {"uk": "Оплату отримано", "en": "Payment received", "de": "Zahlung erhalten"}
@@ -14484,6 +14492,7 @@
 {"uk": "Передати файл у Minerva → посилання upload:N (вкласти в лист, покласти до замовлення)", "en": "Upload a file to Minerva → reference upload:N (attach to an e-mail, add to an order)", "de": "Datei an Minerva übergeben → Verweis upload:N (an eine E-Mail anhängen, zum Auftrag legen)"}
 {"uk": "Передає замовлення постачальнику із зовнішньої CRM: створює або оновлює закупівлю й позиції (постачальник — за назвою чи email, нового створює).", "en": "Transfers a supplier order from an external CRM: creates or updates the purchase order and lines (supplier — by name or email, creates a new one if needed).", "de": "Übergibt eine Lieferantenbestellung aus einem externen CRM: legt die Bestellung und Positionen an oder aktualisiert sie (Lieferant — nach Name oder E-Mail, bei Bedarf wird ein neuer angelegt)."}
 {"uk": "Передоплата (Vorkasse)", "en": "Prepayment (Vorkasse)", "de": "Vorkasse"}
+{"uk": "Передоплата (Vorkasse) і рахунок — без Stripe: коли прийде переказ, натисніть «💶 Оплачено» в рядку (інший стан — у списку поруч), як у картці замовлення. Нижче — лише спроби онлайн-оплати Stripe.", "en": "Prepayment (Vorkasse) and invoice — without Stripe: when the transfer arrives, click «💶 Paid» in the row (another status — in the list next to it), as in the order card. Below — only Stripe online payment attempts.", "de": "Vorkasse und Rechnung — ohne Stripe: Wenn die Überweisung eingeht, in der Zeile «💶 Bezahlt» klicken (anderer Status — in der Liste daneben), wie in der Bestellkarte. Unten — nur Stripe-Onlinezahlungen."}
 {"uk": "Передоплата (Vorkasse) і рахунок — без Stripe: коли прийде переказ, поставте в замовленні «Статус оплати» → «Оплачено». Нижче — лише спроби онлайн-оплати Stripe.", "en": "Prepayment (Vorkasse) and invoice — without Stripe: when the transfer arrives, set “Payment status” → “Paid” in the order. Below — only Stripe online payment attempts.", "de": "Vorkasse und Rechnung — ohne Stripe: Wenn die Überweisung eingeht, im Auftrag „Zahlungsstatus“ → „Bezahlt“ setzen. Unten — nur Online-Zahlungsversuche über Stripe."}
 {"uk": "Передоплата (Vorkasse, переказ)", "en": "Prepayment (Vorkasse, transfer)", "de": "Vorauszahlung (Vorkasse, Überweisung)"}
 {"uk": "Передоплата / Vorkasse (DE)", "en": "Prepayment / Vorkasse (DE)", "de": "Vorkasse (DE)"}
@@ -17977,6 +17986,7 @@
 {"uk": "Стан запиту", "en": "Request state", "de": "Status der Anfrage"}
 {"uk": "Стан надсилає сам RAG-ПК (кожні ~2 хв). Перевірити, чи відкривається вікно запису з цього ПК", "en": "The RAG PC sends its status itself (every ~2 min). Check whether the recording window opens from this PC", "de": "Den Status sendet der RAG-PC selbst (alle ~2 Min.). Prüfen, ob sich das Aufnahmefenster von diesem PC öffnet"}
 {"uk": "Стан обробки", "en": "Processing status", "de": "Verarbeitungsstatus"}
+{"uk": "Стан оплати", "en": "Payment status", "de": "Zahlungsstatus"}
 {"uk": "Стан отримувача", "en": "Recipient state", "de": "Status des Empfängers"}
 {"uk": "Стан офера", "en": "Offer state", "de": "Offer-Status"}
 {"uk": "Стан офера на DigiKey", "en": "Offer status on DigiKey", "de": "Offer-Status auf DigiKey"}
@@ -20055,6 +20065,7 @@
 {"uk": "Це може зробити агент Minerva", "en": "The Minerva agent can do this", "de": "Das kann der Minerva-Agent erledigen"}
 {"uk": "Це місце поза записом", "en": "This place is outside the recording", "de": "Diese Stelle liegt außerhalb der Aufnahme"}
 {"uk": "Це не архів.", "en": "This is not an archive.", "de": "Das ist kein Archiv."}
+{"uk": "Це не замовлення з сайту магазину.", "en": "This is not an order from the shop website.", "de": "Das ist keine Bestellung aus dem Webshop."}
 {"uk": "Це не зображення.", "en": "This is not an image.", "de": "Das ist kein Bild."}
 {"uk": "Це не посилання", "en": "This is not a link", "de": "Das ist kein Link"}
 {"uk": "Це не посилання iCal. У Google: налаштування календаря → «Інтеграція календаря» → «Секретна адреса у форматі iCal» (закінчується на basic.ics).", "en": "This is not an iCal link. In Google: calendar settings → “Integrate calendar” → “Secret address in iCal format” (ends with basic.ics).", "de": "Das ist kein iCal-Link. In Google: Kalendereinstellungen → „Kalender integrieren“ → „Geheime Adresse im iCal-Format“ (endet auf basic.ics)."}

@@ -258,26 +258,39 @@ def customer_detail(c, *, orders_limit=ORDERS_IN_CARD, searches_limit=SEARCHES_I
 KINDS = {"order": "SALE", "quote": "QUOTE"}
 
 # Групи замовлень, як вкладки «Orders» порталу продавця DigiKey (портал магазину sevskiy.de/marketplace, REST ?group=)
+# Неоплачене — рівно в одній вкладці: «Чекають оплати» (Vorkasse / картка, ще не відправлені — не обробляються) або
+# «Оплата після відправки» (рахунок / Nachnahme і відправлені без оплати); «Нові» — лише ті, що можна обробляти.
+# «unpaid» — усі неоплачені разом (для API; портал показує pay_later).
 GROUPS = [("new", "Нові"), ("ready", "Треба відправити"), ("to_ship", "До відправки"),
-          ("prepay", "Чекають оплати"), ("unpaid", "Не оплачені"), ("shipped", "Відправлені"),
+          ("prepay", "Чекають оплати"), ("pay_later", "Оплата після відправки"), ("unpaid", "Не оплачені"),
+          ("shipped", "Відправлені"),
           ("delivered", "Доставлені"), ("quotes", "Запити пропозиції"), ("cancelled", "Скасовані"), ("all", "Усі")]
 OPEN_STATUSES = ("received", "processing")
 UNPAID = ("unpaid", "pending", "failed")
 PAY_LATER = ("invoice", "cod")         # рахунок і Nachnahme оплачують після відправки — їх відправляють неоплаченими
 
 
+def awaiting_payment_q() -> Q:
+    """Чекає оплати, щоб його обробляти й відправляти: не оплачено, і це не рахунок / Nachnahme."""
+    return Q(payment_status__in=UNPAID) & ~Q(payment_method__in=PAY_LATER)
+
+
+def awaits_payment(o) -> bool:
+    return o.payment_status in UNPAID and o.payment_method not in PAY_LATER
+
+
 def group_q(group):
     """Умова групи (GROUPS) для queryset SalesOrder; невідома група — DataError 400."""
     sale = Q(document_type="SALE")
     rules = {
-        "new": sale & Q(status="received"),
+        "new": sale & Q(status="received") & ~awaiting_payment_q(),     # Vorkasse без оплати — у prepay
         "to_ship": sale & Q(status__in=OPEN_STATUSES, shipped_at__isnull=True),
         # ще не відправлені: «треба відправити» — оплачені (і рахунок / Nachnahme), «чекають оплати» — решта
-        "ready": sale & Q(status__in=OPEN_STATUSES, shipped_at__isnull=True)
-        & ~(Q(payment_status__in=UNPAID) & ~Q(payment_method__in=PAY_LATER)),
-        "prepay": sale & Q(status__in=OPEN_STATUSES, shipped_at__isnull=True, payment_status__in=UNPAID)
-        & ~Q(payment_method__in=PAY_LATER),
+        "ready": sale & Q(status__in=OPEN_STATUSES, shipped_at__isnull=True) & ~awaiting_payment_q(),
+        "prepay": sale & Q(status__in=OPEN_STATUSES, shipped_at__isnull=True) & awaiting_payment_q(),
         "unpaid": sale & Q(payment_status__in=UNPAID) & ~Q(status="cancelled"),
+        "pay_later": sale & Q(payment_status__in=UNPAID) & ~Q(status="cancelled")
+        & ~(Q(status__in=OPEN_STATUSES, shipped_at__isnull=True) & awaiting_payment_q()),
         "shipped": Q(status="shipped"),
         "delivered": Q(status="delivered"),
         "quotes": Q(document_type="QUOTE") & ~Q(status="cancelled"),
@@ -435,30 +448,132 @@ def _detail_no_info(o, info) -> dict:
 
 # ── Товари магазину ──────────────────────────────────────────────────────────
 
-def listings(shop, *, q="", visible=None, stock=None):
-    """Позиції магазину (асортимент): усі, і сховані, з товаром і категорією."""
+LISTING_SORTS = ("sku", "name", "price", "-price", "available", "-available", "new")
+LISTING_STOCK = ("in", "out", "incoming")         # є вільне / немає / немає, але очікується (закупівлі)
+LIFECYCLES = ("active", "nrnd", "discontinued")
+
+
+def listings(shop, *, q="", visible=None, stock=None, category="", price="", lifecycle=""):
+    """Позиції магазину (асортимент): усі, і сховані, з товаром і категорією. Фільтри — ті, що рахує база
+    (склад — `listing_page`)."""
+    from django.db.models.functions import Coalesce
     from .models import ShopListing
     qs = ShopListing.objects.filter(shop=shop).select_related("product")
     q = str(q or "").strip()[:100]
     for word in q.split():
         qs = qs.filter(Q(product__sku__icontains=word) | Q(product__name__icontains=word)
+                       | Q(product__name_export__icontains=word) | Q(product__manufacturer__icontains=word)
                        | Q(product__category__icontains=word))
     v = flag(visible)
     if v is not None:
         qs = qs.filter(is_visible=v)
-    return qs.order_by("product__sku")
+    category = str(category or "").strip()[:64]
+    if category:
+        qs = qs.filter(product__category=category)
+    no_price = Q(price__isnull=True, product__sale_price__isnull=True)
+    if price == "yes":
+        qs = qs.exclude(no_price)
+    elif price == "no":
+        qs = qs.filter(no_price)
+    if lifecycle in LIFECYCLES:
+        qs = qs.filter(Q(lifecycle_status=lifecycle) | Q(lifecycle_status="", product__lifecycle_status=lifecycle))
+    return qs.annotate(_price=Coalesce("price", "product__sale_price")).order_by("product__sku")
+
+
+def _stock_of(st):
+    return (getattr(st, "_available", None) or 0), (getattr(st, "_incoming", None) or 0)
+
+
+def listing_page(shop, params, limit=100, offset=0) -> dict:
+    """Сторінка асортименту для порталу: фільтри (q, visible, category, price, lifecycle, stock), сортування (sort),
+    лічильники для фільтрів (`listing_facets`). Склад (stock, sort=available) — у Python за `stock.stock_map`,
+    тим самим запитом, що й колонка «Доступно»."""
+    from django.db.models import F
+    from django.db.models.functions import Coalesce, Lower, NullIf
+    from django.db.models import Value
+    from inventory.services.stock import stock_map
+    get = params.get
+    qs = listings(shop, q=get("q", ""), visible=get("visible"), category=get("category", ""),
+                  price=get("price", ""), lifecycle=get("lifecycle", ""))
+    stock = str(get("stock") or "")
+    sort = str(get("sort") or "sku")
+    sort = sort if sort in LISTING_SORTS else "sku"
+    if stock in LISTING_STOCK or sort in ("available", "-available"):
+        items = list(qs)
+        st = stock_map([i.product_id for i in items])
+        if stock in LISTING_STOCK:
+            def keep(i):
+                free, incoming = _stock_of(st.get(i.product_id))
+                return free > 0 if stock == "in" else (free <= 0 if stock == "out" else free <= 0 < incoming)
+            items = [i for i in items if keep(i)]
+        if sort in ("available", "-available"):
+            items.sort(key=lambda i: (_stock_of(st.get(i.product_id))[0], i.product.sku), reverse=sort == "-available")
+        elif sort != "sku":
+            items = _sorted(items, sort)
+        total, page = len(items), items[offset:offset + limit]
+    else:
+        if sort == "name":
+            qs = qs.order_by(Lower(Coalesce(NullIf("product__name", Value("")), "product__name_export",
+                                            "product__sku")), "product__sku")
+        elif sort in ("price", "-price"):
+            qs = qs.order_by(F("_price").desc(nulls_last=True) if sort == "-price" else F("_price").asc(nulls_last=True),
+                             "product__sku")
+        elif sort == "new":
+            qs = qs.order_by("-created_at", "product__sku")
+        total, page = qs.count(), list(qs[offset:offset + limit])
+    return {"count": total, "limit": limit, "offset": offset, "results": listing_rows(page, shop),
+            "facets": listing_facets(shop)}
+
+
+def _sorted(items, sort):
+    if sort == "name":
+        return sorted(items, key=lambda i: ((i.product.name or i.product.name_export or i.product.sku).lower(),
+                                            i.product.sku))
+    if sort in ("price", "-price"):
+        priced = [i for i in items if i._price is not None]
+        rest = [i for i in items if i._price is None]
+        return sorted(priced, key=lambda i: (i._price, i.product.sku), reverse=sort == "-price") + rest
+    if sort == "new":
+        return sorted(items, key=lambda i: i.created_at, reverse=True)
+    return items
+
+
+def listing_facets(shop) -> dict:
+    """Скільки позицій під кожним фільтром (усього в магазині): категорії з назвами, на сайті, склад, ціна."""
+    from inventory.models import ProductCategory
+    from inventory.services.stock import stock_map
+    from .models import ShopListing
+    base = ShopListing.objects.filter(shop=shop)
+    names = {c.slug: c for c in ProductCategory.objects.all()}
+    cats = []
+    for row in base.values("product__category").annotate(n=Count("id")).order_by("-n", "product__category"):
+        slug = row["product__category"] or ""
+        c = names.get(slug)
+        cats.append({"slug": slug, "name": c.name if c else slug, "icon": getattr(c, "icon", "") if c else "",
+                     "count": row["n"]})
+    counts = base.aggregate(total=Count("id"), visible=Count("id", filter=Q(is_visible=True)),
+                            hidden=Count("id", filter=Q(is_visible=False)),
+                            no_price=Count("id", filter=Q(price__isnull=True, product__sale_price__isnull=True)))
+    st = stock_map(base.values_list("product_id", flat=True))
+    free = [_stock_of(st.get(pid)) for pid in base.values_list("product_id", flat=True)]
+    counts.update(in_stock=sum(1 for a, _i in free if a > 0), out_of_stock=sum(1 for a, _i in free if a <= 0),
+                  incoming=sum(1 for a, i in free if a <= 0 < i))
+    return {"categories": cats, **counts, "sorts": list(LISTING_SORTS)}
 
 
 def listing_rows(items, shop) -> list:
     """Рядки позицій зі складом (доступно — як у магазині й огляді складу, stock.stock_map)."""
+    from inventory.models import ProductCategory
     from inventory.services.stock import stock_map
     items = list(items)
     stock = stock_map([i.product_id for i in items])
+    cats = {c.slug: c.name for c in ProductCategory.objects.filter(slug__in={i.product.category for i in items})}
     out = []
     for i in items:
         p = i.product
         st = stock.get(p.pk)
-        out.append({"sku": p.sku, "name": p.name, "category": p.category or "",
+        out.append({"sku": p.sku, "name": p.name, "name_export": p.name_export, "manufacturer": p.manufacturer,
+                    "category": p.category or "", "category_name": cats.get(p.category, p.category or ""),
                     "visible": i.is_visible, "price": i.effective_price, "currency": shop.currency,
                     "price_source": i.price_source, "discount_percent": i.discount_percent,
                     "lifecycle": i.effective_lifecycle, "min_qty": i.min_qty,

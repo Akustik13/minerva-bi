@@ -95,8 +95,10 @@ class PortalTests(TestCase):
         d = self.get("", t).json()
         self.assertEqual(d["me"]["username"], "slava")
         counts = {g["key"]: g["count"] for g in d["groups"]}
-        self.assertEqual(counts, {"new": 1, "ready": 1, "to_ship": 2, "prepay": 1, "unpaid": 2, "shipped": 1,
-                                  "delivered": 1, "quotes": 1, "cancelled": 1, "all": 6})
+        # неоплачене — в одній вкладці: PO-1 (Vorkasse, не відправлено) — лише «Чекають оплати», не «Нові»;
+        # PO-4 (рахунок, доставлено) — «Оплата після відправки»; «unpaid» — усі разом (для API)
+        self.assertEqual(counts, {"new": 0, "ready": 1, "to_ship": 2, "prepay": 1, "pay_later": 1, "unpaid": 2,
+                                  "shipped": 1, "delivered": 1, "quotes": 1, "cancelled": 1, "all": 6})
         self.assertEqual(len(d["recent"]), 6)
         self.assertEqual(d["stats"]["orders"]["total"], 6)
         to_ship = self.get("orders/", t, group="to_ship").json()
@@ -111,6 +113,12 @@ class PortalTests(TestCase):
         self.order("PO-6", status="processing", payment="unpaid", method="invoice")
         ready = self.get("orders/", t, group="ready").json()
         self.assertEqual(sorted(o["order_number"] for o in ready["results"]), ["PO-2", "PO-6"])
+        self.order("PO-7", status="received", payment="unpaid", method="invoice")      # рахунок — обробляють
+        self.order("PO-8", status="received", payment="paid", method="prepayment")      # Vorkasse оплачено
+        new = self.get("orders/", t, group="new").json()
+        self.assertEqual(sorted(o["order_number"] for o in new["results"]), ["PO-7", "PO-8"])
+        later = self.get("orders/", t, group="pay_later").json()
+        self.assertEqual(sorted(o["order_number"] for o in later["results"]), ["PO-4", "PO-6", "PO-7"])
         d = self.get("orders/PO-1/", t).json()
         self.assertEqual((d["status"], d["account"]["email"]), ("received", "einkauf@firma.de"))
         self.assertEqual(self.get("orders/OTH-1/", t).status_code, 404)              # інший магазин
@@ -126,6 +134,36 @@ class PortalTests(TestCase):
                          [("AN220213-01C", True, "12.0"), ("FT220407", False, "9.5")])
         self.assertEqual(self.get("products/", t, visible="0").json()["count"], 1)
         self.assertEqual(self.get("stats/", t, days=7).json()["period"]["days"], 7)
+
+    def test_product_filters_and_facets(self):
+        from inventory.models import ProductCategory
+        from inventory.services.stock import create_movement
+        t = self.token()
+        ProductCategory.objects.create(slug="antenna", name="Антени")
+        Product.objects.filter(pk=self.ant.pk).update(category="antenna", name="", name_export="Antenna 2.4 GHz SMA")
+        nop = Product.objects.create(sku="AD100", name="Adapter")                   # без ціни — «за запитом»
+        ShopListing.objects.create(shop=self.shop, product=nop, is_visible=True)
+        create_movement(product=self.ant, tx_type="Incoming", qty=50)                # замовлення тест-кейсу теж тримають
+
+        def skus(**params):
+            return [r["sku"] for r in self.get("products/", t, **params).json()["results"]]
+
+        d = self.get("products/", t).json()
+        f = d["facets"]
+        self.assertEqual((f["total"], f["visible"], f["hidden"], f["no_price"], f["in_stock"], f["out_of_stock"]),
+                         (3, 2, 1, 1, 1, 2))
+        self.assertIn({"slug": "antenna", "name": "Антени", "icon": "", "count": 1}, f["categories"])
+        row = next(r for r in d["results"] if r["sku"] == "AN220213-01C")
+        self.assertEqual((row["name_export"], row["category_name"]), ("Antenna 2.4 GHz SMA", "Антени"))
+        self.assertEqual(skus(category="antenna"), ["AN220213-01C"])
+        self.assertEqual(skus(q="sma"), ["AN220213-01C"])                               # і назва EN/DE
+        self.assertEqual(skus(price="no"), ["AD100"])
+        self.assertEqual(skus(stock="in"), ["AN220213-01C"])
+        self.assertEqual(skus(stock="out"), ["AD100", "FT220407"])
+        self.assertEqual(skus(sort="-price"), ["AN220213-01C", "FT220407", "AD100"])   # без ціни — у кінці
+        self.assertEqual(skus(sort="price", visible="1"), ["AN220213-01C", "AD100"])
+        self.assertEqual(skus(sort="-available")[0], "AN220213-01C")
+        self.assertEqual(skus(sort="nonsense"), ["AD100", "AN220213-01C", "FT220407"])  # невідоме — за артикулом
 
     def test_token_rules(self):
         self.assertEqual(self.get("", "").status_code, 401)                           # без входу — ні

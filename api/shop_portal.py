@@ -5,16 +5,21 @@
 цих даних не відкриває. Що видно — за правами людини в Minerva (замовлення й суми, покупці, товари).
 
     GET shop/portal/                                   — хто, вкладки замовлень з лічильниками, останні, огляд 30 днів
-    GET shop/portal/orders/                            — ?group (new / ready / to_ship / prepay / unpaid / shipped /
-                                                         delivered / quotes / cancelled / all; ready — оплачені й
-                                                         рахунок / Nachnahme, prepay — чекають передоплати), q,
+    GET shop/portal/orders/                            — ?group (new / ready / to_ship / prepay / pay_later /
+                                                         unpaid / shipped / delivered / quotes / cancelled / all;
+                                                         ready — оплачені й рахунок / Nachnahme, prepay — чекають
+                                                         передоплати (не в new), pay_later — решта неоплачених,
+                                                         unpaid — усі неоплачені), q,
                                                          since, until, payment_method, country,
                                                          with_account, limit ≤ 200, offset
     GET shop/portal/orders/{номер}/                    — замовлення повністю
     GET shop/portal/orders/{номер}/documents/{файл}/   — PDF документа замовлення
     GET shop/portal/customers/                         — покупці з акаунтом (q, verified, has_orders, has_cart, order…)
     GET shop/portal/customers/{id}/                    — картка покупця
-    GET shop/portal/products/                          — позиції магазину (і сховані): ?q, visible
+    GET shop/portal/products/                          — позиції магазину (і сховані): ?q, visible, category, stock
+                                                         (in / out / incoming), price (yes / no), lifecycle, sort
+                                                         (sku / name / price / -price / available / -available /
+                                                         new) → + facets (лічильники фільтрів)
     GET shop/portal/stats/                             — огляд за ?days (1 / 7 / 30 / 90 / 365 / 730)
 
 Крок 2 — 📥 прийом замовлень (shop/intake.py; дозволено — за роллю orders.edit, правом змінювати замовлення в
@@ -189,12 +194,8 @@ class PortalProductsView(_Portal):
 
     def get(self, request):
         self.need("products")
-        p = request.query_params
         limit, offset = _page(request)
-        qs = data.listings(self.shop, q=p.get("q", ""), visible=p.get("visible"))
-        total = qs.count()
-        return Response({"count": total, "limit": limit, "offset": offset,
-                         "results": data.listing_rows(qs[offset:offset + limit], self.shop)})
+        return Response(data.listing_page(self.shop, request.query_params, limit, offset))
 
 
 class PortalStatsView(_Portal):

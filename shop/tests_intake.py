@@ -68,6 +68,54 @@ class IntakeTests(TestCase):
     def get(self, path, token=None, **params):
         return self.site().get(PORTAL + path, params, HTTP_X_STAFF_TOKEN=token or self.token())
 
+    # ── швидка зміна стану оплати в Minerva («🧾 Замовлення з сайту: оплата», shop/admin_payments.py) ──
+
+    def test_quick_payment_status_in_minerva(self):
+        from django.contrib.messages import get_messages
+        from django.test import Client
+        from django.urls import reverse
+        page = reverse("admin:shop_shoppayment_changelist")
+        url = reverse("admin:shop_shoppayment_order_pay", args=[self.new.pk])
+        c = Client()
+        c.force_login(self.boss)
+        html = c.get(page).content.decode()
+        self.assertIn(url, html)
+        self.assertIn("💶 Оплачено", html)
+        self.assertEqual(c.get(url).status_code, 403)                                  # лише POST
+        with self.captureOnCommitCallbacks(execute=True):
+            r = c.post(url, {"payment_status": "paid", "state": "unpaid", "expect": "unpaid",
+                             "back": "?orders=all"})
+        self.assertRedirects(r, page + "?orders=all", fetch_redirect_response=False)
+        self.assertIn("«Не оплачено» → «Оплачено»", " ".join(str(m) for m in get_messages(r.wsgi_request)))
+        self.new.refresh_from_db()
+        self.assertEqual(self.new.payment_status, "paid")
+        self.assertTrue(LogEntry.objects.filter(object_id=str(self.new.pk)).exists())    # як картка замовлення
+        a = ShopPortalAction.objects.get(order=self.new)                                 # портал бачить, хто й коли
+        self.assertEqual((a.action, a.details), ("paid", {"via": "minerva"}))
+        # людина бачила старий стан — не перезаписуємо
+        r = c.post(url, {"state": "refunded", "expect": "unpaid", "back": "https://evil.example/"})
+        self.assertRedirects(r, page, fetch_redirect_response=False)                    # лише вкладка блоку
+        self.new.refresh_from_db()
+        self.assertEqual(self.new.payment_status, "paid")
+        # інший стан зі списку; невідомий — ні
+        c.post(url, {"state": "unpaid", "expect": "paid"})
+        c.post(url, {"state": "bogus", "expect": "unpaid"})
+        self.new.refresh_from_db()
+        self.assertEqual(self.new.payment_status, "unpaid")
+        self.assertEqual(ShopPortalAction.objects.filter(order=self.new).count(), 1)
+        # не замовлення магазину — не змінюємо
+        other = SalesOrder.objects.create(source="other", order_number="X-1", status="received", payment_status="unpaid")
+        c.post(reverse("admin:shop_shoppayment_order_pay", args=[other.pk]), {"payment_status": "paid", "expect": "unpaid"})
+        other.refresh_from_db()
+        self.assertEqual(other.payment_status, "unpaid")
+        # без права змінювати замовлення — ні кнопок, ні зміни
+        deny = lambda user, perm, obj=None: perm != "sales.change_salesorder"  # noqa: E731
+        with mock.patch.object(User, "has_perm", deny):
+            self.assertNotIn(url, c.get(page).content.decode())
+            self.assertEqual(c.post(url, {"payment_status": "paid", "expect": "unpaid"}).status_code, 403)
+        self.new.refresh_from_db()
+        self.assertEqual(self.new.payment_status, "unpaid")
+
     # ── прийняти / відхилити ──
 
     def test_accept_moves_to_processing_like_the_card(self):
@@ -202,6 +250,17 @@ class IntakeTests(TestCase):
         fresh = self.order("PO-9")
         ShopOrder.objects.create(order=fresh, shop=self.shop)
         t = self.token()
+        # Vorkasse ще не оплачено — не обробляють, тож і не прострочено
+        self.assertEqual(self.get("orders/", t, group="overdue").json()["count"], 0)
+        row = self.get("orders/PO-1/", t).json()["waiting"]
+        self.assertEqual((row["awaiting_payment"], row["overdue"]), (True, False))
+        # оплатили годину тому — строк рахується від оплати
+        SalesOrder.objects.filter(pk=self.new.pk).update(payment_status="paid")
+        ShopPortalAction.objects.create(shop=self.shop, order=self.new, action="paid")
+        ShopPortalAction.objects.filter(order=self.new).update(at=timezone.now() - datetime.timedelta(hours=1))
+        self.assertEqual(self.get("orders/", t, group="overdue").json()["count"], 0)
+        self.assertEqual(self.get("orders/PO-1/", t).json()["waiting"]["hours"], 1)
+        ShopPortalAction.objects.filter(order=self.new).update(at=timezone.now() - datetime.timedelta(hours=25))
         rows = self.get("orders/", t, group="overdue").json()["results"]
         self.assertEqual([o["order_number"] for o in rows], ["PO-1"])
         self.assertTrue(rows[0]["waiting"]["overdue"])
