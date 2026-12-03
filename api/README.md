@@ -946,6 +946,28 @@ app.listen(3000);
 
 Замовлення сайту з оплатою Stripe створюється з `payment_method = stripe`, `payment_status = pending`; у кабінеті покупця `payment_open = true`, доки оплату не завершено.
 
+## 11c. Покупці, замовлення й огляд магазину (`/shop/customers/`, `/shop/orders/`, `/shop/stats/`)
+
+Лише читання, для CRM, звітів і AI-агентів — не для ключа сайту (у відповідях адреси й телефони покупців). Право
+ключа `shop:read`. Ключ без прив'язки бачить усі магазини (`?shop=<код>` — один), ключ, прив'язаний до магазину
+(«Магазин» або «Джерело замовлень» = код), — лише свій (чужий `?shop=` / покупець / замовлення → 404). Логіка —
+`shop/customer_data.py`, представлення — `api/shop_data.py`; ті самі дані — інструменти MCP `find_shop_customers`,
+`get_shop_customer`, `find_shop_orders`, `get_shop_order`, `shop_overview` (`agent/tools_shop.py`).
+
+| Запит | Що віддає |
+|---|---|
+| `GET shop/shops/` | `{results: [{shop, name, public_name, currency, active, default, test, url, accounts_enabled, accounts, orders}]}` |
+| `GET shop/customers/` | акаунти покупців (кабінет): `q` (email, компанія, ім'я, телефон, місто, VAT ID, Kundennummer), `verified`, `active`, `has_orders`, `has_cart` (1 / 0), `country`, `since` / `until` (дата реєстрації), `order` = created / login / orders / last_order / email / company, `limit` ≤ 200, `offset` → `{count, limit, offset, results: [{id, shop, email, company, name, phone, vat_id, city, country, lang, customer_number, verified, active, locked, registered_at, verified_at, last_login_at, orders, last_order_date, cart_items, searches, crm_customer_id, test, admin_url}]}` |
+| `GET shop/customers/{id\|email}/` | + `address`, `shipping_address`, `payment_method`, `cart` [{sku, qty, name, in_catalog, visible_in_shop}], `cart_updated_at`, `failed_logins`, `locked_until`, `active_sessions`, `last_mail_at`, `last_mail_error`, `orders_list` (20 останніх), `spent` {amount, currency, missing} — продажі без скасованих у валюті Minerva, `searched` (30 останніх пошуків на сайті) |
+| `GET shop/customers/{id\|email}/orders/` | замовлення акаунта — фільтри як нижче |
+| `GET shop/orders/` | замовлення магазину (джерело = код магазину, з кабінету й без нього): `status` (через кому), `payment_status` (`none` — порожній), `payment_method`, `kind` = order / quote, `since` / `until` (дата замовлення), `with_account` (1 / 0), `country`, `open=1` (ще не відправлені — як «Відправка»), `q` (номер, номер сайту, покупець, email, трек-номер, артикул) → `{order_number, site_ref, shop, document_type, kind, date, status, status_label, payment_method, payment_status, payment_status_label, currency, net, shipping, vat_rate, vat, gross, items, tracking, buyer{company, name, email, phone, country, city}, account{id, email, company}\|null, from_site, deadline, shipped_at, delivered_at, admin_url}` |
+| `GET shop/orders/{номер}/` | + `lines`, `shipping_address`, `billing`, `dates`, `offer` (запит пропозиції → надісланий Angebot), `documents`, `doc_numbers`, `payments` (онлайн-оплати без ключів і посилань Stripe), `shipments`, `status_source`; номер Minerva або номер сайту |
+| `GET shop/orders/{номер}/documents/{файл}/` | PDF документа з `documents` (Auftragsbestätigung, Proforma, Rechnung, Lieferschein) |
+| `GET shop/stats/` | `days` = 1 / 7 / 30 / 90 / 365 / 730 → `period`, `customers` {total, verified, active, new, logged_in, with_orders, open_carts}, `orders` {total, orders, quotes, with_account, by_status, by_payment_status, by_payment_method, to_ship_now}, `countries`, `revenue` {amount, currency, missing, orders, average}, `online_payments`, `top_products`, `top_customers`, `searches` {total, nothing_found, from_accounts, guests, top, not_found} |
+
+Ніколи не віддаються: хеш пароля, сесії й посилання покупців, `client_secret` і адреса сторінки оплати Stripe. Сесія
+адмінки — лише читання й лише людині з правом бачити акаунти покупців / замовлення магазину.
+
 ## 12. Зовнішня RAG-система (читання каталогу і складу)
 
 RAG читає Minerva під час запиту (без індексації товарів у вектори). Ключ: лише `products:read` і `stock:read`.

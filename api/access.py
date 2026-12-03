@@ -20,7 +20,7 @@ from core.utils import is_minerva_admin, user_can
 AGENT_SCOPES = ("agent:read", "agent:write")
 # Ресурс права ключа → розділ Minerva, без якого людина (без розділу «REST API») не дасть його своєму ключу
 SCOPE_MODULES = {"orders": "sales", "products": "inventory", "customers": "crm", "stock": "inventory",
-                 "shipments": "shipping", "purchases": "inventory", "packaging": "shipping"}
+                 "shipments": "shipping", "purchases": "inventory", "packaging": "shipping", "shop": "shop"}
 NO_API = "Немає права «🔑 Ключі API» — його дає адміністратор на сторінці «👁 Як бачить Minerva»."
 NO_MCP = "Немає права «🔌 MCP (AI-агенти)» — його дає адміністратор на сторінці «👁 Як бачить Minerva»."
 

@@ -124,6 +124,18 @@ related: api/overview, api/keys, api/stock-orders, api/purchases, api/webhooks, 
 
 {{api_endpoints:shop/site-mail}}
 
+Покупці з акаунтом, замовлення магазину й огляд — лише читання, право «Інтернет-магазини — покупці, їхні дані й
+замовлення, статистика»; для CRM і звітів, не для ключа сайту ([Покупці й замовлення магазину через
+API](guide:api/shop-customers)):
+
+{{api_endpoints:shop/shops}}
+
+{{api_endpoints:shop/customers}}
+
+{{api_endpoints:shop/orders}}
+
+{{api_endpoints:shop/stats}}
+
 Адмінка сайту: вхід співробітників, журнал, підключення сайту кодом ([Адмінка сайту](guide:shop/site-admin)):
 
 {{api_endpoints:shop/staff}}

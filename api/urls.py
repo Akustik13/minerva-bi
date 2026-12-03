@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
 from . import accounts, agent_tools, files, mcp, media, packaging, payments, purchases, search, site_admin
+from . import shop_data as sd
 from . import projects as proj
 from . import suppliers as sup
 from .views import (
@@ -56,6 +57,16 @@ urlpatterns = [
     path("shop/site-mail/", site_admin.SiteMailView.as_view(), name="api-shop-site-mail"),
     path("shop/search/assist/", search.ShopSearchAssistView.as_view(), name="api-shop-search-assist"),
     path("shop/account/", include(account_urls)),
+    # 👥 Покупці, замовлення й статистика магазину — лише читання, право shop:read (api/shop_data.py)
+    path("shop/shops/", sd.ShopsView.as_view(), name="api-shop-shops"),
+    path("shop/customers/", sd.ShopCustomersView.as_view(), name="api-shop-customers"),
+    path("shop/customers/<str:ref>/orders/", sd.ShopCustomerOrdersView.as_view(), name="api-shop-customer-orders"),
+    path("shop/customers/<str:ref>/", sd.ShopCustomerView.as_view(), name="api-shop-customer"),
+    path("shop/orders/", sd.ShopOrdersView.as_view(), name="api-shop-orders"),
+    path("shop/orders/<str:number>/documents/<str:name>/", sd.ShopOrderDocumentView.as_view(),
+         name="api-shop-order-document"),
+    path("shop/orders/<str:number>/", sd.ShopOrderView.as_view(), name="api-shop-order"),
+    path("shop/stats/", sd.ShopStatsView.as_view(), name="api-shop-stats"),
     path("shop/media/status/", media.MediaStatusView.as_view(), name="api-shop-media-status"),
     path("shop/media/<str:sha>/", media.MediaFileView.as_view(), name="api-shop-media-file"),
     path("shop/payments/", payments.PaymentsStatusView.as_view(), name="api-payments-status"),

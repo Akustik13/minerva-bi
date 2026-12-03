@@ -5,8 +5,8 @@ summary: Підключіть Minerva до Claude Code чи Claude Desktop — �
 where: 🤖 API та скрипти → REST API → 🔑 API ключі → ключ з правами «Агент (MCP)»; 📦 Склад → 🤖 Завдання агенту
 urls: /admin/api/apikey/, /admin/api/apikey/add/, /admin/agent/agenttask/, /admin/api/oauthclient/
 roles: адміністратор (ключ), менеджер (перевірка пропозицій)
-keywords: MCP, право на MCP, хто може підключати агентів, Model Context Protocol, rfq_table, свої колонки RFQ через агента, /api/v1/agent/tools/, інструменти агента через REST, файли через MCP, вкладення в лист через агента, upload_file, get_file, list_files, search_history, RFQ через MCP, запит постачальникам через агента, пропозиції постачальників, пошта через MCP, календар, CRM, продажі, аналітика, проєкти, постачальники, askDANTE, робочий час, повідомлення DigiKey, особистий ключ, RAG, search_datasheets, Claude Code, Claude Desktop, mcp-remote, агент, зовнішній агент, інструменти, tools, Bearer, підключити Claude, connector, Konnektor, OAuth, Custom connector, Claude.ai, ChatGPT, «Дозволити», без ключа, Authorize
-related: api/files, api/suppliers, api/projects, inventory/agent-tasks, ai/product-assistant, api/keys, api/overview, api/key-insight, mail/agent
+keywords: MCP, право на MCP, покупці магазину через MCP, find_shop_orders, хто може підключати агентів, Model Context Protocol, rfq_table, свої колонки RFQ через агента, /api/v1/agent/tools/, інструменти агента через REST, файли через MCP, вкладення в лист через агента, upload_file, get_file, list_files, search_history, RFQ через MCP, запит постачальникам через агента, пропозиції постачальників, пошта через MCP, календар, CRM, продажі, аналітика, проєкти, постачальники, askDANTE, робочий час, повідомлення DigiKey, особистий ключ, RAG, search_datasheets, Claude Code, Claude Desktop, mcp-remote, агент, зовнішній агент, інструменти, tools, Bearer, підключити Claude, connector, Konnektor, OAuth, Custom connector, Claude.ai, ChatGPT, «Дозволити», без ключа, Authorize
+related: api/files, api/suppliers, api/projects, api/shop-customers, inventory/agent-tasks, ai/product-assistant, api/keys, api/overview, api/key-insight, mail/agent
 ---
 
 ## Що це
@@ -168,6 +168,7 @@ Claude Desktop підключається через `mcp-remote` (потріб�
 | `propose_shipment`, `propose_order_update` | чернетка відправлення (оформлює людина), трек-номер / кур’єр / статус / строк замовлення | `agent:write` |
 | `find_purchase_orders`, `propose_purchase_order`, `propose_incoming_parcel` | закупівлі, нова закупівля, посилка до нас (людина ключа — з правом на закупівлі) | `agent:read` / `agent:write` |
 | `find_orders`, `sales_summary`, `find_shipments` | пошук замовлень (усі, з оплатою), 📊 аналітика продажів за період (джерела, місяці, товари, клієнти, країни, порівняння з попереднім періодом), відправлення й трекінг | `agent:read` |
+| `find_shop_customers`, `get_shop_customer`, `find_shop_orders`, `get_shop_order`, `shop_overview` | покупці інтернет-магазину з акаунтом (профіль, кошик, що шукали), замовлення магазину зі статусом, оплатою й трекінгом, огляд магазину за період — [детально](guide:api/shop-customers) | `agent:read` |
 | `find_customers`, `get_customer`, `propose_customer_note` | клієнти CRM, картка (замовлення, RFM, Angebote, проєкти, хронологія), нотатка в хронологію | `agent:read` / `agent:write` |
 | `stock_report`, `stock_movements` | що закінчується й що замовити, рухи товару | `agent:read` |
 | `find_offers`, `propose_offer` | Angebote, чернетка Angebot (ціни й строки рахує Minerva) | `agent:read` / `agent:write` |
