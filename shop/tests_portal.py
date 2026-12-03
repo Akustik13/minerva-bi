@@ -121,6 +121,20 @@ class PortalTests(TestCase):
         self.assertEqual(sorted(o["order_number"] for o in later["results"]), ["PO-4", "PO-6", "PO-7"])
         d = self.get("orders/PO-1/", t).json()
         self.assertEqual((d["status"], d["account"]["email"]), ("received", "einkauf@firma.de"))
+
+    def test_list_shows_what_was_ordered(self):
+        """Рядок списку порталу — що замовили: артикул, назва, к-сть (і позиції запиту пропозиції)."""
+        SalesOrderLine.objects.create(order=self.work, product=self.hidden, sku_raw="FT220407", qty=Decimal("2.500"),
+                                      unit_price=Decimal("8"), total_price=Decimal("20"), currency="EUR")
+        ShopOrder.objects.create(order=self.quote, shop=self.shop, requested=[{"sku": "XX-NEU-1", "qty": 50}])
+        t = self.token()
+        rows = {o["order_number"]: o for o in self.get("orders/", t, group="all").json()["results"]}
+        self.assertEqual(rows["PO-2"]["products"], [{"sku": "AN220213-01C", "name": "Antenna 2.4 GHz", "qty": 1},
+                                                    {"sku": "FT220407", "name": "Filter", "qty": "2.5"}])
+        self.assertEqual(rows["PO-2"]["items"], 2)
+        self.assertEqual([p["sku"] for p in rows["Q-1"]["products"]], ["AN220213-01C", "XX-NEU-1"])
+        recent = {o["order_number"]: o for o in self.get("", t).json()["recent"]}
+        self.assertEqual(len(recent["PO-2"]["products"]), 2)
         self.assertEqual(self.get("orders/OTH-1/", t).status_code, 404)              # інший магазин
 
     def test_customers_and_products(self):

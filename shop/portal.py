@@ -90,7 +90,7 @@ def summary(shop, staff) -> dict:
         counts = data.group_counts(data.orders(shop))
         out["groups"] = [{"key": g, "label": label, "count": counts.get(g, 0)} for g, label in data.GROUPS]
         out["intake"]["overdue"] = data.orders(shop).filter(intake.overdue_q(shop)).count()
-        out["recent"] = [dict(data.order_row(o), waiting=intake.waiting(o, shop))
+        out["recent"] = [dict(data.order_row(o), waiting=intake.waiting(o, shop), products=data.order_items(o))
                          for o in data.orders(shop)[:RECENT]]
     if r["orders"] or r["customers"]:
         out["stats"] = data.stats(shop, 30, people=r["customers"], money=r["orders"])

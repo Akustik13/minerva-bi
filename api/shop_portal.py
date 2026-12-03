@@ -88,6 +88,7 @@ class _Portal(APIView):
     def row(self, o):
         r = data.order_row(o)
         r["waiting"] = intake.waiting(o, self.shop)
+        r["products"] = data.order_items(o)          # що замовили (список порталу; к-сть усіх — `items`)
         return r
 
     def detail(self, o):

@@ -27,6 +27,7 @@ from django.utils.dateparse import parse_date
 LIMIT_MAX = 200
 ORDERS_IN_CARD = 20
 SEARCHES_IN_CARD = 30
+ITEMS_IN_LIST = 30          # позицій замовлення в рядку списку порталу (решта — у картці)
 TOP = 10
 STAT_DAYS = (1, 7, 30, 90, 365, 730)
 TRUE = ("1", "true", "yes", "on")
@@ -398,6 +399,25 @@ def order_row(o, *, money=True) -> dict:
         for k in ("net", "shipping", "vat", "gross"):
             row.pop(k, None)
     return row
+
+
+def _qty(value):
+    try:
+        d = Decimal(str(value))
+    except Exception:  # noqa: BLE001 — кількість із запиту пропозиції як є
+        return value
+    return int(d) if d == d.to_integral_value() else format(d.normalize(), "f")
+
+
+def order_items(o, limit=ITEMS_IN_LIST) -> list:
+    """Що замовили — коротко для списків порталу: артикул, назва, к-сть (і позиції запиту пропозиції поза каталогом).
+    Позиції — з prefetch `orders()` (lines__product), без нових запитів."""
+    info = _info(o)
+    rows = [{"sku": ln.product.sku, "name": ln.product.name or ln.product.name_export or "", "qty": _qty(ln.qty)}
+            for ln in o.lines.all()]
+    rows += [{"sku": str(r.get("sku") or ""), "name": "", "qty": _qty(r.get("qty"))}
+             for r in (info.requested or []) if isinstance(r, dict)]
+    return rows[:limit]
 
 
 def order(number, shop=None, only=None):
