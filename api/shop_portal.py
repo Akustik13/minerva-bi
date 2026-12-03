@@ -1,12 +1,14 @@
-"""🏪 Портал магазину на сайті (sevskiy.de/marketplace) — лише читання, від імені співробітника, що увійшов.
+"""🏪 Портал магазину на сайті (sevskiy.de/marketplace) — від імені співробітника, що увійшов.
 
 Кожен запит — ключ сайту (прив'язаний до магазину) + заголовок X-Staff-Token: `portal_token`, який Minerva видала при
 вході співробітника (`POST shop/staff/login/` з `portal: true`, shop/portal.py). Без нього — 401, ключ сам по собі
 цих даних не відкриває. Що видно — за правами людини в Minerva (замовлення й суми, покупці, товари).
 
     GET shop/portal/                                   — хто, вкладки замовлень з лічильниками, останні, огляд 30 днів
-    GET shop/portal/orders/                            — ?group (new / to_ship / unpaid / shipped / delivered / quotes /
-                                                         cancelled / all), q, since, until, payment_method, country,
+    GET shop/portal/orders/                            — ?group (new / ready / to_ship / prepay / unpaid / shipped /
+                                                         delivered / quotes / cancelled / all; ready — оплачені й
+                                                         рахунок / Nachnahme, prepay — чекають передоплати), q,
+                                                         since, until, payment_method, country,
                                                          with_account, limit ≤ 200, offset
     GET shop/portal/orders/{номер}/                    — замовлення повністю
     GET shop/portal/orders/{номер}/documents/{файл}/   — PDF документа замовлення
@@ -15,6 +17,14 @@
     GET shop/portal/products/                          — позиції магазину (і сховані): ?q, visible
     GET shop/portal/stats/                             — огляд за ?days (1 / 7 / 30 / 90 / 365 / 730)
 
+Крок 2 — 📥 прийом замовлень (shop/intake.py; дозволено — за роллю orders.edit, правом змінювати замовлення в
+Minerva й налаштуваннями магазину):
+    POST shop/portal/orders/{номер}/{accept|reject|ship|paid|note}/ — {expect, ship_by | reason | carrier, tracking,
+                                                         notify | text} → {ok, message, order}
+    GET|POST shop/portal/intake/                       — хто приймає / кому передає (зміна — settings.edit +
+                                                         shop.change_shop)
+    ?group=overdue у orders/ — нові, що чекають прийняття довше «Прийняти протягом, год».
+
 Логіка даних — shop/customer_data.py (те саме, що /shop/customers/, /shop/orders/ і MCP).
 """
 from django.http import FileResponse
@@ -22,7 +32,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from shop import customer_data as data
-from shop import portal
+from shop import intake, portal
 
 from .models import APIKey
 from .views import _bound_shop
@@ -39,6 +49,7 @@ def _page(request, default=50):
 class _Portal(APIView):
     """Ключ сайту + токен співробітника; self.shop, self.staff, self.rights."""
     http_method_names = ["get", "head", "options"]
+    shop_key_only = True          # api/key_insight: інший ключ — 403 «Лише для ключа сайту, прив'язаного до магазину»
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
@@ -57,6 +68,21 @@ class _Portal(APIView):
     def need(self, what):
         if not self.rights.get(what):
             raise portal.PortalError(403, "forbidden", "У Minerva немає права це бачити.")
+
+    def row(self, o):
+        r = data.order_row(o)
+        r["waiting"] = intake.waiting(o, self.shop)
+        return r
+
+    def detail(self, o):
+        d = data.order_detail(o)
+        d["waiting"] = intake.waiting(o, self.shop)
+        d["internal_note"] = o.internal_note
+        d["actions"] = intake.actions(self.staff, self.shop, o)
+        d["history"] = intake.history(o)
+        d["carriers"] = intake.CARRIERS
+        d["ship_mail"] = self.shop.intake_ship_mail
+        return d
 
     def paged(self, qs, row):
         limit, offset = _page(self.request)
@@ -79,7 +105,10 @@ class PortalOrdersView(_Portal):
         self.need("orders")
         p = request.query_params
         args = {k: p.get(k) for k in ORDER_FILTERS if p.get(k) not in (None, "")}
-        return self.paged(data.orders(self.shop, **args), data.order_row)
+        if args.get("group") == "overdue":
+            args.pop("group")
+            return self.paged(data.orders(self.shop, **args).filter(intake.overdue_q(self.shop)), self.row)
+        return self.paged(data.orders(self.shop, **args), self.row)
 
 
 class PortalOrderView(_Portal):
@@ -87,7 +116,35 @@ class PortalOrderView(_Portal):
 
     def get(self, request, number):
         self.need("orders")
-        return Response(data.order_detail(data.order(number, self.shop)))
+        return Response(self.detail(data.order(number, self.shop)))
+
+
+class PortalOrderActionView(_Portal):
+    """📥 Дія із замовленням (shop/intake.py): accept / reject / ship / paid / note → {ok, message, order}."""
+    http_method_names = ["post", "options"]
+
+    def post(self, request, number, do):
+        self.need("orders")
+        body = request.data if isinstance(request.data, dict) else {}
+        out = intake.act(self.staff, self.shop, number, do, body)
+        out["order"] = self.detail(data.order(number, self.shop))
+        return Response(out)
+
+
+class PortalIntakeView(_Portal):
+    """📥 Хто приймає нові замовлення, хто відправляє, кому повідомляти (GET — бачить кожен з доступом до порталу)."""
+    http_method_names = ["get", "post", "options"]
+
+    def get(self, request):
+        return Response(intake.settings_of(self.shop, self.staff))
+
+    def post(self, request):
+        body = request.data if isinstance(request.data, dict) else {}
+        changed = intake.save_settings(self.shop, self.staff, body)
+        self.shop.refresh_from_db()
+        out = intake.settings_of(self.shop, self.staff)
+        out.update(ok=True, changed=changed, message="Збережено." if changed else "Без змін.")
+        return Response(out)
 
 
 class PortalOrderDocumentView(_Portal):

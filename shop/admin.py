@@ -20,8 +20,8 @@ from core.admin_actions import GroupedActionsMixin
 from . import services
 from .admin_lots import ListingLotForm, LotFilter, LotForm, apply_lot_form, listing_panel, lot_cell
 from .admin_payments import ShopForm, stripe_tools
-from .models import (ShippingZone, Shop, ShopListing, ShopPriceTier, ShopProduct, ShopSearchQuery, ShopSettings,
-                     ShopStaff)
+from .models import (ShippingZone, Shop, ShopListing, ShopPortalAction, ShopPriceTier, ShopProduct, ShopSearchQuery,
+                     ShopSettings, ShopStaff)
 from .countries import catalog as country_catalog, name as country_name
 from .shipping import clean_overrides, delivery_label, parse_countries
 
@@ -250,11 +250,12 @@ class ShopAdmin(admin.ModelAdmin):
     form = ShopForm
     readonly_fields = ["created_at", "roadmap_col", "search_col", "keys_col", "connection_col", "zones_tools",
                        "accounts_tools",
-                       "mail_tools", "mail_map_col", "order_flow_col",
+                       "mail_tools", "mail_map_col", "order_flow_col", "intake_col",
                        "site_mail_col",
                        "stripe_col",
                        "assistant_col", "assistant_test_col", "site_admin_col"]
     inlines = [ShippingZoneInline, ShopStaffInline]
+    autocomplete_fields = ["intake_notify", "intake_handover"]
     actions = ["action_copy", "action_default_zones", "action_import_dk_zones"]
     fieldsets = [
         ("🧭 Підключення магазину — що зроблено і що далі", {
@@ -311,6 +312,15 @@ class ShopAdmin(admin.ModelAdmin):
             "fields": ["order_flow_col", "shipped_on"],
             "description": "Статуси замовлення з сайту за вашими налаштуваннями: хто переводить далі і що тоді "
                            "відбувається. Тут же — коли замовлення стає «Відправлено»; решта — за посиланнями в рядках.",
+        }),
+        ("📥 Прийом замовлень — портал сайту /marketplace/", {
+            "fields": ["intake_mode", "intake_hours", "intake_ship", "intake_ship_mail", "intake_notify",
+                       "intake_handover", "intake_col"],
+            "description": "Як на порталі продавця DigiKey: нове замовлення спершу приймають («✓ Прийняти» — "
+                           "«В обробці», «✕ Відхилити» — «Скасовано»), потім відправляють з трек-номером. У порталі "
+                           "сайту це роблять люди з «👥 Доступ до адмінки сайту» (адміністратор, менеджер) з правом "
+                           "змінювати замовлення в Minerva — тим самим шляхом, що картка замовлення (склад, CRM, "
+                           "сповіщення, історія). Ці ж налаштування адміністратор сайту бачить і змінює в порталі.",
         }),
         ("💳 Способи оплати на сайті", {
             "fields": ["payment_methods", "payment_default", "invoice_auto_send", "paid_order_status"],
@@ -496,6 +506,25 @@ class ShopAdmin(admin.ModelAdmin):
         from . import order_flow
         return order_flow.render(obj)
 
+    @admin.display(description="Останні дії в порталі")
+    def intake_col(self, obj):
+        """Хто що зробив із замовленнями в порталі сайту (ShopPortalAction) і адреса порталу."""
+        from django.utils import timezone
+        if not obj or not obj.pk:
+            return "Спершу збережіть магазин."
+        acts = list(obj.portal_actions.select_related("order")[:8])
+        url = (obj.url or "").rstrip("/")
+        head = format_html('Портал: <a href="{0}/marketplace/" target="_blank" rel="noopener">{0}/marketplace/</a>',
+                           url) if url.startswith("https://") else "Портал — на сайті магазину: /marketplace/"
+        if not acts:
+            return format_html("{}<br>Ще ніхто нічого не робив у порталі.", head)
+        rows = format_html_join("", "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>", (
+            (f"{timezone.localtime(a.at):%d.%m %H:%M}", a.order.order_number, a.get_action_display(),
+             a.user_name or "—", (a.text or "")[:80]) for a in acts))
+        more = reverse("admin:shop_shopportalaction_changelist") + f"?shop__id__exact={obj.pk}"
+        return format_html('{}<table class="of-table" style="margin-top:6px">{}</table>'
+                           '<div style="margin-top:4px"><a href="{}">Усі дії →</a></div>', head, rows, more)
+
     @admin.display(description="Пошта сайтів")
     def site_mail_col(self, obj):
         """Що фактично використовує кожен сайт для своїх листів (звіт сайту + налаштування Minerva)."""
@@ -602,7 +631,8 @@ class ShopAdmin(admin.ModelAdmin):
         labels = {"login": "вхід", "login_failed": "невдалий вхід", "settings": "змінено налаштування",
                   "pair": "підключено кодом", "logout": "вихід", "test": "перевірка",
                   "limits_reset": "скинуто блокування спроб",   # сайт /admin/ → «🚦 Блокування»
-                  "portal_login": "вхід у портал магазину", "portal_login_failed": "невдалий вхід у портал"}
+                  "portal_login": "вхід у портал магазину", "portal_login_failed": "невдалий вхід у портал",
+                  "portal_intake": "змінено прийом замовлень (портал)"}
         rows = format_html_join("", "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>", (
             (f"{timezone.localtime(e.at):%d.%m %H:%M}", e.site or "—", e.user or "—", labels.get(e.action, e.action),
              ", ".join((e.details or {}).get("fields") or []) or "") for e in events))
@@ -1657,6 +1687,32 @@ class _ZeroResultsFilter(admin.SimpleListFilter):
         if self.value() == "0":
             return queryset.filter(zero_results=0)
         return queryset
+
+
+@admin.register(ShopPortalAction)
+class ShopPortalActionAdmin(admin.ModelAdmin):
+    """📥 Що зробили із замовленнями в порталі магазину на сайті (shop/intake.py) — лише перегляд."""
+    list_display = ["at", "shop", "order_col", "action", "user_name", "text_col"]
+    list_filter = ["shop", "action"]
+    search_fields = ["order__order_number", "user_name", "text"]
+    date_hierarchy = "at"
+    list_select_related = ["shop", "order"]
+    readonly_fields = ["shop", "order", "user", "user_name", "at", "action", "text", "details"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="Замовлення", ordering="order__order_number")
+    def order_col(self, obj):
+        return format_html('<a href="{}">{}</a>', reverse("admin:sales_salesorder_change", args=[obj.order_id]),
+                           obj.order.order_number)
+
+    @admin.display(description="Текст")
+    def text_col(self, obj):
+        return (obj.text or "")[:120]
 
 
 @admin.register(ShopSearchQuery)

@@ -79,6 +79,9 @@ def steps(shop: Shop) -> list[dict]:
     no_stock = shop.is_test and not shop.test_affects_stock
     invoice = _invoice_auto()
     paid_to = shop.paid_order_status
+    portal = shop.intake_mode == Shop.INTAKE_PORTAL           # 📥 shop/intake.py
+    auto = shop.intake_mode == Shop.INTAKE_AUTO
+    portal_ship = shop.intake_ship == Shop.INTAKE_SHIP_PORTAL
     stock_page = _page("admin:inventory_inventorysettings_changelist", "Склад → налаштування")
     notify_page = _page("admin:config_notificationsettings_changelist", "Налаштування → Сповіщення")
 
@@ -117,7 +120,8 @@ def steps(shop: Shop) -> list[dict]:
     if stripe:
         who.append((AUTO, "Stripe — сам, щойно покупець заплатив"))
     if offline:
-        who.append((PERSON, "Ви — " + ", ".join(offline) + ": «Статус оплати» → «Оплачено» в картці замовлення"))
+        who.append((PERSON, "Ви — " + ", ".join(offline) + ": «Статус оплати» → «Оплачено» в картці замовлення"
+                    + (" або «💶 Оплачено» в порталі сайту" if shop.intake_mode != Shop.INTAKE_MINERVA else "")))
     rows.append({
         "status": "💳 Оплачено",
         "who": who,
@@ -129,9 +133,15 @@ def steps(shop: Shop) -> list[dict]:
     })
     rows.append({
         "status": "⚙️ В обробці",
-        "who": ([(AUTO, "Minerva — після оплати")] if paid_to else []) + [(PERSON, "Ви — у картці замовлення")],
-        "what": ["збираєте й пакуєте замовлення"],
-        "links": [],
+        "who": ([(AUTO, "Minerva — одразу, щойно замовлення надійшло (прийом «само»)")] if auto else [])
+        + ([(AUTO, "Minerva — після оплати")] if paid_to and not auto else [])
+        + ([(PERSON, "Команда в порталі сайту — «✓ Прийняти»")] if portal else [])
+        + [(PERSON, "Ви — у картці замовлення")],
+        "what": [x for x in (
+            "збираєте й пакуєте замовлення",
+            "✉️ «Прийнято — відправити» — " + str(shop.intake_handover.count()) + " люд."
+            if shop.intake_handover.exists() else "") if x],
+        "links": [_go("intake_mode", "Прийом замовлень")],
     })
     mail = _ship_mail()
     tracking = _tracking_on()
@@ -140,6 +150,9 @@ def steps(shop: Shop) -> list[dict]:
     else:
         ship_who = ([(AUTO, "Трекінг — коли перевізник забрав посилку")] if tracking else []) + [
             (PERSON, "Ви — «✅ Відправлено» на сторінці відправлення")]
+    if portal_ship:
+        ship_who = ship_who + [(PERSON, "Команда в порталі сайту — «🚚 Відправлено» з трек-номером"
+                                + (" (і лист покупцю)" if shop.intake_ship_mail else ""))]
     rows.append({
         "status": "🚚 Відправлено",
         "who": ship_who,
@@ -158,7 +171,9 @@ def steps(shop: Shop) -> list[dict]:
     })
     rows.append({
         "status": "✖ Скасовано",
-        "who": [(PERSON, "Ви — у картці замовлення"), (SITE, "або сайт (скасування через API)")],
+        "who": [(PERSON, "Ви — у картці замовлення")]
+        + ([(PERSON, "Команда в порталі сайту — «✕ Відхилити» з причиною")] if portal else [])
+        + [(SITE, "або сайт (скасування через API)")],
         "what": [x for x in (stock_at("cancelled"),) if x],
         "links": [],
     })

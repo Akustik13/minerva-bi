@@ -258,10 +258,12 @@ def customer_detail(c, *, orders_limit=ORDERS_IN_CARD, searches_limit=SEARCHES_I
 KINDS = {"order": "SALE", "quote": "QUOTE"}
 
 # Групи замовлень, як вкладки «Orders» порталу продавця DigiKey (портал магазину sevskiy.de/marketplace, REST ?group=)
-GROUPS = [("new", "Нові"), ("to_ship", "До відправки"), ("unpaid", "Не оплачені"), ("shipped", "Відправлені"),
+GROUPS = [("new", "Нові"), ("ready", "Треба відправити"), ("to_ship", "До відправки"),
+          ("prepay", "Чекають оплати"), ("unpaid", "Не оплачені"), ("shipped", "Відправлені"),
           ("delivered", "Доставлені"), ("quotes", "Запити пропозиції"), ("cancelled", "Скасовані"), ("all", "Усі")]
 OPEN_STATUSES = ("received", "processing")
 UNPAID = ("unpaid", "pending", "failed")
+PAY_LATER = ("invoice", "cod")         # рахунок і Nachnahme оплачують після відправки — їх відправляють неоплаченими
 
 
 def group_q(group):
@@ -270,6 +272,11 @@ def group_q(group):
     rules = {
         "new": sale & Q(status="received"),
         "to_ship": sale & Q(status__in=OPEN_STATUSES, shipped_at__isnull=True),
+        # ще не відправлені: «треба відправити» — оплачені (і рахунок / Nachnahme), «чекають оплати» — решта
+        "ready": sale & Q(status__in=OPEN_STATUSES, shipped_at__isnull=True)
+        & ~(Q(payment_status__in=UNPAID) & ~Q(payment_method__in=PAY_LATER)),
+        "prepay": sale & Q(status__in=OPEN_STATUSES, shipped_at__isnull=True, payment_status__in=UNPAID)
+        & ~Q(payment_method__in=PAY_LATER),
         "unpaid": sale & Q(payment_status__in=UNPAID) & ~Q(status="cancelled"),
         "shipped": Q(status="shipped"),
         "delivered": Q(status="delivered"),

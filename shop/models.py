@@ -251,6 +251,46 @@ class Shop(models.Model):
                   "«Отримано» чи «В обробці» стає «Відправлено» (дата відправлення — сьогодні); частинами — лише коли "
                   "в посилках усе. Склад — за режимом складу (у режимі «при відправці» товар списується тоді ж).",
     )
+    # ── 📥 Прийом замовлень — портал сайту /marketplace/ (shop/intake.py) ──
+    INTAKE_PORTAL, INTAKE_MINERVA, INTAKE_AUTO = "portal", "minerva", "auto"
+    intake_mode = models.CharField(
+        "Хто приймає нові замовлення", max_length=10, default=INTAKE_PORTAL,
+        choices=[(INTAKE_PORTAL, "Команда в порталі сайту (/marketplace/) — «✓ Прийняти» / «✕ Відхилити», "
+                                 "і як завжди в Minerva"),
+                 (INTAKE_MINERVA, "Лише в Minerva — портал показує замовлення, але не змінює їх"),
+                 (INTAKE_AUTO, "Ніхто — нове замовлення з сайту одразу стає «В обробці»")],
+        help_text="Прийняти — замовлення з «Отримано» стає «В обробці» (як на порталі продавця DigiKey: спершу "
+                  "підтвердити, потім відправити). Відхилити — «Скасовано» з причиною, товар повертається на склад. "
+                  "Хто саме може натиснути — роль у «👥 Доступ до адмінки сайту» (адміністратор, менеджер) і право "
+                  "змінювати замовлення в Minerva.",
+    )
+    intake_hours = models.PositiveSmallIntegerField(
+        "Прийняти протягом, год", default=24,
+        help_text="Довше — у порталі «⏰ Прострочено прийняття». 0 — без строку.",
+    )
+    INTAKE_SHIP_PORTAL, INTAKE_SHIP_MINERVA = "portal", "minerva"
+    intake_ship = models.CharField(
+        "Хто відправляє прийняте", max_length=10, default=INTAKE_SHIP_PORTAL,
+        choices=[(INTAKE_SHIP_PORTAL, "Команда в порталі — «🚚 Відправлено» з трек-номером (і склад у Minerva, "
+                                      "як завжди)"),
+                 (INTAKE_SHIP_MINERVA, "Лише склад у Minerva (етикетки UPS / DHL, «📦 Відправка сьогодні») — "
+                                       "портал показує трек-номер")],
+    )
+    intake_ship_mail = models.BooleanField(
+        "Лист покупцю з трек-номером після «🚚 Відправлено» в порталі", default=True,
+        help_text="Той самий лист, що «Надіслати клієнту» (шаблон — «Налаштування → Сповіщення»; там же лист "
+                  "покупцям вимикається для всіх). У порталі галочку можна зняти для одного замовлення.",
+    )
+    intake_notify = models.ManyToManyField(
+        "auth.User", blank=True, related_name="shop_intake_new", verbose_name="Кому повідомляти про нове замовлення",
+        help_text="Лист і Telegram (Telegram ID у «Моїх налаштуваннях») з посиланням на замовлення в порталі.",
+    )
+    intake_handover = models.ManyToManyField(
+        "auth.User", blank=True, related_name="shop_intake_handover",
+        verbose_name="Кому передати прийняте замовлення (відправка)",
+        help_text="Після «✓ Прийняти» (і після автоматичного прийняття) — лист і Telegram: що відправити й до "
+                  "якого дня.",
+    )
     # ── Онлайн-оплата Stripe (shop/payments.py) ──
     stripe_enabled = models.BooleanField(
         "Stripe у касі", default=False,
@@ -851,9 +891,11 @@ class ShopStaff(models.Model):
              (ROLE_MANAGER, "Менеджер магазину — налаштування без ключів і паролів"),
              (ROLE_VIEWER, "Перегляд — лише бачить налаштування")]
     # Що дозволено на сайті (сайт перевіряє за цим списком); orders.view — портал магазину /marketplace/
-    # (shop/portal.py: що саме видно — ще й за правами людини в Minerva)
-    PERMISSIONS = {ROLE_ADMIN: ["settings.view", "settings.edit", "secrets.edit", "pair", "orders.view"],
-                   ROLE_MANAGER: ["settings.view", "settings.edit", "orders.view"],
+    # (shop/portal.py: що саме видно — ще й за правами людини в Minerva), orders.edit — прийняти / відхилити /
+    # відправлено / оплачено / нотатка в порталі (shop/intake.py: ще й право змінювати замовлення в Minerva)
+    PERMISSIONS = {ROLE_ADMIN: ["settings.view", "settings.edit", "secrets.edit", "pair", "orders.view",
+                                "orders.edit"],
+                   ROLE_MANAGER: ["settings.view", "settings.edit", "orders.view", "orders.edit"],
                    ROLE_VIEWER: ["settings.view", "orders.view"]}
     shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="staff", verbose_name="Магазин")
     user = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="shop_roles",
@@ -909,6 +951,32 @@ class ShopSiteEvent(models.Model):
 
     def __str__(self):
         return f"{self.at:%d.%m.%Y %H:%M} · {self.site} · {self.user} · {self.action}"
+
+
+class ShopPortalAction(models.Model):
+    """Що зробили із замовленням у порталі магазину на сайті (/marketplace/, shop/intake.py) і автоматичний прийом:
+    хто, коли, дія, текст (причина відхилення, трек-номер, нотатка). Не видаляється разом з журналом адмінки сайту."""
+    ACCEPT, REJECT, SHIP, PAID, NOTE, AUTO = "accept", "reject", "ship", "paid", "note", "auto"
+    ACTIONS = [(ACCEPT, "✓ Прийнято"), (REJECT, "✕ Відхилено"), (SHIP, "🚚 Відправлено"), (PAID, "💶 Оплачено"),
+               (NOTE, "📝 Нотатка"), (AUTO, "🤖 Прийнято само")]
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="portal_actions", verbose_name="Магазин")
+    order = models.ForeignKey("sales.SalesOrder", on_delete=models.CASCADE, related_name="portal_actions",
+                              verbose_name="Замовлення")
+    user = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                             verbose_name="Хто")
+    user_name = models.CharField("Ім'я", max_length=150, blank=True, default="")
+    at = models.DateTimeField("Коли", auto_now_add=True)
+    action = models.CharField("Дія", max_length=10, choices=ACTIONS)
+    text = models.TextField("Текст", blank=True, default="")
+    details = models.JSONField("Подробиці", default=dict, blank=True)
+
+    class Meta:
+        verbose_name = "Дія в порталі магазину"
+        verbose_name_plural = "📥 Дії в порталі магазину"
+        ordering = ["-at", "-pk"]
+
+    def __str__(self):
+        return f"{self.at:%d.%m.%Y %H:%M} · {self.order_id} · {self.get_action_display()}"
 
 
 class ShopSearchQuery(models.Model):

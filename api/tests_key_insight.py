@@ -90,6 +90,8 @@ class CapabilityTests(InsightBase):
         self.assertEqual(rows[("POST", "/api/v1/knowledge/status/")]["scope"], "knowledge:write")
         self.assertEqual(rows[("POST", "/api/v1/shop/pair/")]["access"], "nokey")
         self.assertEqual(rows[("DELETE", "/api/v1/orders/{pk}/")]["access"], "unsupported")
+        portal_act = rows[("POST", "/api/v1/shop/portal/orders/{number}/{do}/")]        # лише ключ сайту магазину
+        self.assertEqual((portal_act["access"], portal_act["kind"]), ("denied", "write"))
         sm = key_insight.summary(list(rows.values()))
         self.assertEqual(sm["write"], 0)
         self.assertGreater(sm["denied"], 10)

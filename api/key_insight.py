@@ -598,6 +598,8 @@ def _access(ctx: KeyContext, cls, action, scope, uses_key, ekey) -> tuple[str, s
         return "denied", "ключ магазину не має доступу до бази знань"
     if ctx.key.shop_id and getattr(cls, "shop_key_forbidden", False):          # наради (api/meetings_views.py)
         return "denied", getattr(cls, "shop_denied_text", "") or "ключ магазину не має доступу"
+    if getattr(cls, "shop_key_only", False) and ctx.bound is None:            # портал магазину (api/shop_portal.py)
+        return "denied", "лише ключ сайту, прив'язаний до магазину"
     if scope is None:
         return "allowed", "будь-який ключ"
     if scope in ctx.scopes:
@@ -616,6 +618,9 @@ def _notes(ctx: KeyContext, ekey: str) -> list[str]:
         default = ctx.key.default_source or "api"
         out.append(f"джерело нових замовлень: source із запиту, інакше «{default}»"
                    + (f"; замовлення магазину — «{source}»" if source else ""))
+    if view.startswith("Portal") and ctx.bound is not None:
+        out.append("лише з токеном співробітника (вхід у портал /marketplace/); що видно й що можна змінити — "
+                   "за правами людини в Minerva і роллю на сайті")
     if view == "ProductViewSet" and ctx.bound is not None:
         out.append(f"лише товари, видимі в магазині «{ctx.bound}»")
     if view == "WebhookViewSet":

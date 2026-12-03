@@ -971,8 +971,8 @@ app.listen(3000);
 ## 11d. Портал магазину на сайті (`/shop/portal/…`, сторінка сайту `/marketplace/`)
 
 Для сторінки сайту `https://<сайт>/marketplace/` — команда магазину бачить там замовлення, покупців, оплати, товари й
-звіти (як портал продавця DigiKey). Крок 1 — лише читання. Ключ сайту сам нічого не отримує: потрібен ще **токен
-людини**, яка увійшла логіном Minerva.
+звіти (як портал продавця DigiKey) і приймає, відхиляє, відправляє замовлення (крок 2). Ключ сайту сам нічого не
+отримує: потрібен ще **токен людини**, яка увійшла логіном Minerva.
 
 1. Вхід: `POST shop/staff/login/` (ключ сайту) з `{login, password, site, portal: true}` → як звичайний вхід в адмінку
    сайту + `portal_token` (підпис Minerva, `portal_hours` = 8 год), `rights` {orders, customers, products}. Без ролі
@@ -986,15 +986,22 @@ app.listen(3000);
 
 | Запит | Що віддає |
 |---|---|
-| `GET shop/portal/` | `{me {username, name, role, role_label, rights}, shop {code, name, currency, test, accounts_enabled}, groups [{key, label, count}], recent (8 замовлень), stats (30 днів)}` |
-| `GET shop/portal/orders/` | як `shop/orders/` + `group` = new / to_ship / unpaid / shipped / delivered / quotes / cancelled / all (вкладки порталу) |
-| `GET shop/portal/orders/{номер}/` · `…/documents/{файл}/` | як `shop/orders/{номер}/` і PDF документа |
+| `GET shop/portal/` | `{me {username, name, role, role_label, rights}, shop {code, name, currency, test, accounts_enabled}, groups [{key, label, count}], recent (8 замовлень), stats (30 днів), intake {mode, ship, hours, can_act, can_settings, overdue}}` |
+| `GET shop/portal/orders/` | як `shop/orders/` + `group` = new / ready / to_ship / prepay / unpaid / shipped / delivered / quotes / cancelled / all / overdue (вкладки порталу; ready — не відправлені й оплачені, а також рахунок / Nachnahme; prepay — не відправлені, чекають оплати; overdue — нові довше за «Прийняти протягом») |
+| `GET shop/portal/orders/{номер}/` · `…/documents/{файл}/` | як `shop/orders/{номер}/` + `waiting` {since, hours, limit, overdue}, `internal_note`, `actions` {accept, reject, ship, paid, note: {ok, why}}, `history` (дії в порталі), `carriers`, `ship_mail`; і PDF документа |
+| `POST shop/portal/orders/{номер}/{дія}/` | дія = `accept` {ship_by?} / `reject` {reason ≥ 3} / `ship` {carrier, tracking, notify?} / `paid` / `note` {text ≤ 500}; `expect` — статус, який бачила людина (інший → 409 `stale`) → `{ok, message, order}` (свіжа картка). Не дозволено — 409 `not_allowed` з причиною (роль «Перегляд» / без права змінювати замовлення — 403) |
+| `GET` / `POST shop/portal/intake/` | налаштування прийому: `{mode portal / minerva / auto, hours, ship portal / minerva, ship_mail, notify [id], handover [id], choices, people [{id, name}], can_edit, carriers}`; POST — ті самі ключі (лише змінені), право — роль з `settings.edit` + `shop.change_shop` |
 | `GET shop/portal/customers/` · `…/customers/{id\|email}/` | як `shop/customers/` (суми — лише з правом на замовлення) |
 | `GET shop/portal/products/` | позиції магазину: `q`, `visible` (1 / 0) → `{sku, name, category, visible, price, currency, price_source, discount_percent, lifecycle, min_qty, available, incoming, updated_at}` |
 | `GET shop/portal/stats/` | як `shop/stats/` |
 
-Логіка — `shop/portal.py` (токен, права, огляд), `shop/customer_data.py` (групи, позиції), представлення —
-`api/shop_portal.py`, тести — `shop/tests_portal.py`. Сайт: `api/marketplace/index.php` (вхід, сесія — файл у
+Дії порталу — той самий шлях, що збереження картки замовлення в адмінці (`SalesOrderAdmin.save_form` →
+`save_model` → `log_change`: склад, CRM, сповіщення, LogEntry), під `select_for_update`; натиснути може роль з
+`orders.edit` (адміністратор, менеджер) з `sales.change_salesorder` у Minerva. Кожна дія — `ShopPortalAction`.
+
+Логіка — `shop/portal.py` (токен, права, огляд), `shop/customer_data.py` (групи, позиції), `shop/intake.py` (дії,
+налаштування, повідомлення), представлення — `api/shop_portal.py`, тести — `shop/tests_portal.py`,
+`shop/tests_intake.py`. Сайт: `api/marketplace/index.php` (вхід, сесія — файл у
 `private/runtime/marketplace`, cookie `sevskiy_market` HttpOnly SameSite=Strict, POST — лише з того самого сайту) і
 сторінка `marketplace/` (`index.php`, `portal.js`, `portal.css`). Помилки — `{ok: false, code, message}`.
 

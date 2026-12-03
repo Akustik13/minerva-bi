@@ -78,14 +78,20 @@ def me(staff) -> dict:
 def summary(shop, staff) -> dict:
     """Перша сторінка порталу: хто, вкладки замовлень з лічильниками, останні замовлення, огляд за 30 днів."""
     from . import customer_data as data
+    from . import intake
     r = rights(staff)
     out = {"me": me(staff), "shop": {"code": shop.slug, "name": shop.name, "currency": shop.currency,
                                      "test": shop.is_test, "accounts_enabled": shop.accounts_enabled},
-           "groups": [], "recent": [], "stats": None}
+           "groups": [], "recent": [], "stats": None,
+           "intake": {"mode": shop.intake_mode, "ship": shop.intake_ship, "hours": shop.intake_hours,
+                      "can_act": intake.can_edit(staff), "can_settings": intake.can_settings(staff),
+                      "overdue": 0}}
     if r["orders"]:
         counts = data.group_counts(data.orders(shop))
         out["groups"] = [{"key": g, "label": label, "count": counts.get(g, 0)} for g, label in data.GROUPS]
-        out["recent"] = [data.order_row(o) for o in data.orders(shop)[:RECENT]]
+        out["intake"]["overdue"] = data.orders(shop).filter(intake.overdue_q(shop)).count()
+        out["recent"] = [dict(data.order_row(o), waiting=intake.waiting(o, shop))
+                         for o in data.orders(shop)[:RECENT]]
     if r["orders"] or r["customers"]:
         out["stats"] = data.stats(shop, 30, people=r["customers"], money=r["orders"])
     return out

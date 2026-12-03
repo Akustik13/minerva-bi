@@ -95,15 +95,22 @@ class PortalTests(TestCase):
         d = self.get("", t).json()
         self.assertEqual(d["me"]["username"], "slava")
         counts = {g["key"]: g["count"] for g in d["groups"]}
-        self.assertEqual(counts, {"new": 1, "to_ship": 2, "unpaid": 2, "shipped": 1, "delivered": 1, "quotes": 1,
-                                  "cancelled": 1, "all": 6})
+        self.assertEqual(counts, {"new": 1, "ready": 1, "to_ship": 2, "prepay": 1, "unpaid": 2, "shipped": 1,
+                                  "delivered": 1, "quotes": 1, "cancelled": 1, "all": 6})
         self.assertEqual(len(d["recent"]), 6)
         self.assertEqual(d["stats"]["orders"]["total"], 6)
         to_ship = self.get("orders/", t, group="to_ship").json()
         self.assertEqual(sorted(o["order_number"] for o in to_ship["results"]), ["PO-1", "PO-2"])
+        ready = self.get("orders/", t, group="ready").json()                       # оплачене — відправляти
+        self.assertEqual([o["order_number"] for o in ready["results"]], ["PO-2"])
+        prepay = self.get("orders/", t, group="prepay").json()                     # Vorkasse ще не оплачено
+        self.assertEqual([o["order_number"] for o in prepay["results"]], ["PO-1"])
         unpaid = self.get("orders/", t, group="unpaid").json()
         self.assertEqual(sorted(o["order_number"] for o in unpaid["results"]), ["PO-1", "PO-4"])
         self.assertEqual(self.get("orders/", t, group="nope").status_code, 400)
+        self.order("PO-6", status="processing", payment="unpaid", method="invoice")
+        ready = self.get("orders/", t, group="ready").json()
+        self.assertEqual(sorted(o["order_number"] for o in ready["results"]), ["PO-2", "PO-6"])
         d = self.get("orders/PO-1/", t).json()
         self.assertEqual((d["status"], d["account"]["email"]), ("received", "einkauf@firma.de"))
         self.assertEqual(self.get("orders/OTH-1/", t).status_code, 404)              # інший магазин

@@ -83,3 +83,15 @@ def _label_created(sender, instance, created=False, raw=False, **kwargs):
     from .label_status import safe_apply
     pk = instance.pk
     transaction.on_commit(lambda: safe_apply(pk))
+
+
+@receiver(post_save, sender="shop.ShopOrder", dispatch_uid="shop_intake_new_order")
+def _new_site_order(sender, instance, created=False, raw=False, **kwargs):
+    """Нове замовлення з сайту (створено ShopOrder) → після commit «📥 Прийом замовлень»: режим «само» — одразу
+    «В обробці», повідомлення людям з «Кому повідомляти про нове замовлення» (shop/intake.py)."""
+    if raw or not created or not instance.order_id:
+        return
+    from django.db import transaction
+    from .intake import new_order_safe
+    pk = instance.order_id
+    transaction.on_commit(lambda: new_order_safe(pk))
