@@ -257,12 +257,41 @@ def customer_detail(c, *, orders_limit=ORDERS_IN_CARD, searches_limit=SEARCHES_I
 
 KINDS = {"order": "SALE", "quote": "QUOTE"}
 
+# Групи замовлень, як вкладки «Orders» порталу продавця DigiKey (портал магазину sevskiy.de/marketplace, REST ?group=)
+GROUPS = [("new", "Нові"), ("to_ship", "До відправки"), ("unpaid", "Не оплачені"), ("shipped", "Відправлені"),
+          ("delivered", "Доставлені"), ("quotes", "Запити пропозиції"), ("cancelled", "Скасовані"), ("all", "Усі")]
+OPEN_STATUSES = ("received", "processing")
+UNPAID = ("unpaid", "pending", "failed")
+
+
+def group_q(group):
+    """Умова групи (GROUPS) для queryset SalesOrder; невідома група — DataError 400."""
+    sale = Q(document_type="SALE")
+    rules = {
+        "new": sale & Q(status="received"),
+        "to_ship": sale & Q(status__in=OPEN_STATUSES, shipped_at__isnull=True),
+        "unpaid": sale & Q(payment_status__in=UNPAID) & ~Q(status="cancelled"),
+        "shipped": Q(status="shipped"),
+        "delivered": Q(status="delivered"),
+        "quotes": Q(document_type="QUOTE") & ~Q(status="cancelled"),
+        "cancelled": Q(status="cancelled"),
+        "all": Q(),
+    }
+    if group not in rules:
+        raise DataError(400, "bad_group", "group: " + " / ".join(rules))
+    return rules[group]
+
+
+def group_counts(qs) -> dict:
+    """{група: кількість} для вкладок (одним запитом)."""
+    return qs.aggregate(**{g: Count("id", filter=group_q(g)) for g, _label in GROUPS})
+
 
 def orders(shop=None, *, status="", payment_status="", payment_method="", kind="", since=None, until=None, q="",
-           account=None, with_account=None, country="", open_only=None, only=None):
+           account=None, with_account=None, country="", open_only=None, group="", only=None):
     """Замовлення магазину: джерело = код магазину (shop=None — усіх магазинів), новіші першими.
     account — лише замовлення цього акаунта покупця; with_account — з кабінету (True) / без нього (False);
-    since / until — дата замовлення; open_only — ще не відправлені (sales.revenue.to_ship)."""
+    since / until — дата замовлення; open_only — ще не відправлені (sales.revenue.to_ship); group — GROUPS."""
     from sales.models import SalesOrder
     from .models import Shop
     qs = SalesOrder.objects.all()
@@ -275,6 +304,8 @@ def orders(shop=None, *, status="", payment_status="", payment_method="", kind="
             qs = qs.filter(source=shop.slug)
         elif only is None:
             qs = qs.filter(source__in=Shop.objects.values("slug"))
+    if group:
+        qs = qs.filter(group_q(str(group).strip()))
     if status:
         wanted = [s.strip() for s in str(status).split(",") if s.strip()]
         qs = qs.filter(status__in=wanted)
@@ -393,6 +424,40 @@ def _detail_no_info(o, info) -> dict:
     except Exception:  # noqa: BLE001 — тимчасовий ShopOrder без pk: документи / номери не потрібні
         return {"lines": [{"sku": ln.product.sku, "name": ln.product.name, "qty": ln.qty,
                            "unit_price": ln.unit_price, "total": _money(ln.total_price)} for ln in o.lines.all()]}
+
+
+# ── Товари магазину ──────────────────────────────────────────────────────────
+
+def listings(shop, *, q="", visible=None, stock=None):
+    """Позиції магазину (асортимент): усі, і сховані, з товаром і категорією."""
+    from .models import ShopListing
+    qs = ShopListing.objects.filter(shop=shop).select_related("product")
+    q = str(q or "").strip()[:100]
+    for word in q.split():
+        qs = qs.filter(Q(product__sku__icontains=word) | Q(product__name__icontains=word)
+                       | Q(product__category__icontains=word))
+    v = flag(visible)
+    if v is not None:
+        qs = qs.filter(is_visible=v)
+    return qs.order_by("product__sku")
+
+
+def listing_rows(items, shop) -> list:
+    """Рядки позицій зі складом (доступно — як у магазині й огляді складу, stock.stock_map)."""
+    from inventory.services.stock import stock_map
+    items = list(items)
+    stock = stock_map([i.product_id for i in items])
+    out = []
+    for i in items:
+        p = i.product
+        st = stock.get(p.pk)
+        out.append({"sku": p.sku, "name": p.name, "category": p.category or "",
+                    "visible": i.is_visible, "price": i.effective_price, "currency": shop.currency,
+                    "price_source": i.price_source, "discount_percent": i.discount_percent,
+                    "lifecycle": i.effective_lifecycle, "min_qty": i.min_qty,
+                    "available": getattr(st, "_available", None), "incoming": getattr(st, "_incoming", None),
+                    "updated_at": i.updated_at})
+    return out
 
 
 # ── 📊 Огляд магазину ────────────────────────────────────────────────────────

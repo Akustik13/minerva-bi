@@ -6648,6 +6648,7 @@
 {"uk": "Відправлень за тиждень: 12 📦 Топ товарів (Тижневий звіт): 1. AN220207-001 Resistor | 48 шт 2. BC547 Transistor | 30 шт 3. LM358 Op-Amp | 20 шт ... (до 5 позицій)", "en": "Shipments this week: 12 📦 Top products (Weekly report): 1. AN220207-001 Resistor | 48 pcs 2. BC547 Transistor | 30 pcs 3. LM358 Op-Amp | 20 pcs ... (up to 5 items)", "de": "Sendungen in der Woche: 12 📦 Top-Artikel (Wochenbericht): 1. AN220207-001 Resistor | 48 Stk. 2. BC547 Transistor | 30 Stk. 3. LM358 Op-Amp | 20 Stk. ... (bis zu 5 Positionen)"}
 {"uk": "Відправлень ще немає.", "en": "No shipments yet.", "de": "Noch keine Sendungen."}
 {"uk": "Відправлень: {0}", "en": "Shipments: {0}", "de": "Sendungen: {0}"}
+{"uk": "Відправлені", "en": "Shipped", "de": "Versendet"}
 {"uk": "Відправляю...", "en": "Sending...", "de": "Wird gesendet..."}
 {"uk": "Відправляємо запит до scraper-worker...", "en": "Sending request to scraper-worker...", "de": "Anfrage an scraper-worker wird gesendet..."}
 {"uk": "Відправляєте не все замовлення одразу? Впишіть, скільки чого лежить у цій посилці. Решта", "en": "Not shipping the whole order at once? Enter how much of each item is in this parcel. The rest", "de": "Nicht den ganzen Auftrag auf einmal? Tragen Sie ein, wie viel von jeder Position in diesem Paket ist. Der Rest"}
@@ -7275,6 +7276,7 @@
 {"uk": "До 20 символів", "en": "Up to 20 characters", "de": "Bis zu 20 Zeichen"}
 {"uk": "До агенди вже додано {0} файлів", "en": "{0} files are already attached to the agenda", "de": "Zur Tagesordnung sind schon {0} Dateien hinzugefügt"}
 {"uk": "До адресної книги", "en": "To address book", "de": "Ins Adressbuch"}
+{"uk": "До відправки", "en": "To ship", "de": "Zu versenden"}
 {"uk": "До закупівлі ще {0} посилок у дорозі", "en": "{0} more parcels of the purchase order are on the way", "de": "Noch {0} Pakete der Bestellung unterwegs"}
 {"uk": "До замовлення", "en": "To order", "de": "Zu bestellen"}
 {"uk": "До злиття", "en": "Before the merge", "de": "Vor der Zusammenführung"}
@@ -7663,6 +7665,7 @@
 {"uk": "Доступ до бази знань і RAG: люди × права (rag_assistant/access.py, KnowledgeSettingsAdmin.access_view)", "en": "Access to the knowledge base and RAG: people × rights (rag_assistant/access.py, KnowledgeSettingsAdmin.access_view)", "de": "Zugriff auf Wissensdatenbank und RAG: Personen × Rechte (rag_assistant/access.py, KnowledgeSettingsAdmin.access_view)"}
 {"uk": "Доступ до всіх модулів", "en": "Access to all modules", "de": "Zugriff auf alle Module"}
 {"uk": "Доступ до модулів", "en": "Access to modules", "de": "Zugriff auf Module"}
+{"uk": "Доступ до порталу магазину знято в Minerva.", "en": "Access to the shop portal was removed in Minerva.", "de": "Der Zugang zum Shop-Portal wurde in Minerva entzogen."}
 {"uk": "Доступ до продажів, бухгалтерії та складу.", "en": "Access to sales, accounting and stock.", "de": "Zugriff auf Verkauf, Buchhaltung und Lager."}
 {"uk": "Доступ до системи", "en": "System access", "de": "Systemzugriff"}
 {"uk": "Доступ до складських операцій та відправлень.", "en": "Access to stock operations and shipments.", "de": "Zugriff auf Lagervorgänge und Sendungen."}
@@ -11011,6 +11014,7 @@
 {"uk": "Лише для кабелів. Без галочки етикетка складається з шаблону й лише завантажується. Файл цього артикула", "en": "Cables only. Without the checkbox the label is built from the template and only downloaded. The file of this SKU", "de": "Nur für Kabel. Ohne Häkchen wird das Etikett aus der Vorlage erstellt und nur heruntergeladen. Die Datei dieser Artikelnummer"}
 {"uk": "Лише для кабелів. Без галочки етикетка складається з шаблону й лише завантажується. Файл цього артикула, що вже є в базі (можливо, виправлений вручну), замінюється тільки після підтвердження.", "en": "Cables only. Without the checkbox the label is built from the template and only downloaded. The file of this SKU that is already in the database (possibly corrected manually) is replaced only after confirmation.", "de": "Nur für Kabel. Ohne Häkchen wird das Etikett aus der Vorlage erstellt und nur heruntergeladen. Die Datei dieser Artikelnummer, die bereits in der Datenbank vorhanden ist (möglicherweise manuell korrigiert), wird erst nach Bestätigung ersetzt."}
 {"uk": "Лише для ключа API сайту.", "en": "Only for a website API key.", "de": "Nur für den API-Schlüssel einer Website."}
+{"uk": "Лише для ключа сайту, прив'язаного до магазину.", "en": "Only for a website key bound to the shop.", "de": "Nur für einen Website-Schlüssel, der an den Shop gebunden ist."}
 {"uk": "Лише для нових позицій — ціни товарів, що вже є в магазині, не змінюються.", "en": "Only for new listings — prices of products already in the shop are not changed.", "de": "Nur für neue Positionen — Preise von Artikeln, die schon im Shop sind, bleiben unverändert."}
 {"uk": "Лише для одного магазину", "en": "For one shop only", "de": "Nur für einen Shop"}
 {"uk": "Лише для цього товару, у валюті DigiKey (може бути від'ємною). Порожньо — як у налаштуваннях.", "en": "For this product only, in DigiKey currency (can be negative). Empty — as in the settings.", "de": "Nur für diesen Artikel, in DigiKey-Währung (kann negativ sein). Leer — wie in den Einstellungen."}
@@ -12541,6 +12545,7 @@
 {"uk": "Не оплачено", "en": "Unpaid", "de": "Nicht bezahlt"}
 {"uk": "Не оплачено / очікує", "en": "Not paid / pending", "de": "Nicht bezahlt / ausstehend"}
 {"uk": "Не оплачено · {0}", "en": "Not paid · {0}", "de": "Nicht bezahlt · {0}"}
+{"uk": "Не оплачені", "en": "Unpaid", "de": "Unbezahlt"}
 {"uk": "Не оприбутковано: {0}", "en": "Not received: {0}", "de": "Nicht eingebucht: {0}"}
 {"uk": "Не отримали? Перевірте папку «Спам» або зачекайте 5 хвилин.", "en": "Didn't receive it? Check the “Spam” folder or wait 5 minutes.", "de": "Nichts erhalten? Prüfen Sie den Ordner „Spam“ oder warten Sie 5 Minuten."}
 {"uk": "Не перевіряється: {0}.", "en": "Not checked: {0}.", "de": "Nicht geprüft: {0}."}
@@ -17331,6 +17336,7 @@
 {"uk": "Сесія застаріла — завантажте файл знову.", "en": "The session has expired — upload the file again.", "de": "Die Sitzung ist abgelaufen — laden Sie die Datei erneut hoch."}
 {"uk": "Сесія застаріла — починайте спочатку.", "en": "The session has expired — start over.", "de": "Die Sitzung ist abgelaufen — beginnen Sie von vorn."}
 {"uk": "Сесія покупця", "en": "Customer session", "de": "Kundensitzung"}
+{"uk": "Сесія порталу закінчилась — увійдіть знову.", "en": "The portal session has expired — please sign in again.", "de": "Die Portal-Sitzung ist abgelaufen — bitte melden Sie sich erneut an."}
 {"uk": "Сесії покупців", "en": "Customer sessions", "de": "Kundensitzungen"}
 {"uk": "Сигнал, Wi-Fi, LTE", "en": "Signal, Wi-Fi, LTE", "de": "Signal, WLAN, LTE"}
 {"uk": "Сигнали", "en": "Signals", "de": "Signale"}
@@ -17444,6 +17450,7 @@
 {"uk": "Скасовано.", "en": "Cancelled.", "de": "Abgebrochen."}
 {"uk": "Скасовано: {0}", "en": "Cancelled: {0}", "de": "Storniert: {0}"}
 {"uk": "Скасовано: {0} задач.", "en": "Cancelled: {0} tasks.", "de": "Storniert: {0} Aufgaben."}
+{"uk": "Скасовані", "en": "Cancelled", "de": "Storniert"}
 {"uk": "Скасовані закупівлі", "en": "Cancelled purchase orders", "de": "Stornierte Bestellungen"}
 {"uk": "Скасовує закупівлю зовнішньої CRM.", "en": "Cancels a purchase order of the external CRM.", "de": "Storniert eine Bestellung des externen CRM."}
 {"uk": "Скасовує замовлення й повертає товар на склад (restock=false — лише знімає резерв). Відправлене чи доставлене — відмова 409.", "en": "Cancels the order and returns the goods to stock (restock=false — only releases the reservation). Shipped or delivered — rejected with 409.", "de": "Storniert den Auftrag und bucht die Ware ins Lager zurück (restock=false — hebt nur die Reservierung auf). Versendet oder zugestellt — Ablehnung mit 409."}
@@ -19107,6 +19114,7 @@
 {"uk": "У Minerva немає вашої поштової скриньки — скопіюйте підсумок текстом («📋 Копіювати текстом»)", "en": "You have no mailbox in Minerva — copy the summary as text (“📋 Copy as text”)", "de": "Sie haben kein Postfach in Minerva — kopieren Sie die Zusammenfassung als Text („📋 Als Text kopieren“)"}
 {"uk": "У Minerva немає вашої поштової скриньки — файли можна завантажити й надіслати самому", "en": "You have no mailbox in Minerva — download the files and send them yourself", "de": "Sie haben in Minerva kein Postfach — laden Sie die Dateien herunter und senden Sie sie selbst"}
 {"uk": "У Minerva немає ключа Anthropic — адміністратор додає його в «⚙️ Налаштування AI».", "en": "Minerva has no Anthropic key — the administrator adds it in “⚙️ AI settings”.", "de": "Minerva hat keinen Anthropic-Schlüssel — der Administrator trägt ihn in „⚙️ KI-Einstellungen“ ein."}
+{"uk": "У Minerva немає права це бачити.", "en": "No permission in Minerva to see this.", "de": "In Minerva fehlt die Berechtigung, dies zu sehen."}
 {"uk": "У Minerva створено проєкт {0} «{1}», зв'язаний з askDANTE.", "en": "Project {0} “{1}” created in Minerva, linked to askDANTE.", "de": "In Minerva wurde das Projekt {0} „{1}“ erstellt, verknüpft mit askDANTE."}
 {"uk": "У Minerva увімкнено, але на сайті кнопки немає: {0}.{1}", "en": "Enabled in Minerva, but the button is missing on the site: {0}.{1}", "de": "In Minerva aktiviert, aber die Schaltfläche fehlt auf der Website: {0}.{1}"}
 {"uk": "У Minerva: мають бути в індексі", "en": "In Minerva: should be in the index", "de": "In Minerva: sollen im Index sein"}
@@ -19281,6 +19289,7 @@
 {"uk": "Увесь рух", "en": "All movements", "de": "Alle Bewegungen"}
 {"uk": "Увійдіть в систему і почніть роботу", "en": "Sign in and get started", "de": "Melden Sie sich an und legen Sie los"}
 {"uk": "Увійдіть у Minerva й натисніть «🔑 Авторизувати» на сторінці DigiKey ще раз.", "en": "Log in to Minerva and click “🔑 Authorize” on the DigiKey page again.", "de": "Melden Sie sich bei Minerva an und klicken Sie auf der DigiKey-Seite erneut auf „🔑 Autorisieren“."}
+{"uk": "Увійдіть у портал магазину.", "en": "Please sign in to the shop portal.", "de": "Bitte melden Sie sich im Shop-Portal an."}
 {"uk": "Увійти", "en": "Sign in", "de": "Anmelden"}
 {"uk": "Увійти в Minerva", "en": "Log in to Minerva", "de": "Bei Minerva anmelden"}
 {"uk": "Увійти в {0}", "en": "Sign in to {0}", "de": "Bei {0} anmelden"}
@@ -21666,6 +21675,7 @@
 {"uk": "вхід заблоковано до {0}", "en": "login blocked until {0}", "de": "Anmeldung gesperrt bis {0}"}
 {"uk": "вхід персоналу сайту", "en": "website staff login", "de": "Anmeldung des Website-Personals"}
 {"uk": "вхід покупця", "en": "buyer login", "de": "Anmeldung des Käufers"}
+{"uk": "вхід у портал магазину", "en": "shop portal sign-in", "de": "Anmeldung im Shop-Portal"}
 {"uk": "вхід, реєстрація, замовлення зі статусом і трекінгом, адреси, безпека. Каса підставляє дані з кабінету. Деталі", "en": "login, registration, orders with status and tracking, addresses, security. The checkout fills in data from the account area. Details", "de": "Anmeldung, Registrierung, Aufträge mit Status und Sendungsverfolgung, Adressen, Sicherheit. Die Kasse übernimmt Daten aus dem Kundenbereich. Details"}
 {"uk": "вчасні поставки", "en": "on-time deliveries", "de": "pünktliche Lieferungen"}
 {"uk": "вчора", "en": "yesterday", "de": "gestern"}
@@ -23718,6 +23728,7 @@
 {"uk": "неактивний", "en": "inactive", "de": "inaktiv"}
 {"uk": "неактивних товарів з посиланням без копії: {0} — лише з галочкою нижче", "en": "inactive products with a link but no copy: {0} — only with the checkbox below", "de": "inaktive Artikel mit Link ohne Kopie: {0} — nur mit dem Häkchen unten"}
 {"uk": "невдалий вхід", "en": "failed login", "de": "fehlgeschlagene Anmeldung"}
+{"uk": "невдалий вхід у портал", "en": "failed portal sign-in", "de": "fehlgeschlagene Portal-Anmeldung"}
 {"uk": "невідома", "en": "unknown", "de": "unbekannt"}
 {"uk": "невідома відповідь", "en": "unknown reply", "de": "unbekannte Antwort"}
 {"uk": "невідома дія", "en": "unknown action", "de": "unbekannte Aktion"}

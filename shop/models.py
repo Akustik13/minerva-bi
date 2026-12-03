@@ -850,10 +850,11 @@ class ShopStaff(models.Model):
     ROLES = [(ROLE_ADMIN, "Адміністратор сайту — усі налаштування, ключі й паролі"),
              (ROLE_MANAGER, "Менеджер магазину — налаштування без ключів і паролів"),
              (ROLE_VIEWER, "Перегляд — лише бачить налаштування")]
-    # Що дозволено на сайті (сайт перевіряє за цим списком)
-    PERMISSIONS = {ROLE_ADMIN: ["settings.view", "settings.edit", "secrets.edit", "pair"],
-                   ROLE_MANAGER: ["settings.view", "settings.edit"],
-                   ROLE_VIEWER: ["settings.view"]}
+    # Що дозволено на сайті (сайт перевіряє за цим списком); orders.view — портал магазину /marketplace/
+    # (shop/portal.py: що саме видно — ще й за правами людини в Minerva)
+    PERMISSIONS = {ROLE_ADMIN: ["settings.view", "settings.edit", "secrets.edit", "pair", "orders.view"],
+                   ROLE_MANAGER: ["settings.view", "settings.edit", "orders.view"],
+                   ROLE_VIEWER: ["settings.view", "orders.view"]}
     shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="staff", verbose_name="Магазин")
     user = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="shop_roles",
                              verbose_name="Користувач Minerva")

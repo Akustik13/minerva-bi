@@ -968,6 +968,36 @@ app.listen(3000);
 Ніколи не віддаються: хеш пароля, сесії й посилання покупців, `client_secret` і адреса сторінки оплати Stripe. Сесія
 адмінки — лише читання й лише людині з правом бачити акаунти покупців / замовлення магазину.
 
+## 11d. Портал магазину на сайті (`/shop/portal/…`, сторінка сайту `/marketplace/`)
+
+Для сторінки сайту `https://<сайт>/marketplace/` — команда магазину бачить там замовлення, покупців, оплати, товари й
+звіти (як портал продавця DigiKey). Крок 1 — лише читання. Ключ сайту сам нічого не отримує: потрібен ще **токен
+людини**, яка увійшла логіном Minerva.
+
+1. Вхід: `POST shop/staff/login/` (ключ сайту) з `{login, password, site, portal: true}` → як звичайний вхід в адмінку
+   сайту + `portal_token` (підпис Minerva, `portal_hours` = 8 год), `rights` {orders, customers, products}. Без ролі
+   з правом `orders.view` (`ShopStaff.PERMISSIONS`: адміністратор, менеджер, перегляд) — 401, як неправильний пароль;
+   журнал адмінки сайту — `portal_login` / `portal_login_failed`.
+2. Далі кожен запит — ключ сайту (прив'язаний до магазину) **і** заголовок `X-Staff-Token: <portal_token>`. Немає
+   токена, чужий магазин (`login`), прострочений (`expired`) — 401; доступ до сайту знято або користувача вимкнено
+   (`no_access`) — 403 одразу. Сесія адмінки й ключ без магазину — 403.
+3. Що видно — за правами людини в Minerva (`rights`): `sales.view_salesorder` — замовлення й оплати,
+   `shop.view_shopcustomer` — покупці, `shop.view_shoplisting` — товари; без права — 403 `forbidden`.
+
+| Запит | Що віддає |
+|---|---|
+| `GET shop/portal/` | `{me {username, name, role, role_label, rights}, shop {code, name, currency, test, accounts_enabled}, groups [{key, label, count}], recent (8 замовлень), stats (30 днів)}` |
+| `GET shop/portal/orders/` | як `shop/orders/` + `group` = new / to_ship / unpaid / shipped / delivered / quotes / cancelled / all (вкладки порталу) |
+| `GET shop/portal/orders/{номер}/` · `…/documents/{файл}/` | як `shop/orders/{номер}/` і PDF документа |
+| `GET shop/portal/customers/` · `…/customers/{id\|email}/` | як `shop/customers/` (суми — лише з правом на замовлення) |
+| `GET shop/portal/products/` | позиції магазину: `q`, `visible` (1 / 0) → `{sku, name, category, visible, price, currency, price_source, discount_percent, lifecycle, min_qty, available, incoming, updated_at}` |
+| `GET shop/portal/stats/` | як `shop/stats/` |
+
+Логіка — `shop/portal.py` (токен, права, огляд), `shop/customer_data.py` (групи, позиції), представлення —
+`api/shop_portal.py`, тести — `shop/tests_portal.py`. Сайт: `api/marketplace/index.php` (вхід, сесія — файл у
+`private/runtime/marketplace`, cookie `sevskiy_market` HttpOnly SameSite=Strict, POST — лише з того самого сайту) і
+сторінка `marketplace/` (`index.php`, `portal.js`, `portal.css`). Помилки — `{ok: false, code, message}`.
+
 ## 12. Зовнішня RAG-система (читання каталогу і складу)
 
 RAG читає Minerva під час запиту (без індексації товарів у вектори). Ключ: лише `products:read` і `stock:read`.

@@ -601,7 +601,8 @@ class ShopAdmin(admin.ModelAdmin):
         events = list(obj.site_events.all()[:12])
         labels = {"login": "вхід", "login_failed": "невдалий вхід", "settings": "змінено налаштування",
                   "pair": "підключено кодом", "logout": "вихід", "test": "перевірка",
-                  "limits_reset": "скинуто блокування спроб"}   # сайт /admin/ → «🚦 Блокування»
+                  "limits_reset": "скинуто блокування спроб",   # сайт /admin/ → «🚦 Блокування»
+                  "portal_login": "вхід у портал магазину", "portal_login_failed": "невдалий вхід у портал"}
         rows = format_html_join("", "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>", (
             (f"{timezone.localtime(e.at):%d.%m %H:%M}", e.site or "—", e.user or "—", labels.get(e.action, e.action),
              ", ".join((e.details or {}).get("fields") or []) or "") for e in events))

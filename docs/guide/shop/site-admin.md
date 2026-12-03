@@ -6,7 +6,7 @@ where: 🏪 Інтернет-магазин → 🏬 Магазини → кар
 urls: /admin/shop/shop/, /admin/api/apikey/, /admin/api/webhook/
 roles: адміністратор
 keywords: адмінка сайту, admin сайту, Zu viele Versuche, блокування, ліміт спроб, IP, правила лімітів, без обмежень, мова адмінки, підключити сайт, код підключення, pairing, ключ API, токен, minerva_token, вебхук, webhook.php, перевірка зв'язку, доступ до адмінки сайту, ролі сайту, shop-config.php
-related: shop/overview, api/keys, api/webhooks, shop/test-shop, shop/mail
+related: shop/overview, shop/marketplace-portal, api/keys, api/webhooks, shop/test-shop, shop/mail
 ---
 
 ## Що це
@@ -39,6 +39,9 @@ related: shop/overview, api/keys, api/webhooks, shop/test-shop, shop/mail
 
 На сайті користувач входить своїм логіном або email Minerva. Після 5 невдалих спроб вхід для цього логіна
 блокується на 15 хвилин. Якщо Minerva недоступна, сайт пускає за останнім успішним входом (до 30 днів).
+
+Ці ж люди (будь-яка з трьох ролей) входять і в **портал магазину** на сайті — `/marketplace/`: замовлення, оплата,
+відправка, покупці, товари й звіти, за їхніми правами в Minerva. Детально — `guide:shop/marketplace-portal`.
 
 > ⚠️ Дорожня карта вимагає хоча б одного **«Адміністратор сайту»** — без нього ніхто не зможе змінити ключі чи
 > перепідключити сайт.

@@ -58,7 +58,7 @@ class StaffLoginTests(Base):
         ShopStaff.objects.filter(user=self.anna).update(role="manager")
         self.assertNotIn("secrets.edit", self.login().json()["permissions"])
         ShopStaff.objects.filter(user=self.anna).update(role="viewer")
-        self.assertEqual(self.login().json()["permissions"], ["settings.view"])
+        self.assertEqual(self.login().json()["permissions"], ["settings.view", "orders.view"])   # + портал магазину
 
     def test_only_bound_site_key(self):
         loose = APIKey.objects.create(name="RAG", scopes=["products:read"])

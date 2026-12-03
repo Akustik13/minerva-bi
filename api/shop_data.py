@@ -68,7 +68,7 @@ class _ShopView(APIView):
 
 
 ORDER_FILTERS = ("status", "payment_status", "payment_method", "kind", "since", "until", "with_account", "country",
-                 "q")
+                 "q", "group")
 
 
 def _order_args(params) -> dict:

@@ -40,7 +40,7 @@ class StaffLoginView(APIView):
         d = request.data if isinstance(request.data, dict) else {}
         try:
             return Response(site_admin.staff_login(shop, str(d.get("login") or ""), str(d.get("password") or ""),
-                                                   str(d.get("site") or "")))
+                                                   str(d.get("site") or ""), portal=d.get("portal") is True))
         except site_admin.SiteAdminError as e:
             return _error(e)
 

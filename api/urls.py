@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 from . import accounts, agent_tools, files, mcp, media, packaging, payments, purchases, search, site_admin
 from . import shop_data as sd
+from . import shop_portal as sp
 from . import projects as proj
 from . import suppliers as sup
 from .views import (
@@ -67,6 +68,16 @@ urlpatterns = [
          name="api-shop-order-document"),
     path("shop/orders/<str:number>/", sd.ShopOrderView.as_view(), name="api-shop-order"),
     path("shop/stats/", sd.ShopStatsView.as_view(), name="api-shop-stats"),
+    # 🏪 Портал магазину на сайті (/marketplace/) — ключ сайту + X-Staff-Token співробітника (api/shop_portal.py)
+    path("shop/portal/", sp.PortalSummaryView.as_view(), name="api-shop-portal"),
+    path("shop/portal/orders/", sp.PortalOrdersView.as_view(), name="api-shop-portal-orders"),
+    path("shop/portal/orders/<str:number>/documents/<str:name>/", sp.PortalOrderDocumentView.as_view(),
+         name="api-shop-portal-order-document"),
+    path("shop/portal/orders/<str:number>/", sp.PortalOrderView.as_view(), name="api-shop-portal-order"),
+    path("shop/portal/customers/", sp.PortalCustomersView.as_view(), name="api-shop-portal-customers"),
+    path("shop/portal/customers/<str:ref>/", sp.PortalCustomerView.as_view(), name="api-shop-portal-customer"),
+    path("shop/portal/products/", sp.PortalProductsView.as_view(), name="api-shop-portal-products"),
+    path("shop/portal/stats/", sp.PortalStatsView.as_view(), name="api-shop-portal-stats"),
     path("shop/media/status/", media.MediaStatusView.as_view(), name="api-shop-media-status"),
     path("shop/media/<str:sha>/", media.MediaFileView.as_view(), name="api-shop-media-file"),
     path("shop/payments/", payments.PaymentsStatusView.as_view(), name="api-payments-status"),

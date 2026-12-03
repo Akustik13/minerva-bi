@@ -47,7 +47,9 @@ def record_event(shop: Shop, site: str, user: str, action: str, details: dict | 
 
 # ── Вхід персоналу на сайті ─────────────────────────────────────────────────────────────────────────────────
 
-def staff_login(shop: Shop, login: str, password: str, site: str = "") -> dict:
+def staff_login(shop: Shop, login: str, password: str, site: str = "", portal: bool = False) -> dict:
+    """Вхід співробітника на сайт. portal — вхід у портал магазину (/marketplace/): ще й `portal_token`
+    (shop/portal.py); без права orders.view — відмова, як за неправильного пароля."""
     login = (login or "").strip()[:150]
     if not login or not password:
         raise SiteAdminError("bad_request", "Вкажіть логін і пароль.", 400)
@@ -59,16 +61,24 @@ def staff_login(shop: Shop, login: str, password: str, site: str = "") -> dict:
     staff = ShopStaff.objects.filter(shop=shop, user=user, is_active=True).first() if user else None
     if user is None:
         make_password(password)   # той самий час відповіді, що й для наявного користувача
+    if portal and staff is not None:
+        from .portal import can_portal
+        staff = staff if can_portal(staff) else None
     if not user or not user.check_password(password) or not staff:
         cache.set(lock, (cache.get(lock) or 0) + 1, LOCK_MINUTES * 60)
-        record_event(shop, site, login, "login_failed")
+        record_event(shop, site, login, "portal_login_failed" if portal else "login_failed")
         raise SiteAdminError("invalid", "Неправильний логін або пароль, або немає доступу до цього сайту.", 401)
     cache.delete(lock)
     ShopStaff.objects.filter(pk=staff.pk).update(last_site_login=timezone.now())
-    record_event(shop, site, user.get_username(), "login", {"role": staff.role})
-    return {"ok": True, "username": user.get_username(), "name": user.get_full_name() or user.get_username(),
-            "email": user.email, "role": staff.role, "role_label": staff.get_role_display(),
-            "permissions": staff.permissions}
+    record_event(shop, site, user.get_username(), "portal_login" if portal else "login", {"role": staff.role})
+    out = {"ok": True, "username": user.get_username(), "name": user.get_full_name() or user.get_username(),
+           "email": user.email, "role": staff.role, "role_label": staff.get_role_display(),
+           "permissions": staff.permissions}
+    if portal:
+        from . import portal as shop_portal
+        out.update(portal_token=shop_portal.issue(staff), portal_hours=shop_portal.TOKEN_HOURS,
+                   rights=shop_portal.rights(staff))
+    return out
 
 
 # ── Код підключення сайту ───────────────────────────────────────────────────────────────────────────────────
