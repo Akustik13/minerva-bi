@@ -294,18 +294,31 @@ def _queue_title(q):
 
 
 def _queue_html(q, wait_text=True):
-    """«🔢 черга 3/3 · бракує 3 · ⚠️ дозамовити 2» для позиції, коли товару на всіх не вистачає (stock.lines_cover)."""
+    """«🔢 черга 3/3 · бракує 3 · ⚠️ дозамовити 2» для позиції, коли товару на всіх не вистачає (stock.lines_cover).
+    🏭 Виріб «Збирається заздалегідь»: чого бракує, а з компонентів можна зібрати, — «🔧 зібрати N», не «дозамовити»,
+    і смужка «готові · зібрати · бракує» (inventory/services/assembly.order_bar) з посиланням «🔧 Зібрати…»."""
     if not q:
         return ""
     parts = [format_html('{}🔢 черга {}/{}', "📌 " if q["pinned"] else "", q["rank"], q["of"])]
     if q["short"] > 0:
         parts.append(format_html('<b style="color:#ff9800">⏳ бракує {}</b>', int(q["short"])))
+        if q.get("build"):
+            parts.append(format_html('<b style="color:#1e88e5">🔧 зібрати {}</b>', _qty(q["build"])))
         if wait_text and q["wait"] > 0:
             parts.append(format_html('<b style="color:#f44336">⚠️ дозамовити {}</b>', int(q["wait"])))
     else:
         parts.append(format_html('<b style="color:#4caf50">✅ можна відправляти</b>'))
-    return format_html('<div style="font-size:11px;color:var(--text-muted);margin-top:3px" title="{}">{}</div>',
-                       _queue_title(q), mark_safe(" · ".join(parts)))
+    bar = ""
+    if q.get("can") is not None:
+        from inventory.services import assembly
+        bar = assembly.order_bar(q)
+        if q["short"] > 0 and q.get("pid"):
+            url = reverse("admin:inventory_product_assemble", args=[q["pid"]])
+            want = q.get("build") or q["wait"] or q["short"]
+            bar = format_html('{}<a href="{}?qty={}" style="font-size:11px" target="_blank">{}</a>', bar, url,
+                              _qty(want), "🔧 Зібрати…")
+    return format_html('<div style="font-size:11px;color:var(--text-muted);margin-top:3px" title="{}">{}</div>{}',
+                       _queue_title(q), mark_safe(" · ".join(parts)), bar)
 
 
 def _bom_html(bom):
@@ -990,6 +1003,10 @@ class SalesOrderAdmin(ProjectsBlockMixin, AuditableMixin, admin.ModelAdmin):
                             # 🔢 черга: на всі незакриті замовлення товару не вистачає
                             row['q'] = {'r': q['rank'], 'n': q['of'], 'pin': q['pinned'], 'pool': int(q['pool']),
                                         'total': int(q['total']), 'short': int(q['short']), 'wait': int(q['wait'])}
+                            if q.get('can') is not None:
+                                # 🏭 збирається заздалегідь: готові для позиції · зібрати · очікується · можна
+                                row['q'].update({'give': _qty(q['give']), 'build': _qty(q['build']),
+                                                 'inc': _qty(q['inc']), 'can': _qty(q['can']), 'pid': q['pid']})
                         if c.get('bom'):
                             # 🔧 виробу бракує компонента BOM за чергою на компонент (кабель для антени)
                             row['bom'] = [{'sku': b['sku'], 'short': _qty(b['short']), 'r': b['rank'], 'n': b['of'],
@@ -3127,7 +3144,7 @@ class SalesOrderAdmin(ProjectsBlockMixin, AuditableMixin, admin.ModelAdmin):
         # доступно + те, що вже взяло це замовлення (його списання / резерв не рахуються як нестача);
         # товару на всі незакриті замовлення не вистачає — за чергою (stock.lines_cover)
         cover = stock_service.order_lines_cover(obj)
-        rows, has_problems, queued = [], False, False
+        rows, has_problems, queued, to_build = [], False, False, False
         for line in lines:
             sku = escape(line.product.sku if line.product else line.sku_raw)
             name = escape(line.product.name if line.product else "— SKU не знайдено —")
@@ -3153,7 +3170,13 @@ class SalesOrderAdmin(ProjectsBlockMixin, AuditableMixin, admin.ModelAdmin):
                     s = f"⚠️ {int(stock)} / треба {int(needed)}"
                     row_style = "border-left:4px solid #ff9800"
                     tc = "#ff9800"
-                    has_problems = True
+                    q = c.get("queue") or {}
+                    if q.get("build") and not q.get("wait") and not c.get("bom"):
+                        # 🏭 чого бракує — збирається з компонентів (inventory/services/assembly.py)
+                        row_style = "border-left:4px solid #1e88e5"
+                        to_build = True
+                    else:
+                        has_problems = True
                 else:
                     s = f"✅ {int(stock)} шт."
                     row_style = "border-left:4px solid #4caf50"
@@ -3171,9 +3194,10 @@ class SalesOrderAdmin(ProjectsBlockMixin, AuditableMixin, admin.ModelAdmin):
                 f"<td style='padding:10px;color:{tc};font-weight:bold'>{s}{qnote}</td></tr>"
             )
 
-        summary_icon = "⚠️" if has_problems else "✅"
-        summary_text = "Є проблеми з наявністю!" if has_problems else "Всі товари є на складі"
-        summary_color = "#f44336" if has_problems else "#4caf50"
+        summary_icon = "⚠️" if has_problems else ("🔧" if to_build else "✅")
+        summary_text = ("Є проблеми з наявністю!" if has_problems else
+                        "Частину треба зібрати — компонентів вистачає" if to_build else "Всі товари є на складі")
+        summary_color = "#f44336" if has_problems else ("#1e88e5" if to_build else "#4caf50")
         first = self._stock_first_html(obj, editable) if (queued or obj.stock_first_at) else ""
 
         return mark_safe(

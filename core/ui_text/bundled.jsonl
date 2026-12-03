@@ -553,6 +553,7 @@
 {"uk": ") і додати", "en": ") and add", "de": ") und hinzufügen"}
 {"uk": ") і надсилає звіт раз на день.", "en": ") and sends the report once a day.", "de": ") und sendet den Bericht einmal täglich."}
 {"uk": ") і надсилає, лише коли є що повідомити, — не частіше за «Мінімальний інтервал».", "en": ") and sends only when there is something to report — no more often than the “Minimum interval”.", "de": ") und sendet nur, wenn es etwas zu melden gibt — nicht häufiger als das „Mindestintervall“."}
+{"uk": ") — {0} збирається заздалегідь", "en": ") — {0} is assembled in advance", "de": ") — {0} wird vorab montiert"}
 {"uk": ") — вкажіть повний абсолютний шлях, наприклад", "en": ") — enter the full absolute path, for example", "de": ") – geben Sie den vollständigen absoluten Pfad an, zum Beispiel"}
 {"uk": ") — дозвольте камеру в браузері або виберіть файл.", "en": ") — allow the camera in the browser or choose a file.", "de": ") — Kamera im Browser erlauben oder Datei wählen."}
 {"uk": ") — звідки дані", "en": ") — where the data comes from", "de": ") – Herkunft der Daten"}
@@ -3265,6 +3266,7 @@
 {"uk": "{0} · ✖ скасовано", "en": "{0} · ✖ cancelled", "de": "{0} · ✖ abgesagt"}
 {"uk": "{0} · 📝 ще не надіслано", "en": "{0} · 📝 not sent yet", "de": "{0} · 📝 noch nicht gesendet"}
 {"uk": "{0} · 📥 #{1} {2} — доставлено {3}", "en": "{0} · 📥 #{1} {2} — delivered {3}", "de": "{0} · 📥 #{1} {2} — zugestellt {3}"}
+{"uk": "{0} · 🔧 зберіть {1} {2}, на решту {3} {4} бракує компонентів", "en": "{0} · 🔧 assemble {1} {2}, components are short for the other {3} {4}", "de": "{0} · 🔧 montieren Sie {1} {2}, für die restlichen {3} {4} fehlen Komponenten"}
 {"uk": "{0} × {1} × {2} см", "en": "{0} × {1} × {2} cm", "de": "{0} × {1} × {2} cm"}
 {"uk": "{0} Агент: {1}", "en": "{0} Agent: {1}", "de": "{0} Agent: {1}"}
 {"uk": "{0} Б", "en": "{0} B", "de": "{0} B"}
@@ -3298,6 +3300,7 @@
 {"uk": "{0} без змін", "en": "{0} unchanged", "de": "{0} unverändert"}
 {"uk": "{0} без курсу", "en": "{0} without rate", "de": "{0} ohne Kurs"}
 {"uk": "{0} без повернення на склад {1}", "en": "{0} without returning to stock {1}", "de": "{0} ohne Rückbuchung ins Lager {1}"}
+{"uk": "{0} вимірюється в штуках — ціла кількість.", "en": "{0} is counted in pieces — a whole number.", "de": "{0} wird in Stück gezählt — ganze Zahl."}
 {"uk": "{0} витрат", "en": "{0} expenses", "de": "{0} Kosten"}
 {"uk": "{0} відповідає не як API магазину — перевірте адресу сайту.", "en": "{0} does not respond like the shop API — check the site address.", "de": "{0} antwortet nicht wie die Shop-API – prüfen Sie die Website-Adresse."}
 {"uk": "{0} відправлено", "en": "{0} shipped", "de": "{0} versendet"}
@@ -3307,6 +3310,7 @@
 {"uk": "{0} год", "en": "{0} h", "de": "{0} Std."}
 {"uk": "{0} год {1} хв", "en": "{0} h {1} min", "de": "{0} Std. {1} Min."}
 {"uk": "{0} год тому", "en": "{0} h ago", "de": "vor {0} Std."}
+{"uk": "{0} готові", "en": "{0} ready", "de": "{0} fertig"}
 {"uk": "{0} гілка без проєкту", "en": "{0} thread without a project", "de": "{0} Verlauf ohne Projekt"}
 {"uk": "{0} гілок без проєкту", "en": "{0} threads without a project", "de": "{0} Verläufe ohne Projekt"}
 {"uk": "{0} день", "en": "{0} day", "de": "{0} Tag"}
@@ -3355,6 +3359,7 @@
 {"uk": "{0} зон", "en": "{0} zones", "de": "{0} Zonen"}
 {"uk": "{0} зон{1}", "en": "{0} zone(s){1}", "de": "{0} Zone(n){1}"}
 {"uk": "{0} зі злитих", "en": "{0} from merged", "de": "{0} aus zusammengeführten"}
+{"uk": "{0} зібрати", "en": "{0} to assemble", "de": "{0} zu montieren"}
 {"uk": "{0} календарів", "en": "{0} calendars", "de": "{0} Kalender"}
 {"uk": "{0} категорій", "en": "{0} categories", "de": "{0} Kategorien"}
 {"uk": "{0} кг", "en": "{0} kg", "de": "{0} kg"}
@@ -3401,6 +3406,7 @@
 {"uk": "{0} опубліковано на DigiKey", "en": "{0} published on DigiKey", "de": "{0} auf DigiKey veröffentlicht"}
 {"uk": "{0} отримав відмову {1} ({2})", "en": "{0} received a rejection {1} ({2})", "de": "{0} erhielt eine Ablehnung {1} ({2})"}
 {"uk": "{0} отримано", "en": "{0} received", "de": "{0} erhalten"}
+{"uk": "{0} очікується", "en": "{0} expected", "de": "{0} erwartet"}
 {"uk": "{0} пар.", "en": "{0} params", "de": "{0} Param."}
 {"uk": "{0} переадресовує на {1}. {2} Вкажіть у «Адреса сайту» {3}, а URL вебхука сайту — {4}api/shop/webhook.php (REST API → Вебхуки).", "en": "{0} redirects to {1}. {2} Enter {3} in «Адреса сайту», and as the site's webhook URL — {4}api/shop/webhook.php (REST API → Вебхуки).", "de": "{0} leitet weiter auf {1}. {2} In «Адреса сайту» {3} eintragen, als Webhook-URL der Website — {4}api/shop/webhook.php (REST API → Вебхуки)."}
 {"uk": "{0} перевіряє розшифровку…", "en": "{0} is checking the transcript…", "de": "{0} prüft das Transkript…"}
@@ -3639,6 +3645,7 @@
 {"uk": "{0}: бракує прав {1}", "en": "{0}: missing permissions {1}", "de": "{0}: fehlende Berechtigungen {1}"}
 {"uk": "{0}: більше {1} адрес", "en": "{0}: more than {1} addresses", "de": "{0}: mehr als {1} Adressen"}
 {"uk": "{0}: валюта «{1}» — код з 3 літер", "en": "{0}: currency “{1}” — a 3-letter code", "de": "{0}: Währung „{1}“ — ein Code aus 3 Buchstaben"}
+{"uk": "{0}: вистачає на {1} з {2}", "en": "{0}: enough for {1} of {2}", "de": "{0}: reicht für {1} von {2}"}
 {"uk": "{0}: вкладення не знайдено у ваших листах", "en": "{0}: attachment not found in your e-mails", "de": "{0}: Anhang in Ihren E-Mails nicht gefunden"}
 {"uk": "{0}: від {1} шт. — {2}", "en": "{0}: from {1} pcs — {2}", "de": "{0}: ab {1} Stk. – {2}"}
 {"uk": "{0}: відповів", "en": "{0}: replied", "de": "{0}: hat geantwortet"}
@@ -3677,6 +3684,7 @@
 {"uk": "{0}: компонент BOM {1} повернуто ({2})", "en": "{0}: BOM component {1} returned ({2})", "de": "{0}: BOM-Komponente {1} zurückgebucht ({2})"}
 {"uk": "{0}: компонент BOM {1} — повернути й списати заново за черговістю замін", "en": "{0}: BOM component {1} — return and write off again by replacement order", "de": "{0}: Stücklistenkomponente {1} — zurückbuchen und nach Ersatzreihenfolge neu ausbuchen"}
 {"uk": "{0}: компоненти BOM списано ({1})", "en": "{0}: BOM components written off ({1})", "de": "{0}: BOM-Komponenten ausgebucht ({1})"}
+{"uk": "{0}: компоненти, списані продажами, повертаються лише для виробу «Збирається заздалегідь».", "en": "{0}: components written off by sales are returned only for an “Assembled in advance” product.", "de": "{0}: Von Verkäufen ausgebuchte Komponenten werden nur bei „Wird vorab montiert“ zurückgebucht."}
 {"uk": "{0}: курс має бути більше 0.", "en": "{0}: the exchange rate must be greater than 0.", "de": "{0}: Der Wechselkurs muss größer als 0 sein."}
 {"uk": "{0}: курс має бути числом.", "en": "{0}: the exchange rate must be a number.", "de": "{0}: Der Wechselkurs muss eine Zahl sein."}
 {"uk": "{0}: кількість не може бути від'ємною.", "en": "{0}: the quantity cannot be negative.", "de": "{0}: die Menge darf nicht negativ sein."}
@@ -3719,6 +3727,7 @@
 {"uk": "{0}: очікується дата РРРР-ММ-ДД.", "en": "{0}: a date in the format YYYY-MM-DD is expected.", "de": "{0}: Erwartet wird ein Datum im Format JJJJ-MM-TT."}
 {"uk": "{0}: перевірено {1} з {2}, знайдено {3}", "en": "{0}: checked {1} of {2}, found {3}", "de": "{0}: {1} von {2} geprüft, {3} gefunden"}
 {"uk": "{0}: перший ступінь має бути від 1 шт. — не змінено", "en": "{0}: the first price break must start from 1 pc. — unchanged", "de": "{0}: Die erste Staffel muss ab 1 Stk. gelten — unverändert"}
+{"uk": "{0}: повернуто на склад", "en": "{0}: returned to stock", "de": "{0}: ins Lager zurückgebucht"}
 {"uk": "{0}: подій {1}, очищено журналу до seq {2}", "en": "{0}: {1} events, log cleared up to seq {2}", "de": "{0}: {1} Ereignisse, Protokoll bis seq {2} bereinigt"}
 {"uk": "{0}: позначено «прибуло» — оприбуткуйте на сторінці закупівлі", "en": "{0}: marked «arrived» — receive it on the purchase order page", "de": "{0}: als «angekommen» markiert — auf der Bestellseite einbuchen"}
 {"uk": "{0}: позначено «👤 Клієнт» — «👤 У CRM» (або змініть «Хто це»)", "en": "{0}: marked «👤 Customer» — «👤 To CRM» (or change «Who is it»)", "de": "{0}: als «👤 Kunde» markiert — «👤 Ins CRM» (oder «Wer ist das» ändern)"}
@@ -3748,7 +3757,9 @@
 {"uk": "{0}: схоже на «{1}» ({2}) — перевірте на сторінці фото", "en": "{0}: looks like «{1}» ({2}) — check on the photo page", "de": "{0}: ähnlich wie «{1}» ({2}) — auf der Fotoseite prüfen"}
 {"uk": "{0}: термін «{1}» — не ціле число днів.", "en": "{0}: lead time “{1}” is not a whole number of days.", "de": "{0}: Lieferzeit „{1}“ ist keine ganze Zahl von Tagen."}
 {"uk": "{0}: термін має бути від 0 до 365 днів.", "en": "{0}: the lead time must be between 0 and 365 days.", "de": "{0}: Die Lieferzeit muss zwischen 0 und 365 Tagen liegen."}
+{"uk": "{0}: тип BOM — не «Збирається заздалегідь».", "en": "{0}: BOM type is not “Assembled in advance”.", "de": "{0}: Stücklistentyp ist nicht „Wird vorab montiert“."}
 {"uk": "{0}: товар надіслано — DigiKey перевірить зміни (на supplier.digikey.com: Products → Pending); до того діє затверджена версія.", "en": "{0}: product sent — DigiKey will review the changes (on supplier.digikey.com: Products → Pending); until then the approved version remains in effect.", "de": "{0}: Artikel gesendet — DigiKey prüft die Änderungen (auf supplier.digikey.com: Products → Pending); bis dahin gilt die genehmigte Version."}
+{"uk": "{0}: у BOM немає компонентів.", "en": "{0}: the BOM has no components.", "de": "{0}: Die Stückliste hat keine Komponenten."}
 {"uk": "{0}: у v1 (text_new_mode=full) text_new = text[:20000]", "en": "{0}: in v1 (text_new_mode=full) text_new = text[:20000]", "de": "{0}: in v1 (text_new_mode=full) gilt text_new = text[:20000]"}
 {"uk": "{0}: у посилці {1}, а в замовленні лише {2}.", "en": "{0}: {1} in the parcel, but only {2} in the order.", "de": "{0}: {1} im Paket, aber nur {2} im Auftrag."}
 {"uk": "{0}: у товару немає базових цін.", "en": "{0}: the product has no base prices.", "de": "{0}: Der Artikel hat keine Basispreise."}
@@ -3930,6 +3941,8 @@
 {"uk": "«Згенерувати інвойс»", "en": "“Generate invoice”", "de": "„Rechnung erzeugen“"}
 {"uk": "«Змінено вручну: admin»), а кожна зміна записується в історію: хто, коли, було → стало.", "en": "“Changed manually: admin”), and every change is recorded in the history: who, when, before → after.", "de": "„Manuell geändert: admin“), und jede Änderung wird in der Historie protokolliert: wer, wann, vorher → nachher."}
 {"uk": "«Знайти моменти й ризики», «Забуті листи» й план з листування читають листи лише з цієї дати; порожньо — усі листи.", "en": "«Find moments and risks», «Forgotten e-mails» and the plan from the correspondence read e-mails only from this date; empty — all e-mails.", "de": "«Momente und Risiken finden», «Vergessene E-Mails» und der Plan aus der Korrespondenz lesen E-Mails nur ab diesem Datum; leer — alle E-Mails."}
+{"uk": "«Ключові компоненти» — комплект при відправці (антена + кабель): продаж списує виріб і", "en": "“Key components” — a kit put together at shipping (antenna + cable): a sale writes off the item and", "de": "„Schlüsselkomponenten“ — ein Set, das beim Versand entsteht (Antenne + Kabel): ein Verkauf bucht den Artikel und"}
+{"uk": "«Ключові компоненти» — комплект при відправці (антена + кабель): продаж списує виріб і його компоненти. «Збирається заздалегідь» — виріб збирають наперед (LNA: плата, чіп, корпус): продаж списує лише готовий виріб, а компоненти — ця сторінка.", "en": "“Key components” — a kit put together at shipping (antenna + cable): a sale writes off the item and its components. “Assembled in advance” — the item is built beforehand (LNA: board, chip, case): a sale writes off only the finished item, and the components — this page.", "de": "„Schlüsselkomponenten“ — ein Set, das beim Versand entsteht (Antenne + Kabel): ein Verkauf bucht den Artikel und seine Komponenten aus. „Wird vorab montiert“ — der Artikel wird vorab gebaut (LNA: Platine, Chip, Gehäuse): ein Verkauf bucht nur den fertigen Artikel aus, die Komponenten — diese Seite."}
 {"uk": "«Коли списувати»", "en": "“When to write off”", "de": "„Wann ausbuchen“"}
 {"uk": "«Кому (email)» сповіщень", "en": "notification «To (email)»", "de": "«An (E-Mail)» der Benachrichtigungen"}
 {"uk": "«Кому» загальних сповіщень", "en": "“To” of general notifications", "de": "„An“ der allgemeinen Benachrichtigungen"}
@@ -4025,6 +4038,7 @@
 {"uk": "«＋ Ще фото» — що саме", "en": "«＋ Ще фото» — what exactly", "de": "«＋ Ще фото» — was genau"}
 {"uk": "«🌍 Вибрати країни» відкриває список за регіонами (ЄС, Європа поза ЄС, Північна, Центральна й Південна Америка, Азія, Близький Схід, Африка, Океанія): повна назва і код, напр. «Швейцарія (CH)».", "en": "“🌍 Select countries” opens a list by region (EU, Europe outside the EU, North, Central and South America, Asia, Middle East, Africa, Oceania): full name and code, e.g. “Switzerland (CH)”.", "de": "„🌍 Länder auswählen“ öffnet eine Liste nach Regionen (EU, Europa außerhalb der EU, Nord-, Mittel- und Südamerika, Asien, Naher Osten, Afrika, Ozeanien): vollständiger Name und Code, z. B. „Schweiz (CH)“."}
 {"uk": "«🌍 Вибрати країни» відкриває список за регіонами (ЄС, Європа поза ЄС, Північна, Центральна й Південна Америка, Азія, Близький Схід, Африка, Океанія): повна назва і код, напр. «Швейцарія (CH)». Регіон — «✓ усі» / «✕ жодної», потім зняти галочки з країн, куди не відправляємо. Пошук — за назвою (uk/de/en) або кодом. «Усі інші країни (*)» — решта світу.", "en": "“🌍 Select countries” opens a list by region (EU, Europe outside the EU, North, Central and South America, Asia, Middle East, Africa, Oceania): full name and code, e.g. “Switzerland (CH)”. Region — “✓ all” / “✕ none”, then untick the countries we do not ship to. Search — by name (uk/de/en) or code. “All other countries (*)” — the rest of the world.", "de": "„🌍 Länder auswählen“ öffnet eine Liste nach Regionen (EU, Europa außerhalb der EU, Nord-, Mittel- und Südamerika, Asien, Naher Osten, Afrika, Ozeanien): vollständiger Name und Code, z. B. „Schweiz (CH)“. Region — „✓ alle“ / „✕ keines“, danach Häkchen bei den Ländern entfernen, in die wir nicht liefern. Suche — nach Name (uk/de/en) oder Code. „Alle übrigen Länder (*)“ — der Rest der Welt."}
+{"uk": "«🏭 Збирається заздалегідь»: поміняйте поле «BOM (комплектація)» у", "en": "“🏭 Assembled in advance”: change the “BOM” field in the", "de": "„🏭 Wird vorab montiert“: ändern Sie das Feld „Stückliste“ in der"}
 {"uk": "«🏭 Створити постачальника» / «➕ Додати до наявного» внесе їх контактними особами разом з людиною з візитки.", "en": "«🏭 Create supplier» / «➕ Add to existing» adds them as contact persons together with the person from the card.", "de": "«🏭 Lieferant anlegen» / «➕ Zu vorhandenem hinzufügen» trägt sie zusammen mit der Person von der Karte als Ansprechpartner ein."}
 {"uk": "«👁 Як бачить Minerva", "en": "“👁 Minerva as they see it", "de": "„👁 Minerva aus Sicht der Person"}
 {"uk": "«👤 Зняв: …»", "en": "«👤 Зняв: …»", "de": "«👤 Зняв: …»"}
@@ -4837,8 +4851,10 @@
 {"uk": "БЕЛЬГІЯ", "en": "BELGIUM", "de": "BELGIEN"}
 {"uk": "БОЛГАРІЯ", "en": "BULGARIA", "de": "BULGARIEN"}
 {"uk": "БОМ", "en": "BOM", "de": "BOM"}
+{"uk": "БОМ {0}", "en": "BOM {0}", "de": "Stückliste {0}"}
 {"uk": "БОМ {0}: компоненти не списано", "en": "BOM {0}: components not written off", "de": "BOM {0}: Komponenten nicht ausgebucht"}
 {"uk": "БОМ {0}: компоненти не списано — немає активної локації складу", "en": "BOM {0}: components not written off — no active stock location", "de": "BOM {0}: Komponenten nicht ausgebucht — kein aktiver Lagerort"}
+{"uk": "БОМ {0}: компоненти повернуто на склад (", "en": "BOM {0}: components returned to stock (", "de": "Stückliste {0}: Komponenten ins Lager zurückgebucht ("}
 {"uk": "БОМ готово до збирання", "en": "BOM ready for assembly", "de": "BOM bereit zur Montage"}
 {"uk": "БОМ пусто", "en": "BOM is empty", "de": "BOM ist leer"}
 {"uk": "БОМ: вилучено компоненти для {0} ({1})", "en": "BOM: components withdrawn for {0} ({1})", "de": "BOM: Komponenten für {0} entnommen ({1})"}
@@ -5063,6 +5079,7 @@
 {"uk": "Боти → DigiKey API", "en": "Bots → DigiKey API", "de": "Bots → DigiKey-API"}
 {"uk": "Ботсвана", "en": "Botswana", "de": "Botsuana"}
 {"uk": "Бразилія", "en": "Brazil", "de": "Brasilien"}
+{"uk": "Бракує {0}", "en": "Short {0}", "de": "Fehlen {0}"}
 {"uk": "Бракує для цього замовлення", "en": "Short for this order", "de": "Fehlt für diese Bestellung"}
 {"uk": "Бракує перекладу", "en": "Translation missing", "de": "Übersetzung fehlt"}
 {"uk": "Брати й інші сторінки сайту", "en": "Also take other pages of the site", "de": "Auch weitere Seiten der Website übernehmen"}
@@ -6850,6 +6867,7 @@
 {"uk": "Готово: нових листів {0}, подій стрічки {1}.", "en": "Done: {0} new e-mails, {1} feed events.", "de": "Fertig: {0} neue E-Mails, {1} Feed-Ereignisse."}
 {"uk": "Готово: постачальників {0}, листів {1}, тем {2}, нових контактних осіб {3}", "en": "Done: {0} suppliers, {1} e-mails, {2} topics, {3} new contacts", "de": "Fertig: {0} Lieferanten, {1} E-Mails, {2} Themen, {3} neue Kontaktpersonen"}
 {"uk": "Готову папку на сервері — кнопкою «📂 Вибрати папку на сервері…»; Minerva читає лише ці корені (файли не копіює)", "en": "An existing folder on the server — with the “📂 Choose folder on the server…” button; Minerva reads only these roots (it does not copy the files)", "de": "Einen vorhandenen Ordner auf dem Server — über die Schaltfläche „📂 Ordner auf dem Server wählen…“; Minerva liest nur diese Wurzelverzeichnisse (Dateien werden nicht kopiert)"}
+{"uk": "Готові {0}", "en": "Ready {0}", "de": "Fertig {0}"}
 {"uk": "Готові до", "en": "Ready until", "de": "Bereit bis"}
 {"uk": "Готові з", "en": "Ready from", "de": "Bereit ab"}
 {"uk": "Готові кольори", "en": "Ready-made colours", "de": "Fertige Farben"}
@@ -9153,7 +9171,9 @@
 {"uk": "Зберігає файли в Minerva (лише для людини ключа, 30 днів) — даних не змінює.", "en": "Stores the files in Minerva (only for the key's person, 30 days) — changes no data.", "de": "Speichert die Dateien in Minerva (nur für die Person des Schlüssels, 30 Tage) — ändert keine Daten."}
 {"uk": "Зберігаємо…", "en": "Saving…", "de": "Wird gespeichert…"}
 {"uk": "Зберігається автоматично після check_digikey_messages або оновлення в хабі.", "en": "Saved automatically after check_digikey_messages or an update in the hub.", "de": "Wird nach check_digikey_messages oder einer Aktualisierung im Hub automatisch gespeichert."}
+{"uk": "Збирати може той, хто має право додавати рухи складу.", "en": "Assembling requires the right to add stock movements.", "de": "Montieren darf, wer Lagerbewegungen anlegen darf."}
 {"uk": "Збираю листи…", "en": "Collecting emails…", "de": "E-Mails werden gesammelt…"}
+{"uk": "Збирається заздалегідь (виробництво)", "en": "Assembled in advance (production)", "de": "Wird vorab montiert (Fertigung)"}
 {"uk": "Збоку", "en": "At the side", "de": "Seitlich"}
 {"uk": "Збоку значками", "en": "Icons at the side", "de": "Seitlich als Symbole"}
 {"uk": "Збоїв поспіль (запобіжник).", "en": "Consecutive failures (circuit breaker).", "de": "Aufeinanderfolgende Fehler (Schutzschalter)."}
@@ -9164,6 +9184,9 @@
 {"uk": "Збій під час замовлення в Jumingo: {0}. Перш ніж замовляти знову, перевірте в Jumingo, чи замовлення не створено.", "en": "Failure while ordering on Jumingo: {0}. Before ordering again, check on Jumingo whether the order was not created.", "de": "Fehler bei der Bestellung bei Jumingo: {0}. Prüfen Sie bei Jumingo, ob die Bestellung nicht doch erstellt wurde, bevor Sie erneut bestellen."}
 {"uk": "Збій під час замовлення: {0}", "en": "Failure while ordering: {0}", "de": "Fehler bei der Bestellung: {0}"}
 {"uk": "Збільшує всю сторінку, як Ctrl + «+», але лише в Minerva й на всіх пристроях.", "en": "Enlarges the whole page like Ctrl + “+”, but only in Minerva and on all devices.", "de": "Vergrößert die gesamte Seite wie Strg + „+“, jedoch nur in Minerva und auf allen Geräten."}
+{"uk": "Збірка {0} × {1}", "en": "Assembly {0} × {1}", "de": "Montage {0} × {1}"}
+{"uk": "Збірку {0} × {1} скасовано — компоненти повернуто на склад.", "en": "Assembly {0} × {1} undone — components returned to stock.", "de": "Montage {0} × {1} rückgängig gemacht — Komponenten ins Lager zurückgebucht."}
+{"uk": "Збірку не знайдено.", "en": "Assembly not found.", "de": "Montage nicht gefunden."}
 {"uk": "Зв'язано за підказками з балом ≥ {0}: {1}.", "en": "Linked by suggestions with a score ≥ {0}: {1}.", "de": "Anhand von Vorschlägen mit einer Punktzahl ≥ {0} verknüpft: {1}."}
 {"uk": "Зв'язки", "en": "Links", "de": "Verknüpfungen"}
 {"uk": "Зв'язки з БД", "en": "Database relations", "de": "Datenbankbeziehungen"}
@@ -9732,12 +9755,18 @@
 {"uk": "Зі складу Minerva", "en": "From Minerva stock", "de": "Aus dem Minerva-Lager"}
 {"uk": "Зі складу на DigiKey", "en": "From stock to DigiKey", "de": "Vom Lager zu DigiKey"}
 {"uk": "Зі скриньки", "en": "From mailbox", "de": "Aus Postfach"}
+{"uk": "Зібрано {0} × {1} → {2}. Компоненти: {3}.", "en": "Assembled {0} × {1} → {2}. Components: {3}.", "de": "Montiert {0} × {1} → {2}. Komponenten: {3}."}
+{"uk": "Зібрати", "en": "Assemble", "de": "Montieren"}
+{"uk": "Зібрати {0} для замовлень", "en": "Assemble {0} for orders", "de": "{0} für Aufträge montieren"}
+{"uk": "Зібрати {0} шт.", "en": "Assemble {0} pcs", "de": "{0} Stk. montieren"}
 {"uk": "Зібрати з полів Ship to", "en": "Assemble from the Ship to fields", "de": "Aus den Ship-to-Feldern zusammenstellen"}
 {"uk": "Зібрати написи з коду", "en": "Collect labels from code", "de": "Beschriftungen aus dem Code sammeln"}
 {"uk": "Зібрати статику", "en": "Collect static files", "de": "Statische Dateien sammeln"}
 {"uk": "Зібрати історію з пошти", "en": "Collect history from mail", "de": "Verlauf aus der Post erstellen"}
 {"uk": "Зібрати історію з пошти (за {0} років)", "en": "Collect history from mail (last {0} years)", "de": "Verlauf aus der Post erstellen (letzte {0} Jahre)"}
 {"uk": "Зібрати історію з пошти (і контакти, закупівлі з PI)…", "en": "Collect history from mail (and contacts, purchase orders from PI)…", "de": "Verlauf aus der Post erstellen (und Kontakte, Bestellungen aus PI)…"}
+{"uk": "Зібрати: {0}", "en": "Assemble: {0}", "de": "Montieren: {0}"}
+{"uk": "Зібрати…", "en": "Assemble…", "de": "Montieren…"}
 {"uk": "Зімбабве", "en": "Zimbabwe", "de": "Simbabwe"}
 {"uk": "Зіставте колонки", "en": "Map the columns", "de": "Ordnen Sie die Spalten zu"}
 {"uk": "З’являться тут після розшифровки.", "en": "Will appear here after transcription.", "de": "Erscheinen hier nach der Transkription."}
@@ -10003,6 +10032,7 @@
 {"uk": "Ключовий момент наради", "en": "Meeting key point", "de": "Kernpunkt der Besprechung"}
 {"uk": "Ключових моментів не знайдено.", "en": "No key points found.", "de": "Keine Kernpunkte gefunden."}
 {"uk": "Ключові компоненти (простий BOM)", "en": "Key components (simple BOM)", "de": "Schlüsselkomponenten (einfache BOM)"}
+{"uk": "Ключові компоненти — комплект при відправці: продаж списує виріб і його компоненти (антена + кабель). Збирається заздалегідь — виріб збирають наперед кнопкою «🔧 Зібрати» (компоненти списуються тоді), продаж списує лише готовий виріб. Без BOM — простий товар", "en": "Key components — a kit put together at shipping: a sale writes off the item and its components (antenna + cable). Assembled in advance — the item is built beforehand with “🔧 Assemble” (components are written off then), a sale writes off only the finished item. No BOM — a simple product", "de": "Schlüsselkomponenten — ein Set beim Versand: ein Verkauf bucht den Artikel und seine Komponenten aus (Antenne + Kabel). Wird vorab montiert — der Artikel wird vorab mit „🔧 Montieren“ gebaut (die Komponenten werden dann ausgebucht), ein Verkauf bucht nur den fertigen Artikel aus. Ohne Stückliste — einfacher Artikel"}
 {"uk": "Ключові компоненти — товар має список компонентів (BOM); без BOM — простий товар", "en": "Key components — the product has a list of components (BOM); without BOM — a simple product", "de": "Schlüsselkomponenten — der Artikel hat eine Komponentenliste (BOM); ohne BOM — einfacher Artikel"}
 {"uk": "Ключові моменти", "en": "Key points", "de": "Kernpunkte"}
 {"uk": "Ключові моменти вже шукаються — зачекайте", "en": "Key points are already being searched — please wait", "de": "Kernpunkte werden bereits gesucht — bitte warten"}
@@ -10340,7 +10370,9 @@
 {"uk": "Компоненти для зразка (PO)", "en": "Components for the sample (PO)", "de": "Komponenten für das Muster (PO)"}
 {"uk": "Компоненти для серії (PO)", "en": "Components for the series (PO)", "de": "Komponenten für die Serie (PO)"}
 {"uk": "Компоненти надаємо ми (надішлемо)", "en": "Components supplied by us (we will ship)", "de": "Bauteile stellen wir bei (wir senden)"}
+{"uk": "Компоненти, які списали продажі", "en": "Components written off by sales", "de": "Von Verkäufen ausgebuchte Komponenten"}
 {"uk": "Компонентів (SMD / THT)", "en": "Parts (SMD / THT)", "de": "Bauteile (SMD / THT)"}
+{"uk": "Компонентів не вистачає", "en": "Not enough components", "de": "Nicht genug Komponenten"}
 {"uk": "Компонентів у виробу ще немає.", "en": "The assembly has no components yet.", "de": "Die Baugruppe hat noch keine Komponenten."}
 {"uk": "Кому", "en": "To", "de": "An"}
 {"uk": "Кому (email)", "en": "To (email)", "de": "An (E-Mail)"}
@@ -10750,10 +10782,12 @@
 {"uk": "Кількість у посилці", "en": "Quantity in parcel", "de": "Menge im Paket"}
 {"uk": "Кількість у ступені — від 2 шт. (1 шт. — це базова ціна).", "en": "The quantity in a price break starts from 2 pcs (1 pc is the base price).", "de": "Die Menge in einer Staffel beginnt ab 2 Stk. (1 Stk. ist der Basispreis)."}
 {"uk": "Кількість що передається на DigiKey. Якщо порожньо — використовується залишок складу. Оновлюється автоматично при «📥 Стягнути з DigiKey».", "en": "Quantity sent to DigiKey. If empty, the stock level is used. Updated automatically on “📥 Pull from DigiKey”.", "de": "Menge, die an DigiKey übermittelt wird. Wenn leer, wird der Lagerbestand verwendet. Wird bei „📥 Von DigiKey abrufen“ automatisch aktualisiert."}
+{"uk": "Кількість — від 1 до {0}.", "en": "Quantity — from 1 to {0}.", "de": "Menge — von 1 bis {0}."}
 {"uk": "Кількість — від {0} шт. кроком {1} ({2} …)", "en": "Quantity — from {0} pcs in steps of {1} ({2} …)", "de": "Menge — ab {0} Stk. in Schritten von {1} ({2} …)"}
 {"uk": "Кількість — для ступенів кілька рядків", "en": "Quantity — several lines for price breaks", "de": "Menge — mehrere Zeilen bei Staffelpreisen"}
 {"uk": "Кількість — ціле число від", "en": "Quantity — a whole number from", "de": "Menge — ganze Zahl ab"}
 {"uk": "Кількість — число, напр. 5 або 2,5.", "en": "The quantity is a number, e.g. 5 or 2.5.", "de": "Die Menge ist eine Zahl, z. B. 5 oder 2,5."}
+{"uk": "Кількість — число.", "en": "Quantity must be a number.", "de": "Menge muss eine Zahl sein."}
 {"uk": "Кількість, яку бачить покупець на DigiKey (оновлюється при імпорті)", "en": "Quantity the buyer sees on DigiKey (updated on import)", "de": "Menge, die der Käufer auf DigiKey sieht (wird beim Import aktualisiert)"}
 {"uk": "Кількість/одиниця", "en": "Quantity/unit", "de": "Menge/Einheit"}
 {"uk": "Кількість: {0} шт.", "en": "Quantity: {0} pcs.", "de": "Menge: {0} Stk."}
@@ -11091,6 +11125,7 @@
 {"uk": "Лише я (особистий ключ)", "en": "Only me (personal key)", "de": "Nur ich (persönlicher Schlüssel)"}
 {"uk": "Лишилось без клієнта (в основного вже є своє)", "en": "Left without a customer (the primary one already has its own)", "de": "Ohne Kunden geblieben (der Hauptkunde hat bereits einen eigenen)"}
 {"uk": "Лишити крок (AI пропонував прибрати)", "en": "Keep the step (AI suggested removing it)", "de": "Schritt behalten (AI schlug vor, ihn zu entfernen)"}
+{"uk": "Лишиться", "en": "Left", "de": "Bleibt"}
 {"uk": "Лобі", "en": "Lobby", "de": "Lobby"}
 {"uk": "Лог", "en": "Log", "de": "Protokoll"}
 {"uk": "Лог #{0} — {1}", "en": "Log #{0} — {1}", "de": "Protokoll #{0} — {1}"}
@@ -11283,6 +11318,7 @@
 {"uk": "Малий (10px)", "en": "Small (10px)", "de": "Klein (10px)"}
 {"uk": "Мало", "en": "Low", "de": "Niedrig"}
 {"uk": "Мало (< 1.5 міс)", "en": "Low (< 1.5 mo.)", "de": "Wenig (< 1,5 Mon.)"}
+{"uk": "Мало готових — зберіть {0} {1} (компонентів вистачає)", "en": "Few ready — assemble {0} {1} (enough components)", "de": "Wenig fertig — montieren Sie {0} {1} (Komponenten reichen)"}
 {"uk": "Мало запасів: {0}", "en": "Low stock: {0}", "de": "Geringer Bestand: {0}"}
 {"uk": "Мало коробок", "en": "Low on boxes", "de": "Wenig Kartons"}
 {"uk": "Мало коробок — треба купити", "en": "Low on boxes — need to buy", "de": "Wenig Kartons — bitte nachkaufen"}
@@ -11474,6 +11510,9 @@
 {"uk": "Можна замовити лише {0} шт.", "en": "Only {0} pcs can be ordered.", "de": "Bestellbar sind nur {0} Stk."}
 {"uk": "Можна записувати час", "en": "Time can be recorded", "de": "Zeit kann erfasst werden"}
 {"uk": "Можна зібрати", "en": "Can be assembled", "de": "Kann zusammengebaut werden"}
+{"uk": "Можна зібрати {0}", "en": "Can assemble {0}", "de": "Montierbar {0}"}
+{"uk": "Можна зібрати з компонентів", "en": "Can be assembled from components", "de": "Aus Komponenten montierbar"}
+{"uk": "Можна зібрати зараз", "en": "Can assemble now", "de": "Jetzt montierbar"}
 {"uk": "Можна зібрати: {0} шт.", "en": "Can assemble: {0} pcs.", "de": "Kann zusammengebaut werden: {0} Stk."}
 {"uk": "Можна зібрати: {0} шт. (макс: {1} шт.)", "en": "Can assemble: {0} pcs (max: {1} pcs)", "de": "Montierbar: {0} Stk. (max.: {1} Stk.)"}
 {"uk": "Можна зібрати: {0} шт. (мало)", "en": "Can assemble: {0} pcs. (low)", "de": "Kann zusammengebaut werden: {0} Stk. (wenig)"}
@@ -11632,6 +11671,7 @@
 {"uk": "На developer.dhl.com перевір статус API у своєму App: має бути Aktiviert, а не Pending.", "en": "On developer.dhl.com check the API status in your App: it must be Aktiviert, not Pending.", "de": "Prüfen Sie auf developer.dhl.com den API-Status in Ihrer App: Er muss Aktiviert lauten, nicht Pending."}
 {"uk": "На supplier.digikey.com не налаштовано жодного способу доставки.", "en": "No shipping method is set up on supplier.digikey.com.", "de": "Auf supplier.digikey.com ist keine Versandart eingerichtet."}
 {"uk": "На «{0}» лежить {1} «{2}», перемістити {3} не можна.", "en": "«{0}» holds {1} of «{2}», cannot move {3}.", "de": "In «{0}» liegen {1} «{2}», {3} können nicht umgelagert werden."}
+{"uk": "На «{0}» лише {1} {2} — зібрані вже продано чи переміщено. Скасувати збірку {3} шт. не можна: виправте «Коригуванням».", "en": "Only {1} {2} at “{0}” — the assembled ones were already sold or moved. The assembly of {3} pcs cannot be undone: correct it with an “Adjustment”.", "de": "Auf „{0}“ nur {1} {2} — die montierten sind bereits verkauft oder umgelagert. Die Montage von {3} Stk. lässt sich nicht rückgängig machen: per „Korrektur“ berichtigen."}
 {"uk": "На «{0}» цього товару немає.", "en": "This product is not in «{0}».", "de": "Dieser Artikel liegt nicht in «{0}»."}
 {"uk": "На весь екран", "en": "Full screen", "de": "Vollbild"}
 {"uk": "На всі замовлення не вистачає — товар іде за чергою: 📌 закріплені → дедлайн відправки → дата замовлення. ✅ — можна відправляти, ⏳ — чекає поставку.", "en": "Not enough for all orders — stock goes by queue: 📌 pinned → shipping deadline → order date. ✅ — ready to ship, ⏳ — waiting for delivery.", "de": "Nicht genug für alle Bestellungen — die Ware wird nach Warteschlange zugeteilt: 📌 angeheftet → Versandfrist → Bestelldatum. ✅ — versandbereit, ⏳ — wartet auf Lieferung."}
@@ -12439,6 +12479,7 @@
 {"uk": "Не вибрано, що оновлювати.", "en": "Nothing selected to update.", "de": "Es wurde nichts zum Aktualisieren ausgewählt."}
 {"uk": "Не видалено {0} — це фото інших людей, а права змінювати постачальників у вас немає.", "en": "{0} not deleted — these are other people's photos and you have no right to change suppliers.", "de": "{0} nicht gelöscht — das sind Fotos anderer Personen, und Sie dürfen Lieferanten nicht ändern."}
 {"uk": "Не видно, від кого лист", "en": "Cannot see who the e-mail is from", "de": "Absender der E-Mail nicht erkennbar"}
+{"uk": "Не вистачає", "en": "Not enough", "de": "Nicht genug"}
 {"uk": "Не вказано IMAP логін", "en": "IMAP login is not set", "de": "IMAP-Login fehlt"}
 {"uk": "Не вказано IMAP хост", "en": "IMAP host is not set", "de": "IMAP-Host fehlt"}
 {"uk": "Не вказано SMTP Host", "en": "SMTP Host not set", "de": "SMTP-Host nicht angegeben"}
@@ -13805,6 +13846,7 @@
 {"uk": "Останні замовлення: {0}", "en": "Recent orders: {0}", "de": "Letzte Aufträge: {0}"}
 {"uk": "Останні запити", "en": "Latest requests", "de": "Letzte Anfragen"}
 {"uk": "Останні запуски", "en": "Recent runs", "de": "Letzte Läufe"}
+{"uk": "Останні збірки", "en": "Recent assemblies", "de": "Letzte Montagen"}
 {"uk": "Останні злиття коробок (ціль ← злиті; до злиття разом → зараз у цілі)", "en": "Latest box merges (target ← merged; total before the merge → now in the target)", "de": "Letzte Kartonzusammenführungen (Ziel ← zusammengeführt; vorher gesamt → jetzt im Ziel)"}
 {"uk": "Останні команди", "en": "Recent commands", "de": "Letzte Befehle"}
 {"uk": "Останні листи за цим дорученням", "en": "Latest e-mails for this rule", "de": "Letzte E-Mails zu dieser Regel"}
@@ -13973,6 +14015,7 @@
 {"uk": "Очікується", "en": "Expected", "de": "Erwartet"}
 {"uk": "Очікується (відкриті закупівлі)", "en": "Expected (open purchase orders)", "de": "Erwartet (offene Bestellungen)"}
 {"uk": "Очікується JSON-об'єкт.", "en": "A JSON object is expected.", "de": "Ein JSON-Objekt wird erwartet."}
+{"uk": "Очікується {0}", "en": "Expected {0}", "de": "Erwartet {0}"}
 {"uk": "Очікується об'єкт JSON.", "en": "A JSON object is expected.", "de": "Ein JSON-Objekt wird erwartet."}
 {"uk": "Очікується список «валюта → курс».", "en": "A list “currency → rate” is expected.", "de": "Erwartet wird eine Liste „Währung → Kurs“."}
 {"uk": "Очікується список ступенів.", "en": "A list of price breaks is expected.", "de": "Erwartet wird eine Liste von Staffelpreisen."}
@@ -14660,6 +14703,7 @@
 {"uk": "Повернути", "en": "Restore", "de": "Wiederherstellen"}
 {"uk": "Повернути / обрізати", "en": "Rotate / crop", "de": "Drehen / zuschneiden"}
 {"uk": "Повернути в роботу", "en": "Back to work", "de": "Zurück in Arbeit"}
+{"uk": "Повернути вибрані на склад", "en": "Return selected to stock", "de": "Ausgewählte ins Lager zurückbuchen"}
 {"uk": "Повернути вигляд для телефону", "en": "Back to the phone view", "de": "Zurück zur Handy-Ansicht"}
 {"uk": "Повернути все, що змінив AI", "en": "Undo everything the AI changed", "de": "Alle Änderungen der AI zurücksetzen"}
 {"uk": "Повернути з архіву", "en": "Restore from archive", "de": "Aus dem Archiv zurückholen"}
@@ -14693,6 +14737,7 @@
 {"uk": "Повернуто шаблон на бланку Commercial Invoice.", "en": "Template on the Commercial Invoice letterhead restored.", "de": "Vorlage auf dem Briefbogen der Commercial Invoice wiederhergestellt."}
 {"uk": "Повернуто як було", "en": "Restored to the previous state", "de": "Auf den vorherigen Stand zurückgesetzt"}
 {"uk": "Поверніться сюди й натисніть «🔄 Повторити».", "en": "Return here and click “🔄 Retry”.", "de": "Kehren Sie hierher zurück und klicken Sie auf „🔄 Wiederholen“."}
+{"uk": "Повертати може той, хто має право видаляти рухи складу.", "en": "Returning requires the right to delete stock movements.", "de": "Zurückbuchen darf, wer Lagerbewegungen löschen darf."}
 {"uk": "Повертає поля: {0}", "en": "Returns fields: {0}", "de": "Liefert Felder: {0}"}
 {"uk": "Повертає: {0}", "en": "Returns: {0}", "de": "Liefert: {0}"}
 {"uk": "Поверх списку", "en": "Over the list", "de": "Über der Liste"}
@@ -14937,6 +14982,7 @@
 {"uk": "Позначте постачальників у «Кому».", "en": "Tick suppliers in «To».", "de": "Markieren Sie Lieferanten unter «An»."}
 {"uk": "Позначте рядки галочкою.", "en": "Tick the rows.", "de": "Haken Sie die Zeilen an."}
 {"uk": "Позначте товари в таблиці.", "en": "Mark products in the table.", "de": "Markieren Sie Artikel in der Tabelle."}
+{"uk": "Позначте ті, що треба повернути на склад", "en": "Tick those to return to stock", "de": "Markieren Sie die, die ins Lager zurück sollen"}
 {"uk": "Позначте ☆ свої проєкти askDANTE — тут з'являться кнопки для швидкого запису.", "en": "Star ☆ your askDANTE projects — buttons for quick entry will appear here.", "de": "Markieren Sie Ihre askDANTE-Projekte mit ☆ — hier erscheinen dann Schaltflächen für die schnelle Erfassung."}
 {"uk": "Позначте, з чим працюєте: для цих модулів майстер на наступних кроках підготує", "en": "Select what you work with: for these modules the wizard will prepare in the next steps", "de": "Markieren Sie, womit Sie arbeiten: Für diese Module bereitet der Assistent in den nächsten Schritten"}
 {"uk": "Позначте, з чим працюєте: для цих модулів майстер на наступних кроках підготує перше джерело продажів і товар. Увімкнені лишаються всі модулі — вимкнути модуль для всіх можна пізніше в 🧩 Реєстрі модулів (Система → Безпека).", "en": "Select what you work with: for these modules the wizard will prepare the first sales source and product in the next steps. All modules stay enabled — you can disable a module for everyone later in the 🧩 Module registry (System → Security).", "de": "Markieren Sie, womit Sie arbeiten: Für diese Module bereitet der Assistent in den nächsten Schritten die erste Verkaufsquelle und den ersten Artikel vor. Alle Module bleiben aktiviert — ein Modul für alle zu deaktivieren ist später in der 🧩 Modulregistrierung (System → Sicherheit) möglich."}
@@ -15044,6 +15090,8 @@
 {"uk": "Поки вебхук Stripe не працює, Minerva раз на стільки хвилин сама питає Stripe про незавершені оплати (за 14 днів). 0 — вимкнено. Щойно приходять вебхуки, автоперевірка зупиняється — лишаються кнопки «🔄 Перевірити оплати».", "en": "While the Stripe webhook does not work, Minerva itself asks Stripe about unfinished payments every this many minutes (for the last 14 days). 0 — off. As soon as webhooks arrive, the automatic check stops — the “🔄 Check payments” buttons remain.", "de": "Solange der Stripe-Webhook nicht funktioniert, fragt Minerva alle so viele Minuten selbst bei Stripe nach unvollständigen Zahlungen (der letzten 14 Tage). 0 – aus. Sobald Webhooks eintreffen, stoppt die automatische Prüfung – die Schaltflächen „🔄 Zahlungen prüfen“ bleiben."}
 {"uk": "Поки вебхук не налаштовано", "en": "Until the webhook is configured", "de": "Solange der Webhook nicht eingerichtet ist"}
 {"uk": "Поки вимкнено, сайт показує лише свої файли — можна спокійно проіндексувати й переглянути результат. Увімкнули — сайт забирає перевірені копії.", "en": "While it is off, the website shows only its own files — you can safely index and review the result. Once enabled, the website picks up the checked copies.", "de": "Solange es ausgeschaltet ist, zeigt die Website nur ihre eigenen Dateien — Sie können in Ruhe indizieren und das Ergebnis ansehen. Nach dem Einschalten holt die Website die geprüften Kopien ab."}
+{"uk": "Поки виріб був «Ключові компоненти», кожен продаж списував ще й його", "en": "While the item was “Key components”, every sale also wrote off its", "de": "Solange der Artikel „Schlüsselkomponenten“ war, buchte jeder Verkauf auch seine"}
+{"uk": "Поки виріб був «Ключові компоненти», кожен продаж списував ще й його компоненти. Для виробу, який збирають заздалегідь, це подвійне списання: у зібраному виробі вони вже стоять. Позначте ті, що треба повернути на склад", "en": "While the item was “Key components”, every sale also wrote off its components. For an item assembled in advance this is a double write-off: they are already in the built item. Tick those to return to stock", "de": "Solange der Artikel „Schlüsselkomponenten“ war, buchte jeder Verkauf auch seine Komponenten aus. Bei einem vorab montierten Artikel ist das doppelt ausgebucht: sie stecken schon im fertigen Artikel. Markieren Sie die, die ins Lager zurück sollen"}
 {"uk": "Поки коробок мало — нагадувати знову через стільки днів. 0 — лише раз.", "en": "While boxes are low — remind again after this many days. 0 — only once.", "de": "Solange Kartons knapp sind — nach so vielen Tagen erneut erinnern. 0 — nur einmal."}
 {"uk": "Поки магазин вимкнено, сайт з його ключем не отримує ні каталогу, ні замовлень. Копія магазину створюється вимкненою — увімкніть «Активний», коли кроки нижче готові.", "en": "While the shop is disabled, a site with its key receives neither the catalog nor orders. A shop copy is created disabled — turn on “Active” when the steps below are ready.", "de": "Solange der Shop deaktiviert ist, erhält eine Website mit seinem Schlüssel weder den Katalog noch Aufträge. Die Kopie eines Shops wird deaktiviert angelegt – aktivieren Sie „Aktiv“, wenn die Schritte unten bereit sind."}
 {"uk": "Поки на DigiKey щось лишається невідправленим, замовлення в Minerva лишається «В обробці».", "en": "While anything on DigiKey is still unshipped, the order in Minerva stays “Processing”.", "de": "Solange auf DigiKey noch etwas nicht versendet ist, bleibt der Auftrag in Minerva „In Bearbeitung“."}
@@ -15596,6 +15644,8 @@
 {"uk": "Потрібно DigiKey — впишіть", "en": "Required by DigiKey — enter", "de": "Von DigiKey gefordert — bitte eintragen"}
 {"uk": "Потрібно завантажити", "en": "To be downloaded", "de": "Muss heruntergeladen werden"}
 {"uk": "Потрібно завантажити: {0}", "en": "To be downloaded: {0}", "de": "Muss heruntergeladen werden: {0}"}
+{"uk": "Потрібно замовленням {0}", "en": "Needed by orders {0}", "de": "Für Aufträge benötigt {0}"}
+{"uk": "Потрібно замовленням: {0}", "en": "Needed by orders: {0}", "de": "Für Aufträge benötigt: {0}"}
 {"uk": "Потрібно мінімум 2 клієнти.", "en": "At least 2 customers are required.", "de": "Mindestens 2 Kunden erforderlich."}
 {"uk": "Потрібно один раз: далі після оновлень cron перезапускається сам.", "en": "Needed only once: after that, cron restarts itself after updates.", "de": "Nur einmal nötig: danach startet cron nach Updates von selbst neu."}
 {"uk": "Потужність вихідного сигналу", "en": "Output signal power", "de": "Ausgangsleistung"}
@@ -15953,6 +16003,7 @@
 {"uk": "Прикріплювати PDF рахунку до замовлення (ЄС)", "en": "Attach the invoice PDF to the order (EU)", "de": "Rechnungs-PDF an den Auftrag anhängen (EU)"}
 {"uk": "Примусово в базу знань", "en": "Forced into the knowledge base", "de": "Erzwungen in die Wissensdatenbank"}
 {"uk": "Примітка", "en": "Note", "de": "Anmerkung"}
+{"uk": "Примітка (у документ руху)", "en": "Note (in the movement document)", "de": "Notiz (im Bewegungsbeleg)"}
 {"uk": "Примітка Reverse Charge (DE)", "en": "Reverse charge note (DE)", "de": "Hinweis Reverse Charge (DE)"}
 {"uk": "Примітка Reverse Charge (EN)", "en": "Reverse charge note (EN)", "de": "Hinweis Reverse Charge (EN)"}
 {"uk": "Примітка в історію", "en": "Note for the history", "de": "Hinweis für die Historie"}
@@ -16059,6 +16110,7 @@
 {"uk": "Прогрес", "en": "Progress", "de": "Fortschritt"}
 {"uk": "Прод./міс", "en": "Sales/mo.", "de": "Verk./Mon."}
 {"uk": "Продаж", "en": "Sale", "de": "Verkauf"}
+{"uk": "Продаж списує лише готовий виріб; компоненти списуються, коли ви збираєте.", "en": "A sale writes off only the finished item; components are written off when you assemble.", "de": "Ein Verkauf bucht nur den fertigen Artikel aus; Komponenten werden beim Montieren ausgebucht."}
 {"uk": "Продажі", "en": "Sales", "de": "Verkauf"}
 {"uk": "Продажі & CRM", "en": "Sales & CRM", "de": "Verkauf & CRM"}
 {"uk": "Продажі (90 днів)", "en": "Sales (90 days)", "de": "Verkäufe (90 Tage)"}
@@ -16070,6 +16122,7 @@
 {"uk": "Продажі й аналітика за період", "en": "Sales and analytics for a period", "de": "Verkäufe und Analysen für einen Zeitraum"}
 {"uk": "Продажі на міс", "en": "Sales per month", "de": "Verkäufe pro Monat"}
 {"uk": "Продажі по місяцях", "en": "Sales by month", "de": "Verkäufe pro Monat"}
+{"uk": "Продажі списали компоненти цього виробу ({0} рух.)", "en": "Sales wrote off this item's components ({0} mov.)", "de": "Verkäufe haben Komponenten dieses Artikels ausgebucht ({0} Bew.)"}
 {"uk": "Продажі та CRM — схема зв'язків", "en": "Sales and CRM — relationship diagram", "de": "Verkauf und CRM — Beziehungsdiagramm"}
 {"uk": "Продажі та замовлення", "en": "Sales and orders", "de": "Verkauf und Aufträge"}
 {"uk": "Продажі — поля імпорту (", "en": "Sales — import fields (", "de": "Verkauf — Importfelder ("}
@@ -16356,6 +16409,7 @@
 {"uk": "Підготуй чернетку Angebot{0}.{1} Артикули й кількості візьми з останнього запиту клієнта в листуванні проєкту, інакше — товари проєкту: {2}. Мова документа — як у листуванні з клієнтом. Ціни й строки не вказуй — Minerva порахує сама. У propose_offer вкажи проєкт {3}. Angebot лише запропонуй — перевірю й надішлю я сам.", "en": "Prepare a draft Angebot{0}.{1} Take the part numbers and quantities from the customer's latest request in the project correspondence, otherwise — the project products: {2}. Document language — as in the correspondence with the customer. Do not state prices or lead times — Minerva will calculate them itself. In propose_offer specify the project {3}. Only propose the Angebot — I will check it and send it myself.", "de": "Bereite einen Angebotsentwurf{0} vor.{1} Artikel und Mengen aus der letzten Kundenanfrage in der Projektkorrespondenz übernehmen, sonst — die Projektprodukte: {2}. Dokumentsprache — wie in der Korrespondenz mit dem Kunden. Keine Preise und Lieferzeiten angeben — Minerva berechnet sie selbst. In propose_offer das Projekt {3} angeben. Das Angebot nur vorschlagen — ich prüfe es und sende es selbst."}
 {"uk": "Підготуйте нараду заздалегідь: назва, проєкт, хто присутній. Згоду на запис підтвердите у вікні запису перед ▶ — тут галочок немає.", "en": "Prepare the meeting in advance: title, project, who attends. You confirm consent to record in the recording window before ▶ — there are no ticks here.", "de": "Bereiten Sie die Besprechung vorab vor: Titel, Projekt, wer teilnimmt. Die Einwilligung zur Aufnahme bestätigen Sie im Aufnahmefenster vor ▶ — hier gibt es keine Häkchen."}
 {"uk": "Піде", "en": "Goes as", "de": "Geht als"}
+{"uk": "Піде на {0} шт.", "en": "Used for {0} pcs", "de": "Verbrauch für {0} Stk."}
 {"uk": "Піде одним листом з вашої скриньки, з підписом (", "en": "Goes as one e-mail from your mailbox, with signature (", "de": "Geht als eine E-Mail aus Ihrem Postfach, mit Signatur ("}
 {"uk": "Піде одним листом з вашої скриньки, з підписом.", "en": "Goes as one e-mail from your mailbox, with your signature.", "de": "Geht als eine E-Mail aus Ihrem Postfach, mit Signatur."}
 {"uk": "Підказати з проєкту", "en": "Suggest from the project", "de": "Aus dem Projekt vorschlagen"}
@@ -17610,6 +17664,7 @@
 {"uk": "Скриньки, «Кому», копії й галочки змінюються тут (адреса — «＋ адреса з Minerva» або своя й Enter) і зберігаються кнопкою «Зберегти» внизу сторінки. Копія (CC) — адресу видно отримувачу, прихована копія (BCC) — ні. Листи з одноразовими посиланнями не копіюються. Дані сайту — з його останнього звіту; «📝 Текст» — шаблони листів Minerva, «📨 Листи сайту» — тексти сайту з тестовим надсиланням.", "en": "Mailboxes, «To», copies and checkboxes are changed here (address — «＋ address from Minerva» or your own and Enter) and saved with «Save» at the bottom of the page. Copy (CC) — the recipient sees the address, blind copy (BCC) — does not. E-mails with one-time links are not copied. Site data — from its latest report; «📝 Text» — Minerva e-mail templates, «📨 Site e-mails» — site texts with test sending.", "de": "Postfächer, „An“, Kopien und Häkchen werden hier geändert (Adresse – „＋ Adresse aus Minerva“ oder eigene und Enter) und mit „Speichern“ unten auf der Seite gespeichert. Kopie (CC) – der Empfänger sieht die Adresse, Blindkopie (BCC) – nicht. E-Mails mit Einmal-Links werden nicht kopiert. Website-Daten – aus ihrem letzten Bericht; „📝 Text“ – E-Mail-Vorlagen von Minerva, „📨 E-Mails der Website“ – Texte der Website mit Testversand."}
 {"uk": "Скриньок немає", "en": "No mailboxes", "de": "Keine Postfächer"}
 {"uk": "Скрипти", "en": "Scripts", "de": "Skripte"}
+{"uk": "Скільки", "en": "How many", "de": "Wie viele"}
 {"uk": "Скільки (порожньо — усе)", "en": "How many (empty — all)", "de": "Wie viel (leer — alles)"}
 {"uk": "Скільки візиток, людей і фірм з кожної виставки, що вже внесено", "en": "How many business cards, people and companies from each trade fair, what is already entered", "de": "Wie viele Visitenkarten, Personen und Firmen von jeder Messe, was schon erfasst ist"}
 {"uk": "Скільки днів записів часу askDANTE Minerva тримає в себе (оновлення — щоночі й кнопкою).", "en": "How many days of askDANTE time entries Minerva keeps locally (refreshed every night and via the button).", "de": "Wie viele Tage an askDANTE-Zeiteinträgen Minerva bei sich vorhält (Aktualisierung – jede Nacht und per Schaltfläche)."}
@@ -17621,6 +17676,7 @@
 {"uk": "Скільки днів?", "en": "How many days?", "de": "Wie viele Tage?"}
 {"uk": "Скільки докуповувати, шт", "en": "How many to buy, pcs", "de": "Nachkaufmenge, Stk"}
 {"uk": "Скільки з них RAG уже забрав", "en": "How many of them RAG has already fetched", "de": "Wie viele davon RAG bereits abgeholt hat"}
+{"uk": "Скільки зібрати", "en": "How many to assemble", "de": "Wie viele montieren"}
 {"uk": "Скільки коробок було записано в «📦 Фактична упаковка (статистика)» замовлень до злиття.", "en": "How many boxes were recorded in «📦 Actual packaging (statistics)» of orders before the merge.", "de": "Wie viele Kartons vor der Zusammenführung in «📦 Tatsächliche Verpackung (Statistik)» der Aufträge eingetragen waren."}
 {"uk": "Скільки коробок записано за період у замовленнях, у блоці «📦 Фактична упаковка (статистика)» картки замовлення (заповнює «🤖 Застосувати рекомендацію» або людина). Це запис у замовленні, а не розміри відправлення, тож може не збігатися зі «Штук»: замовлення, відправлене не через Minerva, ще не відправлене або відправлене в іншій коробці.", "en": "How many boxes were recorded in orders during the period, in the «📦 Actual packaging (statistics)» block of the order card (filled by «🤖 Apply recommendation» or by a person). It is a record in the order, not the shipment dimensions, so it may differ from «Pieces»: an order shipped outside Minerva, not shipped yet or shipped in another box.", "de": "Wie viele Kartons im Zeitraum in Aufträgen eingetragen wurden, im Block «📦 Tatsächliche Verpackung (Statistik)» der Auftragskarte (füllt «🤖 Empfehlung übernehmen» oder ein Mensch). Das ist ein Eintrag im Auftrag, nicht die Maße der Sendung, daher kann er von «Stück» abweichen: Auftrag nicht über Minerva versendet, noch nicht versendet oder in einem anderen Karton versendet."}
 {"uk": "Скільки коробок кожного виду використали", "en": "How many boxes of each kind were used", "de": "Wie viele Kartons jeder Art verbraucht wurden"}
@@ -17723,6 +17779,7 @@
 {"uk": "Списали більше, ніж тут лежало", "en": "More was taken out than lay here", "de": "Es wurde mehr entnommen, als hier lag"}
 {"uk": "Списання", "en": "Write-off", "de": "Ausbuchung"}
 {"uk": "Списання зі складу (при продажах)", "en": "Stock write-off (on sales)", "de": "Ausbuchung aus dem Lager (bei Verkäufen)"}
+{"uk": "Списано", "en": "Written off", "de": "Ausgebucht"}
 {"uk": "Список", "en": "List", "de": "Liste"}
 {"uk": "Список \"app_label:ModelName\" — моделі заблоковані всередині дозволеного модуля.", "en": "List of \"app_label:ModelName\" — models blocked inside an allowed module.", "de": "Liste von \"app_label:ModelName\" — Modelle, die innerhalb eines erlaubten Moduls gesperrt sind."}
 {"uk": "Список ID подій для видалення.", "en": "List of event IDs to delete.", "de": "Liste der IDs der zu löschenden Termine."}
@@ -18756,6 +18813,8 @@
 {"uk": "Тимчасово недоступно", "en": "Temporarily unavailable", "de": "Vorübergehend nicht verfügbar"}
 {"uk": "Тип", "en": "Type", "de": "Typ"}
 {"uk": "Тип (finished/component)", "en": "Type (finished/component)", "de": "Typ (finished/component)"}
+{"uk": "Тип BOM цього товару — «{0}». «🔧 Зібрати» — для товарів", "en": "This product's BOM type is “{0}”. “🔧 Assemble” is for products", "de": "Stücklistentyp dieses Artikels: „{0}“. „🔧 Montieren“ ist für Artikel"}
+{"uk": "Тип BOM цього товару — «{0}». «🔧 Зібрати» — для товарів «🏭 Збирається заздалегідь»: поміняйте поле «BOM (комплектація)» у", "en": "This product's BOM type is “{0}”. “🔧 Assemble” is for products “🏭 Assembled in advance”: change the “BOM” field in the", "de": "Stücklistentyp dieses Artikels: „{0}“. „🔧 Montieren“ ist für Artikel „🏭 Wird vorab montiert“: ändern Sie das Feld „Stückliste“ in der"}
 {"uk": "Тип антени", "en": "Antenna type", "de": "Antennentyp"}
 {"uk": "Тип бекапу: db, media, full (default: full)", "en": "Backup type: db, media, full (default: full)", "de": "Sicherungstyp: db, media, full (default: full)"}
 {"uk": "Тип вибрала людина", "en": "Type chosen by a person", "de": "Typ von einem Menschen gewählt"}
@@ -19101,6 +19160,7 @@
 {"uk": "Тільки трекінг", "en": "Tracking only", "de": "Nur Tracking"}
 {"uk": "Тільки тіло листа без теми, без підпису.", "en": "Only the email body, no subject, no signature.", "de": "Nur der Textkörper der E-Mail, ohne Betreff, ohne Signatur."}
 {"uk": "Тільки ядро", "en": "Core only", "de": "Nur Kern"}
+{"uk": "У BOM цього товару ще немає компонентів — додайте їх у", "en": "This product's BOM has no components yet — add them in the", "de": "Die Stückliste dieses Artikels hat noch keine Komponenten — fügen Sie sie in der"}
 {"uk": "У CRM", "en": "To CRM", "de": "Ins CRM"}
 {"uk": "У Minerva", "en": "In Minerva", "de": "In Minerva"}
 {"uk": "У Minerva {0} зон, а сайт їх не отримав — стара версія сайту або ключу бракує права products:read.", "en": "Minerva has {0} zones, but the site did not receive them — an old site version or the key lacks the products:read permission.", "de": "Minerva hat {0} Zonen, die Website hat sie jedoch nicht erhalten – alte Website-Version, oder dem Schlüssel fehlt die Berechtigung products:read."}
@@ -20236,6 +20296,7 @@
 {"uk": "Частинами", "en": "In parts", "de": "In Teilen"}
 {"uk": "Частини нарад", "en": "Meeting parts", "de": "Teile der Besprechungen"}
 {"uk": "Частини наради за проєктами", "en": "Meeting parts by project", "de": "Teile der Besprechung nach Projekt"}
+{"uk": "Частину треба зібрати — компонентів вистачає", "en": "Part must be assembled — enough components", "de": "Ein Teil muss montiert werden — Komponenten reichen"}
 {"uk": "Частину файлів сайт не завантажив — деталі в «🖼 Фото й даташити».", "en": "The site did not download some of the files — details in “🖼 Photos and datasheets”.", "de": "Die Website hat einen Teil der Dateien nicht heruntergeladen – Details unter „🖼 Fotos und Datenblätter“."}
 {"uk": "Частка відбитої потужності. Норма: > 15 дБ (|S11| < -15 дБ)", "en": "Share of reflected power. Normal: > 15 dB (|S11| < -15 dB)", "de": "Anteil der reflektierten Leistung. Normal: > 15 dB (|S11| < -15 dB)"}
 {"uk": "Часткова помилка: {0}", "en": "Partial error: {0}", "de": "Teilweiser Fehler: {0}"}
@@ -20385,6 +20446,7 @@
 {"uk": "Чиє", "en": "Owner", "de": "Inhaber"}
 {"uk": "Чиї листи", "en": "Whose emails", "de": "Wessen E-Mails"}
 {"uk": "Чого бракує", "en": "What is missing", "de": "Was fehlt"}
+{"uk": "Чого бракує — можна зібрати з компонентів (🔧 Зібрати…)", "en": "What is short can be assembled from components (🔧 Assemble…)", "de": "Was fehlt, lässt sich aus Komponenten montieren (🔧 Montieren…)"}
 {"uk": "Чого не знайшов, що суперечить одне одному, що перевірити людині", "en": "What you did not find, what contradicts each other, what the person should check", "de": "Was nicht gefunden wurde, was sich widerspricht, was die Person prüfen soll"}
 {"uk": "Чому", "en": "Why", "de": "Warum"}
 {"uk": "Чому / примітка", "en": "Why / note", "de": "Begründung / Notiz"}
@@ -21858,6 +21920,7 @@
 {"uk": "готово {0}", "en": "done {0}", "de": "fertig {0}"}
 {"uk": "готово, документів у джерелі", "en": "done, documents in the source", "de": "fertig, Dokumente in der Quelle"}
 {"uk": "готово: полів {0}, параметрів {1}", "en": "done: fields {0}, parameters {1}", "de": "fertig: Felder {0}, Parameter {1}"}
+{"uk": "готові", "en": "ready", "de": "fertig"}
 {"uk": "готую перегляд…", "en": "preparing the preview…", "de": "Vorschau wird vorbereitet…"}
 {"uk": "гроші не списуються, картка 4242 4242 4242 4242", "en": "no money is charged, card 4242 4242 4242 4242", "de": "es wird kein Geld abgebucht, Karte 4242 4242 4242 4242"}
 {"uk": "гру", "en": "Dec", "de": "Dez"}
@@ -22434,6 +22497,7 @@
 {"uk": "замовлення.", "en": "order.", "de": "Auftrag."}
 {"uk": "замовлення. DigiKey приймає лише все замовлення разом: тут — усе на один трек-номер. Кілька посилок, кожну своїм", "en": "of the order. DigiKey accepts only the whole order at once: here — everything on one tracking number. Several parcels, each with its own", "de": "des Auftrags. DigiKey akzeptiert nur den ganzen Auftrag auf einmal: hier — alles auf eine Sendungsnummer. Mehrere Pakete, jedes mit eigener"}
 {"uk": "замовлення. Ціле число ≥ 0.", "en": "order. Integer ≥ 0.", "de": "Bestellung. Ganzzahl ≥ 0."}
+{"uk": "замовленням вистачає", "en": "enough for orders", "de": "reicht für die Aufträge"}
 {"uk": "замовлено", "en": "ordered", "de": "bestellt"}
 {"uk": "замовлено {0}", "en": "ordered {0}", "de": "bestellt {0}"}
 {"uk": "замовлень", "en": "orders", "de": "Aufträge"}
@@ -22717,6 +22781,9 @@
 {"uk": "зі скриньки {0}", "en": "from the mailbox {0}", "de": "aus dem Postfach {0}"}
 {"uk": "зі скринькою", "en": "with mailbox", "de": "mit dem Postfach"}
 {"uk": "зі старого запиту", "en": "from the old request", "de": "aus der alten Anfrage"}
+{"uk": "зібрати", "en": "to assemble", "de": "zu montieren"}
+{"uk": "зібрати {0}", "en": "assemble {0}", "de": "{0} montieren"}
+{"uk": "зібрати {0} {1}", "en": "assemble {0} {1}", "de": "{0} {1} montieren"}
 {"uk": "зіставлено за", "en": "matched by", "de": "zugeordnet nach"}
 {"uk": "й доручення агенту, але зручно однією рукою. Телефон працює від вашого імені з вашими правами; пароля скриньки в", "en": "and agent rules, but comfortable with one hand. The phone works in your name with your rights; there is no mailbox password", "de": "und Agenten-Regeln, aber bequem mit einer Hand. Das Telefon arbeitet in Ihrem Namen mit Ihren Rechten; auf dem Telefon liegt kein"}
 {"uk": "й у товар, наступного разу питати не будемо.", "en": "to the product as well, so we will not ask next time.", "de": "auch im Artikel, beim nächsten Mal fragen wir nicht mehr."}
@@ -22731,6 +22798,7 @@
 {"uk": "ймовірність", "en": "probability", "de": "Wahrscheinlichkeit"}
 {"uk": "ймовірність {0} × вплив {1} = {2}", "en": "probability {0} × impact {1} = {2}", "de": "Wahrscheinlichkeit {0} × Auswirkung {1} = {2}"}
 {"uk": "ймовірність × вплив", "en": "probability × impact", "de": "Wahrscheinlichkeit × Auswirkung"}
+{"uk": "його компоненти. «Збирається заздалегідь» — виріб збирають наперед (LNA: плата, чіп, корпус): продаж списує", "en": "its components. “Assembled in advance” — the item is built beforehand (LNA: board, chip, case): a sale writes off", "de": "seine Komponenten aus. „Wird vorab montiert“ — der Artikel wird vorab gebaut (LNA: Platine, Chip, Gehäuse): ein Verkauf bucht"}
 {"uk": "к-сть", "en": "qty", "de": "Menge"}
 {"uk": "к-сть {0} → {1}", "en": "qty {0} → {1}", "de": "Menge {0} → {1}"}
 {"uk": "к-сть не знайдено в листі — перевірте", "en": "quantity not found in the e-mail — please check", "de": "Menge in der E-Mail nicht gefunden — bitte prüfen"}
@@ -22764,6 +22832,7 @@
 {"uk": "картку {0} «{1}»", "en": "card {0} “{1}”", "de": "Karte {0} „{1}“"}
 {"uk": "картці", "en": "the card", "de": "der Karte"}
 {"uk": "картці магазину", "en": "the shop card", "de": "der Shop-Karte"}
+{"uk": "картці товару", "en": "product card", "de": "Artikelkarte"}
 {"uk": "каскад цін за шаблоном ступенів", "en": "price cascade from the price-break template", "de": "Preiskaskade nach Staffelvorlage"}
 {"uk": "каталог, доставка, фото", "en": "catalog, shipping, photos", "de": "Katalog, Versand, Fotos"}
 {"uk": "категорій постачальників у цій Minerva немає", "en": "there are no supplier categories in this Minerva", "de": "in dieser Minerva gibt es keine Lieferantenkategorien"}
@@ -22918,6 +22987,8 @@
 {"uk": "компонент BOM замовлення", "en": "order BOM component", "de": "BOM-Komponente des Auftrags"}
 {"uk": "компоненти", "en": "components", "de": "Bauteile"}
 {"uk": "компоненти BOM замовлення", "en": "BOM components of the order", "de": "BOM-Komponenten des Auftrags"}
+{"uk": "компоненти. Для виробу, який збирають заздалегідь, це подвійне списання: у зібраному виробі вони вже стоять.", "en": "components. For an item assembled in advance this is a double write-off: they are already in the built item.", "de": "Komponenten aus. Bei einem vorab montierten Artikel ist das doppelt ausgebucht: sie stecken schon im fertigen Artikel."}
+{"uk": "компонентів бракує ще на {0} {1}", "en": "components short for {0} {1} more", "de": "Komponenten fehlen für weitere {0} {1}"}
 {"uk": "компонентів за запитом «{0}» · сторінка {1}", "en": "components for “{0}” · page {1}", "de": "Komponenten für „{0}“ · Seite {1}"}
 {"uk": "кому", "en": "to whom", "de": "an wen"}
 {"uk": "кому (порожньо — ваш email)", "en": "to (empty — your e-mail)", "de": "an (leer — Ihre E-Mail)"}
@@ -23155,6 +23226,7 @@
 {"uk": "лише вже на DigiKey", "en": "only those already on DigiKey", "de": "nur die bereits bei DigiKey vorhandenen"}
 {"uk": "лише ви", "en": "only you", "de": "nur Sie"}
 {"uk": "лише вибрані ({0})", "en": "only chosen ({0})", "de": "nur ausgewählte ({0})"}
+{"uk": "лише готовий виріб, а компоненти — ця сторінка.", "en": "only the finished item, and the components — this page.", "de": "nur den fertigen Artikel aus, die Komponenten — diese Seite."}
 {"uk": "лише дані Minerva", "en": "Minerva data only", "de": "nur Minerva-Daten"}
 {"uk": "лише джерела, які давно не перевіряли", "en": "only sources that have not been checked for a while", "de": "nur Quellen, die länger nicht geprüft wurden"}
 {"uk": "лише джерела: {0}", "en": "only sources: {0}", "de": "nur Quellen: {0}"}
@@ -23307,6 +23379,7 @@
 {"uk": "модулі ще не зареєстровано — усі працюють", "en": "modules are not registered yet — all are active", "de": "Module sind noch nicht registriert — alle sind aktiv"}
 {"uk": "можна відправляти", "en": "ready to ship", "de": "versandbereit"}
 {"uk": "можна з повним префіксом", "en": "may include the full prefix", "de": "auch mit vollständigem Präfix möglich"}
+{"uk": "можна зібрати", "en": "can be assembled", "de": "montierbar"}
 {"uk": "можна зібрати {0}", "en": "can build {0}", "de": "herstellbar: {0}"}
 {"uk": "можна кількома рядками — кожне побажання з нового рядка", "en": "several lines are fine — each wish on a new line", "de": "mehrere Zeilen möglich — jeder Wunsch in einer neuen Zeile"}
 {"uk": "можна надсилати", "en": "can be sent", "de": "kann gesendet werden"}
@@ -23543,6 +23616,7 @@
 {"uk": "напр. Ціни на виробництво 2026", "en": "e.g. Production prices 2026", "de": "z. B. Fertigungspreise 2026"}
 {"uk": "напр. коротко; спершу зразки 50 шт; згадати RoHS і маркування; ціни в EUR", "en": "e.g. short; 50 samples first; mention RoHS and marking; prices in EUR", "de": "z. B. kurz; zuerst 50 Muster; RoHS und Kennzeichnung erwähnen; Preise in EUR"}
 {"uk": "напр. коротко; спершу зразки 50 шт; згадати RoHS і маркування; ціни в EUR можна кількома рядками — кожне побажання з нового рядка", "en": "e.g. short; 50 samples first; mention RoHS and marking; prices in EUR several lines are fine — each wish on a new line", "de": "z. B. kurz; zuerst 50 Muster; RoHS und Kennzeichnung erwähnen; Preise in EUR mehrere Zeilen möglich — jeder Wunsch in einer neuen Zeile"}
+{"uk": "напр. партія 12/2026", "en": "e.g. batch 12/2026", "de": "z. B. Charge 12/2026"}
 {"uk": "напр.: «Звернення: Привіт, Сергію!», «коротше», «на ти»", "en": "e.g.: «Greeting: Hi Sergey!», «shorter», «informal»", "de": "z. B.: «Anrede: Hallo Sergey!», «kürzer», «duzen»"}
 {"uk": "наприклад", "en": "for example", "de": "zum Beispiel"}
 {"uk": "напряму з GitHub", "en": "directly from GitHub", "de": "direkt von GitHub"}
@@ -24301,6 +24375,7 @@
 {"uk": "перегляд → принтер", "en": "preview → printer", "de": "Vorschau → Drucker"}
 {"uk": "переглянути {0}", "en": "view {0}", "de": "{0} ansehen"}
 {"uk": "переглянути й занести", "en": "review and add", "de": "prüfen und eintragen"}
+{"uk": "переглянути й повернути", "en": "review and return", "de": "prüfen und zurückbuchen"}
 {"uk": "перед збереженням шаблон перевіряється на прикладі. Бланк (логотип, нижній колонтитул, печатка, підпис) береться з шаблону Commercial Invoice", "en": "before saving, the template is checked on an example. The letterhead (logo, footer, stamp, signature) comes from the Commercial Invoice template", "de": "vor dem Speichern wird die Vorlage am Beispiel geprüft. Der Briefbogen (Logo, Fußzeile, Stempel, Unterschrift) stammt aus der Commercial-Invoice-Vorlage"}
 {"uk": "перед збереженням шаблон перевіряється на прикладі. Логотип і лінії колонтитулів беруться з бланка Commercial Invoice", "en": "before saving, the template is checked on an example. The logo and header/footer lines come from the Commercial Invoice letterhead", "de": "vor dem Speichern wird die Vorlage am Beispiel geprüft. Logo und Kopf-/Fußzeilenlinien stammen aus dem Briefbogen der Commercial Invoice"}
 {"uk": "перед масовою операцією.", "en": "before a bulk operation.", "de": "vor einem Massenvorgang."}
@@ -25272,6 +25347,7 @@
 {"uk": "спершу коротка відповідь (1–3 речення)", "en": "first a short answer (1–3 sentences)", "de": "zuerst eine kurze Antwort (1–3 Sätze)"}
 {"uk": "спершу поверніть якийсь: «↺ Значок як був».", "en": "first restore one: “↺ Icon as it was”.", "de": "setzen Sie zuerst eines zurück: „↺ Symbol wie zuvor“."}
 {"uk": "спершу показати, що стане (надіслати там)", "en": "first show what it will be (send from there)", "de": "zuerst zeigen, was es wird (dort senden)"}
+{"uk": "спершу поміняйте тип BOM на «🏭 Збирається заздалегідь»", "en": "first change the BOM type to “🏭 Assembled in advance”", "de": "ändern Sie zuerst den Stücklistentyp auf „🏭 Wird vorab montiert“"}
 {"uk": "спершу ✓ новий крок, на який посилається ця зміна", "en": "first ✓ the new step this change refers to", "de": "zuerst ✓ den neuen Schritt, auf den sich diese Änderung bezieht"}
 {"uk": "спершу ✓ нову фазу, у яку йде цей крок", "en": "first ✓ the new phase this step goes into", "de": "zuerst ✓ die neue Phase, in die dieser Schritt gehört"}
 {"uk": "спецвідпустка", "en": "special leave", "de": "Sonderurlaub"}
@@ -26080,6 +26156,7 @@
 {"uk": "це не ваша подія", "en": "this is not your event", "de": "das ist nicht Ihr Termin"}
 {"uk": "це не ваша скринька", "en": "this is not your mailbox", "de": "das ist nicht Ihr Postfach"}
 {"uk": "це не ваше запрошення", "en": "this is not your invitation", "de": "das ist nicht Ihre Einladung"}
+{"uk": "це правильно для «Ключових компонентів»; якщо виріб збирають заздалегідь, поміняйте тип BOM", "en": "this is right for “Key components”; if the item is assembled in advance, change the BOM type", "de": "das ist richtig für „Schlüsselkomponenten“; wird der Artikel vorab montiert, ändern Sie den Stücklistentyp"}
 {"uk": "це робота для агента Minerva", "en": "this is a job for the Minerva agent", "de": "das ist eine Aufgabe für den Minerva-Agenten"}
 {"uk": "це розгалуження. Minerva дивиться на ваш результат і веде по різних гілках.", "en": "is a branching. Minerva looks at your result and leads down different branches.", "de": "ist eine Verzweigung. Minerva betrachtet Ihr Ergebnis und führt über unterschiedliche Zweige weiter."}
 {"uk": "цей ПК", "en": "this PC", "de": "dieser PC"}
@@ -26279,6 +26356,8 @@
 {"uk": "шт. за ціною", "en": "pcs at a price of", "de": "Stk. zum Preis von"}
 {"uk": "шт. ціна за 1 шт. (", "en": "pcs the price per 1 pc (", "de": "Stk. ist der Stückpreis ("}
 {"uk": "шт. — виберіть дрібніше округлення або більшу знижку.", "en": "pcs — choose finer rounding or a larger discount.", "de": "Stk. — wählen Sie eine feinere Rundung oder einen höheren Rabatt."}
+{"uk": "шт. — за «Доступно» компонентів (заброньоване", "en": "pcs — by the components' “Available” (reserved", "de": "Stk. — nach „Verfügbar“ der Komponenten (von anderen"}
+{"uk": "шт. — за «Доступно» компонентів (заброньоване іншими замовленнями не береться). Компонент береться з того складу, де лежить.", "en": "pcs — by the components' “Available” (reserved by other orders is not taken). A component is taken from the warehouse where it lies.", "de": "Stk. — nach „Verfügbar“ der Komponenten (von anderen Aufträgen Reserviertes wird nicht genommen). Eine Komponente wird aus dem Lager genommen, in dem sie liegt."}
 {"uk": "шт.\"", "en": "pcs\"", "de": "Stk.\""}
 {"uk": "шт.)", "en": "pcs)", "de": "Stk.)"}
 {"uk": "шт.: вкажіть ціну.", "en": "pcs.: enter a price.", "de": "Stk.: Preis angeben."}
@@ -26553,6 +26632,7 @@
 {"uk": "інша тема", "en": "a different subject", "de": "anderer Betreff"}
 {"uk": "інший ({0})", "en": "other ({0})", "de": "andere ({0})"}
 {"uk": "інший відправник", "en": "a different sender", "de": "anderer Absender"}
+{"uk": "іншими замовленнями не береться). Компонент береться з того складу, де лежить.", "en": "by other orders is not taken). A component is taken from the warehouse where it lies.", "de": "Aufträgen Reserviertes wird nicht genommen). Eine Komponente wird aus dem Lager genommen, in dem sie liegt."}
 {"uk": "інших листувань: {0}", "en": "other correspondence: {0}", "de": "weitere Korrespondenz: {0}"}
 {"uk": "інші", "en": "others", "de": "andere"}
 {"uk": "інші контактні особи кожної фірми", "en": "other contact persons of each company", "de": "weitere Kontaktpersonen jeder Firma"}

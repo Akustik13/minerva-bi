@@ -442,6 +442,11 @@ def _line_html(o, line, request):
                                      until))
         if product is not None and product.bom_type == "key":
             below.append(_bom_html(product, line.qty))
+        elif product is not None and product.bom_type == "assembled":
+            # 🏭 збирається заздалегідь: готові · зібрати · бракує (inventory/services/assembly.order_bar)
+            from inventory.services import assembly
+            q = (_cover(o).get(line.pk) or {}).get("queue")
+            below.append(assembly.order_bar(q) if q else "")
     return format_html(
         '<div class="mvp-line" data-mvp-row><div class="mvp-row"><span>{} <span class="mvp-note">× {}</span></span>'
         '{}</div>{}{}</div>',

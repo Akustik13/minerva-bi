@@ -1,0 +1,166 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{# 🔧 Зібрати виріб «Збирається заздалегідь» — inventory/admin_assembly.py (логіка — services/assembly.py). #}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+.asm-box { background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 8px;
+  padding: 14px 16px; margin: 12px 0; color: var(--text); max-width: 980px; }
+.asm-box h2 { font-size: 14px; margin: 0 0 10px; background: none; color: var(--text); padding: 0; }
+.asm-t { border-collapse: collapse; width: 100%; font-size: 13px; }
+.asm-t th { text-align: left; font-size: 11px; color: var(--text-dim); padding: 4px 8px;
+  border-bottom: 1px solid var(--border-strong); }
+.asm-t td { padding: 6px 8px; border-bottom: 1px solid var(--border-color, rgba(128,128,128,.15)); }
+.asm-t td.n, .asm-t th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.asm-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.asm-form label { display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 3px; }
+.asm-form input[type=number] { width: 110px; }
+.asm-form input[type=text] { min-width: 260px; }
+.asm-hint { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+.asm-ok { color: var(--ok, #4caf50); } .asm-bad { color: var(--err, #ef5350); font-weight: 700; }
+.asm-note { border-left: 3px solid var(--warn, #f9a825); padding: 8px 12px; border-radius: 4px;
+  background: rgba(249,168,37,.08); font-size: 13px; }
+.asm-btn { padding: 7px 16px; border-radius: 6px; border: 0; cursor: pointer; font-weight: 600; }
+.asm-btn-main { background: #1565c0; color: #fff; }
+.asm-btn-2 { background: transparent; color: var(--link-fg, #58a6ff); border: 1px solid var(--border-strong); }
+.asm-big .mv-asm { max-width: none !important; }
+.asm-big .mv-asm > div:first-child { height: 16px !important; }
+.asm-big .mv-asm > div:last-child { font-size: 13px !important; }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Домівка</a> ›
+  <a href="{% url 'admin:inventory_product_changelist' %}">Товари</a> ›
+  <a href="{{ card_url }}" translate="no">{{ product.sku }}</a> › 🔧 Зібрати
+</div>
+{% endblock %}
+
+{% block content %}
+{% if not is_asm %}
+<div class="asm-box">
+  <h2>🔧 Зібрати <span translate="no">{{ product.sku }}</span></h2>
+  <div class="asm-note">
+    Тип BOM цього товару — «{{ product.get_bom_type_display }}». «🔧 Зібрати» — для товарів
+    «🏭 Збирається заздалегідь»: поміняйте поле «BOM (комплектація)» у <a href="{{ card_url }}">картці товару</a>.
+    <div class="asm-hint">«Ключові компоненти» — комплект при відправці (антена + кабель): продаж списує виріб і
+      його компоненти. «Збирається заздалегідь» — виріб збирають наперед (LNA: плата, чіп, корпус): продаж списує
+      лише готовий виріб, а компоненти — ця сторінка.</div>
+  </div>
+</div>
+{% else %}
+
+<div class="asm-box asm-big">
+  <h2>🏭 <span translate="no">{{ product.sku }}</span>
+    <span style="font-weight:400;color:var(--text-muted)" translate="no">· {{ product.name }}</span></h2>
+  {{ bar }}
+</div>
+
+{% if not plan.has_bom %}
+<div class="asm-box"><div class="asm-note">У BOM цього товару ще немає компонентів — додайте їх у
+  <a href="{{ card_url }}">картці товару</a> («Components (BOM)»).</div></div>
+{% else %}
+<div class="asm-box">
+  <h2>🔧 Зібрати</h2>
+  <form method="get" class="asm-form" id="asm-form">
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <div><label for="asm-qty">Скільки зібрати</label>
+      <input type="number" id="asm-qty" name="qty" min="1" step="{% if product.is_fractional_unit %}0.001{% else %}1{% endif %}" value="{{ qty_text }}"></div>
+    <div><label for="asm-loc">Прийняти на склад</label>
+      <select id="asm-loc" name="location" form="asm-post">
+        {% for loc in locations %}<option value="{{ loc.pk }}" {% if default_loc and loc.pk == default_loc.pk %}selected{% endif %} translate="no">{{ loc.code }} · {{ loc.name }}</option>{% endfor %}
+      </select></div>
+    <div><label for="asm-note">Примітка (у документ руху)</label>
+      <input type="text" id="asm-note" name="note" form="asm-post" maxlength="120" placeholder="напр. партія 12/2026"></div>
+    <div><button type="submit" class="asm-btn asm-btn-2">👁 Перерахувати</button></div>
+  </form>
+
+  <table class="asm-t" style="margin-top:12px">
+    <tr><th>Компонент</th><th class="n">На 1 шт.</th><th class="n">На складі</th><th class="n">Доступно</th>
+        <th class="n">Піде на {{ qty_text }} шт.</th><th class="n">Лишиться</th></tr>
+    {% for r in rows %}
+    <tr><td><a href="{% url 'admin:inventory_product_change' r.product.pk %}" translate="no">{{ r.product.sku }}</a>
+          {% if r.group %}<span style="font-size:11px;color:var(--text-muted)">🔁 <span translate="no">{{ r.group }}</span></span>{% endif %}</td>
+        <td class="n">{{ r.per_t }}</td><td class="n">{{ r.on_hand_t }}</td><td class="n">{{ r.available_t }}</td>
+        <td class="n {% if r.short %}asm-bad{% endif %}">{{ r.need_t }}</td><td class="n">{{ r.after_t }}</td></tr>
+    {% endfor %}
+  </table>
+  <div class="asm-hint">Можна зібрати зараз: <b>{{ capacity_t }}</b> шт. — за «Доступно» компонентів (заброньоване
+    іншими замовленнями не береться). Компонент береться з того складу, де лежить.</div>
+  {% for s in plan.short %}<div class="asm-bad" style="margin-top:6px">⚠️ Не вистачає: <span translate="no">{{ s }}</span></div>{% endfor %}
+
+  <form method="post" id="asm-post" style="margin-top:12px">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="assemble">
+    <input type="hidden" name="qty" value="{{ qty_text }}">
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% if can_build %}
+    <button type="submit" class="asm-btn asm-btn-main" {% if not plan.ok %}disabled title="Компонентів не вистачає"{% endif %}
+            onclick="return confirm('Зібрати {{ product.sku|escapejs }} × {{ qty_text }}? На склад +{{ qty_text }}, компоненти спишуться.')">🔧 Зібрати {{ qty_text }} шт.</button>
+    {% else %}
+    <div class="asm-hint">Збирати може той, хто має право додавати рухи складу.</div>
+    {% endif %}
+    <a href="{{ next|default:card_url }}" style="margin-left:12px">← Назад</a>
+  </form>
+  <script>
+  (function () {
+    var q = document.getElementById('asm-qty'), f = document.getElementById('asm-form');
+    if (q && f) q.addEventListener('change', function () { f.submit(); });
+  })();
+  </script>
+</div>
+{% endif %}
+
+{% if history %}
+<div class="asm-box">
+  <h2>📜 Останні збірки</h2>
+  <table class="asm-t">
+    <tr><th>Коли</th><th class="n">Скільки</th><th>Склад</th><th>Компоненти</th><th>Хто</th><th></th></tr>
+    {% for h in history %}
+    <tr><td>{{ h.date|date:"d.m.Y H:i" }}</td><td class="n">{{ h.qty_t }}</td>
+        <td translate="no">{{ h.location.code }}</td><td translate="no">{{ h.comps_t }}</td>
+        <td translate="no">{{ h.user|default:"—" }}</td>
+        <td>{% if can_fix %}<form method="post" style="margin:0">{% csrf_token %}
+          <input type="hidden" name="action" value="undo"><input type="hidden" name="key" value="{{ h.key }}">
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+          <button type="submit" class="asm-btn asm-btn-2" style="padding:3px 10px"
+                  onclick="return confirm('Скасувати цю збірку? Зібрані вироби зникнуть зі складу, компоненти повернуться.')">↩ Скасувати</button>
+        </form>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endif %}
+
+{% if sold %}
+<div class="asm-box" id="sold">
+  <h2>⚠️ Компоненти, які списали продажі <span translate="no">{{ product.sku }}</span></h2>
+  <div class="asm-hint" style="margin-top:0">Поки виріб був «Ключові компоненти», кожен продаж списував ще й його
+    компоненти. Для виробу, який збирають заздалегідь, це подвійне списання: у зібраному виробі вони вже стоять.
+    Позначте ті, що треба повернути на склад{% if not is_asm %} — спершу поміняйте тип BOM на «🏭 Збирається заздалегідь»{% endif %}.</div>
+  <form method="post" style="margin-top:8px">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="return">
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <table class="asm-t">
+      <tr><th style="width:28px"><input type="checkbox" checked onclick="document.querySelectorAll('.asm-tx').forEach(function(c){c.checked=this.checked}.bind(this))"></th>
+          <th>Коли</th><th>Замовлення</th><th>Компонент</th><th class="n">Списано</th></tr>
+      {% for m in sold %}
+      <tr><td><input type="checkbox" class="asm-tx" name="tx" value="{{ m.tx.pk }}" checked></td>
+          <td>{{ m.date|date:"d.m.Y H:i" }}</td>
+          <td translate="no">{% if m.order %}<a href="{% url 'admin:sales_salesorder_change' m.order.pk %}">{{ m.order.order_number }}</a>
+            <span style="color:var(--text-muted)">{{ m.order.source }}</span>{% else %}{{ m.tx.ref_doc }}{% endif %}</td>
+          <td translate="no">{{ m.component.sku }}</td><td class="n">{{ m.qty_t }}</td></tr>
+      {% endfor %}
+    </table>
+    {% if can_fix and is_asm %}
+    <button type="submit" class="asm-btn asm-btn-main" style="margin-top:10px"
+            onclick="return confirm('Повернути вибрані компоненти на склад? Записи списання буде прибрано, у замовленнях — примітка.')">↩ Повернути вибрані на склад</button>
+    {% elif not can_fix %}
+    <div class="asm-hint">Повертати може той, хто має право видаляти рухи складу.</div>
+    {% endif %}
+  </form>
+</div>
+{% endif %}
+{% endblock %}

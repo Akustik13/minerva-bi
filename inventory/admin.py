@@ -442,7 +442,7 @@ class ReorderAnalysisAdmin(admin.ModelAdmin):
 
         # 📍 BOM: з якого складу піде кожен компонент — одним запитом для всіх виробів сторінки
         comp_ids = (ProductComponent.objects
-                    .filter(parent_id__in=[p.pk for p in products if p.bom_type == Product.BomType.KEY])
+                    .filter(parent_id__in=[p.pk for p in products if p.bom_type != Product.BomType.NONE])
                     .values_list("component_id", flat=True))
         comp_where = stock_service.on_hand_by_location(set(comp_ids))
 
@@ -466,7 +466,7 @@ class ReorderAnalysisAdmin(admin.ModelAdmin):
 
             # BOM деталі (якщо товар має BOM)
             bom_info = None
-            if p.bom_type == Product.BomType.KEY:
+            if p.bom_type != Product.BomType.NONE:
                 try:
                     from inventory.utils import get_bom_analysis
                     analysis = get_bom_analysis(p)
@@ -3046,6 +3046,21 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
             (str(_("Рекомендовано замовити")),
              f"<b style='color:#2196f3'>{d['reorder_qty']} {pcs}</b>" if d['reorder_qty'] else str(_("Не потрібно"))),
         ]
+        from .services import assembly
+        if obj.pk and assembly.is_assembled(obj):
+            # 🏭 збирається заздалегідь: «замовити» = зібрати з компонентів, чого не вистачить — компоненти
+            can = int(assembly.can_build(obj) or 0)
+            want = int(d['reorder_qty'] or 0)
+            build, more = min(want, can), max(want - can, 0)
+            rows[-1] = (str(_("Рекомендовано")), (
+                (f"<b style='color:#1e88e5'>🔧 зібрати {build} {pcs}</b>" if build else "")
+                + (f" · <b style='color:#f44336'>компонентів бракує ще на {more} {pcs}</b>" if more else "")
+            ) if want else str(_("Не потрібно")))
+            rows.insert(len(rows) - 1, ("🔧 Можна зібрати з компонентів", f"<b>{can} {pcs}</b>"))
+            if want and not more:
+                color, msg = "#1e88e5", f"🔧 Мало готових — зберіть {build} {pcs} (компонентів вистачає)"
+            elif want and build:
+                msg = f"{msg} · 🔧 зберіть {build} {pcs}, на решту {more} {pcs} бракує компонентів"
         table_rows = "".join(
             f"<tr><td style='padding:6px 12px;opacity:.7;white-space:nowrap'>{k}</td>"
             f"<td style='padding:6px 12px'>{v}</td></tr>"
@@ -3089,7 +3104,9 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
 
     def bom_availability(self, obj):
         """Розширена картка БОМ: компоненти, залишки, скільки можна зібрати."""
-        if obj.bom_type != Product.BomType.KEY:
+        from .services import assembly
+        sold = assembly.sold_moves(obj) if obj.pk and obj.bom_type != Product.BomType.NONE else []
+        if obj.bom_type == Product.BomType.NONE:
             return mark_safe('<em style="color:#607d8b">Товар не має БОМ</em>')
 
         from inventory.utils import get_bom_analysis
@@ -3097,6 +3114,26 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
 
         if not analysis['has_bom']:
             return mark_safe('<em style="color:#607d8b">БОМ пусто</em>')
+
+        # 🏭 «Збирається заздалегідь»: готові · можна зібрати · бракує + «🔧 Зібрати…»; компоненти, які списали
+        # продажі, поки виріб був «Ключові компоненти» (подвійне списання) — «↩ повернути»
+        asm_top = ""
+        if obj.pk and assembly.is_assembled(obj):
+            url = reverse("admin:inventory_product_assemble", args=[obj.pk])
+            asm_top = format_html(
+                '<div style="margin-bottom:12px">{}<a href="{}" style="display:inline-block;margin-top:8px;padding:6px '
+                '14px;border-radius:6px;background:#1565c0;color:#fff;font-weight:600;text-decoration:none">{}</a> '
+                '<span style="font-size:12px;color:var(--text-muted,#9aafbe);margin-left:8px">{}</span></div>',
+                assembly.product_bar(obj), url, "🔧 Зібрати…",
+                "Продаж списує лише готовий виріб; компоненти списуються, коли ви збираєте.")
+        if sold and obj.pk:
+            asm_top += format_html(
+                '<div style="margin-bottom:12px;border-left:3px solid #f9a825;padding:6px 10px;border-radius:4px;'
+                'background:rgba(249,168,37,.08);font-size:12px">⚠️ {} <a href="{}#sold">{}</a></div>',
+                f"Продажі списали компоненти цього виробу ({len(sold)} рух.)"
+                + ("" if assembly.is_assembled(obj) else " — це правильно для «Ключових компонентів»; якщо виріб "
+                   "збирають заздалегідь, поміняйте тип BOM"),
+                reverse("admin:inventory_product_assemble", args=[obj.pk]), "↩ переглянути й повернути")
 
         # Функція форматування залежно від типу одиниці
         def format_qty(value, is_whole=False):
@@ -3175,6 +3212,7 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
                            f'🔁 {escape(g["name"] or "Заміна")}: {escape(" / ".join(g["skus"]))} — разом на {g["buildable"]} шт.</div>')
 
         return mark_safe(
+            asm_top +
             f'<div style="border-left:4px solid {summary_color};padding:10px 14px;'
             f'margin-bottom:12px;border-radius:4px;font-weight:bold;color:{summary_color}">'
             f'{summary_icon} {summary_text}{bottleneck}</div>'
@@ -3720,6 +3758,9 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
                  name="inventory_product_move_stock_bulk"),
             path("<int:pk>/move-stock/", self.admin_site.admin_view(self._move_stock_view),
                  name="inventory_product_move_stock"),
+            # 🔧 Зібрати виріб «Збирається заздалегідь» (inventory/admin_assembly.py, services/assembly.py)
+            path("<int:pk>/assemble/", self.admin_site.admin_view(self._assemble_view),
+                 name="inventory_product_assemble"),
             path("<int:pk>/datasheet/",
                  self.admin_site.admin_view(self.serve_datasheet_view),
                  name="inventory_product_serve_datasheet"),
@@ -3779,6 +3820,10 @@ class ProductAdmin(GroupedActionsMixin, ProjectsBlockMixin, AuditableMixin, admi
     def _move_stock_view(self, request, pk):
         from .admin_locations import move_view
         return move_view(self, request, pk)
+
+    def _assemble_view(self, request, pk):
+        from .admin_assembly import assemble_view
+        return assemble_view(self, request, pk)
 
     def _move_stock_bulk_view(self, request):
         from .admin_locations import bulk_move_view

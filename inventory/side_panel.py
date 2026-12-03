@@ -826,7 +826,7 @@ def params_summary(p, request) -> str:
 # ── 8. Комплектація (BOM) ──────────────────────────────────────────────────────
 
 def _is_bom(p) -> bool:
-    return p.bom_type == "key"
+    return p.bom_type in ("key", "assembled")
 
 
 def bom_block(p, request):
@@ -847,7 +847,14 @@ def bom_block(p, request):
     neck = a.get("bottleneck")
     rows = [("Можна зібрати", _q(p, buildable), "ok" if buildable > 0 else "err"),
             ("Вузьке місце", sp.admin_link(request, neck, neck.sku) if neck is not None else None)]
-    return format_html('{}{}<div class="mvp-note">{}</div>', sp.kv(rows),
+    top = ""
+    if p.bom_type == "assembled":
+        # 🏭 збирається заздалегідь: готові · можна зібрати · бракує (inventory/services/assembly.py)
+        from django.urls import reverse
+        from inventory.services import assembly
+        top = format_html("{}<div>{}</div>", assembly.product_bar(p), sp.link(
+            reverse("admin:inventory_product_assemble", args=[p.pk]), "🔧 Зібрати…"))
+    return format_html('{}{}{}<div class="mvp-note">{}</div>', top, sp.kv(rows),
                        sp.table(("Компонент", "На 1 шт.", "На складі", "Вистачить на"), body),
                        "За фізичним залишком компонентів (без резервів).")
 

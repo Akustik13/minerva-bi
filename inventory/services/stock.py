@@ -594,6 +594,13 @@ def stock_queue(product_ids, settings=None) -> dict:
         held.setdefault(e["component_id"], []).append((e["line"], e["need"], e["kit_sku"]))
     short_ids = {pid for pid in ids if stock.get(pid) is not None and stock[pid]._available < 0}
     incoming = incoming_info(short_ids) if short_ids else {}
+    # 🏭 вироби «Збирається заздалегідь»: чого бракує й не покриють закупівлі — зібрати з компонентів (capacity)
+    asm = [pid for pid in short_ids if stock[pid].bom_type == Product.BomType.ASSEMBLED]
+    if asm:
+        from .assembly import capacity
+        caps = capacity(asm)
+    else:
+        caps = {}
     out = {}
     for pid in ids:
         p = stock.get(pid)
@@ -603,6 +610,7 @@ def stock_queue(product_ids, settings=None) -> dict:
         pool = available + need
         left = max(pool, Decimal("0"))
         inc_left = (incoming.get(pid) or {}).get("qty") or Decimal("0")
+        can_left = caps.get(pid)
         ahead = Decimal("0")
         entries = []
         for rank, (line, h, kit) in enumerate(rows, 1):
@@ -611,12 +619,19 @@ def stock_queue(product_ids, settings=None) -> dict:
             short = h - give
             inc = min(short, inc_left)
             inc_left -= inc
+            wait, build, can = short - inc, Decimal("0"), None
+            if can_left is not None:
+                can = can_left                         # 🔧 скільки ще можна зібрати для неї й черги за нею
+                build = min(wait, can_left)
+                can_left -= build
+                wait -= build
             entries.append({"line": line, "order": line.order, "need": h, "ahead": ahead, "free": pool - ahead,
-                            "give": give, "short": short, "inc": inc, "wait": short - inc,
+                            "give": give, "short": short, "inc": inc, "wait": wait, "build": build, "can": can,
                             "rank": rank, "of": len(rows), "bom": kit,
                             "pinned": bool(getattr(line.order, "stock_first_at", None))})
             ahead += h
         out[pid] = {"available": available, "pool": pool, "need": need, "short": available < 0 and bool(rows),
+                    "can": caps.get(pid),
                     "lines": entries, "by_line": {e["line"].pk: e for e in entries if not e["bom"]},
                     "by_bom": {e["line"].pk: e for e in entries if e["bom"]}}
     return out
@@ -626,6 +641,8 @@ def queue_place(entry, product_queue) -> dict:
     """Місце позиції в черзі для показу (картка, список, огляд складу): числа без об'єктів моделей."""
     return {"rank": entry["rank"], "of": entry["of"], "pinned": entry["pinned"], "need": entry["need"],
             "give": entry["give"], "short": entry["short"], "inc": entry["inc"], "wait": entry["wait"],
+            "build": entry.get("build") or Decimal("0"), "can": entry.get("can"),
+            "pid": entry["line"].product_id,
             "pool": product_queue["pool"], "total": product_queue["need"]}
 
 
@@ -1025,17 +1042,18 @@ def _group_key(name):
     return " ".join((name or "").split()).casefold()
 
 
-def kit_slots(product_ids) -> dict:
+def kit_slots(product_ids, bom_type=None) -> dict:
     """{pk виробу: [slot]} — BOM «Ключові компоненти» без необов'язкових, кожне місце у виробі:
     {"group": назва групи заміни або "", "alts": [(pk компонента, кількість на 1 виріб, артикул)] за черговістю}.
-    Компонент без групи — своє місце з одним варіантом."""
+    Компонент без групи — своє місце з одним варіантом. bom_type — інший тип BOM (🏭 «Збирається заздалегідь»:
+    inventory/services/assembly.py)."""
     ids = [pk for pk in product_ids if pk]
     out = {}
     if not ids:
         return out
     by_kit = {}
     for pc in (ProductComponent.objects
-               .filter(parent_id__in=ids, parent__bom_type=Product.BomType.KEY, optional=False)
+               .filter(parent_id__in=ids, parent__bom_type=bom_type or Product.BomType.KEY, optional=False)
                .select_related("component").order_by("alt_order", "pk")):
         slots = by_kit.setdefault(pc.parent_id, {})
         key = _group_key(pc.alt_group) or f"#{pc.pk}"

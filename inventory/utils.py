@@ -18,7 +18,7 @@ def get_product_stock(product, location=None):
 
 def get_buildable_qty(product):
     """Скільки одиниць товару можна зібрати на основі наявних компонентів (заміни — разом, get_bom_analysis)."""
-    if product.bom_type != Product.BomType.KEY:
+    if product.bom_type == Product.BomType.NONE:
         return None
     if not ProductComponent.objects.filter(parent=product, optional=False).exists():
         return None
@@ -31,7 +31,7 @@ def get_bom_analysis(product):
     Заміни (однакова «🔁 Заміна (група)»): місце у виробі покривають усі варіанти разом — «Можна зібрати» для
     місця = сума того, що дає кожен варіант (готовий кабель 0,5 м на 5 антен + 1 м на 28 = 33); groups —
     [{name, buildable, skus}] для показу. Компоненти — за черговістю (alt_order, pk)."""
-    if product.bom_type != Product.BomType.KEY:
+    if product.bom_type == Product.BomType.NONE:
         return {'has_bom': False}
 
     components = ProductComponent.objects.filter(

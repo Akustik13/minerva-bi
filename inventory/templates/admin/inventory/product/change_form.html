@@ -259,7 +259,7 @@ document.addEventListener('DOMContentLoaded', function() {
     return group.querySelectorAll('.form-row.has_original, tr.form-row:not(.empty-form):not(.add-row)').length;
   }
   function sync(user) {
-    var on = bomType.value === 'key';
+    var on = bomType.value === 'key' || bomType.value === 'assembled';
     var component = kind && kind.value === 'component';
     group.classList.toggle('bom-hidden', !on);
     if (bomRow) bomRow.classList.toggle('inv-bom-off', component && !on);

@@ -1275,11 +1275,39 @@ function _svQueue(q) {
   var html = (q.pin ? '📌 ' : '') + '🔢 {% trans "черга" %} ' + q.r + '/' + q.n;
   if (q.short > 0) {
     html += ' · <b style="color:var(--warn,#ff9800)">⏳ {% trans "бракує" %} ' + q.short + '</b>';
+    if (q.build && q.build !== '0') html += ' · <b style="color:#1e88e5">🔧 ' + 'зібрати' + ' ' + _svEsc(q.build) + '</b>';
     if (q.wait > 0) html += ' · <b style="color:var(--err)">⚠️ {% trans "дозамовити" %} ' + q.wait + '</b>';
   } else {
     html += ' · <b style="color:var(--ok)">✅ {% trans "можна відправляти" %}</b>';
   }
-  return '<div style="font-size:10px;color:var(--text-dim);white-space:nowrap" title="' + _svEsc(title) + '">' + html + '</div>';
+  return '<div style="font-size:10px;color:var(--text-dim);white-space:nowrap" title="' + _svEsc(title) + '">' + html + '</div>'
+    + _svAsm(q);
+}
+// 🏭 Виріб «Збирається заздалегідь» (inventory/services/assembly.order_bar): смужка «готові · зібрати ·
+// очікується · бракує» і «🔧 Зібрати…» — те саме, що в картці замовлення
+function _svAsm(q) {
+  if (!q || q.can == null) return '';
+  var n = function (v) { return parseFloat(v || 0) || 0; };
+  var parts = [['#43a047', n(q.give), 'готові'],
+               ['repeating-linear-gradient(45deg,#1e88e5 0 4px,#64b5f6 4px 8px)', n(q.build), 'зібрати'],
+               ['#8e24aa', n(q.inc), 'очікується'], ['#e53935', n(q.wait), 'бракує']];
+  var total = parts.reduce(function (s, p) { return s + p[1]; }, 0);
+  if (total <= 0) return '';
+  var seg = parts.filter(function (p) { return p[1] > 0; }).map(function (p) {
+    return '<span style="flex:' + (p[1] / total).toFixed(4) + ' 0 0;background:' + p[0] + '" title="' + p[2] + ' ' + p[1] + '"></span>';
+  }).join('');
+  var cap = [];
+  if (n(q.give) > 0) cap.push('<b style="color:#43a047">✅ ' + _svEsc(q.give) + ' ' + 'готові' + '</b>');
+  if (n(q.build) > 0) cap.push('<b style="color:#1e88e5">🔧 ' + _svEsc(q.build) + ' ' + 'зібрати' + '</b>');
+  cap.push('<span style="color:#1e88e5">' + 'можна зібрати' + ' ' + _svEsc(q.can) + '</span>');
+  if (n(q.inc) > 0) cap.push('<span style="color:#8e24aa">📥 ' + _svEsc(q.inc) + ' ' + 'очікується' + '</span>');
+  if (q.wait > 0) cap.push('<b style="color:#e53935">⚠️ ' + 'бракує' + ' ' + q.wait + '</b>');
+  var want = n(q.build) || q.wait || q.short;
+  var link = (q.short > 0 && q.pid) ? ' <a href="/admin/inventory/product/' + encodeURIComponent(q.pid)
+    + '/assemble/?qty=' + encodeURIComponent(want) + '" target="_blank" onclick="event.stopPropagation()">🔧 ' + 'Зібрати…' + '</a>' : '';
+  return '<div class="mv-asm" style="margin:3px auto 0;min-width:130px;max-width:220px;text-align:left">'
+    + '<div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgba(128,128,128,.18)">' + seg + '</div>'
+    + '<div style="font-size:10px;margin-top:2px;color:var(--text-dim);white-space:normal">' + cap.join(' · ') + link + '</div></div>';
 }
 // 🔧 Виробу бракує компонента BOM за чергою на компонент (кабель для антени): виріб є, а зібрати не вийде
 function _svBom(bom) {
@@ -1359,10 +1387,18 @@ function _svBom(bom) {
       txt.innerHTML += '<b style="color:var(--warn,#ff9800);font-size:11px;margin-left:6px">· ⏳ {% trans "ще відправити" %} ' + leftN + '</b>';
     }
 
-    // Chip border/background
+    // Chip border/background; 🏭 чого бракує, можна зібрати з компонентів (assembly) — синім, не червоним
+    var buildOk = !allOk && lines.every(function(l) {
+      return (l.stock >= l.need && !(l.bom && l.bom.length))
+        || (l.q && parseFloat(l.q.build || 0) > 0 && !(l.q.wait > 0));
+    });
     if (allOk) {
       chip.style.borderColor = 'var(--ok)';
       chip.style.background  = 'rgba(76,175,80,.1)';
+    } else if (buildOk) {
+      chip.style.borderColor = '#1e88e5';
+      chip.style.background  = 'rgba(30,136,229,.1)';
+      chip.title = 'Чого бракує — можна зібрати з компонентів (🔧 Зібрати…)';
     } else {
       chip.style.borderColor = 'var(--err)';
       chip.style.background  = 'rgba(198,40,40,.1)';
