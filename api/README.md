@@ -971,8 +971,8 @@ app.listen(3000);
 ## 11d. Портал магазину на сайті (`/shop/portal/…`, сторінка сайту `/marketplace/`)
 
 Для сторінки сайту `https://<сайт>/marketplace/` — команда магазину бачить там замовлення, покупців, оплати, товари й
-звіти (як портал продавця DigiKey) і приймає, відхиляє, відправляє замовлення (крок 2). Ключ сайту сам нічого не
-отримує: потрібен ще **токен людини**, яка увійшла логіном Minerva.
+звіти (як портал продавця DigiKey), приймає, відхиляє, відправляє замовлення (крок 2) і пропонує / публікує товари
+(крок 3). Ключ сайту сам нічого не отримує: потрібен ще **токен людини**, яка увійшла логіном Minerva.
 
 1. Вхід: `POST shop/staff/login/` (ключ сайту) з `{login, password, site, portal: true}` → як звичайний вхід в адмінку
    сайту + `portal_token` (підпис Minerva, `portal_hours` = 8 год), `rights` {orders, customers, products}. Без ролі
@@ -994,10 +994,22 @@ app.listen(3000);
 | `GET shop/portal/customers/` · `…/customers/{id\|email}/` | як `shop/customers/` (суми — лише з правом на замовлення) |
 | `GET shop/portal/products/` | позиції магазину: `q` (артикул, назва, назва EN / DE, виробник), `visible` (1 / 0), `category` (код), `stock` (in / out / incoming), `price` (yes / no), `lifecycle`, `sort` (sku / name / price / -price / available / -available / new; невідоме — sku, без ціни — у кінці) → `{count, limit, offset, results [{sku, name, name_export, manufacturer, category, category_name, visible, price, currency, price_source, discount_percent, lifecycle, min_qty, available, incoming, updated_at}], facets {total, visible, hidden, no_price, in_stock, out_of_stock, incoming, categories [{slug, name, icon, count}], sorts}}` |
 | `GET shop/portal/stats/` | як `shop/stats/` |
+| `GET shop/portal/publish/` | пропозиції товарів (крок 3): `status` (open = draft + pending / draft / pending / published / rejected / withdrawn / all), `mine` (1), `q` (артикул) → `{mode, can_edit, can_publish, can_see, counts {стан: n}, count, limit, offset, results [{id, sku, kind new / add / change, status, author, created_at, submitted_at, decided_at, decided_by, name, changes [поле]}]}`; чужих чернеток не видно |
+| `POST shop/portal/publish/` | нова пропозиція або правка: `{id?, sku, values {name, name_export, manufacturer, category, image_url, datasheet_url, params [[назва, значення]], hs_code, country_of_origin, net_weight_g, visible, price, tiers [[від шт., ціна]], min_qty, qty_step}, note, action draft / submit}` — записується лише змінене проти Minerva (незмінене — як є, навіть якщо старе значення не пройшло б перевірку); помилки — 400 `invalid` з `fields {поле: текст}`, `nothing` (усе як у Minerva), `sku`; на артикул уже є відкрита — 409 `exists` з `fields {id}` → `{ok, message, request}` (картка). Режим `direct` і роль з `products.publish` — одразу опубліковано |
+| `GET shop/portal/publish/form/` | `?sku=` → що зараз у Minerva: `{kind, sku, values, product {sku, name, sale_price, active}, listing {price_from_base, qty_choices}, open_request {id, status, author}, categories [{slug, name, icon}], fields, mode, can_edit, can_publish, limits}`; без `sku` — порожня форма нового товару |
+| `GET shop/portal/publish/{id}/` | картка: `row` + `note`, `decision_note`, `decided_in` portal / minerva, `result`, `diff [{field, param?, label, kind, before, after, now, stale}]`, `stale [поле]`, `category_names`, `actions {edit, submit, withdraw, approve, reject: {ok, why}}`, `values` (відкрита — для форми), `product_url` |
+| `POST shop/portal/publish/{id}/{дія}/` | `submit` / `withdraw` / `approve` {force?} / `reject` {reason ≥ 3} → `{ok, message, request}`; `approve` — роль з `products.publish` і права людини в Minerva (`inventory.add_product` / `change_product`, `shop.add_shoplisting` / `change_shoplisting`, інакше 403 з тим, чого бракує); поле змінили в Minerva після подання — 409 `stale` з `fields`, свідомо — `force: true` |
+| `GET` / `POST shop/portal/publish/settings/` | `{mode review / direct, notify [id], choices, people [{id, name}], can_edit}`; POST — `mode`, `notify` (лише люди з доступом до сайту), право — як налаштування прийому |
 
 Дії порталу — той самий шлях, що збереження картки замовлення в адмінці (`SalesOrderAdmin.save_form` →
 `save_model` → `log_change`: склад, CRM, сповіщення, LogEntry), під `select_for_update`; натиснути може роль з
 `orders.edit` (адміністратор, менеджер) з `sales.change_salesorder` у Minerva. Кожна дія — `ShopPortalAction`.
+
+Публікація товарів (крок 3) — `ShopProductRequest` (shop 0044): пропонують ролі з `products.edit` (адміністратор,
+менеджер) і `shop.view_shoplisting`, публікує роль з `products.publish` (адміністратор сайту) або людина в Minerva
+(«⬆️ Товари з порталу», `/admin/shop/shopproductrequest/`); запис — `Product` + `ShopListing` (+ ступені) під
+`select_for_update`, AuditLog `via: shop_portal`; нова ціна чи ступені → `price_source` manual; службові коди
+`tech_attributes` лишаються. Логіка — `shop/portal_products.py`, тести — `shop/tests_portal_products.py`.
 
 Логіка — `shop/portal.py` (токен, права, огляд), `shop/customer_data.py` (групи, позиції), `shop/intake.py` (дії,
 налаштування, повідомлення), представлення — `api/shop_portal.py`, тести — `shop/tests_portal.py`,

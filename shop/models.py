@@ -291,6 +291,23 @@ class Shop(models.Model):
         help_text="Після «✓ Прийняти» (і після автоматичного прийняття) — лист і Telegram: що відправити й до "
                   "якого дня.",
     )
+    # ── ⬆️ Публікація товарів — портал сайту /marketplace/ (shop/portal_products.py) ──
+    PUBLISH_REVIEW, PUBLISH_DIRECT = "review", "direct"
+    publish_mode = models.CharField(
+        "Товари з порталу сайту", max_length=10, default=PUBLISH_REVIEW,
+        choices=[(PUBLISH_REVIEW, "Кожна пропозиція чекає перевірки — «✓ Опублікувати» в Minerva або в порталі "
+                                  "(адміністратор сайту)"),
+                 (PUBLISH_DIRECT, "Адміністратор сайту публікує одразу; пропозиції менеджерів чекають перевірки")],
+        help_text="Новий товар або зміна наявного (назва, параметри, фото, даташит, ціна й ступені, лот, видимість) "
+                  "з порталу /marketplace/. Записується від імені людини, що опублікувала, і лише з її правами в "
+                  "Minerva (додавати / змінювати товари й асортимент магазину).",
+    )
+    publish_notify = models.ManyToManyField(
+        "auth.User", blank=True, related_name="shop_publish_review",
+        verbose_name="Кому повідомляти про пропозиції товарів",
+        help_text="Лист і Telegram, коли в порталі надіслали товар на перевірку. Порожньо — адміністраторам сайту "
+                  "(«👥 Доступ до адмінки сайту»).",
+    )
     # ── Онлайн-оплата Stripe (shop/payments.py) ──
     stripe_enabled = models.BooleanField(
         "Stripe у касі", default=False,
@@ -892,10 +909,12 @@ class ShopStaff(models.Model):
              (ROLE_VIEWER, "Перегляд — лише бачить налаштування")]
     # Що дозволено на сайті (сайт перевіряє за цим списком); orders.view — портал магазину /marketplace/
     # (shop/portal.py: що саме видно — ще й за правами людини в Minerva), orders.edit — прийняти / відхилити /
-    # відправлено / оплачено / нотатка в порталі (shop/intake.py: ще й право змінювати замовлення в Minerva)
+    # відправлено / оплачено / нотатка в порталі (shop/intake.py: ще й право змінювати замовлення в Minerva),
+    # products.edit — запропонувати новий товар / зміну, products.publish — опублікувати / відхилити (shop/portal_products.py:
+    # ще й права на товари й асортимент у Minerva)
     PERMISSIONS = {ROLE_ADMIN: ["settings.view", "settings.edit", "secrets.edit", "pair", "orders.view",
-                                "orders.edit"],
-                   ROLE_MANAGER: ["settings.view", "settings.edit", "orders.view", "orders.edit"],
+                                "orders.edit", "products.edit", "products.publish"],
+                   ROLE_MANAGER: ["settings.view", "settings.edit", "orders.view", "orders.edit", "products.edit"],
                    ROLE_VIEWER: ["settings.view", "orders.view"]}
     shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="staff", verbose_name="Магазин")
     user = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="shop_roles",
@@ -977,6 +996,49 @@ class ShopPortalAction(models.Model):
 
     def __str__(self):
         return f"{self.at:%d.%m.%Y %H:%M} · {self.order_id} · {self.get_action_display()}"
+
+
+class ShopProductRequest(models.Model):
+    """⬆️ Товар з порталу магазину (/marketplace/, shop/portal_products.py): новий товар, товар Minerva в магазин або зміна
+    позиції — що запропонували (`data`, лише змінене), яким було в Minerva тоді (`before`), хто, коли, рішення."""
+    NEW, ADD, CHANGE = "new", "add", "change"
+    KINDS = [(NEW, "🆕 Новий товар"), (ADD, "➕ Товар Minerva в магазин"), (CHANGE, "✏️ Зміна")]
+    DRAFT, PENDING, PUBLISHED, REJECTED, WITHDRAWN = "draft", "pending", "published", "rejected", "withdrawn"
+    STATUSES = [(DRAFT, "📝 Чернетка"), (PENDING, "⏳ На перевірці"), (PUBLISHED, "✅ Опубліковано"),
+                (REJECTED, "✕ Відхилено"), (WITHDRAWN, "↩ Відкликано")]
+    OPEN = (DRAFT, PENDING)
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="product_requests", verbose_name="Магазин")
+    product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                verbose_name="Товар")
+    sku = models.CharField("Артикул", max_length=255, db_index=True)
+    kind = models.CharField("Що", max_length=10, choices=KINDS, default=CHANGE)
+    status = models.CharField("Стан", max_length=10, choices=STATUSES, default=DRAFT, db_index=True)
+    data = models.JSONField("Запропоновано", default=dict, blank=True)
+    before = models.JSONField("Було в Minerva", default=dict, blank=True)
+    note = models.TextField("Коментар автора", blank=True, default="")
+    decision_note = models.TextField("Рішення: коментар", blank=True, default="")
+    result = models.JSONField("Що записано", default=dict, blank=True)
+    created_by = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                   verbose_name="Хто запропонував")
+    created_by_name = models.CharField("Хто запропонував (ім'я)", max_length=150, blank=True, default="")
+    created_at = models.DateTimeField("Створено", auto_now_add=True)
+    updated_at = models.DateTimeField("Змінено", auto_now=True)
+    submitted_at = models.DateTimeField("Надіслано на перевірку", null=True, blank=True)
+    decided_by = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                   verbose_name="Хто вирішив")
+    decided_by_name = models.CharField("Хто вирішив (ім'я)", max_length=150, blank=True, default="")
+    decided_at = models.DateTimeField("Коли вирішили", null=True, blank=True)
+    decided_in = models.CharField("Де вирішили", max_length=10, blank=True, default="",
+                                  choices=[("portal", "Портал сайту"), ("minerva", "Minerva")])
+
+    class Meta:
+        verbose_name = "Товар з порталу магазину"
+        verbose_name_plural = "⬆️ Товари з порталу"
+        ordering = ["-pk"]
+        indexes = [models.Index(fields=["shop", "status"], name="shop_prodreq_shop_status")]
+
+    def __str__(self):
+        return f"№{self.pk} · {self.sku} · {self.get_status_display()}"
 
 
 class ShopSearchQuery(models.Model):

@@ -94,4 +94,9 @@ def summary(shop, staff) -> dict:
                          for o in data.orders(shop)[:RECENT]]
     if r["orders"] or r["customers"]:
         out["stats"] = data.stats(shop, 30, people=r["customers"], money=r["orders"])
+    from . import portal_products as pp
+    if pp.can_see(staff):                       # ⬆️ публікація товарів: скільки чекає перевірки (меню порталу)
+        from .models import ShopProductRequest as R
+        out["publish"] = dict(pp.overview(shop, staff),
+                              pending=R.objects.filter(shop=shop, status=R.PENDING).count())
     return out

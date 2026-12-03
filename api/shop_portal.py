@@ -30,6 +30,16 @@ Minerva й налаштуваннями магазину):
                                                          shop.change_shop)
     ?group=overdue у orders/ — нові, що чекають прийняття довше «Прийняти протягом, год».
 
+Крок 3 — ⬆️ публікація товарів (shop/portal_products.py; пропонує роль із products.edit, публікує — products.publish,
+запис — з правами людини в Minerva):
+    GET  shop/portal/publish/                          — пропозиції: ?status (open / draft / pending / published /
+                                                         rejected / withdrawn / all), mine, q, limit, offset
+    POST shop/portal/publish/                          — {id?, sku, values, note, action draft | submit}
+    GET  shop/portal/publish/form/                     — ?sku — що зараз у Minerva (зміна / у магазин) або порожньо
+    GET  shop/portal/publish/{id}/                     — пропозиція: diff «було → пропонують, зараз», дії
+    POST shop/portal/publish/{id}/{submit|withdraw|approve|reject}/ — {force | reason}
+    GET|POST shop/portal/publish/settings/             — режим (review / direct) і кому повідомляти
+
 Логіка даних — shop/customer_data.py (те саме, що /shop/customers/, /shop/orders/ і MCP).
 """
 from django.http import FileResponse
@@ -38,6 +48,7 @@ from rest_framework.views import APIView
 
 from shop import customer_data as data
 from shop import intake, portal
+from shop import portal_products as pp
 
 from .models import APIKey
 from .views import _bound_shop
@@ -196,6 +207,83 @@ class PortalProductsView(_Portal):
         self.need("products")
         limit, offset = _page(request)
         return Response(data.listing_page(self.shop, request.query_params, limit, offset))
+
+
+class _Publish(_Portal):
+    """⬆️ Публікація товарів: помилки з переліком полів (`fields`)."""
+
+    def handle_exception(self, exc):
+        if isinstance(exc, pp.PublishError):
+            return Response({"ok": False, "code": exc.code, "message": exc.message, "fields": exc.fields},
+                            status=exc.status)
+        return super().handle_exception(exc)
+
+    def need_see(self):
+        if not pp.can_see(self.staff):
+            raise portal.PortalError(403, "forbidden", "У Minerva немає права бачити асортимент магазину.")
+
+    def body(self):
+        return self.request.data if isinstance(self.request.data, dict) else {}
+
+
+class PortalPublishView(_Publish):
+    """⬆️ Пропозиції товарів магазину (GET) і нова / змінена пропозиція (POST)."""
+    http_method_names = ["get", "post", "options"]
+
+    def get(self, request):
+        self.need_see()
+        qs, counts = pp.requests_for(self.shop, self.staff, request.query_params)
+        limit, offset = _page(request)
+        out = pp.overview(self.shop, self.staff)
+        out.update(counts=counts, count=qs.count(), limit=limit, offset=offset,
+                   results=[pp.row(r) for r in qs[offset:offset + limit]])
+        return Response(out)
+
+    def post(self, request):
+        self.need_see()
+        req, message = pp.save(self.staff, self.shop, self.body())
+        return Response({"ok": True, "message": message, "request": pp.detail(pp.get(self.shop, req.pk), self.staff)})
+
+
+class PortalPublishFormView(_Publish):
+    """Що показати у формі: товар за артикулом (зараз у Minerva) або порожньо для нового; категорії, поля."""
+
+    def get(self, request):
+        self.need_see()
+        return Response(pp.form(self.shop, self.staff, request.query_params.get("sku", "")))
+
+
+class PortalPublishItemView(_Publish):
+    """Пропозиція: що змінюють (було → пропонують, зараз у Minerva), коментарі, рішення, доступні дії."""
+
+    def get(self, request, pk):
+        self.need_see()
+        return Response(pp.detail(pp.get(self.shop, pk), self.staff))
+
+
+class PortalPublishActionView(_Publish):
+    """Дія з пропозицією: submit / withdraw / approve ({force}) / reject ({reason})."""
+    http_method_names = ["post", "options"]
+
+    def post(self, request, pk, do):
+        self.need_see()
+        message = pp.act(self.staff, self.shop, pk, do, self.body())
+        return Response({"ok": True, "message": message, "request": pp.detail(pp.get(self.shop, pk), self.staff)})
+
+
+class PortalPublishSettingsView(_Publish):
+    """Публікація з порталу: перевірка чи одразу, кому повідомляти (GET — кожен з доступом до порталу)."""
+    http_method_names = ["get", "post", "options"]
+
+    def get(self, request):
+        return Response(pp.settings_of(self.shop, self.staff))
+
+    def post(self, request):
+        changed = pp.save_settings(self.shop, self.staff, self.body())
+        self.shop.refresh_from_db()
+        out = pp.settings_of(self.shop, self.staff)
+        out.update(ok=True, changed=changed, message="Збережено." if changed else "Без змін.")
+        return Response(out)
 
 
 class PortalStatsView(_Portal):

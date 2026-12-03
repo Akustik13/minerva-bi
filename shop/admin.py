@@ -250,12 +250,12 @@ class ShopAdmin(admin.ModelAdmin):
     form = ShopForm
     readonly_fields = ["created_at", "roadmap_col", "search_col", "keys_col", "connection_col", "zones_tools",
                        "accounts_tools",
-                       "mail_tools", "mail_map_col", "order_flow_col", "intake_col",
+                       "mail_tools", "mail_map_col", "order_flow_col", "intake_col", "publish_col",
                        "site_mail_col",
                        "stripe_col",
                        "assistant_col", "assistant_test_col", "site_admin_col"]
     inlines = [ShippingZoneInline, ShopStaffInline]
-    autocomplete_fields = ["intake_notify", "intake_handover"]
+    autocomplete_fields = ["intake_notify", "intake_handover", "publish_notify"]
     actions = ["action_copy", "action_default_zones", "action_import_dk_zones"]
     fieldsets = [
         ("🧭 Підключення магазину — що зроблено і що далі", {
@@ -321,6 +321,14 @@ class ShopAdmin(admin.ModelAdmin):
                            "сайту це роблять люди з «👥 Доступ до адмінки сайту» (адміністратор, менеджер) з правом "
                            "змінювати замовлення в Minerva — тим самим шляхом, що картка замовлення (склад, CRM, "
                            "сповіщення, історія). Ці ж налаштування адміністратор сайту бачить і змінює в порталі.",
+        }),
+        ("⬆️ Публікація товарів — портал сайту /marketplace/", {
+            "fields": ["publish_mode", "publish_notify", "publish_col"],
+            "description": "Як «Products» на порталі продавця DigiKey: команда магазину в порталі сайту пропонує новий "
+                           "товар або зміну наявного (назва, параметри, фото, даташит, ціна й ступені, лот, "
+                           "видимість). Пропонує адміністратор і менеджер сайту, публікує — адміністратор сайту в "
+                           "порталі або хтось у Minerva («⬆️ Товари з порталу»); запис — з правами цієї людини на "
+                           "товари й асортимент магазину.",
         }),
         ("💳 Способи оплати на сайті", {
             "fields": ["payment_methods", "payment_default", "invoice_auto_send", "paid_order_status"],
@@ -524,6 +532,27 @@ class ShopAdmin(admin.ModelAdmin):
         more = reverse("admin:shop_shopportalaction_changelist") + f"?shop__id__exact={obj.pk}"
         return format_html('{}<table class="of-table" style="margin-top:6px">{}</table>'
                            '<div style="margin-top:4px"><a href="{}">Усі дії →</a></div>', head, rows, more)
+
+    @admin.display(description="Пропозиції з порталу")
+    def publish_col(self, obj):
+        """Останні пропозиції товарів з порталу сайту (shop/portal_products.py) і скільки чекає перевірки."""
+        from django.utils import timezone
+        from .models import ShopProductRequest as R
+        if not obj or not obj.pk:
+            return "Спершу збережіть магазин."
+        reqs = list(R.objects.filter(shop=obj).exclude(status=R.DRAFT)[:8])
+        url = reverse("admin:shop_shopproductrequest_changelist") + f"?shop__id__exact={obj.pk}"
+        pending = R.objects.filter(shop=obj, status=R.PENDING).count()
+        head = format_html('<a href="{}&status__exact=pending"><b>⏳ На перевірці: {}</b></a>', url, pending)
+        if not reqs:
+            return format_html("{}<br>Ще ніхто нічого не пропонував у порталі.", head)
+        rows = format_html_join("", '<tr><td>{}</td><td><a href="{}" translate="no">{}</a></td><td>{}</td>'
+                                    '<td>{}</td><td translate="no">{}</td></tr>', (
+            (f"{timezone.localtime(r.created_at):%d.%m %H:%M}",
+             reverse("admin:shop_shopproductrequest_change", args=[r.pk]), r.sku, r.get_kind_display(),
+             r.get_status_display(), r.created_by_name or "—") for r in reqs))
+        return format_html('{}<table class="of-table" style="margin-top:6px">{}</table>'
+                           '<div style="margin-top:4px"><a href="{}">Усі пропозиції →</a></div>', head, rows, url)
 
     @admin.display(description="Пошта сайтів")
     def site_mail_col(self, obj):
@@ -1671,6 +1700,7 @@ from . import admin_accounts  # noqa: E402,F401  — акаунти покупц
 from . import admin_templates  # noqa: E402,F401  — шаблони листів
 from . import admin_media  # noqa: E402,F401  — фото й даташити для сайту
 from . import admin_search  # noqa: E402,F401  — 🔎 хто що шукав на сайті
+from . import admin_portal_products  # noqa: E402,F401  — ⬆️ товари з порталу сайту
 
 
 
