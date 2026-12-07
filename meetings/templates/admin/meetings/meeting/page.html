@@ -286,8 +286,15 @@
       {% endif %}
       {% if m.audio_deleted_at %}<div class="mt-muted">🗑 Аудіо видалено на RAG-ПК {{ m.audio_deleted_at|date:"d.m.Y H:i" }}</div>{% endif %}
     {% endif %}
-    {% if can_continue and can_record %}
-    <div class="mt-actions"><a class="button mt-rec-desktop" href="{% url 'admin:meetings_meeting_continue' m.pk %}" title="Нова нарада з тими самими проєктом, клієнтом і учасниками — якщо запис зупинили, а нарада триває">🎙 Записати продовження</a></div>
+    {% if ragpc_can or can_continue and can_record %}
+    <div class="mt-actions">
+      {% if ragpc_can %}
+      <form method="post" action="{% url 'admin:meetings_meeting_ragpc' m.pk %}" target="_blank" class="mt-rec-form mt-rec-desktop">{% csrf_token %}
+        <button type="submit" class="button" title="Сторінка цієї наради на RAG-ПК: стан, тека й файли запису, помилка й журнал розшифровки — без тексту наради">🖥 Відкрити на RAG-ПК</button>
+      </form>
+      {% endif %}
+      {% if can_continue and can_record %}<a class="button mt-rec-desktop" href="{% url 'admin:meetings_meeting_continue' m.pk %}" title="Нова нарада з тими самими проєктом, клієнтом і учасниками — якщо запис зупинили, а нарада триває">🎙 Записати продовження</a>{% endif %}
+    </div>
     {% endif %}
   </section>
 

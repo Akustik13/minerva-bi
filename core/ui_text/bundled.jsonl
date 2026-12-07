@@ -2246,6 +2246,7 @@
 {"uk": "RAG-ПК — наша модель (Whisper)", "en": "RAG PC — our model (Whisper)", "de": "RAG-PC — unser Modell (Whisper)"}
 {"uk": "RAG-ПК: звірка записів нарад — що лишити, видалити, повторити", "en": "RAG PC: reconcile meeting recordings — what to keep, delete, retry", "de": "RAG-PC: Abgleich der Besprechungsaufnahmen — was behalten, löschen, wiederholen"}
 {"uk": "RAG-ПК: ключові моменти наради (локальна модель)", "en": "RAG PC: meeting key points (local model)", "de": "RAG-PC: Kernpunkte der Besprechung (lokales Modell)"}
+{"uk": "RAG-ПК: обміняти квиток «🖥 Відкрити на RAG-ПК» на нараду (стан і файли запису)", "en": "RAG PC: exchange the «🖥 Open on the RAG PC» ticket for the meeting (state and files of the recording)", "de": "RAG-PC: Ticket «🖥 Auf dem RAG-PC öffnen» gegen die Besprechung tauschen (Status und Dateien der Aufnahme)"}
 {"uk": "RAG-ПК: обміняти одноразовий квиток вікна запису на нараду й ключ надсилання", "en": "RAG PC: exchange the one-time recording window ticket for the meeting and a push key", "de": "RAG-PC: Einmal-Ticket des Aufnahmefensters gegen Besprechung und Sendeschlüssel tauschen"}
 {"uk": "RAG-ПК: перевірка ключа для нарад", "en": "RAG PC: meetings key check", "de": "RAG-PC: Prüfung des Besprechungsschlüssels"}
 {"uk": "RAG-ПК: потік відповіді закривається, програми й моделі не зупиняються.", "en": "RAG PC: the response stream is closed; programs and models are not stopped.", "de": "RAG-PC: Der Antwortstrom wird geschlossen, Programme und Modelle werden nicht angehalten."}
@@ -3059,6 +3060,7 @@
 {"uk": "target=\"_blank\" title=\"Перейти до поля у формі\"", "en": "target=\"_blank\" title=\"Go to the field in the form\"", "de": "target=\"_blank\" title=\"Zum Feld im Formular wechseln\""}
 {"uk": "template — одна з форм: {0}", "en": "template — one of the forms: {0}", "de": "template – eines der Formulare: {0}"}
 {"uk": "text-decoration:underline;font-size:13px;padding:0\">Перегенерувати", "en": "text-decoration:underline;font-size:13px;padding:0\">Regenerate", "de": "text-decoration:underline;font-size:13px;padding:0\">Neu erzeugen"}
+{"uk": "ticket (лише в тілі); відповідь — meeting {id, uid, session, title, project_code, status, return_url}", "en": "ticket (body only); response — meeting {id, uid, session, title, project_code, status, return_url}", "de": "ticket (nur im Body); Antwort — meeting {id, uid, session, title, project_code, status, return_url}"}
 {"uk": "ticket (лише в тілі); відповідь — meeting {id, uid, title, мови, тексти згоди…}, push_token", "en": "ticket (body only); response — meeting {id, uid, title, languages, consent texts…}, push_token", "de": "ticket (nur im Body); Antwort — meeting {id, uid, title, Sprachen, Einwilligungstexte…}, push_token"}
 {"uk": "tiers {0} шт: потрібна unit_price (або total)", "en": "tiers {0} pcs: unit_price (or total) is required", "de": "tiers {0} Stk.: unit_price (oder total) ist erforderlich"}
 {"uk": "tiers {0} шт: сума {1} не більша за разові витрати {2} — вкажіть unit_price", "en": "tiers {0} pcs: the total {1} is not greater than the one-time costs {2} — give unit_price", "de": "tiers {0} Stk.: die Summe {1} ist nicht größer als die einmaligen Kosten {2} – geben Sie unit_price an"}
@@ -6377,6 +6379,7 @@
 {"uk": "Відкрити лист", "en": "Open e-mail", "de": "E-Mail öffnen"}
 {"uk": "Відкрити лог трекінгу ({0} записів)", "en": "Open the tracking log ({0} entries)", "de": "Tracking-Protokoll öffnen ({0} Einträge)"}
 {"uk": "Відкрити магазин", "en": "Open shop", "de": "Shop öffnen"}
+{"uk": "Відкрити на RAG-ПК", "en": "Open on the RAG PC", "de": "Auf dem RAG-PC öffnen"}
 {"uk": "Відкрити на всю вкладку браузера", "en": "Open in a full browser tab", "de": "Im ganzen Browser-Tab öffnen"}
 {"uk": "Відкрити на окремій вкладці", "en": "Open in a separate tab", "de": "In einem eigenen Tab öffnen"}
 {"uk": "Відкрити налаштування", "en": "Open settings", "de": "Einstellungen öffnen"}
@@ -9998,6 +10001,7 @@
 {"uk": "Квартальне порівняння", "en": "Quarterly comparison", "de": "Quartalsvergleich"}
 {"uk": "Кварци", "en": "Crystals", "de": "Quarze"}
 {"uk": "Квиток діє один раз: Minerva позначає його використаним і видає ключ надсилання для цього вікна запису (попередній ключ наради більше не діє).", "en": "The ticket works once: Minerva marks it as used and issues a push key for this recording window (the meeting’s previous key stops working).", "de": "Das Ticket gilt einmal: Minerva markiert es als verwendet und gibt einen Sendeschlüssel für dieses Aufnahmefenster aus (der vorherige Schlüssel der Besprechung gilt nicht mehr)."}
+{"uk": "Квиток діє один раз; нічого не змінює — RAG-ПК лише показує власнику стан запису.", "en": "The ticket works once; nothing changes — the RAG PC only shows the owner the state of the recording.", "de": "Das Ticket gilt einmal; nichts wird geändert — der RAG-PC zeigt dem Eigentümer nur den Status der Aufnahme."}
 {"uk": "Кві", "en": "Apr", "de": "Apr"}
 {"uk": "Квіт", "en": "Apr", "de": "Apr"}
 {"uk": "Квітень", "en": "April", "de": "April"}
@@ -18322,6 +18326,7 @@
 {"uk": "Сторінка перезавантажиться, незбережені зміни у формі пропадуть. Продовжити?", "en": "The page will reload and unsaved changes in the form will be lost. Continue?", "de": "Die Seite wird neu geladen, nicht gespeicherte Änderungen im Formular gehen verloren. Fortfahren?"}
 {"uk": "Сторінка перезавантажиться…", "en": "The page will reload…", "de": "Die Seite wird neu geladen…"}
 {"uk": "Сторінка поза модулями Minerva — перевіряє її сама (вхід співробітника).", "en": "The page is outside the Minerva modules — it checks access itself (employee sign-in).", "de": "Die Seite liegt außerhalb der Minerva-Module — sie prüft den Zugriff selbst (Anmeldung als Mitarbeiter)."}
+{"uk": "Сторінка цієї наради на RAG-ПК: стан, тека й файли запису, помилка й журнал розшифровки — без тексту наради", "en": "This meeting's page on the RAG PC: state, folder and files of the recording, error and transcription log — without the meeting text", "de": "Seite dieser Besprechung auf dem RAG-PC: Status, Ordner und Dateien der Aufnahme, Fehler und Transkriptionsprotokoll — ohne Besprechungstext"}
 {"uk": "Сторінки", "en": "Pages", "de": "Seiten"}
 {"uk": "Сторінки кабінету на сайті", "en": "Customer account pages on the site", "de": "Seiten des Kundenkontos auf der Website"}
 {"uk": "Сторінки поза меню адмінки", "en": "Pages outside the admin menu", "de": "Seiten außerhalb des Admin-Menüs"}
@@ -20419,6 +20424,7 @@
 {"uk": "Ціну розраховано від закупівлі (+{0} %): {1} позицій", "en": "Price calculated from purchase (+{0} %): {1} items", "de": "Preis ausgehend vom Einkauf berechnet (+{0} %): {1} Positionen"}
 {"uk": "Цією моделлю — усі дії AI на сторінці: 🧠 розібрати відповіді, 🏆 порада, «Що відповісти?», «Написати кожному». Вибір запам’ятовується.", "en": "This model is used for all AI actions on the page: 🧠 parse replies, 🏆 advice, «Що відповісти?», «Написати кожному». The choice is remembered.", "de": "Dieses Modell gilt für alle AI-Aktionen der Seite: 🧠 Antworten auswerten, 🏆 Empfehlung, «Що відповісти?», «Написати кожному». Die Wahl wird gespeichert."}
 {"uk": "Цієї адреси Minerva не знає. Дозволяйте, лише якщо ви самі щойно підключали цю програму.", "en": "Minerva does not know this address. Allow it only if you yourself have just connected this app.", "de": "Minerva kennt diese Adresse nicht. Erlauben Sie es nur, wenn Sie diese App gerade selbst verbunden haben."}
+{"uk": "Цієї наради ще немає на RAG-ПК — запис ще не починався.", "en": "This meeting is not on the RAG PC yet — recording has not started.", "de": "Diese Besprechung ist noch nicht auf dem RAG-PC — die Aufnahme hat noch nicht begonnen."}
 {"uk": "Цієї підказки вже немає — оновіть список", "en": "This suggestion is no longer there — refresh the list", "de": "Diesen Vorschlag gibt es nicht mehr — Liste aktualisieren"}
 {"uk": "ЧАСОВИЙ ПОЯ", "en": "TIME ZONE", "de": "ZEITZONE"}
 {"uk": "ЧЕРГА", "en": "QUEUE", "de": "WARTESCHLANGE"}
@@ -21956,6 +21962,7 @@
 {"uk": "відкинуто дублів {0}", "en": "duplicates discarded: {0}", "de": "Duplikate verworfen: {0}"}
 {"uk": "відключено {0}", "en": "disconnected {0}", "de": "getrennt {0}"}
 {"uk": "відкочено", "en": "undone", "de": "rückgängig gemacht"}
+{"uk": "відкрив нараду на RAG-ПК", "en": "opened the meeting on the RAG PC", "de": "hat die Besprechung auf dem RAG-PC geöffnet"}
 {"uk": "відкривати при виборі", "en": "open when ticked", "de": "beim Markieren öffnen"}
 {"uk": "відкриваю {0}", "en": "opening {0}", "de": "öffne {0}"}
 {"uk": "відкривається о {0} і записується в askDANTE о {1}, якщо за день нічого не внесено вручну", "en": "opens at {0} and is recorded in askDANTE at {1} if nothing has been entered manually for the day", "de": "wird um {0} geöffnet und um {1} in askDANTE erfasst, wenn für den Tag nichts manuell eingetragen wurde"}
@@ -25661,6 +25668,7 @@
 {"uk": "сторінка знімка: документи й ревізії", "en": "snapshot page: documents and revisions", "de": "Snapshot-Seite: Dokumente und Revisionen"}
 {"uk": "сторінка знімка: документів {0}", "en": "snapshot page: {0} documents", "de": "Snapshot-Seite: {0} Dokumente"}
 {"uk": "сторінка кабінету ще невідома (відкрийте магазин на сайті)", "en": "customer account page not known yet (open the shop on the site)", "de": "Seite des Kundenkontos noch unbekannt (öffnen Sie den Shop auf der Website)"}
+{"uk": "сторінка наради на RAG-ПК", "en": "meeting page on the RAG PC", "de": "Besprechungsseite auf dem RAG-PC"}
 {"uk": "сторінка оновлюється сама", "en": "the page refreshes itself", "de": "die Seite aktualisiert sich selbst"}
 {"uk": "сторінку можна закрити — переведення не зупиниться", "en": "you can close the page — the conversion will not stop", "de": "Sie können die Seite schließen — die Umrechnung wird nicht gestoppt"}
 {"uk": "сторінці Системи", "en": "the System page", "de": "der Systemseite"}

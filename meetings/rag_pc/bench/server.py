@@ -19,7 +19,7 @@ from aiohttp import WSMsgType, web
 
 from . import VERSION, access, capture, cloud, config, denoise, dictate, gpu, keystore, minerva
 from .jobs import JobError, Jobs
-from .link import EXPIRED, OFFLINE, Link, LinkError
+from .link import EXPIRED, OFFLINE, VIEW_STALE, Link, LinkError
 from .live import SR, LiveSession
 from .moments import SPEAKERS, clock
 from .store import Store, read_json
@@ -872,6 +872,62 @@ async def minerva_progress(request):
     return web.json_response(view)
 
 
+async def _view_live(ctx, view):
+    """GPU now and the models Ollama holds — so a «CUDA out of memory» is seen at once."""
+    if view.get("here"):
+        loop = asyncio.get_running_loop()
+        mem, loaded = await asyncio.gather(loop.run_in_executor(None, gpu.memory),
+                                           loop.run_in_executor(None, gpu.ollama_loaded, ctx["cfg"]["ollama_url"]))
+        view["gpu"] = mem
+        view["ollama"] = loaded
+    return view
+
+
+async def minerva_view(request):
+    """#minerva-view=<ticket> («🖥 Відкрити на RAG-ПК» in Minerva) → a token for this tab + the page of the meeting."""
+    ctx = _bench(request)
+    try:
+        data = await request.json()
+    except ValueError:
+        data = None
+    ticket = str(data.get("ticket") or "") if isinstance(data, dict) else ""
+    try:
+        token, view = await ctx["link"].redeem_view(ticket)
+    except LinkError as exc:
+        return web.json_response({"error": exc.text}, status=exc.status)
+    view = await _view_live(ctx, view)
+    view["token"] = token
+    return web.json_response(view)
+
+
+async def minerva_view_get(request):
+    ctx = _bench(request)
+    view = ctx["link"].view_details(request.match_info["token"])
+    if view is None:
+        return web.json_response({"error": VIEW_STALE}, status=404)
+    return web.json_response(await _view_live(ctx, view))
+
+
+async def minerva_view_retry(request):
+    ctx = _bench(request)
+    view, error = await ctx["link"].view_retry_now(request.match_info["token"])
+    if view is None:
+        return web.json_response({"error": error}, status=409)
+    return web.json_response(await _view_live(ctx, view))
+
+
+async def minerva_view_free_gpu(request):
+    """«🧹 Звільнити відеокарту»: Ollama drops its models (they load again on the next question)."""
+    ctx = _bench(request)
+    if ctx["link"].view_details(request.match_info["token"]) is None:
+        return web.json_response({"error": VIEW_STALE}, status=404)
+    names = await asyncio.get_running_loop().run_in_executor(None, gpu.ollama_unload, ctx["cfg"]["ollama_url"])
+    log.info("view: ollama unloaded from the RAG PC page: %s", ", ".join(names) or "nothing loaded")
+    view = await _view_live(ctx, ctx["link"].view_details(request.match_info["token"]))
+    view["unloaded"] = names
+    return web.json_response(view)
+
+
 async def minerva_moments_choice(request):
     """Після ⏹: чим шукати ключові моменти — локально / Claude на RAG-ПК (з галочкою згоди) / не тут (у Minerva).
     Лише за токеном ходу цього запису (як progress/), до початку пошуку."""
@@ -945,6 +1001,10 @@ def create_app(cfg, background=True):
     r.add_post("/api/minerva/redeem", minerva_redeem)
     r.add_get("/api/minerva/binding/{bid}", minerva_binding)
     r.add_get("/api/minerva/progress/{token}", minerva_progress)
+    r.add_post("/api/minerva/view", minerva_view)
+    r.add_get("/api/minerva/view/{token}", minerva_view_get)
+    r.add_post("/api/minerva/view/{token}/retry-now", minerva_view_retry)
+    r.add_post("/api/minerva/view/{token}/free-gpu", minerva_view_free_gpu)
     r.add_post("/api/minerva/moments-choice", minerva_moments_choice)
     r.add_get("/api/sessions", sessions)
     r.add_get("/api/sessions/{sid}", session)

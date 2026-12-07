@@ -738,6 +738,7 @@ def page_context(user, m, settings=None) -> dict:
         "can_retry": services.can_retry(m) and can_change(user), "redo_confirm": REDO_CONFIRM,
         "phone_note": PHONE_NOTE,
         "can_continue": m.status in (Meeting.RECORDING, Meeting.PROCESSING, Meeting.REVIEW),
+        "ragpc_can": bool(m.bench_session) and not services.view_refusal(user, m),   # «🖥 Відкрити на RAG-ПК»
         "pending": pending, "accepted": accepted, "notes": notes, "rejected": rejected, "items_total": len(items),
         "summary": tr.summary if tr else "", "moments_wait": m.status == Meeting.PROCESSING and m.has_transcript
         and not m.moments_at, "moments_wait_text": MOMENTS_WAIT,

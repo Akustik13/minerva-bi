@@ -973,6 +973,12 @@ class FakeMinerva:
         self.calls.append(("ping", None, None, None))
         return self._answer("ping", {"ok": True, "scopes": ["meetings:write"]})
 
+    def view(self, ticket):
+        self.calls.append(("view", None, {"ticket": ticket}, None))
+        return self._answer("view", {"meeting": {"id": 12, "uid": UID, "session": "", "title": "Нарада P-2026-001",
+                                                 "project_code": "P-2026-001", "status": "processing",
+                                                 "return_url": "https://minerva.test/admin/meetings/meeting/12/page/"}})
+
 
 class FakeJobs:
     def __init__(self):
@@ -1333,6 +1339,80 @@ class LinkTestBase(unittest.IsolatedAsyncioTestCase):
         return [(c[0], c[2].get("state") or c[2].get("part")) for c in self.fake.calls if c[0] in kinds]
 
 
+class LinkViewTests(LinkTestBase):
+    """0.3.7 «🖥 Відкрити на RAG-ПК»: the page of one meeting — state, folder, files, error, log; no text of it."""
+
+    def view_answer(self, sid, meeting=12):
+        return {"meeting": {"id": meeting, "uid": UID, "session": sid, "title": "Нарада P-2026-001",
+                            "project_code": "P-2026-001", "status": "processing",
+                            "return_url": "https://minerva.test/admin/meetings/meeting/12/page/"}}
+
+    async def test_page_shows_where_it_is_without_any_text(self):
+        sid, folder, _ = await self.bound()
+        store.write_json(folder / "error.json", {"message": "CUDA failed with error out of memory", "at": "2026-12-07 09:51"})
+        store.write_json(folder / "job.json", {"model": "large-v3", "device": "cuda", "compute_type": "int8",
+                                               "batch_size": 8, "hotwords": "Sevskiy, Geheimkunde GmbH"})
+        (folder / "worker.log").write_text("Traceback ...\nRuntimeError: CUDA failed with error out of memory\n",
+                                           encoding="utf-8")
+        (folder / "live.jsonl").write_text('{"text": "Wir liefern geheim bis Freitag"}\n', encoding="utf-8")
+        self.fake.answers["view"] = [self.view_answer(sid)]
+        token, d = await self.link.redeem_view("v" * 43)
+        self.assertEqual(self.fake.calls[-1][:3], ("view", None, {"ticket": "v" * 43}))
+        self.assertTrue(d["here"])
+        self.assertEqual((d["session"], d["folder"]), (sid, str(folder)))
+        names = {f["name"]: f for f in d["files"]}
+        self.assertIn("audio.wav", names)
+        self.assertTrue(names["audio.wav"]["size"] > 0)
+        self.assertIn("Аудіо запису", names["audio.wav"]["what"])
+        self.assertEqual(d["error"]["message"], "CUDA failed with error out of memory")
+        self.assertIn("out of memory", d["log"])
+        self.assertEqual(d["job"]["model"], "large-v3")
+        raw = json.dumps(d, ensure_ascii=False)
+        self.assertNotIn("Geheimkunde", raw)                     # hotwords: names of the customer — not on the page
+        self.assertNotIn("Wir liefern geheim", raw)              # live text — never
+        self.assertEqual(self.link.view_details(token)["session"], sid)
+        self.assertIsNone(self.link.view_details("x" * 32))
+
+    async def test_not_on_this_pc_and_stale_links(self):
+        self.fake.answers["view"] = [self.view_answer("20261201-101010-dead")]
+        token, d = await self.link.redeem_view("v" * 43)
+        self.assertFalse(d["here"])
+        self.assertEqual(d["text"], self.link_mod.VIEW_GONE)
+        for code, status in (("ticket_expired", 410), ("ticket_invalid", 404)):
+            self.fake.answers["view"] = [remote(status, code)]
+            with self.assertRaises(self.link_mod.LinkError) as cm:
+                await self.link.redeem_view("v" * 43)
+            self.assertEqual((cm.exception.status, cm.exception.text), (410, self.link_mod.VIEW_STALE))
+        with self.assertRaises(self.link_mod.LinkError):
+            await self.link.redeem_view("short")
+        self.link.views[next(iter(self.link.views))]["until"] = 0              # expired
+        self.assertIsNone(self.link.view_details(token))
+
+    async def test_other_meeting_in_the_same_session_is_not_shown(self):
+        sid, _, _ = await self.bound(meeting=12)
+        self.fake.answers["view"] = [self.view_answer(sid, meeting=99)]
+        _, d = await self.link.redeem_view("v" * 43)
+        self.assertFalse(d["here"])
+
+    async def test_retry_now_only_when_a_try_is_waiting(self):
+        sid, _, _ = await self.bound()
+        self.fake.answers["view"] = [self.view_answer(sid)]
+        token, d = await self.link.redeem_view("v" * 43)
+        self.assertFalse(d["can_retry_now"])
+        view, error = await self.link.view_retry_now(token)
+        self.assertIsNone(view)
+        self.assertIn("нічого не чекає", error)
+        st = self.link.states[sid]
+        st["retry_at"]["transcribe"] = time.time() + 600
+        d = self.link.view_details(token)
+        self.assertTrue(d["can_retry_now"])
+        self.assertTrue(d["retry_at"])
+        view, error = await self.link.view_retry_now(token)
+        self.assertEqual(error, "")
+        self.assertEqual(st["retry_at"]["transcribe"], 0)
+        self.assertFalse(view["can_retry_now"])
+
+
 class LinkBindingTests(LinkTestBase):
     async def test_redeem_keeps_a_binding_without_the_push_token(self):
         bid, view = await self.link.redeem("t" * 43)
@@ -1474,7 +1554,7 @@ class LinkPipelineTests(LinkTestBase):
         self.assertEqual(sync["sessions"][0], {"meeting": 12, "uid": UID, "session": sid,
                                                "token_sha256": __import__("hashlib").sha256(PUSH.encode()).hexdigest(),
                                                "stage": "done", "progress": None, "queue_pos": 0, "audio_on_bench": False})
-        self.assertEqual(sync["bench"], {"version": "0.3.6", "live_busy": False, "queue": 0, "outbox": 0, "failed": 0,
+        self.assertEqual(sync["bench"], {"version": "0.3.7", "live_busy": False, "queue": 0, "outbox": 0, "failed": 0,
                                          "last_error": "", "retention_days": 30, "standalone": False})
 
     async def test_empty_transcript_and_audio_text(self):
@@ -1917,6 +1997,20 @@ class ServerMinervaTests(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         await self.client.close()
         self.tmp.cleanup()
+
+    async def test_view_routes(self):
+        bad = await self.client.get("/api/minerva/view/" + "x" * 32, headers=self.headers)
+        self.assertEqual(bad.status, 404)
+        self.assertIn("Відкрити на RAG-ПК", (await bad.json())["error"])
+        r = await self.client.post("/api/minerva/view", json={"ticket": "v" * 43}, headers=self.headers)
+        self.assertEqual(r.status, 200, await r.text())
+        d = await r.json()
+        self.assertFalse(d["here"])                                       # the fake session is not on this PC
+        self.assertTrue(d["token"])
+        got = await self.client.get("/api/minerva/view/" + d["token"], headers=self.headers)
+        self.assertEqual(got.status, 200)
+        retry = await self.client.post(f"/api/minerva/view/{d['token']}/retry-now", json={}, headers=self.headers)
+        self.assertEqual(retry.status, 409)
 
     def minerva_session(self):
         sid, folder, _ = self.ctx["store"].create("live", "Таємна нарада", minerva={"meeting": 12, "uid": UID})
@@ -2524,7 +2618,7 @@ class QuickStartPageTests(unittest.TestCase):
     def test_assets_carry_the_version(self):
         from bench import VERSION
 
-        self.assertEqual(VERSION, "0.3.6")
+        self.assertEqual(VERSION, "0.3.7")
         self.assertIn(f"/static/bench.js?v={VERSION}", self.html)
         self.assertIn(f"/static/bench.css?v={VERSION}", self.html)
 

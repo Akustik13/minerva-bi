@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Вікно запису наради</title>
-<link rel="stylesheet" href="/static/bench.css?v=0.3.6">
-<script src="/static/bench.js?v=0.3.6" defer></script>
+<link rel="stylesheet" href="/static/bench.css?v=0.3.7">
+<script src="/static/bench.js?v=0.3.7" defer></script>
 </head>
 <body class="boot">
 <header class="top">
@@ -35,6 +35,38 @@
   <a id="mn-back" class="mn-back" hidden rel="noopener noreferrer">← Повернутися в Minerva</a>
 </div>
 <div id="mn-error" class="card mn-error" hidden role="alert"></div>
+
+<!-- «🖥 Відкрити на RAG-ПК» in Minerva: where this meeting is on the RAG PC (state, folder, files) — no text of it -->
+<section id="vw" class="card vw" hidden>
+  <div class="row between">
+    <h2 id="vw-title" class="title" translate="no"></h2>
+    <a id="vw-back" class="mn-back" hidden rel="noopener noreferrer">← Повернутися в Minerva</a>
+  </div>
+  <div id="vw-state" class="hint" role="status"></div>
+  <div id="vw-body" hidden>
+    <div id="vw-bar-box" class="bar vw-bar" hidden><i id="vw-bar"></i></div>
+    <dl id="vw-facts" class="kv"></dl>
+    <div class="row buttons">
+      <button type="button" id="vw-retry" class="primary" hidden>🔄 Спробувати зараз</button>
+      <button type="button" id="vw-gpu" hidden>🧹 Звільнити відеокарту</button>
+      <button type="button" id="vw-refresh">↻ Оновити</button>
+    </div>
+    <div id="vw-msg" class="hint" role="status"></div>
+    <h3>📁 Тека й файли запису</h3>
+    <div id="vw-folder" class="muted vw-path" translate="no"></div>
+    <table id="vw-files" class="list" translate="no"></table>
+    <div id="vw-error-box" hidden>
+      <h3>⚠️ Остання помилка</h3>
+      <pre id="vw-error" class="vw-pre" translate="no"></pre>
+    </div>
+    <details id="vw-log-box" hidden>
+      <summary>📜 Журнал розшифровки (останні рядки)</summary>
+      <pre id="vw-log" class="vw-pre" translate="no"></pre>
+    </details>
+  </div>
+  <p class="muted">Тут лише стан і файли запису — без тексту наради. Розшифровка й ключові моменти — на сторінці наради
+    в Minerva. Сторінка оновлюється сама кожні 5 с.</p>
+</section>
 
 <p id="stage0-notice" class="notice stage0">🧪 Тестовий режим без Minerva (увімкнено в «RAG — керування» → «🎙 Наради»).
   ⚖️ Записуйте лише з дозволу <b>всіх</b>, кого чути (§ 201 StGB). Записи лежать лише на RAG-ПК, їх бачать усі

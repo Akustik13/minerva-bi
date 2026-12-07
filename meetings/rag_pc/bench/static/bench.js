@@ -1135,12 +1135,13 @@ function liveDiscard() {
 }
 
 // ---- the Minerva window ---------------------------------------------------------------------------------
-function setMode(mode) { // minerva | landing | check | test
+function setMode(mode) { // minerva | landing | check | test | view
   document.body.classList.remove('boot');
   const test = mode === 'test';
   $$('.stage0').forEach((e) => { e.hidden = !test; });
   $('#landing').hidden = mode !== 'landing';
   $('#check-ok').hidden = mode !== 'check';
+  $('#vw').hidden = mode !== 'view';
   // landing (test recordings off, opened without Minerva): only «⚡ Швидкий старт» — set up the microphone in advance
   $('main').hidden = !(mode === 'minerva' || test || mode === 'landing');
   $('#tab-btn-live').hidden = mode === 'landing';
@@ -1148,8 +1149,9 @@ function setMode(mode) { // minerva | landing | check | test
   $('#q-all-note').textContent = mode === 'landing' ? 'Вибір запам’ятовується на цьому ПК — вікно запису з Minerva візьме його саме.'
     : `Усі налаштування — вкладка «${$('#tab-btn-live').textContent}». Вибір запам’ятовується на цьому ПК.`;
   QUICK.mode = mode;
-  $('#page-title').textContent = test ? '🎙 Стенд нарад · тестовий режим без Minerva' : '🎙 Вікно запису наради';
-  document.title = test ? 'Стенд нарад — тест' : 'Вікно запису наради';
+  $('#page-title').textContent = test ? '🎙 Стенд нарад · тестовий режим без Minerva'
+    : mode === 'view' ? '🖥 Нарада на RAG-ПК' : '🎙 Вікно запису наради';
+  document.title = test ? 'Стенд нарад — тест' : mode === 'view' ? 'Нарада на RAG-ПК' : 'Вікно запису наради';
 }
 
 function mnReady() { return $('#mn-announced').checked && $('#mn-agreed').checked; }
@@ -1368,6 +1370,14 @@ async function minervaRestore(bid) {
 
 async function startPage() {
   const frag = location.hash || '';
+  if (frag.startsWith('#minerva-view=')) {
+    // «🖥 Відкрити на RAG-ПК»: the ticket leaves the address bar at once too
+    history.replaceState(null, '', location.pathname + location.search);
+    vwOpen(decodeURIComponent(frag.slice('#minerva-view='.length)));
+    return;
+  }
+  const vt = tabStore.get('bench-view');
+  if (frag !== '#check' && vt) { vwRestore(vt); return; }
   if (frag.startsWith('#minerva=')) {
     // the ticket leaves the address bar at once (history, screenshots); it works only once anyway
     history.replaceState(null, '', location.pathname + location.search);
@@ -2436,6 +2446,144 @@ function dnWire() {
   $('#dn-ref').addEventListener('input', () => { clearTimeout(DN.refTimer); DN.refTimer = setTimeout(dnShow, 400); });
 }
 
+// ---- «🖥 Відкрити на RAG-ПК» in Minerva (0.3.7): where one meeting is on this PC ---------------------------
+// The page of a meeting button in Minerva opens #minerva-view=<ticket>; the bench asks Minerva (server to server) and
+// keeps a token for this tab (sessionStorage, survives F5). Shown: state, folder, files (names and sizes), the last
+// error, the tail of the worker log, GPU now — never any text of the meeting.
+const VW = {token: '', timer: null};
+const VW_POLL_MS = 5000;
+
+function sizeText(n) {
+  const b = Number(n) || 0;
+  if (b >= 1048576) return `${num(b / 1048576)} МБ`;
+  if (b >= 1024) return `${num(b / 1024, 0)} КБ`;
+  return `${b} Б`;
+}
+
+function vwMsg(text, cls = '') {
+  const m = $('#vw-msg');
+  m.textContent = text || '';
+  m.className = `hint ${cls}`;
+}
+
+function vwError(text) {
+  clearTimeout(VW.timer);
+  VW.timer = null;
+  VW.token = '';
+  tabStore.set('bench-view', '');
+  $('#vw-title').textContent = '🖥 Нарада на RAG-ПК';
+  $('#vw-state').textContent = `⚠️ ${text}`;
+  $('#vw-state').className = 'hint bad';
+  $('#vw-body').hidden = true;
+}
+
+function vwFact(dl, name, value) {
+  if (value === '' || value === null || value === undefined) return;
+  dl.append(el('dt', {text: name}), el('dd', {text: String(value)}));
+}
+
+function vwRender(d) {
+  const code = d.project_code && !String(d.title || '').includes(d.project_code) ? ` (${d.project_code})` : '';
+  $('#vw-title').textContent = `🖥 Нарада Minerva на RAG-ПК: ${d.title || 'без назви'}${code}`;
+  const back = $('#vw-back');
+  back.hidden = !(d.return_url && d.return_url.startsWith('https://'));
+  if (!back.hidden) back.href = d.return_url;
+  const state = $('#vw-state');
+  state.textContent = d.text || '';
+  state.className = `hint ${!d.here || d.state === 'failed' ? 'bad' : d.done ? 'ok' : 'warn'}`;
+  $('#vw-body').hidden = !d.here;
+  if (!d.here) return;
+  const bar = $('#vw-bar-box');
+  const pct = d.total_s ? Math.min(100, Math.round(100 * (Number(d.done_s) || 0) / Number(d.total_s))) : d.progress;
+  bar.hidden = d.done || !(pct > 0);
+  $('#vw-bar').style.width = `${pct || 0}%`;
+  const dl = $('#vw-facts');
+  dl.replaceChildren();
+  vwFact(dl, 'Тека', d.folder);
+  vwFact(dl, 'Сесія', d.session);
+  if (d.total_s) vwFact(dl, 'Розшифровано', `${clock(d.done_s)} з ${clock(d.total_s)}`);
+  const tries = d.attempts || {};
+  if (tries.transcribe) vwFact(dl, 'Невдалих спроб розшифровки', `${tries.transcribe} з ${d.max_attempts}`);
+  if (tries.moments) vwFact(dl, 'Невдалих спроб ключових моментів', `${tries.moments} з ${d.max_attempts}`);
+  vwFact(dl, 'Наступна спроба', d.retry_at);
+  const sent = d.delivered || {};
+  if (sent.transcript) vwFact(dl, 'Розшифровку передано в Minerva', sent.transcript);
+  if (sent.moments) vwFact(dl, 'Ключові моменти передано', sent.moments);
+  vwFact(dl, 'Аудіо видалено', d.audio_deleted_at);
+  if (d.job) vwFact(dl, 'Розшифровка', `${d.job.model || '—'} · ${d.job.device || '—'} · ${d.job.compute_type || '—'} · пакет ${d.job.batch_size || 1}`);
+  if (d.gpu) vwFact(dl, 'Відеокарта зараз', `зайнято ${num(d.gpu.used / 1024)} з ${num(d.gpu.total / 1024, 0)} ГБ (вільно ${num(d.gpu.free / 1024)} ГБ)`);
+  const loaded = (d.ollama || []).map((m) => `${m.name} ${num((m.vram_mb || 0) / 1024)} ГБ`);
+  vwFact(dl, 'Моделі Ollama у пам’яті', loaded.length ? loaded.join(', ') : 'немає');
+  (d.failed || []).forEach((f) => vwFact(dl, 'Не вдалося', f));
+  $('#vw-folder').textContent = d.folder || '';
+  const files = $('#vw-files');
+  files.replaceChildren(el('tr', {}, el('th', {text: 'Файл'}), el('th', {text: 'Розмір'}), el('th', {text: 'Змінено'}),
+    el('th', {text: 'Що це'})));
+  for (const f of d.files || []) {
+    files.append(el('tr', {}, el('td', {text: f.name}), el('td', {class: 'num', text: sizeText(f.size)}),
+      el('td', {class: 'num', text: f.changed || ''}), el('td', {class: 'muted', text: f.what || ''})));
+  }
+  if (!(d.files || []).length) files.append(el('tr', {}, el('td', {class: 'muted', text: 'Файлів немає.'})));
+  $('#vw-error-box').hidden = !d.error;
+  if (d.error) $('#vw-error').textContent = `${d.error.at ? d.error.at + ' · ' : ''}${d.error.message}`;
+  $('#vw-log-box').hidden = !d.log;
+  $('#vw-log').textContent = d.log || '';
+  $('#vw-retry').hidden = !d.can_retry_now;
+  $('#vw-gpu').hidden = d.done || !loaded.length;
+}
+
+async function vwRefresh() {
+  if (!VW.token) return;
+  try {
+    vwRender(await api(`/api/minerva/view/${encodeURIComponent(VW.token)}`));
+  } catch (e) { vwError(e.message); }
+}
+
+function vwPoll() {
+  clearTimeout(VW.timer);
+  VW.timer = setTimeout(async () => {
+    if (!document.hidden) await vwRefresh();
+    if (VW.token) vwPoll();
+  }, VW_POLL_MS);
+}
+
+async function vwOpen(ticket) {
+  setMode('view');
+  $('#vw-title').textContent = '🖥 Звіряю нараду з Minerva…';
+  tabStore.set('bench-view', '');
+  try {
+    const d = await api('/api/minerva/view', {json: {ticket}});
+    VW.token = d.token;
+    tabStore.set('bench-view', d.token);
+    vwRender(d);
+    vwPoll();
+  } catch (e) { vwError(e.message); }
+}
+
+function vwRestore(token) {
+  setMode('view');
+  VW.token = token;
+  vwRefresh().then(() => { if (VW.token) vwPoll(); });
+}
+
+async function vwAction(path, confirmText, done) {
+  if (!VW.token || (confirmText && !confirm(confirmText))) return;
+  vwMsg('…');
+  try {
+    const d = await api(`/api/minerva/view/${encodeURIComponent(VW.token)}/${path}`, {json: {}});
+    vwRender(d);
+    vwMsg(done(d), 'ok');
+  } catch (e) { vwMsg(e.message, 'bad'); }
+}
+
+function vwWire() {
+  $('#vw-refresh').addEventListener('click', () => { vwMsg(''); vwRefresh(); });
+  $('#vw-retry').addEventListener('click', () => vwAction('retry-now', '', () => '🔄 Наступну спробу запущено зараз.'));
+  $('#vw-gpu').addEventListener('click', () => vwAction('free-gpu',
+    'Вивантажити моделі Ollama з відеокарти? Помічник на сайті й пошук завантажать їх знову при наступному запиті (перша відповідь буде трохи довша).',
+    (d) => ((d.unloaded || []).length ? `🧹 Вивантажено: ${d.unloaded.join(', ')}.` : 'У відеокарті моделей Ollama вже не було.')));
+}
+
 // ---- start -------------------------------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', () => {
   for (const s of $$('select.lang')) for (const [v, t] of LANGS) s.append(el('option', {value: v, text: t}));
@@ -2452,6 +2600,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', fillMics);
   quickRestore();
   quickWire();
+  vwWire();
   $('#lv-start').addEventListener('click', liveStart);
   $('#lv-stop').addEventListener('click', () => liveStop(''));
   $('#lv-mark').addEventListener('click', () => sendMark(''));

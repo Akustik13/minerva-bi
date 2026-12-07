@@ -1056,6 +1056,7 @@ RAG-ПК: «RAG — керування» → «🎙 Наради» → «Клю�
 
 | Метод і адреса | Тіло | Відповідь `200` |
 |---|---|---|
+| `POST /meetings/view/` | `{ticket}` | «🖥 Відкрити на RAG-ПК»: `{meeting: {id, uid, session, title, project_code, status, return_url}}`; квиток діє раз, нічого не змінює |
 | `POST /meetings/redeem/` | `{ticket}` | `{meeting: {id, uid, title, project_code, retention, retention_days, audio_days, lang_l, lang_r, consent_lang, consent_texts: {de, en, uk: {ask, after}}, hotwords, return_url}, push_token}` |
 | `POST /meetings/{id}/status/` | `{session, uid, state, seq, at, started_at?, consent?, capture?, lang_l?, lang_r?, detail?, progress?, duration?, levels?, silent?, marks?, stage?, message?, segments?}` | `{ok, applied, status}` |
 | `POST /meetings/{id}/transcript/` | `{session, uid, upload_id, parts, part, segments: [{n, start, end, ch, text}], languages?, model?, duration?, marks?}` | `{ok, complete, missing}` або `{ok, complete: true, segments}` |

@@ -754,6 +754,66 @@ def issue_ticket(meeting, user=None, now=None) -> str:
     return ticket
 
 
+# ── «🖥 Відкрити на RAG-ПК»: сторінка цієї наради на RAG-ПК (стан, тека, файли, помилка) ──────────────────
+VIEW_KEY = "meeting-view:{}"            # core.shared_cache: sha256(квиток) → {meeting, uid, session, user}
+VIEW_USED_KEY = "meeting-view-used:{}"
+NO_BENCH_TEXT = "Цієї наради ще немає на RAG-ПК — запис ще не починався."
+
+
+def view_refusal(user, meeting) -> str:
+    """Чому не можна відкрити нараду на RAG-ПК ('' — можна): лише власник, записування ввімкнено, запис уже був."""
+    if not enabled():
+        return DISABLED_TEXT
+    if not meeting.bench_session:
+        return NO_BENCH_TEXT
+    return ""
+
+
+def issue_view_ticket(user, meeting, settings=None) -> str:
+    """Одноразове посилання (ticket_ttl_seconds) на сторінку наради на RAG-ПК: лише власнику; на RAG-ПК видно стан,
+    теку й файли запису (назви й розміри), помилку й журнал розшифровки — без тексту наради. Квиток — у спільному
+    кеші (core.shared_cache: обидва процеси gunicorn), у кеші лише sha256. → сирий квиток."""
+    from core.shared_cache import cache
+    _check_owner(user, meeting)
+    refusal = view_refusal(user, meeting)
+    if refusal:
+        raise MeetingError(refusal)
+    s = settings or settings_obj()
+    ticket = secrets.token_urlsafe(32)
+    ttl = s.ticket_ttl_seconds or 120
+    cache.set(VIEW_KEY.format(_sha(ticket)), {"meeting": meeting.pk, "uid": str(meeting.uid),
+                                              "session": meeting.bench_session, "user": user.pk}, timeout=ttl)
+    return ticket
+
+
+def view_url(ticket, settings=None) -> str:
+    return f"{bench_url(settings)}/#minerva-view={ticket}"
+
+
+def redeem_view(ticket, now=None) -> dict:
+    """RAG-ПК обмінює квиток сторінки наради (раз) → {"meeting": {id, uid, session, title, project_code, status,
+    return_url}}. Сесія — та, що зараз у наради (запис заново змінює її). Помилки — TicketError."""
+    from core.shared_cache import cache
+    if not isinstance(ticket, str) or not TICKET_MIN <= len(ticket.strip()) <= TICKET_MAX:
+        raise TicketError("ticket_invalid")
+    digest = _sha(ticket.strip())
+    if cache.get(VIEW_USED_KEY.format(digest)):
+        raise TicketError("ticket_invalid")
+    data = cache.get(VIEW_KEY.format(digest))
+    if not isinstance(data, dict):
+        raise TicketError("ticket_expired")
+    if not cache.add(VIEW_USED_KEY.format(digest), 1, timeout=3600):     # удруге — ні (і з іншого процесу)
+        raise TicketError("ticket_invalid")
+    cache.delete(VIEW_KEY.format(digest))
+    m = Meeting.objects.filter(pk=data.get("meeting"), uid=data.get("uid"), owner_id=data.get("user")) \
+        .select_related("project").first()
+    if m is None or owner_gone(m, now=now) or not m.bench_session:
+        raise TicketError("ticket_invalid")
+    return {"meeting": {"id": m.pk, "uid": str(m.uid), "session": m.bench_session, "title": m.title,
+                        "project_code": m.project.code if m.project_id else "", "status": m.status,
+                        "return_url": site_link(page_path(m))}}
+
+
 def hotwords(m) -> str:
     """Підказка розпізнаванню: клієнт, код і назва проєкту, до 20 артикулів проєкту — цілими словами, ≤ 300 знаків."""
     items = []

@@ -359,7 +359,8 @@ class SyncTests(MeetingsAPIBase):
 
 
 class InsightTests(MeetingsAPIBase):
-    PATHS = [("POST", "/api/v1/meetings/redeem/"), ("POST", "/api/v1/meetings/sync/"),
+    PATHS = [("POST", "/api/v1/meetings/redeem/"), ("POST", "/api/v1/meetings/view/"),
+             ("POST", "/api/v1/meetings/sync/"),
              ("GET", "/api/v1/meetings/ping/"), ("POST", "/api/v1/meetings/{meeting_id}/status/"),
              ("POST", "/api/v1/meetings/{meeting_id}/transcript/"), ("POST", "/api/v1/meetings/{meeting_id}/moments/")]
 

@@ -7,6 +7,8 @@
                              + квиток → 302 на вікно запису)
   <pk>/page/                 сторінка наради (change_view веде сюди)
   <pk>/record/               POST → одноразове посилання → 302 на вікно запису (RAG-ПК) з #minerva=<квиток>
+  <pk>/ragpc/                POST «🖥 Відкрити на RAG-ПК» → одноразове посилання → 302 на сторінку наради на RAG-ПК
+                             (#minerva-view=<квиток>: стан, тека, файли, помилка; services.issue_view_ticket)
   <pk>/status/               GET JSON для опитування (без розшифровки)
   <pk>/item/<item>/          POST JSON ✓ / ✕ / ↺ пункту → свіжий фрагмент
   <pk>/kb/                   POST «📚 Додати в мою базу знань»
@@ -162,6 +164,7 @@ class MeetingAdmin(admin.ModelAdmin):
             path("protocols/", w(self.protocols_view), name="meetings_meeting_protocols"),
             path("<int:pk>/page/", w(self.page_view), name="meetings_meeting_page"),
             path("<int:pk>/record/", w(self.record_view), name="meetings_meeting_record"),
+            path("<int:pk>/ragpc/", w(self.ragpc_view), name="meetings_meeting_ragpc"),
             path("<int:pk>/status/", w(self.status_view), name="meetings_meeting_status"),
             path("<int:pk>/item/<int:item_pk>/", w(self.item_view), name="meetings_meeting_item"),
             path("<int:pk>/kb/", w(self.kb_view), name="meetings_meeting_kb"),
@@ -279,6 +282,22 @@ class MeetingAdmin(admin.ModelAdmin):
             messages.error(request, f"❌ {e}")
             return self._page(m)
         response = HttpResponseRedirect(services.record_url(ticket))
+        response["Referrer-Policy"] = "no-referrer"
+        return response
+
+    def ragpc_view(self, request, pk):
+        """«🖥 Відкрити на RAG-ПК»: POST → одноразове посилання → 302 на сторінку цієї наради на RAG-ПК (стан, тека,
+        файли, помилка). Лише власник (get_own), без права змінювати — теж: нічого не змінюється."""
+        refused = _post_only(request)
+        if refused:
+            return refused
+        m = services.get_own(request.user, pk)
+        try:
+            ticket = services.issue_view_ticket(request.user, m)
+        except MeetingError as e:
+            messages.error(request, f"❌ {e}")
+            return self._page(m)
+        response = HttpResponseRedirect(services.view_url(ticket))
         response["Referrer-Policy"] = "no-referrer"
         return response
 

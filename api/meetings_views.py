@@ -190,6 +190,13 @@ class MeetingRedeemView(MeetingsBenchView):
         return Response({"meeting": result["meeting"], "push_token": result["push_token"]})
 
 
+class MeetingViewRedeemView(MeetingsBenchView):
+    def post(self, request):
+        """«🖥 Відкрити на RAG-ПК»: обміняти одноразовий квиток на нараду (номер, uid, сесія на RAG-ПК, назва)."""
+        data = read_body(request)
+        return Response(services.redeem_view(data.get("ticket")))
+
+
 class MeetingStatusView(MeetingsBenchView):
     def post(self, request, meeting_id):
         """Стан запису наради від RAG-ПК: запис зі згодою, записано, розшифровка, готово, помилка."""

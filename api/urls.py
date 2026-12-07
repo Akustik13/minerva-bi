@@ -106,6 +106,7 @@ urlpatterns = [
     path("knowledge/summary/", kv.SummaryView.as_view(), name="knowledge-summary"),
     # 🎙 Наради — лише вікно запису на RAG-ПК (ключ meetings:write; логіка — meetings/services.py, README розділ 13)
     path("meetings/redeem/", mv.MeetingRedeemView.as_view(), name="meetings-redeem"),
+    path("meetings/view/", mv.MeetingViewRedeemView.as_view(), name="meetings-view"),
     path("meetings/sync/", mv.MeetingSyncView.as_view(), name="meetings-sync"),
     path("meetings/ping/", mv.MeetingPingView.as_view(), name="meetings-ping"),
     path("meetings/<int:meeting_id>/status/", mv.MeetingStatusView.as_view(), name="meetings-status"),

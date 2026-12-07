@@ -153,3 +153,11 @@ a.button.disabled { opacity: .5; pointer-events: none; }
 .dn-good { color: var(--ok); font-weight: 600; }
 .dn-bad { color: var(--bad); font-weight: 600; }
 @media (max-width: 900px) { .dn-cols { grid-template-columns: minmax(0, 1fr); } }
+/* ---- 0.3.7: «🖥 Відкрити на RAG-ПК» — the page of one Minerva meeting ---- */
+.vw h3 { font-size: 15px; margin: 14px 0 6px; }
+.vw .kv { margin: 8px 0; }
+.vw-bar { margin: 8px 0; }
+.vw-path { overflow-wrap: anywhere; font-family: ui-monospace, Consolas, monospace; margin-bottom: 4px; }
+.vw-pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; margin: 4px 0;
+  font: 12.5px/1.4 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 6px; padding: 8px; }

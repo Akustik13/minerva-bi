@@ -201,6 +201,10 @@ class Client:
     def redeem(self, ticket):
         return self.call("POST", "/api/v1/meetings/redeem/", {"ticket": ticket})
 
+    def view(self, ticket):
+        """«🖥 Відкрити на RAG-ПК» in Minerva: {meeting: {id, uid, session, title, project_code, status, return_url}}."""
+        return self.call("POST", "/api/v1/meetings/view/", {"ticket": ticket})
+
     def push(self, meeting, kind, token, body, idem=None, timeout=None):
         if kind not in ("status", "transcript", "moments"):
             raise ValueError("unknown push kind")

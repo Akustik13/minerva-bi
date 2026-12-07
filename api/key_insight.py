@@ -46,7 +46,7 @@ SECTIONS = [
 ]
 
 # Адреси нарад для вікна запису на RAG-ПК (api/meetings_views.py) — тексти нижче за «Клас.метод»
-MEETING_VIEWS = ("MeetingRedeemView", "MeetingStatusView", "MeetingTranscriptView", "MeetingMomentsView",
+MEETING_VIEWS = ("MeetingRedeemView", "MeetingViewRedeemView", "MeetingStatusView", "MeetingTranscriptView", "MeetingMomentsView",
                  "MeetingSyncView", "MeetingPingView")
 
 
@@ -146,6 +146,7 @@ SUMMARIES = {
     "PackagingViewSet.merges": "🔀 Історія злиттів коробок",
     "PackagingViewSet.merge_undo": "↩ Відкотити злиття коробок",
     "MeetingRedeemView.post": "RAG-ПК: обміняти одноразовий квиток вікна запису на нараду й ключ надсилання",
+    "MeetingViewRedeemView.post": "RAG-ПК: обміняти квиток «🖥 Відкрити на RAG-ПК» на нараду (стан і файли запису)",
     "MeetingStatusView.post": "RAG-ПК: стан запису наради (згода, запис, розшифровка, готово, помилка)",
     "MeetingTranscriptView.post": "RAG-ПК: частина розшифровки наради",
     "MeetingMomentsView.post": "RAG-ПК: ключові моменти наради (локальна модель)",
@@ -177,6 +178,7 @@ SUMMARIES = {
 EFFECTS = {
     "MeetingRedeemView.post": "Квиток діє один раз: Minerva позначає його використаним і видає ключ надсилання для "
                               "цього вікна запису (попередній ключ наради більше не діє).",
+    "MeetingViewRedeemView.post": "Квиток діє один раз; нічого не змінює — RAG-ПК лише показує власнику стан запису.",
     "MeetingStatusView.post": "Змінює стан наради: «Йде запис» (лише з підтвердженою згодою — інакше 409), "
                               "«Обробка», «Розшифровка готова», «Не вдалося»; записує протокол згоди.",
     "MeetingTranscriptView.post": "Додає частину розшифровки; коли є всі частини — розшифровка наради готова.",
@@ -331,6 +333,8 @@ ACCEPTS_TEXT = {
     "knowledge:StatusView.post": "статуси документів від RAG (схеми api/schemas/knowledge)",
     "MeetingRedeemView.post": "ticket (лише в тілі); відповідь — meeting {id, uid, title, мови, тексти згоди…}, "
                               "push_token",
+    "MeetingViewRedeemView.post": "ticket (лише в тілі); відповідь — meeting {id, uid, session, title, project_code, "
+                                  "status, return_url}",
     "MeetingStatusView.post": "session, uid, state, seq, at, started_at, consent, capture, marks, detail, progress… "
                               "(заголовок X-Meeting-Token)",
     "MeetingTranscriptView.post": "session, uid, upload_id, parts, part, segments[] {n, start, end, ch, text}, "

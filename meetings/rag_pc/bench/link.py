@@ -52,6 +52,25 @@ NOT_CONNECTED = ("RAG-ПК ще не підключено до Minerva. Попр
 EXPIRED = ("Вікно запису відкрито надто давно або RAG-ПК перезапускався. Поверніться в Minerva й натисніть "
            "«🎙 Відкрити вікно запису» ще раз — це вікно можна закрити.")
 STALE = "Це вікно запису застаріло — відкрийте його знову з Minerva (сторінка наради → «🎙 Відкрити вікно запису»)."
+VIEW_TTL = 4 * 3600                # «🖥 Відкрити на RAG-ПК»: how long the page of one meeting stays open (memory)
+VIEW_LOG_LINES = 40
+VIEW_LOG_CHARS = 8000
+VIEW_STALE = "Посилання застаріло — натисніть «🖥 Відкрити на RAG-ПК» на сторінці наради в Minerva ще раз."
+VIEW_GONE = ("Цього запису на RAG-ПК уже немає: його видалено (строк зберігання, запис заново або нараду видалили). "
+             "Розшифровка, якщо вона була, — на сторінці наради в Minerva.")
+FILE_INFO = {
+    "audio.wav": "🎧 Аудіо запису (лише на RAG-ПК, у Minerva не йде)",
+    "live.jsonl": "📝 Текст наживо, що показувало вікно запису",
+    "transcript.json": "📝 Розшифровка — чекає передачі в Minerva",
+    "moments.json": "🧠 Ключові моменти — чекають передачі в Minerva",
+    "meta.json": "ℹ️ Дані запису: тривалість, рівні звуку, пристрої",
+    "minerva.json": "🔗 Зв’язок з Minerva: що вже передано, спроби",
+    "job.json": "⚙️ Завдання розшифровки: модель, пристрій",
+    "progress.json": "⏳ Хід розшифровки",
+    "error.json": "⚠️ Остання помилка розшифровки",
+    "worker.log": "📜 Журнал розшифровки",
+    "metrics.json": "📊 Заміри розшифровки",
+}
 OFFLINE = ("⚠️ Minerva зараз не відповідає — запис іде, RAG-ПК передасть усе в Minerva, щойно вона знову буде на "
            "зв’язку.")
 
@@ -82,6 +101,19 @@ def _hm(ts):
     return time.strftime("%H:%M", time.localtime(ts))
 
 
+def _when(value):
+    """ISO time or a unix timestamp → «07.12 10:03» (the page shows it as is); '' when unknown."""
+    try:
+        ts = float(value)
+    except (TypeError, ValueError):
+        try:
+            from datetime import datetime
+            ts = datetime.fromisoformat(str(value)).timestamp()
+        except (TypeError, ValueError):
+            return ""
+    return time.strftime("%d.%m %H:%M", time.localtime(ts))
+
+
 def created_ts(sid):
     try:
         return time.mktime(time.strptime(sid[:15], "%Y%m%d-%H%M%S"))
@@ -100,6 +132,7 @@ class Link:
         self.bindings = {}
         self.reserved = set()
         self.notices = []
+        self.views = {}            # «🖥 Відкрити на RAG-ПК»: sha256(token) → {sid, meeting, title, …, until}
         self.paused = None
         self.last_ok = None
         self.last_error = None
@@ -258,6 +291,131 @@ class Link:
         self._save_bindings()
         log.info("minerva: meeting %s opened in a recording window", b["meeting"])
         return bid, self.binding_view(bid)
+
+    # ---- «🖥 Відкрити на RAG-ПК»: where one meeting is on this PC (state, folder, files, error) -------------------
+    async def redeem_view(self, ticket):
+        """Ticket of the button in Minerva → a token for this tab (memory only, VIEW_TTL). Never retried."""
+        if not minerva.TICKET_RE.match(ticket or ""):
+            raise LinkError("Посилання неповне — натисніть «🖥 Відкрити на RAG-ПК» у Minerva ще раз.", 400)
+        client, _ = await self.client()
+        if client is None:
+            raise LinkError(NOT_CONNECTED, 503)
+        try:
+            data = await self._run(client.view, ticket)
+        except minerva.RemoteError as e:
+            self._err(e)
+            if e.coded and e.code in ("ticket_invalid", "ticket_expired"):
+                raise LinkError(VIEW_STALE, 410) from None
+            if e.status == 404 and not e.coded:
+                raise LinkError("Minerva ще не вміє «🖥 Відкрити на RAG-ПК» — її треба оновити.", 502) from None
+            if e.status == 0 or not e.coded:
+                raise LinkError(f"{minerva.text_of(e)} Спробуйте ще раз за хвилину.", 502) from None
+            raise LinkError(f"Minerva не відкрила нараду: {minerva.text_of(e)}", 502) from None
+        m = data.get("meeting") if isinstance(data, dict) else None
+        try:
+            meeting, uid = int(m["id"]), str(m["uid"])
+        except (TypeError, KeyError, ValueError):
+            raise LinkError("Minerva відповіла незрозуміло — можливо, її ще не оновлено.", 502) from None
+        self._ok()
+        sid = str(m.get("session") or "")
+        st = self.states.get(sid) if valid_id(sid) else None
+        if st is None or int(st.get("meeting") or 0) != meeting or str(st.get("uid") or uid) != uid:
+            sid = ""                                         # not (or no longer) on this PC
+        now = time.time()
+        self.views = {k: v for k, v in self.views.items() if v["until"] > now}
+        token = secrets.token_urlsafe(24)
+        back = m.get("return_url")
+        self.views[minerva.token_sha256(token)] = {
+            "sid": sid, "meeting": meeting, "title": str(m.get("title") or "")[:200],
+            "project_code": str(m.get("project_code") or "")[:40],
+            "return_url": back if isinstance(back, str) and back.startswith("https://") else "", "until": now + VIEW_TTL}
+        log.info("minerva: meeting %s opened on the RAG PC page%s", meeting, "" if sid else " (not on this PC)")
+        return token, self.view_details(token)
+
+    def _view_entry(self, token):
+        if not isinstance(token, str) or not minerva.TOKEN_RE.match(token):
+            return None
+        v = self.views.get(minerva.token_sha256(token))
+        return v if v and v["until"] > time.time() else None
+
+    def view_details(self, token):
+        """What the page shows — never any text of the meeting: state, folder, files (names, sizes), the last error,
+        the tail of the worker log, attempts. None when the token is unknown or expired."""
+        v = self._view_entry(token)
+        if v is None:
+            return None
+        out = {"meeting": v["meeting"], "title": v["title"], "project_code": v["project_code"],
+               "return_url": v["return_url"], "here": False}
+        sid = v["sid"]
+        st = self.states.get(sid) if sid else None
+        folder = self.folder(sid) if sid else None
+        if st is None or folder is None or not folder.is_dir():
+            out["text"] = VIEW_GONE
+            return out
+        view = self._view(sid, st)
+        out.update(here=True, session=sid, folder=str(folder), state=view["state"], text=view["text"],
+                   progress=view["progress"], done=view["done"])
+        files = []
+        for f in sorted(folder.iterdir(), key=lambda p: p.name):
+            try:
+                if f.is_file():
+                    stat = f.stat()
+                    files.append({"name": f.name, "size": stat.st_size, "changed": _when(stat.st_mtime),
+                                  "what": FILE_INFO.get(f.name, "")})
+            except OSError:
+                continue
+        out["files"] = files
+        err = read_json(folder / "error.json", None)
+        if isinstance(err, dict) and err.get("message"):
+            out["error"] = {"message": str(err["message"])[:500], "at": str(err.get("at") or "")[:40]}
+        elif st.get("last_error"):
+            out["error"] = {"message": str(st["last_error"])[:500], "at": ""}
+        out["failed"] = [st["failed"][k] for k in FAILED_KEYS if st["failed"].get(k)]
+        out["attempts"] = {k: int(st["attempts"].get(k) or 0) for k in STAGES}
+        out["max_attempts"] = MAX_ATTEMPTS
+        now = time.time()
+        due = [float(st["retry_at"].get(k) or 0) for k in STAGES if float(st["retry_at"].get(k) or 0) > now]
+        out["retry_at"] = _hm(min(due)) if due else ""
+        out["delivered"] = {k: _when(val) for k, val in st["delivered"].items() if val}
+        out["audio_deleted_at"] = _when(st.get("audio_deleted_at")) if st.get("audio_deleted_at") else ""
+        job = read_json(folder / "job.json", None)
+        if isinstance(job, dict):                            # no hotwords: names of the customer / project
+            out["job"] = {k: job.get(k) for k in ("model", "device", "compute_type", "batch_size", "beam_size")}
+        prog = read_json(folder / "progress.json", None)
+        if isinstance(prog, dict) and prog.get("total_s"):
+            out["done_s"], out["total_s"] = prog.get("done_s"), prog.get("total_s")
+        out["log"] = self._log_tail(folder / "worker.log")
+        out["busy"] = self.jobs.busy(sid) or self.live_sid() == sid
+        out["can_retry_now"] = bool(due) and not out["busy"]
+        return out
+
+    @staticmethod
+    def _log_tail(path):
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            return ""
+        return "\n".join(lines[-VIEW_LOG_LINES:])[-VIEW_LOG_CHARS:]
+
+    async def view_retry_now(self, token):
+        """«🔄 Спробувати зараз»: a step waiting for its next automatic try goes at once (attempts stay counted)."""
+        v = self._view_entry(token)
+        if v is None:
+            return None, VIEW_STALE
+        sid = v["sid"]
+        st = self.states.get(sid) if sid else None
+        if st is None:
+            return None, VIEW_GONE
+        now = time.time()
+        waiting = [k for k in STAGES if float(st["retry_at"].get(k) or 0) > now]
+        if not waiting or self.jobs.busy(sid):
+            return None, "Зараз нічого не чекає наступної спроби."
+        for k in waiting:
+            st["retry_at"][k] = 0
+        self._save(sid)
+        log.info("minerva: %s retry now from the RAG PC page", sid)
+        await self.advance(sid)
+        return self.view_details(token), ""
 
     def binding_view(self, bid):
         """What the page shows (never the push token); None when unknown or expired."""
