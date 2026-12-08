@@ -1,6 +1,6 @@
 """
-suppliers/services/mouser_alt.py — 🔁 заміна для позиції BOM, якої немає на Mouser (або вона застаріла / її мало):
-аналоги за параметрами, перевірені на Mouser.
+suppliers/services/mouser_alt.py — 🔁 заміна для позиції BOM, якої немає на Mouser / DigiKey (або вона застаріла /
+її мало): аналоги за параметрами, перевірені на платформі оцінки (BomEstimate.platform → platforms.client).
 
   specs(text, refs)          — параметри з тексту (опис позиції, опис деталі Mouser): вид (резистор, конденсатор,
                                роз'єм…), номінал (Ом / Ф / Гн), допуск, напруга, потужність, струм, корпус, діелектрик,
@@ -583,12 +583,20 @@ def _clean_hint(row: dict) -> dict:
             "equivalents": equivalents, "queries": qs, "note": " ".join(str(row.get("note") or "").split())[:300]}
 
 
+def _platform(line) -> str:
+    """Платформа оцінки позиції (тестові об'єкти без оцінки — Mouser)."""
+    from suppliers.services import platforms
+    return platforms.clean(getattr(getattr(line, "estimate", None), "platform", "") or platforms.MOUSER)
+
+
 def _ai_line(i, line) -> str:
+    from suppliers.services import platforms
     bits = [f"{i}. MPN: {getattr(line, 'mpn', '') or '—'}", f"Виробник: {getattr(line, 'manufacturer', '') or '—'}",
             f"Опис: {line_text(line) or '—'}", f"Позначення: {(getattr(line, 'refs', '') or '—')[:60]}"]
     part = getattr(line, "part", None) or {}
     if part.get("obsolete"):
-        bits.append(f"На Mouser: {part.get('mouser_pn')} — {part.get('lifecycle') or 'застаріла'}")
+        bits.append(f"На {platforms.name(_platform(line))}: {part.get('mouser_pn')} — "
+                    f"{part.get('lifecycle') or 'застаріла'}")
     return " · ".join(bits)
 
 
@@ -691,13 +699,15 @@ def find(line, *, client=None, ai=False, user=None, hint=None, boards=None, repo
     from django.utils import timezone
 
     from core.shared_cache import cache
-    from suppliers.services.mouser import Client
+    from suppliers.services import platforms
     report = report or (lambda text: None)
     if not refresh:
         hit = cached(line)
         if hit and (hit.get("ai", {}).get("used") or not ai) and (not need or hit.get("need") == int(need)):
             return hit
-    client = client or Client()
+    platform = _platform(line)
+    client = client or platforms.client(platform)
+    where = platforms.name(platform)
     want = line_specs(line)
     src = {k: "text" for k in want}
     ai_info = {"used": False, "cost": "", "note": "", "error": "", "equivalents": []}
@@ -736,7 +746,7 @@ def find(line, *, client=None, ai=False, user=None, hint=None, boards=None, repo
     note = ""
     try:
         if numbers:
-            report(f"🔎 Перевіряю на Mouser {len(numbers)} номерів аналогів…")
+            report(f"🔎 Перевіряю на {where} {len(numbers)} номерів аналогів…")
             for i in range(0, len(numbers), 10):
                 calls += 1
                 found = client.search_numbers(numbers[i:i + 10], exact=True)
@@ -759,7 +769,7 @@ def find(line, *, client=None, ai=False, user=None, hint=None, boards=None, repo
                     same_in_stock += 1
             if same_in_stock >= ENOUGH_SAME:
                 break
-            report(f"🔎 Шукаю на Mouser: «{q}»")
+            report(f"🔎 Шукаю на {where}: «{q}»")
             used_queries.append(q)
             calls += 1
             add(client.search_keyword(q, limit=KEYWORD_RECORDS), "search")
@@ -776,6 +786,7 @@ def find(line, *, client=None, ai=False, user=None, hint=None, boards=None, repo
     counts["in_stock"] = sum(1 for c in good if (c["stock"] or 0) >= need)
     result = {"want": labels(want, src), "kind": want.get("kind", ""), "params": len([k for k in want if k != "kind"]),
               "queries": used_queries, "numbers": numbers, "calls": calls, "ai": ai_info, "parts": shown,
+              "platform": platform, "where": where,
               "counts": counts, "need": need, "at": timezone.localtime().strftime("%d.%m.%Y %H:%M"), "note": note,
               "line": {"mpn": getattr(line, "mpn", ""), "manufacturer": getattr(line, "manufacturer", ""),
                        "description": line_text(line)[:200], "refs": (getattr(line, "refs", "") or "")[:80],
@@ -799,8 +810,8 @@ def take(line, mouser_pn, user=None) -> dict:
 
 
 def targets(estimate) -> list:
-    """Позиції, яким потрібна заміна: не знайдено / помилка, застарілі, «мало на складі Mouser» для найбільшого
-    тиражу — лише не «не купувати» й без вибору людини."""
+    """Позиції, яким потрібна заміна: не знайдено / помилка, застарілі, «мало на складі» платформи для
+    найбільшого тиражу — лише не «не купувати» й без вибору людини."""
     from suppliers.models import BomLine
     out = []
     for ln in estimate.lines.filter(skip=False).exclude(match=BomLine.CHOSEN).order_by("position", "pk"):
@@ -820,9 +831,8 @@ def _alt_note(old, add) -> str:
 def find_many(estimate, *, user=None, ai=False, propose=True, client=None, report=None) -> dict:
     """🔁 Заміни для всіх позицій без деталі / застарілих → {lines, with_alt, proposed, none, errors, ai_cost, note}."""
     from suppliers.models import BomLine
-    from suppliers.services import bom
-    from suppliers.services.mouser import Client
-    client = client or Client()
+    from suppliers.services import bom, platforms
+    client = client or platforms.client(estimate.platform)
     report = report or (lambda text: None)
     lines = targets(estimate)[:LINES_MAX]
     boards = bom.parse_boards(estimate.boards)

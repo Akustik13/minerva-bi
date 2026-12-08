@@ -1,11 +1,15 @@
 """
-suppliers/services/bom.py — 🧮 оцінка BOM: файл / вставка / BOM товару → позиції → деталі Mouser → ціни для тиражів.
+suppliers/services/bom.py — 🧮 оцінка BOM: файл / вставка / BOM товару → позиції → деталі Mouser або DigiKey
+(BomEstimate.platform, suppliers/services/platforms.py) → ціни для тиражів. Один BOM на кількох платформах — кілька
+оцінок з однаковим `batch` (create_many); порівняння — suppliers/services/bom_compare.py.
 
   read_table(data, name)          — Excel (.xlsx), CSV / TXT або вставлений текст → (заголовки, рядки);
   guess(headers)                  — яка колонка що: mpn, manufacturer, qty, refs, description, value, mouser, sku, dnp;
   rows_to_lines(headers, rows, m) — рядки BOM → позиції (однаковий MPN — одна позиція: кількість і позначення разом);
   from_product(product)           — «Ключові компоненти» / «Збирається заздалегідь» товару Minerva → позиції;
-  create(user, name, lines, …)    — нова оцінка BOM з позиціями (товар Minerva — за артикулом / MPN);
+  create(user, name, lines, …)    — нова оцінка BOM з позиціями (товар Minerva — за артикулом / MPN), platform;
+  create_many(user, name, lines, platforms, …) — та сама BOM на кожній платформі, спільний batch;
+  siblings(estimate)              — оцінки того самого BOM на інших платформах;
   match(estimate, client, report) — пошук деталей Mouser (пачками по 10, точно; не знайшли — за початком номера),
                                     вибір деталі (вибір людини MouserChoice → точний MPN і виробник → у наявності,
                                     не котушка, дешевше), знімок деталі в позиції; потім plan();
@@ -38,10 +42,10 @@ MAX_LINES = 500
 MAX_BOARDS = 6                      # тиражів в одній оцінці
 FALLBACK_MAX = 40                   # пошуків «за початком номера» за один перерахунок (ліміт Mouser 30 / хв)
 CANDIDATES_MAX = 6
-FIELDS = ("mpn", "manufacturer", "qty", "refs", "description", "value", "mouser", "sku", "dnp")
+FIELDS = ("mpn", "manufacturer", "qty", "refs", "description", "value", "mouser", "digikey", "sku", "dnp")
 FIELD_LABELS = {"mpn": "MPN (артикул виробника)", "manufacturer": "Виробник", "qty": "Кількість на плату",
                 "refs": "Позначення", "description": "Опис", "value": "Номінал", "mouser": "Mouser №",
-                "sku": "Артикул Minerva", "dnp": "DNP / не ставити"}
+                "digikey": "DigiKey №", "sku": "Артикул Minerva", "dnp": "DNP / не ставити"}
 ZERO = Decimal("0")
 CENT = Decimal("0.01")
 
@@ -130,6 +134,8 @@ def _field_of(header) -> str:
         return ""
     if "mouser" in h:
         return "mouser"
+    if "digi key" in h or "digikey" in h or h.startswith((" dk part", " dk pn", " dk # ", " dk nr")):
+        return "digikey"
     if h.startswith((" alt ", " alternative", " second source", " 2nd source", " ersatz", " альтернатив")):
         return ""                                    # другий постачальник / Alt. P/N — не основна деталь
     has_part = any(w in h for w in (" part", " pn ", " p n ", " number", " nr ", " no ", " # ", "teil", "артикул",
@@ -207,20 +213,23 @@ def rows_to_lines(headers, rows, mapping: dict, states: list | None = None) -> l
 
     merged, order = {}, []
     for row in rows:
-        mpn, mouser, sku = get(row, "mpn"), get(row, "mouser"), get(row, "sku")
+        mpn, mouser, sku, dk = get(row, "mpn"), get(row, "mouser"), get(row, "sku"), get(row, "digikey")
         desc = get(row, "description")
         value = get(row, "value")
         if value and value.lower() not in desc.lower():
             desc = f"{desc} {value}".strip()
         refs = get(row, "refs")
-        if not (mpn or mouser or sku or desc or refs):
+        mouser = mouser or ""
+        if not (mpn or mouser or dk or sku or desc or refs):
             mark(("ignored", None))
             continue
-        if mpn.lower() in ("mpn", "manufacturer part number") or (not mpn and not mouser and not sku and not refs):
+        if mpn.lower() in ("mpn", "manufacturer part number") or (not mpn and not mouser and not dk and not sku
+                                                                   and not refs):
             if not desc or desc.lower() in ("description", "comment"):
                 mark(("ignored", None))
                 continue
-        if not (mpn or mouser or sku or desc) or (not mpn and not mouser and _TOTAL_RE.match(refs or desc)):
+        if not (mpn or mouser or dk or sku or desc) or (not mpn and not mouser and not dk
+                                                         and _TOTAL_RE.match(refs or desc)):
             mark(("ignored", None))
             continue                                 # рядок «Total» / лише позначення — нічого купувати
         qty = _qty_value(get(row, "qty")) if "qty" in col else None
@@ -230,7 +239,7 @@ def rows_to_lines(headers, rows, mapping: dict, states: list | None = None) -> l
         skip = (dnp_text in _FITTED_NO) if dnp_inverted else (dnp_text in _DNP_YES)
         if re.search(r"\b(dnp|dni|not fitted|nicht bestückt)\b", f"{desc} {value}".lower()):
             skip = True
-        key = norm(mpn) or norm(mouser) or ("sku:" + sku.lower() if sku else "") or ("d:" + desc.lower())
+        key = norm(mpn) or norm(mouser) or norm(dk) or ("sku:" + sku.lower() if sku else "") or ("d:" + desc.lower())
         if key in merged:
             m = merged[key]
             m["qty_per"] += qty
@@ -239,7 +248,8 @@ def rows_to_lines(headers, rows, mapping: dict, states: list | None = None) -> l
             mark(("merged", order.index(key) + 1))
             continue
         merged[key] = {"mpn": mpn[:120], "manufacturer": get(row, "manufacturer")[:120], "qty_per": qty,
-                       "refs": refs, "description": desc[:300], "mouser_hint": mouser[:80], "sku": sku[:255],
+                       "refs": refs, "description": desc[:300], "mouser_hint": mouser[:80], "dk_hint": dk[:80],
+                       "sku": sku[:255],
                        "skip": skip or qty == 0, "note": "DNP — не ставиться" if skip else ""}
         order.append(key)
         mark(("skip" if skip or qty == 0 else "line", len(order)))
@@ -297,19 +307,21 @@ def parse_boards(text) -> list:
 
 
 def create(user, name, lines, *, source="file", source_name="", product=None, project=None, boards=None,
-           cfg=None):
+           cfg=None, platform="mouser", batch=""):
     from inventory.services.stock import resolve_sku
     from suppliers.models import BomEstimate, BomLine, MouserSettings
+    from suppliers.services import platforms
     if not lines:
         raise BomError("У BOM немає жодної позиції (не впізнано колонок MPN / кількості?).")
     cfg = cfg or MouserSettings.get()
+    platform = platforms.clean(platform)
     with transaction.atomic():
         est = BomEstimate.objects.create(
             name=(name or source_name or "BOM")[:200], owner=user if getattr(user, "pk", None) else None,
             source=source, source_name=(source_name or "")[:255], product=product, project=project,
             boards=", ".join(str(b) for b in parse_boards(boards or "1, 10, 100")),
             spare_pct=cfg.spare_pct, use_stock=cfg.use_stock, optimize_breaks=cfg.optimize_breaks,
-            currency=cfg.currency_code)
+            currency=platforms.currency(platform) or cfg.currency_code, platform=platform, batch=batch or "")
         objs = []
         for i, ln in enumerate(lines[:MAX_LINES], start=1):
             prod = ln.get("product") or (resolve_sku(ln["sku"]) if ln.get("sku") else None) or \
@@ -318,10 +330,30 @@ def create(user, name, lines, *, source="file", source_name="", product=None, pr
                                 mpn=str(ln.get("mpn") or "")[:120], manufacturer=str(ln.get("manufacturer") or "")[:120],
                                 description=str(ln.get("description") or "")[:300],
                                 qty_per=Decimal(str(ln.get("qty_per") or 1)),
-                                mouser_hint=str(ln.get("mouser_hint") or "")[:80], product=prod,
+                                mouser_hint=str(ln.get("mouser_hint") or "")[:80],
+                                dk_hint=str(ln.get("dk_hint") or "")[:80], product=prod,
                                 skip=bool(ln.get("skip")), note=str(ln.get("note") or "")[:300]))
         BomLine.objects.bulk_create(objs)
     return est
+
+
+def create_many(user, name, lines, platforms_list, **kw) -> list:
+    """Та сама BOM на кожній платформі (порядок — як у platforms.KEYS), спільний batch → [оцінки]."""
+    import secrets as _secrets
+    from suppliers.services import platforms
+    wanted = [p for p in platforms.KEYS if p in set(platforms_list or [])] or [platforms.MOUSER]
+    batch = _secrets.token_hex(6) if len(wanted) > 1 else ""
+    return [create(user, name, [dict(ln) for ln in lines], platform=p, batch=batch, **kw) for p in wanted]
+
+
+def siblings(estimate) -> list:
+    """Оцінки того самого BOM на інших платформах (той самий batch), за платформою."""
+    if not estimate.batch:
+        return []
+    from suppliers.services import platforms
+    order = {p: i for i, p in enumerate(platforms.KEYS)}
+    rows = list(type(estimate).objects.filter(batch=estimate.batch).exclude(pk=estimate.pk))
+    return sorted(rows, key=lambda e: (order.get(e.platform, 9), e.pk))
 
 
 # ── Підбір деталей ────────────────────────────────────────────────────────────
@@ -407,7 +439,8 @@ def select(candidates, line, need=1) -> tuple:
     best = pool[0]
     groups = {(norm(p["mpn"]), _mfr_word(p["manufacturer"])) for p in pool}
     exact_mpn = bool(key) and norm(best["mpn"]) == key
-    state = BomLine.EXACT if (len(groups) == 1 and (exact_mpn or norm(line.mouser_hint) == norm(best["mouser_pn"])
+    hint = line.dk_hint if best.get("platform") == "digikey" else line.mouser_hint
+    state = BomLine.EXACT if (len(groups) == 1 and (exact_mpn or norm(hint) == norm(best["mouser_pn"])
                                                      or not key)) else BomLine.SEVERAL
     others = [_compact(p) for p in sorted(candidates, key=lambda p: _score(p, need)) if p is not best]
     return best, state, others[:CANDIDATES_MAX]
@@ -420,24 +453,29 @@ def _need_hint(line, boards) -> int:
         return 1
 
 
+def _hint(ln, platform) -> str:
+    return ln.dk_hint if platform == "digikey" else ln.mouser_hint
+
+
 def match(estimate, client=None, report=None, fallback_max=FALLBACK_MAX) -> dict:
-    """Знайти деталі Mouser для позицій оцінки (див. опис модуля). → {found, several, none, errors}."""
+    """Знайти деталі на платформі оцінки (див. опис модуля). → {found, several, none, errors}."""
     from suppliers.models import BomEstimate, BomLine, MouserChoice
-    from suppliers.services.mouser import Client
-    client = client or Client()
+    from suppliers.services import platforms
+    platform = platforms.clean(estimate.platform)
+    client = client or platforms.client(platform)
     report = report or (lambda text: None)
     lines = list(estimate.lines.select_related("product").filter(skip=False))
     boards = parse_boards(estimate.boards)
     choices = {c.mpn_key: c.mouser_pn for c in MouserChoice.objects.filter(
-        mpn_key__in=[norm(ln.mpn) for ln in lines if ln.mpn])}
+        platform=platform, mpn_key__in=[norm(ln.mpn) for ln in lines if ln.mpn])}
 
     def key_of(ln):
         if ln.match == BomLine.CHOSEN and ln.mouser_pn:
             return ln.mouser_pn
-        return ln.mouser_hint or choices.get(norm(ln.mpn)) or ln.mpn
+        return _hint(ln, platform) or choices.get(norm(ln.mpn)) or ln.mpn
 
     numbers = [key_of(ln) for ln in lines if key_of(ln)]
-    report(f"🔎 Шукаю на Mouser {len(numbers)} номерів…")
+    report(f"🔎 Шукаю на {platforms.name(platform)} {len(numbers)} номерів…")
     BomEstimate.objects.filter(pk=estimate.pk).update(status=BomEstimate.PRICING, error="")
     try:
         found = client.search_numbers(numbers, exact=True)
@@ -520,31 +558,33 @@ def _note(old, add) -> str:
 
 
 def start(estimate, user) -> str:
-    from suppliers.services import jobs
+    from suppliers.services import jobs, platforms
 
     def run(report):
         out = match(estimate, report=report)
-        return {"message": f"✓ Знайдено {out['found']}, кілька варіантів {out['several']}, не знайдено "
-                           f"{out['none']}" + (f", помилок {out['errors']}" if out["errors"] else "")}
+        return {"message": f"✓ {platforms.name(estimate.platform)}: знайдено {out['found']}, кілька варіантів "
+                           f"{out['several']}, не знайдено {out['none']}"
+                           + (f", помилок {out['errors']}" if out["errors"] else "")}
     return jobs.start(user, f"BOM {estimate.pk}", run, progress=True)
 
 
 def choose(line, mouser_pn, user=None, part_data=None) -> None:
     """Людина вибрала деталь: знімок (з варіантів або пошуку), стан «✋ Вибрано», запам'ятати для MPN."""
     from suppliers.models import BomLine, MouserChoice
+    from suppliers.services import platforms
+    platform = platforms.clean(line.estimate.platform)
     mouser_pn = str(mouser_pn or "").strip()
     if not mouser_pn:
-        raise BomError("Не вказано деталь Mouser.")
+        raise BomError(f"Не вказано деталь {platforms.name(platform)}.")
     data = part_data
     if data is None:
         if line.part.get("mouser_pn") and norm(line.part["mouser_pn"]) == norm(mouser_pn):
             data = line.part
         else:
-            from suppliers.services.mouser import Client
-            hits = Client().search_numbers([mouser_pn], exact=True)
+            hits = platforms.client(platform).search_numbers([mouser_pn], exact=True)
             data = next((p for p in hits if norm(p["mouser_pn"]) == norm(mouser_pn)), None)
             if data is None:
-                raise BomError(f"Mouser не знайшов деталь «{mouser_pn}».")
+                raise BomError(f"{platforms.name(platform)} не знайшов деталь «{mouser_pn}».")
     old = line.part if line.part.get("mouser_pn") else None
     others = [c for c in (line.candidates or []) if norm(c.get("mouser_pn")) != norm(data["mouser_pn"])]
     if old and norm(old["mouser_pn"]) != norm(data["mouser_pn"]):
@@ -553,7 +593,7 @@ def choose(line, mouser_pn, user=None, part_data=None) -> None:
     line.candidates = others[:CANDIDATES_MAX]
     line.save(update_fields=["mouser_pn", "part", "match", "candidates"])
     if line.mpn:
-        MouserChoice.objects.update_or_create(mpn_key=norm(line.mpn)[:120], defaults={
+        MouserChoice.objects.update_or_create(platform=platform, mpn_key=norm(line.mpn)[:120], defaults={
             "mpn": line.mpn[:120], "mouser_pn": data["mouser_pn"][:80],
             "user": user if getattr(user, "pk", None) else None})
     plan(line.estimate)
@@ -580,7 +620,7 @@ def buy(need: int, part: dict, optimize=True) -> dict:
     breaks = part.get("breaks") or []
     unit = _price_at(breaks, q)
     if unit is None:
-        return {"qty": q, "unit": None, "total": None, "note": "без ціни на Mouser"}
+        return {"qty": q, "unit": None, "total": None, "note": "без ціни"}
     total = (unit * q).quantize(CENT, ROUND_HALF_UP)
     note = ""
     if optimize:

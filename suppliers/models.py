@@ -582,8 +582,14 @@ class BomEstimate(models.Model):
                (SRC_AGENT, "🤖 Агент")]
     NEW, PRICING, PRICED, ERROR = "new", "pricing", "priced", "error"
     STATUSES = [(NEW, "Нова"), (PRICING, "⏳ Рахується"), (PRICED, "✓ Пораховано"), (ERROR, "⚠️ Помилка")]
+    MOUSER, DIGIKEY = "mouser", "digikey"
+    PLATFORMS = [(MOUSER, "🟦 Mouser"), (DIGIKEY, "🟥 DigiKey")]
 
     name = models.CharField("Назва", max_length=200)
+    platform = models.CharField("Де шукати", max_length=10, choices=PLATFORMS, default=MOUSER,
+                                help_text="suppliers/services/platforms.py")
+    batch = models.CharField("Той самий BOM на інших платформах", max_length=32, blank=True, default="",
+                             db_index=True, help_text="Однаковий у оцінок, створених з одного BOM для кількох платформ.")
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                               related_name="+", verbose_name="Хто створив")
     source = models.CharField("Звідки", max_length=10, choices=SOURCES, default=SRC_FILE)
@@ -635,12 +641,13 @@ class BomLine(models.Model):
     description = models.CharField("Опис", max_length=300, blank=True, default="")
     qty_per = models.DecimalField("На 1 плату", max_digits=12, decimal_places=3, default=1)
     mouser_hint = models.CharField("Mouser № з BOM", max_length=80, blank=True, default="")
+    dk_hint = models.CharField("DigiKey № з BOM", max_length=80, blank=True, default="")
     product = models.ForeignKey("inventory.Product", null=True, blank=True, on_delete=models.SET_NULL,
                                 related_name="+", verbose_name="Товар Minerva")
     skip = models.BooleanField("Не купувати (DNP / є своє)", default=False)
     match = models.CharField("Підбір", max_length=10, choices=MATCHES, blank=True, default=PENDING)
-    mouser_pn = models.CharField("Деталь Mouser", max_length=80, blank=True, default="")
-    part = models.JSONField("Деталь (знімок Mouser)", default=dict, blank=True)
+    mouser_pn = models.CharField("Номер деталі (Mouser / DigiKey)", max_length=80, blank=True, default="")
+    part = models.JSONField("Деталь (знімок Mouser / DigiKey)", default=dict, blank=True)
     candidates = models.JSONField("Інші варіанти", default=list, blank=True)
     note = models.CharField("Примітка", max_length=300, blank=True, default="")
 
@@ -654,17 +661,19 @@ class BomLine(models.Model):
 
 
 class MouserChoice(models.Model):
-    """✋ Вибір людини: цей MPN купуємо як цю деталь Mouser — наступні оцінки BOM беруть її одразу."""
-    mpn_key = models.CharField("MPN (нормалізовано)", max_length=120, unique=True)
+    """✋ Вибір людини: цей MPN купуємо як цю деталь (на своїй платформі) — наступні оцінки BOM беруть її одразу."""
+    platform = models.CharField("Платформа", max_length=10, choices=BomEstimate.PLATFORMS, default=BomEstimate.MOUSER)
+    mpn_key = models.CharField("MPN (нормалізовано)", max_length=120)
     mpn = models.CharField("MPN", max_length=120)
-    mouser_pn = models.CharField("Деталь Mouser", max_length=80)
+    mouser_pn = models.CharField("Номер деталі (Mouser / DigiKey)", max_length=80)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                              related_name="+")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Вибір деталі Mouser"
-        verbose_name_plural = "Вибір деталей Mouser"
+        verbose_name = "Вибір деталі Mouser / DigiKey"
+        verbose_name_plural = "Вибір деталей Mouser / DigiKey"
+        constraints = [models.UniqueConstraint(fields=["platform", "mpn_key"], name="suppliers_choice_platform_mpn")]
 
     def __str__(self):
         return f"{self.mpn} → {self.mouser_pn}"

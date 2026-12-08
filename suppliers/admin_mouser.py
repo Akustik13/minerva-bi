@@ -228,10 +228,11 @@ class MouserSettingsAdmin(admin.ModelAdmin):
 
 @admin.register(MouserChoice)
 class MouserChoiceAdmin(admin.ModelAdmin):
-    list_display = ("mpn", "mouser_pn", "user", "updated_at")
+    list_display = ("mpn", "platform", "mouser_pn", "user", "updated_at")
+    list_filter = ("platform",)
     search_fields = ("mpn", "mouser_pn")
     readonly_fields = ("mpn_key", "user", "updated_at")
-    fields = ("mpn", "mouser_pn", "mpn_key", "user", "updated_at")
+    fields = ("platform", "mpn", "mouser_pn", "mpn_key", "user", "updated_at")
 
     def has_module_permission(self, request):
         return False
@@ -252,6 +253,37 @@ class BomNewForm(forms.Form):
     product = forms.CharField(label="…або BOM товару Minerva (артикул)", max_length=255, required=False)
     boards = forms.CharField(label="Тиражі (плат / виробів)", max_length=100, initial="1, 10, 100")
     project = forms.CharField(label="Проєкт (код P-… або #id, необов’язково)", max_length=40, required=False)
+
+
+def _platforms_of(request) -> list:
+    """Вибрані платформи з форми (порядок — platforms.KEYS)."""
+    from suppliers.services import platforms
+    got = set(request.POST.getlist("platforms"))
+    return [p for p in platforms.KEYS if p in got]
+
+
+def _platform_choices(chosen=None) -> list:
+    """Галочки «Де шукати»: Mouser — за замовчуванням, DigiKey — якщо є доступ (або як вибрала людина)."""
+    from suppliers.services import platforms
+    out = []
+    for p in platforms.KEYS:
+        ready = platforms.ready(p)
+        on = (p in chosen) if chosen else (p == platforms.MOUSER or ready)
+        out.append({"key": p, "name": platforms.name(p), "icon": platforms.ICONS[p], "ready": ready,
+                    "missing": platforms.missing(p), "on": on})
+    return out
+
+
+def _need_search(est):
+    from suppliers.services import platforms
+    why = platforms.missing(est.platform)
+    if why:
+        raise bom.BomError(why[:1].upper() + why[1:] + ".")
+
+
+def _tag(est) -> str:
+    from suppliers.services import platforms
+    return platforms.file_tag(est.platform)
 
 
 def _project(value):
@@ -294,7 +326,7 @@ def _preview(token, name, headers, rows) -> dict:
 class BomEstimateAdmin(admin.ModelAdmin):
     list_display = ("name_col", "source", "lines_col", "status", "totals_col", "cart_col", "po_col", "owner",
                     "created_at")
-    list_filter = ("status", "source")
+    list_filter = ("platform", "status", "source")
     search_fields = ("name", "source_name", "lines__mpn", "lines__mouser_pn")
     list_per_page = 50
     actions = ["compare_selected"]
@@ -313,8 +345,11 @@ class BomEstimateAdmin(admin.ModelAdmin):
 
     @admin.display(description="Назва", ordering="name")
     def name_col(self, obj):
-        return format_html('<a href="{}">🧮 {}</a>', reverse("admin:suppliers_bomestimate_work", args=[obj.pk]),
-                           obj.name)
+        from suppliers.services import platforms
+        p = platforms.clean(obj.platform)
+        return format_html('<a href="{}">🧮 {}</a> <span class="help" title="{}">{} {}</span>',
+                           reverse("admin:suppliers_bomestimate_work", args=[obj.pk]), obj.name,
+                           "Де шукали деталі", platforms.ICONS[p], platforms.name(p))
 
     @admin.display(description="Позицій", ordering="_n")
     def lines_col(self, obj):
@@ -398,16 +433,17 @@ class BomEstimateAdmin(admin.ModelAdmin):
                 f = request.POST.get(f"col_{i}") or ""
                 if f in bom.FIELDS and f not in mapping.values():
                     mapping[i] = f
+            plats = _platforms_of(request) or stored.get("platforms")
             try:
                 lines = bom.rows_to_lines(stored["headers"], stored["rows"], mapping)
-                est = bom.create(request.user, stored["name"], lines, source=stored["source"],
-                                 source_name=stored["source_name"], project=_project(stored.get("project")),
-                                 boards=stored["boards"])
+                ests = bom.create_many(request.user, stored["name"], lines, plats, source=stored["source"],
+                                       source_name=stored["source_name"], project=_project(stored.get("project")),
+                                       boards=stored["boards"])
             except bom.BomError as e:
                 self.message_user(request, str(e), messages.ERROR)
                 return redirect(reverse("admin:suppliers_bomestimate_new"))
             cache.delete(f"bom-table:{request.user.pk}:{token}")
-            return self._start(request, est)
+            return self._start_many(request, ests)
         if request.method == "POST" and form.is_valid():
             cd = form.cleaned_data
             if cd["product"]:
@@ -416,10 +452,11 @@ class BomEstimateAdmin(admin.ModelAdmin):
                 if product is None or not product.components.exists():
                     self.message_user(request, f"У товару «{cd['product']}» немає BOM (компонентів).", messages.ERROR)
                 else:
-                    est = bom.create(request.user, cd["name"] or f"BOM {product.sku}", bom.from_product(product),
-                                     source=BomEstimate.SRC_PRODUCT, source_name=product.sku, product=product,
-                                     project=_project(cd["project"]), boards=cd["boards"])
-                    return self._start(request, est)
+                    ests = bom.create_many(request.user, cd["name"] or f"BOM {product.sku}",
+                                           bom.from_product(product), _platforms_of(request),
+                                           source=BomEstimate.SRC_PRODUCT, source_name=product.sku, product=product,
+                                           project=_project(cd["project"]), boards=cd["boards"])
+                    return self._start_many(request, ests)
             else:
                 upload = cd.get("file")
                 try:
@@ -440,19 +477,35 @@ class BomEstimateAdmin(admin.ModelAdmin):
                     name = cd["name"] or (source_name.rsplit(".", 1)[0] if source_name else "BOM")
                     cache.set(f"bom-table:{request.user.pk}:{token}", {
                         "headers": headers, "rows": rows, "name": name, "source": source,
-                        "source_name": source_name, "boards": cd["boards"], "project": cd["project"]}, TABLE_TTL)
+                        "source_name": source_name, "boards": cd["boards"], "project": cd["project"],
+                        "platforms": _platforms_of(request)}, TABLE_TTL)
                     table = _preview(token, name, headers, rows)
+        chosen = _platforms_of(request) if request.method == "POST" else None
         return TemplateResponse(request, "admin/suppliers/bom_new.html", self._ctx(
-            request, "🧮 Нова оцінка BOM", form=form, table=table))
+            request, "🧮 Нова оцінка BOM", form=form, table=table, plats=_platform_choices(chosen)))
 
     def _start(self, request, est):
-        url = reverse("admin:suppliers_bomestimate_work", args=[est.pk])
-        if not MouserSettings.get().search_key:
-            self.message_user(request, "BOM збережено, але ключа Mouser Search API ще немає — впишіть його в "
-                                       "«🔌 Підключення Mouser» і натисніть «🔄 Перерахувати».", messages.WARNING)
-            return redirect(url)
-        job = bom.start(est, request.user)
-        return redirect(f"{url}?job={job}")
+        return self._start_many(request, [est])
+
+    def _start_many(self, request, ests):
+        """Пошук деталей для кожної оцінки (своя платформа) у фоні → сторінка першої; без ключа — попередження."""
+        from suppliers.services import platforms
+        started = {}
+        for est in ests:
+            why = platforms.missing(est.platform)
+            if why:
+                self.message_user(request, f"{platforms.name(est.platform)}: BOM збережено, але {why} — після "
+                                           f"цього натисніть «🔄 Перерахувати».", messages.WARNING)
+                continue
+            started[est.pk] = bom.start(est, request.user)
+        if len(ests) > 1:
+            names = ", ".join(f"{platforms.ICONS[platforms.clean(e.platform)]} {platforms.name(e.platform)}"
+                              for e in ests)
+            self.message_user(request, f"🧮 Той самий BOM — окремою оцінкою на кожній платформі: {names}. Перемикач — "
+                                       f"угорі сторінки, «⚖️ Порівняти платформи» — коли пошук закінчиться.")
+        url = reverse("admin:suppliers_bomestimate_work", args=[ests[0].pk])
+        job = started.get(ests[0].pk)
+        return redirect(f"{url}?job={job}" if job else url)
 
     # ── сторінка оцінки ──
     def work_view(self, request, pk):
@@ -485,7 +538,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
         variants = [{**v, "total_t": num(v["total"]), "per_board_t": unit_text(v["per_board"])}
                     for v in data["variants"]]
         cart = est.cart or {}
-        from suppliers.services import mouser_cart
+        from suppliers.services import mouser_cart, platforms
+        plat = platforms.info(est.platform)
         return TemplateResponse(request, "admin/suppliers/bom_work.html", self._ctx(
             request, f"🧮 {est.name}", est=est, rows=rows, variants=variants, counts=data["counts"], currency=cur,
             boards=data["boards"], cart=cart, cart_link=mouser_cart.cart_link(est) if est.cart_key else "",
@@ -493,17 +547,42 @@ class BomEstimateAdmin(admin.ModelAdmin):
                         for it in cart.get("items") or []],
             cart_total_t=num(cart.get("merchandise")) if cart.get("merchandise") else "",
             can_change=self.has_change_permission(request, est), job=request.GET.get("job") or "",
-            has_search_key=bool(MouserSettings.get().search_key), has_order_key=bool(MouserSettings.get().order_key),
+            has_search_key=platforms.ready(est.platform), search_missing=platforms.missing(est.platform),
+            has_order_key=plat["cart"] and bool(MouserSettings.get().order_key), P=plat,
+            siblings=self._siblings(request, est), file_tag=platforms.file_tag(est.platform),
             can_po=request.user.has_perm("inventory.add_purchaseorder"), ai_ready=mouser_alt.ai_ready(),
             alt_targets=len(mouser_alt.targets(est)), alt_max=mouser_alt.LINES_MAX,
-            cols=bom_columns.ui(request.user), marks=mark_counts, others=self._others(request, est.pk),
+            cols=bom_columns.ui(request.user, est.platform), marks=mark_counts,
+            others=self._others(request, est.pk),
             mail_langs=[(c, bom_mail.LANG_NAMES[c]) for c in bom_mail.LANGS]))
 
     def _others(self, request, but=None, limit=200):
+        from suppliers.services import platforms
         qs = BomEstimate.objects.filter(pk__in=self.get_queryset(request).values("pk")).order_by("-created_at", "-pk")
         if but:
             qs = qs.exclude(pk=but)
-        return list(qs.values("pk", "name", "created_at")[:limit])
+        rows = list(qs.values("pk", "name", "created_at", "platform")[:limit])
+        for r in rows:
+            r["icon"] = platforms.ICONS[platforms.clean(r["platform"])]
+        return rows
+
+    def _siblings(self, request, est):
+        """Той самий BOM на інших платформах (batch) — перемикач угорі сторінки й «⚖️ Порівняти платформи»."""
+        from suppliers.services import platforms
+        visible = set(self.get_queryset(request).values_list("pk", flat=True).filter(batch=est.batch)) \
+            if est.batch else set()
+        out = []
+        for s in bom.siblings(est):
+            if s.pk not in visible:
+                continue
+            p = platforms.clean(s.platform)
+            first, last = sorted([est, s], key=lambda e: (platforms.KEYS.index(platforms.clean(e.platform)), e.pk))
+            out.append({"pk": s.pk, "icon": platforms.ICONS[p], "name": platforms.name(p),
+                        "status": s.get_status_display(), "pricing": s.status == BomEstimate.PRICING,
+                        "url": reverse("admin:suppliers_bomestimate_work", args=[s.pk]),
+                        "compare": reverse("admin:suppliers_bomestimate_compare") + f"?a={first.pk}&b={last.pk}"
+                                   + "&keep=1"})
+        return out
 
     # ── ⚖️ порівняння двох оцінок ──
     def compare_view(self, request):
@@ -516,10 +595,16 @@ class BomEstimateAdmin(admin.ModelAdmin):
         if a.pk == b.pk:
             messages.warning(request, "Виберіть дві різні оцінки BOM.")
             return redirect(reverse("admin:suppliers_bomestimate_work", args=[a.pk]))
-        if not request.GET.get("keep") and (b.created_at, b.pk) < (a.created_at, a.pk):
-            a, b = b, a
+        from suppliers.services import platforms
+        if not request.GET.get("keep"):
+            order = {p: i for i, p in enumerate(platforms.KEYS)}
+            pa, pb = order.get(platforms.clean(a.platform)), order.get(platforms.clean(b.platform))
+            if (pa, (a.created_at, a.pk)) > (pb, (b.created_at, b.pk)):
+                a, b = b, a
         raw = " ".join(str(request.GET.get("boards") or "").split())[:100]
         res = bom_compare.compare(a, b, bom.parse_boards(raw) if raw else None)
+        if request.GET.get("export") == "pick" and res["cross"]:
+            return self._pick_file(request, res, a, b)
         if request.GET.get("export") == "xlsx":
             resp = HttpResponse(bom_compare.xlsx(res), content_type=bom_mail.XLSX)
             resp["Content-Disposition"] = content_disposition_header(True, bom_compare.file_name(a, b))
@@ -531,6 +616,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
             cells = []
             for c in r["cells"]:
                 cells.append({"boards": c["boards"], "a": self._cmp_cell(c["a"]), "b": self._cmp_cell(c["b"]),
+                              "cheaper": c.get("cheaper"),
                               "a_total": self._cmp_total(c["a"], c["a_total"]),
                               "b_total": self._cmp_total(c["b"], c["b_total"]),
                               "diff": c["diff"], "diff_t": self._signed(c["diff"]),
@@ -543,7 +629,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
                    "pct_t": (("+" if t["pct"] > 0 else "") + num(t["pct"], 1) + " %") if t["pct"] is not None else "",
                    "a_pb": unit_text(t["a_per_board"]),
                    "b_pb": unit_text(t["b_per_board"]) if t["b_per_board"] is not None else "—",
-                   "parts": [(bom_compare.KIND_LABELS[k], self._signed(v), v) for k, v in t["by_kind"]]}
+                   "parts": [(res["labels"][k], self._signed(v), v) for k, v in t["by_kind"]],
+                   "mix_v": self._mix_view(t["mix"], t)}
                   for t in res["totals"]]
         diffs = sum(n for k, n in res["counts"].items() if k != "same")
         yes = {True: "так", False: "ні"}
@@ -558,12 +645,45 @@ class BomEstimateAdmin(admin.ModelAdmin):
         return TemplateResponse(request, "admin/suppliers/bom_compare.html", self._ctx(
             request, f"⚖️ {a.name} → {b.name}", a=a, b=b, res=res, rows=rows, totals=totals, currency=cur,
             boards_text=", ".join(str(x) for x in res["boards"]), last_boards=res["boards"][last],
-            counts=res["counts"], kinds=[(k, bom_compare.KIND_LABELS[k], bom_compare.KIND_HELP[k], res["counts"][k])
-                                         for k in bom_compare.KINDS], diffs=diffs, settings_diff=settings_diff,
+            counts=res["counts"], kinds=[(k, res["labels"][k], platforms.relabel(bom_compare.KIND_HELP[k], a.platform),
+                                          res["counts"][k]) for k in bom_compare.KINDS],
+            diffs=diffs, settings_diff=settings_diff, cross=res["cross"],
+            pick_url=reverse("admin:suppliers_bomestimate_compare")
+            + f"?a={a.pk}&b={b.pk}&keep=1&export=pick" + (f"&boards={raw}" if raw else ""),
             others=others, swap_url=reverse("admin:suppliers_bomestimate_compare")
             + f"?a={b.pk}&b={a.pk}&keep=1" + (f"&boards={raw}" if raw else ""),
             xlsx_url=reverse("admin:suppliers_bomestimate_compare")
             + f"?a={a.pk}&b={b.pk}&keep=1&export=xlsx" + (f"&boards={raw}" if raw else "")))
+
+    @staticmethod
+    def _mix_view(mx, t):
+        if not mx:
+            return None
+        return {**mx, "total_t": num(mx["total"]), "save_a_t": num(mx["save_a"]) if mx["save_a"] is not None else "—",
+                "save_b_t": num(mx["save_b"]) if mx["save_b"] is not None else "—",
+                "per_board_t": unit_text((mx["total"] / t["boards"]).quantize(Decimal("0.0001")))}
+
+    def _pick_file(self, request, res, a, b):
+        """📗 Файл для сайту сторони side — лише позиції, які «кожну там, де дешевше» бере на ній."""
+        import copy
+
+        from suppliers.services import mouser_cart, platforms
+        side = request.GET.get("side")
+        try:
+            n = int(request.GET.get("n") or 0)
+            if side not in ("a", "b"):
+                raise ValueError
+            only = set(bom_compare.pick_lines(res, side, n))
+        except (ValueError, bom_compare.CompareError):
+            raise Http404("Тираж або сторона не ті.")
+        est = a if side == "a" else b
+        e = copy.copy(est)
+        e.boards = str(n)
+        data = mouser_cart.xlsx_bytes(e, n, bom_columns.prefs(request.user)["upload"], only=only)
+        resp = HttpResponse(data, content_type=bom_mail.XLSX)
+        resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(
+            est, f"{platforms.file_tag(est.platform)}_{n}pcs_cheaper", "xlsx"))
+        return resp
 
     @staticmethod
     def _signed(value) -> str:
@@ -626,8 +746,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
             line = est.lines.filter(pk=int(request.POST["line"])).first()
         try:
             if do == "price":
-                if not MouserSettings.get().search_key:
-                    raise bom.BomError("Немає ключа Mouser Search API — «🔌 Підключення Mouser».")
+                _need_search(est)
                 return redirect(f"{url}?job={bom.start(est, request.user)}")
             if do == "settings":
                 est.boards = ", ".join(str(b) for b in bom.parse_boards(request.POST.get("boards")))
@@ -644,15 +763,14 @@ class BomEstimateAdmin(admin.ModelAdmin):
                 est.notes = (request.POST.get("notes") or est.notes or "")[:4000]
                 est.save()
                 bom.plan(est)
-                self.message_user(request, "✓ Збережено й пораховано заново (без запитів до Mouser).")
+                self.message_user(request, "✓ Збережено й пораховано заново (без запитів до Mouser / DigiKey).")
             elif do == "choose" and line is not None:
                 mouser_alt.take(line, request.POST.get("mouser_pn"), request.user)   # заміна — без нового запиту
                 self.message_user(request, f"✋ Позиція {line.position}: {line.mouser_pn}" + (
                     f" ({line.part.get('mpn')}, {line.part.get('manufacturer')})"
                     if line.mpn and norm(line.part.get("mpn")) != norm(line.mpn) else ""))
             elif do == "alt_all":
-                if not MouserSettings.get().search_key:
-                    raise bom.BomError("Немає ключа Mouser Search API — «🔌 Підключення Mouser».")
+                _need_search(est)
                 ai = bool(request.POST.get("ai")) and mouser_alt.ai_ready()
                 job = mouser_alt.start_many(est, request.user, ai=ai, propose=bool(request.POST.get("propose")))
                 return redirect(f"{url}?job={job}")
@@ -686,6 +804,9 @@ class BomEstimateAdmin(admin.ModelAdmin):
             elif do == "delete" and line is not None:
                 line.delete()
                 bom.plan(est)
+            elif do in ("cart", "cart_refresh") and est.platform != BomEstimate.MOUSER:
+                raise bom.BomError("Кошик через API — лише для Mouser. Для DigiKey — «📗 Excel» для тиражу й "
+                                   "завантажте його на сайті DigiKey (BOM Manager).")
             elif do == "cart":
                 from suppliers.services import mouser_cart
                 boards = int(request.POST.get("boards") or 0)
@@ -722,9 +843,9 @@ class BomEstimateAdmin(admin.ModelAdmin):
         q = " ".join(str(request.GET.get("q") or "").split())[:120]
         if not q:
             return JsonResponse({"parts": []})
-        from suppliers.services.mouser import Client
+        from suppliers.services import platforms
         try:
-            client = Client()
+            client = platforms.client(est.platform)
             parts = client.search_numbers([q], exact=False) if " " not in q else []
             if not parts:
                 parts = client.search_keyword(q, limit=20)
@@ -752,8 +873,10 @@ class BomEstimateAdmin(admin.ModelAdmin):
                                  "want": mouser_alt.labels(mouser_alt.line_specs(line))})
         if request.method != "POST":
             return HttpResponseNotAllowed(["GET", "POST"])
-        if not MouserSettings.get().search_key:
-            return JsonResponse({"error": "Немає ключа Mouser Search API — «🔌 Підключення Mouser»."}, status=400)
+        try:
+            _need_search(est)
+        except bom.BomError as e:
+            return JsonResponse({"error": str(e)}, status=400)
         ai = bool(request.POST.get("ai")) and mouser_alt.ai_ready()
         return JsonResponse({"job": mouser_alt.start_one(line, request.user, ai=ai)})
 
@@ -763,7 +886,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
         lang = request.GET.get("lang") if request.GET.get("lang") in bom_mail.LANGS else "uk"
         data = bom_columns.estimate_xlsx(est, bom_columns.prefs(request.user)["estimate"], lang)
         resp = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(est, "Mouser_prices", "xlsx"))
+        resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(
+            est, f"{_tag(est)}_prices", "xlsx"))
         return resp
 
     def csv_view(self, request, pk):
@@ -775,7 +899,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
         except (ValueError, bom.BomError) as e:
             raise Http404(str(e))
         resp = HttpResponse("﻿" + text, content_type="text/csv; charset=utf-8")
-        resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(est, f"Mouser_{boards}pcs", "csv"))
+        resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(
+            est, f"{_tag(est)}_{boards}pcs", "csv"))
         return resp
 
     def mouser_xlsx_view(self, request, pk):
@@ -788,7 +913,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
         except (ValueError, bom.BomError) as e:
             raise Http404(str(e))
         resp = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(est, f"Mouser_{boards}pcs", "xlsx"))
+        resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(
+            est, f"{_tag(est)}_{boards}pcs", "xlsx"))
         return resp
 
     def bom_xlsx_view(self, request, pk):

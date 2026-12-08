@@ -46,24 +46,33 @@ _LINE = {'type': 'object', 'properties': {
 _BOARDS = {'type': 'array', 'items': {'type': 'integer', 'minimum': 1}, 'description': 'Тиражі, напр. [1, 10, 100]'}
 _EVIDENCE = {'type': 'string', 'description': 'Чому: звідки BOM, що просила людина, цифри'}
 _EST = {'type': 'integer', 'description': '#id оцінки BOM (find_bom_estimates)'}
+_PLATFORM = {'type': 'string', 'enum': ['mouser', 'digikey'],
+             'description': 'Де шукати: mouser (за замовчуванням) або digikey'}
+_PLATFORMS = {'type': 'array', 'items': {'type': 'string', 'enum': ['mouser', 'digikey']}, 'maxItems': 2,
+              'description': 'Де шукати деталі: ["mouser"] (за замовчуванням), ["digikey"] або обидві — тоді '
+                             'окрема оцінка на кожній і порівняння «де дешевше»'}
 
 SEARCH = {'name': 'mouser_search',
-          'description': 'Пошук на Mouser (наживо): part_numbers — до 10 номерів (Mouser № або MPN; exact=false — '
-                         'номери, що починаються так), або query — слова («10k 0603 1%»). Для кожної деталі: Mouser №, '
-                         'MPN, виробник, опис, ціни за ступенями у валюті Minerva-налаштувань Mouser, на складі, '
-                         'очікується, min / кратність, строк, життєвий цикл, заміна, посилання й даташит.',
+          'description': 'Пошук на Mouser або DigiKey (platform; наживо): part_numbers — до 10 номерів (номер деталі '
+                         'платформи або MPN; exact=false — номери, що починаються так), або query — слова («10k 0603 '
+                         '1%»). Для кожної деталі: номер деталі, MPN, виробник, опис, ціни за ступенями (валюта — з '
+                         'налаштувань платформи), на складі, min / кратність, строк, життєвий цикл, пакування DigiKey, '
+                         'посилання й даташит.',
           'input_schema': {'type': 'object', 'properties': {
               'part_numbers': {'type': 'array', 'items': {'type': 'string'}, 'maxItems': 10},
-              'exact': {'type': 'boolean'}, 'query': {'type': 'string'},
+              'exact': {'type': 'boolean'}, 'query': {'type': 'string'}, 'platform': _PLATFORM,
               'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20}}}}
 ESTIMATE = {'name': 'estimate_bom',
             'description': f'Оцінити BOM на Mouser без збереження (до {ESTIMATE_MAX} позицій; ~2 с на кожні 10 номерів): '
                            'деталь для кожної позиції (точний MPN і виробник → у наявності, не котушка, дешевше), для '
                            'кожного тиражу — скільки купити (запас %, min і кратність Mouser, вигідніший ступінь ціни, '
                            'наш склад для товарів Minerva), ціна, сума, чого немає / мало на складі Mouser, строк, '
-                           'застарілі. Зберегти як оцінку в Minerva — propose_bom_estimate.',
+                           'застарілі. platforms ["mouser", "digikey"] — на обох і порівняння: де дешевше кожна '
+                           'позиція й «кожну там, де дешевше» для тиражу. Зберегти як оцінку в Minerva — '
+                           'propose_bom_estimate.',
             'input_schema': {'type': 'object', 'properties': {
                 'lines': {'type': 'array', 'items': _LINE, 'maxItems': ESTIMATE_MAX}, 'boards': _BOARDS,
+                'platforms': _PLATFORMS,
                 'spare_pct': {'type': 'integer', 'minimum': 0, 'maximum': 200},
                 'use_stock': {'type': 'boolean', 'description': 'Враховувати склад Minerva (за замовчуванням так)'}},
                 'required': ['lines']}}
@@ -87,10 +96,13 @@ ALT = {'name': 'mouser_alternatives',
            'qty': {'type': 'integer', 'minimum': 1, 'description': 'Скільки штук потрібно (наявність і ціна)'},
            'ai': {'type': 'boolean'}, 'refresh': {'type': 'boolean', 'description': 'Шукати знову (інакше — '
                                                                                     'збережений результат за добу)'},
+           'platform': {**_PLATFORM, 'description': 'Для вільного mpn / description: mouser (за замовчуванням) або '
+                                                    'digikey; для estimate — платформа оцінки'},
            'limit': {'type': 'integer', 'minimum': 1, 'maximum': 15}}}}
 FIND = {'name': 'find_bom_estimates',
-        'description': 'Збережені оцінки BOM («🧮 Оцінка BOM»): #id, назва, звідки, позицій, суми за тиражами, кошик '
-                       'Mouser, закупівля. query — назва, файл, MPN або Mouser № у позиціях.',
+        'description': 'Збережені оцінки BOM («🧮 Оцінка BOM»): #id, назва, платформа (Mouser / DigiKey), той самий '
+                       'BOM на іншій платформі, звідки, позицій, суми за тиражами, кошик Mouser, закупівля. query — '
+                       'назва, файл, MPN або номер деталі в позиціях.',
         'input_schema': {'type': 'object', 'properties': {'query': {'type': 'string'},
                                                           'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50}}}}
 GET = {'name': 'get_bom_estimate',
@@ -100,11 +112,13 @@ GET = {'name': 'get_bom_estimate',
                       'підсумки тиражів, кошик Mouser і закупівля.',
        'input_schema': {'type': 'object', 'properties': {'estimate': _EST}, 'required': ['estimate']}}
 COMPARE = {'name': 'compare_bom_estimates',
-           'description': 'Порівняти дві збережені оцінки BOM (без запитів до Mouser): a — «було», b — «стало». Позиції '
-                          'парами (той самий MPN; інакше ті самі позначення R1, C2… — «замінено»): додано, прибрано, '
-                          'замінено, інша кількість на плату, інша деталь Mouser, лише ціна; для кожного тиражу сума A '
-                          'і B, різниця й звідки вона. Обидві оцінки рахуються на тих самих тиражах (boards; за '
-                          'замовчуванням — тиражі обох оцінок), кожна зі своїми налаштуваннями.',
+           'description': 'Порівняти дві збережені оцінки BOM (без запитів до Mouser / DigiKey): a — «було», b — '
+                          '«стало». Позиції парами (той самий MPN; інакше ті самі позначення R1, C2… — «замінено»): '
+                          'додано, прибрано, замінено, інша кількість на плату, інша деталь, лише ціна; для кожного '
+                          'тиражу сума A і B, різниця й звідки вона. Оцінки різних платформ (той самий BOM на Mouser і '
+                          'DigiKey) — де дешевше кожна позиція й «кожну там, де дешевше». Обидві оцінки рахуються на '
+                          'тих самих тиражах (boards; за замовчуванням — тиражі обох оцінок), кожна зі своїми '
+                          'налаштуваннями.',
            'input_schema': {'type': 'object', 'properties': {
                'a': {'type': 'integer', 'description': '#id оцінки «було»'},
                'b': {'type': 'integer', 'description': '#id оцінки «стало»'}, 'boards': _BOARDS},
@@ -120,9 +134,11 @@ ORDER = {'name': 'get_mouser_order',
              'order': {'type': 'string', 'description': 'Web № або Sales Order №'}}, 'required': ['order']}}
 P_EST = {'name': 'propose_bom_estimate',
          'description': 'Запропонувати зберегти BOM як оцінку в Minerva (людина підтвердить ✓; тоді Minerva сама '
-                        'знайде деталі на Mouser у фоні). Позиції — як в estimate_bom.',
+                        'знайде деталі у фоні — на кожній вибраній платформі окрема оцінка). Позиції — як в '
+                        'estimate_bom.',
          'input_schema': {'type': 'object', 'properties': {
              'name': {'type': 'string'}, 'lines': {'type': 'array', 'items': _LINE, 'maxItems': 500}, 'boards': _BOARDS,
+             'platforms': _PLATFORMS,
              'project': {'type': 'string', 'description': 'Код проєкту P-… або #id'},
              'product_sku': {'type': 'string', 'description': 'Замість lines — BOM цього товару Minerva'},
              'evidence': _EVIDENCE}, 'required': ['evidence']}}
@@ -190,6 +206,9 @@ def _part_text(p) -> str:
                     (f" · заміна {p['replacement']}" if p.get('replacement') else ''))
     if p.get('reel'):
         bits.append('котушка (reel)')
+    if p.get('package'):
+        bits.append(f"пакування {p['package']}" + (f" · Marketplace {p.get('seller') or ''}".rstrip()
+                                                    if p.get('marketplace') else ''))
     if p.get('url'):
         bits.append(p['url'])
     return '\n   '.join(bits)
@@ -197,7 +216,9 @@ def _part_text(p) -> str:
 
 def mouser_search(ctx, args) -> str:
     require(ctx.task.owner, VIEW)
-    from suppliers.services.mouser import Client, MouserError
+    from suppliers.services import platforms
+    from suppliers.services.mouser import MouserError
+    plat = _platform(args.get('platform'))
     numbers = [str(x).strip() for x in (args.get('part_numbers') or []) if str(x).strip()][:10]
     query = ' '.join(str(args.get('query') or '').split())
     limit = clamp(args.get('limit'), 10, 1, 20)
@@ -205,14 +226,15 @@ def mouser_search(ctx, args) -> str:
         from agent.tools import ToolError
         raise ToolError('потрібні part_numbers або query')
     try:
-        c = Client()
+        c = platforms.client(plat)
         parts = c.search_numbers(numbers, exact=args.get('exact', True) is not False) if numbers \
             else c.search_keyword(query, limit)
     except MouserError as e:
         raise _err(e)
     if not parts:
-        return 'Mouser нічого не знайшов.'
-    return _cut(f'Знайдено {len(parts)}:\n' + '\n'.join(f'• {_part_text(p)}' for p in parts[:limit]))
+        return f'{platforms.name(plat)} нічого не знайшов.'
+    return _cut(f'{platforms.name(plat)} — знайдено {len(parts)}:\n'
+                + '\n'.join(f'• {_part_text(p)}' for p in parts[:limit]))
 
 
 def mouser_alternatives(ctx, args) -> str:
@@ -237,9 +259,14 @@ def mouser_alternatives(ctx, args) -> str:
         if not (line.mpn or line.description):
             raise ToolError('потрібні estimate + position або mpn / description')
         boards, where = [1], ''
+    client = None
+    if args.get('estimate') in (None, ''):
+        from suppliers.services import platforms
+        line.estimate = SimpleNamespace(platform=_platform(args.get('platform')))
+        client = platforms.client(line.estimate.platform)
     try:
         res = mouser_alt.find(line, ai=bool(args.get('ai')), user=ctx.task.owner, boards=boards,
-                              refresh=bool(args.get('refresh')), need=qty or None)
+                              refresh=bool(args.get('refresh')), need=qty or None, client=client)
     except MouserError as e:
         raise _err(e)
     limit = clamp(args.get('limit'), 10, 1, 15)
@@ -248,7 +275,7 @@ def mouser_alternatives(ctx, args) -> str:
     c = res['counts']
     out = [f'🔁 Аналоги для: {head}' + (f' ({where})' if where else '') + f' — потрібно {res["need"]} шт',
            f'Що шукали: {want}',
-           f'Запити до Mouser: {res["calls"]} · ' + '; '.join(res['queries'])
+           f'Запити до {res.get("where") or "Mouser"}: {res["calls"]} · ' + '; '.join(res['queries'])
            + (f' · номери: {", ".join(res["numbers"])}' if res['numbers'] else ''),
            f'✓ такі самі: {c.get("same", 0)} · ≈ схожі: {c.get("close", 0)} · ✗ відрізняються: {c.get("differs", 0)}'
            f' · у наявності на {res["need"]} шт: {c.get("in_stock", 0)}']
@@ -257,7 +284,8 @@ def mouser_alternatives(ctx, args) -> str:
         out.append('🧠 AI: ' + (ai.get('note') or '') + (f' · ${ai["cost"]}' if ai.get('cost') else ''))
         if ai.get('equivalents'):
             out.append('🧠 AI назвав аналоги: ' + ', '.join(
-                f'{e["mpn"]} ({"є на Mouser" if e.get("found") else "на Mouser немає"})' for e in ai['equivalents']))
+                f'{e["mpn"]} ({"є" if e.get("found") else "немає"} на {res.get("where") or "Mouser"})'
+                for e in ai['equivalents']))
     if ai.get('error'):
         out.append(f'🧠 AI: {ai["error"]}')
     if res.get('note'):
@@ -275,7 +303,7 @@ def mouser_alternatives(ctx, args) -> str:
                    + f'\n   {one_line(p["description"], 140)}' + (f'\n   параметри: {checks}' if checks else '')
                    + (f'\n   {p["url"]}' if p.get('url') else ''))
     if not res['parts']:
-        out.append('Mouser нічого підхожого не знайшов.')
+        out.append(f'{res.get("where") or "Mouser"} нічого підхожого не знайшов.')
     return _cut('\n'.join(out))
 
 
@@ -315,6 +343,11 @@ class _Rollback(Exception):
     pass
 
 
+def _pname(est) -> str:
+    from suppliers.services import platforms
+    return platforms.name(est.platform)
+
+
 def _plan_text(est, data, with_before=True) -> str:
     from suppliers.services import bom
     from suppliers.services.mouser_cart import cart_link
@@ -325,8 +358,8 @@ def _plan_text(est, data, with_before=True) -> str:
         if v['missing']:
             line += f" · ✗ без ціни / не знайдено {v['missing']}"
         if v['short']:
-            line += f" · ⚠️ мало на складі Mouser {v['short']}" + (f" (строк до {v['lead_days']} дн.)"
-                                                                   if v['lead_days'] else '')
+            line += f" · ⚠️ мало на складі {_pname(est)} {v['short']}" + (f" (строк до {v['lead_days']} дн.)"
+                                                                         if v['lead_days'] else '')
         if v['from_stock']:
             line += f" · 📦 зі складу Minerva {v['from_stock']}"
         out.append(line)
@@ -387,29 +420,50 @@ def estimate_bom(ctx, args) -> str:
     from suppliers.models import MouserSettings
     from suppliers.services import bom
     from suppliers.services.mouser import MouserError
+    from suppliers.services import bom_compare, platforms
     lines = _lines_from(args, ESTIMATE_MAX)
     cfg = MouserSettings.get()
-    if not cfg.search_key:
+    plats = _platforms(args.get('platforms'))
+    missing = [f'{platforms.name(p)}: {platforms.missing(p)}' for p in plats if platforms.missing(p)]
+    if missing:
         from agent.tools import ToolError
-        raise ToolError('у Minerva немає ключа Mouser Search API («🔌 Підключення Mouser»)')
+        raise ToolError('; '.join(missing))
     text = ''
     try:
         with transaction.atomic():
-            est = bom.create(owner, 'MCP: оцінка', lines, source='agent', boards=_boards(args), cfg=cfg)
-            if 'spare_pct' in args:
-                est.spare_pct = clamp(args.get('spare_pct'), 0, 0, 200)
-            if args.get('use_stock') is False:
-                est.use_stock = False
-            est.save()
-            bom.match(est, fallback_max=FALLBACK_AGENT)
-            est.refresh_from_db()
-            text = _plan_text(est, bom.plan(est, save=False), with_before=False)
+            ests = bom.create_many(owner, 'MCP: оцінка', lines, plats, source='agent', boards=_boards(args), cfg=cfg)
+            parts = []
+            for est in ests:
+                if 'spare_pct' in args:
+                    est.spare_pct = clamp(args.get('spare_pct'), 0, 0, 200)
+                if args.get('use_stock') is False:
+                    est.use_stock = False
+                est.save()
+                bom.match(est, fallback_max=FALLBACK_AGENT)
+                est.refresh_from_db()
+                parts.append((f'── {platforms.ICONS[est.platform]} {platforms.name(est.platform)} ──\n'
+                              if len(ests) > 1 else '') + _plan_text(est, bom.plan(est, save=False), with_before=False))
+            if len(ests) == 2:
+                parts.append('── ⚖️ Де дешевше ──\n' + bom_compare.text(bom_compare.compare(ests[0], ests[1]),
+                                                                        limit=30))
+            text = '\n'.join(parts)
             raise _Rollback
     except _Rollback:
         pass
     except (MouserError, bom.BomError) as e:
         raise _err(e)
     return _cut('Оцінка (не збережено; зберегти — propose_bom_estimate):\n' + text)
+
+
+def _platform(value) -> str:
+    from suppliers.services import platforms
+    return value if value in platforms.KEYS else platforms.MOUSER
+
+
+def _platforms(values) -> list:
+    from suppliers.services import platforms
+    got = {v for v in (values or []) if v in platforms.KEYS} if isinstance(values, (list, tuple)) else set()
+    return [p for p in platforms.KEYS if p in got] or [platforms.MOUSER]
 
 
 def _estimate(ctx, value):
@@ -429,6 +483,7 @@ def find_bom_estimates(ctx, args) -> str:
     require(ctx.task.owner, VIEW)
     from django.db.models import Count, Q
     from suppliers.models import BomEstimate
+    from suppliers.services import bom
     qs = BomEstimate.objects.select_related('purchase_order').annotate(n=Count('lines')).order_by('-created_at')
     q = ' '.join(str(args.get('query') or '').split())
     if q:
@@ -442,7 +497,10 @@ def find_bom_estimates(ctx, args) -> str:
         s = e.summary or {}
         totals = ', '.join(f"{v['boards']} шт {v['total']} {s.get('currency') or e.currency}"
                            for v in s.get('variants') or [])
-        out.append(f"#{e.pk} {e.name} · {e.get_source_display()} · позицій {e.n} · {e.get_status_display()}"
+        out.append(f"#{e.pk} {e.name} · {_pname(e)} · {e.get_source_display()} · позицій {e.n} · "
+                   f"{e.get_status_display()}"
+                   + (f" · той самий BOM: {', '.join(f'#{s.pk} {_pname(s)}' for s in bom.siblings(e))}"
+                      if e.batch else '')
                    + (f" · {totals}" if totals else '') + (f" · 🛒 кошик ×{e.cart_boards}" if e.cart_key else '')
                    + (f" · закупівля {e.purchase_order}" if e.purchase_order_id else '')
                    + f" · {e.created_at:%d.%m.%Y}")
@@ -453,8 +511,10 @@ def get_bom_estimate(ctx, args) -> str:
     require(ctx.task.owner, VIEW)
     from suppliers.services import bom
     est = _estimate(ctx, args.get('estimate'))
-    head = (f"#{est.pk} {est.name} · {est.get_source_display()} {est.source_name} · {est.get_status_display()}"
-            + (f" · ціни Mouser від {est.priced_at:%d.%m.%Y %H:%M}" if est.priced_at else ' · ціни ще не шукали')
+    head = (f"#{est.pk} {est.name} · {_pname(est)} · {est.get_source_display()} {est.source_name} · "
+            f"{est.get_status_display()}"
+            + (f" · ціни {_pname(est)} від {est.priced_at:%d.%m.%Y %H:%M}" if est.priced_at else ' · ціни ще не шукали')
+            + (f" · той самий BOM: {', '.join(f'#{s.pk} {_pname(s)}' for s in bom.siblings(est))}" if est.batch else '')
             + f" · запас {est.spare_pct} % · склад Minerva {'так' if est.use_stock else 'ні'}"
             + (f" · проєкт {est.project}" if est.project_id else '') + (f" · виріб {est.product.sku}" if est.product_id else ''))
     if est.error:
@@ -545,7 +605,7 @@ def propose_bom_estimate(ctx, args) -> str:
     from agent.tools import ToolError
     sku = str(args.get('product_sku') or '').strip()
     data = {'action': 'estimate', 'name': str(args.get('name') or '').strip()[:200], 'boards': _boards(args),
-            'project': str(args.get('project') or '').strip()[:40]}
+            'project': str(args.get('project') or '').strip()[:40], 'platforms': _platforms(args.get('platforms'))}
     if sku:
         from inventory.services.stock import resolve_sku
         product = resolve_sku(sku)
@@ -559,8 +619,10 @@ def propose_bom_estimate(ctx, args) -> str:
         data['lines'] = [{**ln, 'qty_per': str(ln['qty_per'])} for ln in lines]
         count = len(lines)
         what = data['name'] or 'BOM'
+    from suppliers.services import platforms
+    where = ', '.join(platforms.name(x) for x in data['platforms'])
     p = propose(ctx, AgentProposal.MOUSER, field='🧮 Нова оцінка BOM', new=f'{what} · позицій {count} · тиражі '
-                f'{data["boards"]}', evidence=args.get('evidence'), source='agent', data=data)
+                f'{data["boards"]} · {where}', evidence=args.get('evidence'), source='agent', data=data)
     return f'Записано на перевірку (#{p.pk}): оцінка BOM «{what}», {count} позицій — людина підтвердить ✓'
 
 
@@ -641,16 +703,19 @@ def apply(p, user) -> str:
                 if product is None:
                     return 'товару вже немає'
                 lines = bom.from_product(product)
-                est = bom.create(user, d.get('name') or f'BOM {product.sku}', lines, source=BomEstimate.SRC_PRODUCT,
-                                 source_name=product.sku, product=product, project=project, boards=d.get('boards'))
+                ests = bom.create_many(user, d.get('name') or f'BOM {product.sku}', lines, _platforms(d.get('platforms')),
+                                       source=BomEstimate.SRC_PRODUCT, source_name=product.sku, product=product,
+                                       project=project, boards=d.get('boards'))
             else:
                 lines = [{**ln, 'qty_per': Decimal(str(ln.get('qty_per') or 1))} for ln in d.get('lines') or []]
-                est = bom.create(user, d.get('name') or 'BOM від агента', lines, source=BomEstimate.SRC_AGENT,
-                                 source_name=f'завдання агенту #{p.task_id}', project=project, boards=d.get('boards'))
-            from suppliers.models import MouserSettings
-            if MouserSettings.get().search_key:
-                bom.start(est, user)
-            p.result_url = reverse('admin:suppliers_bomestimate_work', args=[est.pk])
+                ests = bom.create_many(user, d.get('name') or 'BOM від агента', lines, _platforms(d.get('platforms')),
+                                       source=BomEstimate.SRC_AGENT, source_name=f'завдання агенту #{p.task_id}',
+                                       project=project, boards=d.get('boards'))
+            from suppliers.services import platforms
+            for est in ests:
+                if platforms.ready(est.platform):
+                    bom.start(est, user)
+            p.result_url = reverse('admin:suppliers_bomestimate_work', args=[ests[0].pk])
         elif action == 'choice':
             if not user.has_perm(CHANGE):
                 return 'немає права змінювати оцінки BOM'

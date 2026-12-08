@@ -152,10 +152,22 @@ UPLOAD_COLUMNS = (
     ("refs", "Reference Designator", 30),
 )
 UPLOAD_HEADERS = tuple(h for _, h, _ in UPLOAD_COLUMNS)
+# Те саме для digikey.de (myLists / BOM Manager → «Upload a file»: назви колонок, які DigiKey зіставляє сам)
+DIGIKEY_HEADERS = {"mouser_pn": "Digi-Key Part Number", "qty": "Quantity", "customer_pn": "Customer Reference",
+                   "mpn": "Manufacturer Part Number", "manufacturer": "Manufacturer", "description": "Description",
+                   "refs": "Reference Designator"}
 
 
-def upload_rows(estimate, boards) -> list:
-    """[{mouser_pn, qty, customer_pn, mpn, manufacturer, description, refs, found}] — див. опис модуля."""
+def upload_columns(platform="mouser") -> tuple:
+    """[(ключ, назва колонки у файлі, ширина)] — назви, які розуміє сайт платформи оцінки."""
+    if platform == "digikey":
+        return tuple((k, DIGIKEY_HEADERS[k], w) for k, _h, w in UPLOAD_COLUMNS)
+    return UPLOAD_COLUMNS
+
+
+def upload_rows(estimate, boards, only=None) -> list:
+    """[{mouser_pn, qty, customer_pn, mpn, manufacturer, description, refs, found}] — див. опис модуля.
+    only — лише ці позиції (pk), напр. «де дешевше» з порівняння платформ."""
     data = bom.plan(estimate, save=False)
     boards = int(boards)
     if boards not in data["boards"]:
@@ -164,7 +176,7 @@ def upload_rows(estimate, boards) -> list:
     out = []
     for row in data["rows"]:
         ln, cell = row["line"], row["cells"][idx]
-        if ln.skip or cell.get("state") in ("skip", "stock"):
+        if ln.skip or cell.get("state") in ("skip", "stock") or (only is not None and ln.pk not in only):
             continue
         p = ln.part if ln.mouser_pn and (ln.part or {}).get("mouser_pn") else {}
         qty = int(cell.get("qty") or cell.get("to_buy") or 0)
@@ -177,23 +189,24 @@ def upload_rows(estimate, boards) -> list:
     return out
 
 
-def upload_table(estimate, boards, columns=None) -> tuple:
+def upload_table(estimate, boards, columns=None, only=None) -> tuple:
     """(колонки [(ключ, назва, ширина)], рядки) — лише вибрані колонки (None — усі, порядок — UPLOAD_COLUMNS).
     Рядок без номера деталі у вибраних колонках (не знайдено на Mouser, а колонки MPN немає) — не потрапляє."""
-    cols = [c for c in UPLOAD_COLUMNS if columns is None or c[0] in columns]
+    cols = [c for c in upload_columns(estimate.platform) if columns is None or c[0] in columns]
     part_keys = [k for k, _, _ in cols if k in ("mouser_pn", "mpn")]
-    rows = [[r[k] for k, _, _ in cols] for r in upload_rows(estimate, boards) if any(r[k] for k in part_keys)]
+    rows = [[r[k] for k, _, _ in cols] for r in upload_rows(estimate, boards, only)
+            if any(r[k] for k in part_keys)]
     return cols, rows
 
 
-def xlsx_bytes(estimate, boards, columns=None) -> bytes:
+def xlsx_bytes(estimate, boards, columns=None, only=None) -> bytes:
     from openpyxl import Workbook
     from openpyxl.styles import Font
     from openpyxl.utils import get_column_letter
-    cols, rows = upload_table(estimate, boards, columns)
+    cols, rows = upload_table(estimate, boards, columns, only)
     wb = Workbook()
     ws = wb.active
-    ws.title = "Mouser BOM"
+    ws.title = "DigiKey BOM" if estimate.platform == "digikey" else "Mouser BOM"
     ws.append([h for _, h, _ in cols])
     for c in ws[1]:
         c.font = Font(bold=True)

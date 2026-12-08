@@ -136,8 +136,9 @@ def _date(dt, lang) -> str:
 
 def default_text(estimate, lang, attach, boards=None, data=None) -> tuple:
     """(тема, текст) листа мовою lang — без підпису (його допише скринька)."""
+    from suppliers.services import platforms
     lang = clean_lang(lang)
-    t = TEXT[lang]
+    t = {k: platforms.relabel(v, estimate.platform) for k, v in TEXT[lang].items()}
     data = data or bom.plan(estimate, save=False)
     name = estimate.name or f"BOM {estimate.pk}"
     cur = data["currency"] or ""
@@ -194,7 +195,9 @@ def bom_xlsx(estimate, lang) -> bytes:
     """BOM як позиції оцінки: №, позначення, кількість на 1, MPN, виробник, опис, Mouser №, примітка."""
     from openpyxl import Workbook
     from openpyxl.styles import Font
-    h = BOM_HEAD.get(lang) or BOM_HEAD["uk"]
+
+    from suppliers.services import platforms
+    h = [platforms.relabel(x, estimate.platform) for x in (BOM_HEAD.get(lang) or BOM_HEAD["uk"])]
     wb = Workbook()
     ws = wb.active
     ws.title = "BOM"
@@ -214,21 +217,23 @@ def bom_xlsx(estimate, lang) -> bytes:
 
 def files(estimate, user, attach, lang, boards=None) -> list:
     """[{key, name, content, content_type}] — вибрані вкладення; колонки — як людина вибрала в «⚙ Колонки»."""
+    from suppliers.services import platforms
     lang = clean_lang(lang)
     cols = bom_columns.prefs(user)
+    tag = platforms.file_tag(estimate.platform)
     out = []
     for a in clean_attach(attach):
         if a == "bom":
             out.append({"key": a, "name": bom.file_name(estimate, "", "xlsx"), "content": bom_xlsx(estimate, lang)})
         elif a == "estimate":
-            out.append({"key": a, "name": bom.file_name(estimate, "Mouser_prices", "xlsx"),
+            out.append({"key": a, "name": bom.file_name(estimate, f"{tag}_prices", "xlsx"),
                         "content": bom_columns.estimate_xlsx(estimate, cols["estimate"], lang)})
         elif a == "upload":
             try:
                 content = mouser_cart.xlsx_bytes(estimate, int(boards or 0), cols["upload"])
             except (ValueError, bom.BomError) as e:
-                raise BomMailError(f"Файл для mouser.de: {e}") from None
-            out.append({"key": a, "name": bom.file_name(estimate, f"Mouser_{int(boards)}pcs", "xlsx"),
+                raise BomMailError(f"Файл для {platforms.site(estimate.platform)}: {e}") from None
+            out.append({"key": a, "name": bom.file_name(estimate, f"{tag}_{int(boards)}pcs", "xlsx"),
                         "content": content})
     for f in out:
         f["content_type"] = XLSX

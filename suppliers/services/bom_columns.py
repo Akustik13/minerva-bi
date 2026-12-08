@@ -153,12 +153,15 @@ def save(user, *, upload=None, estimate=None, reset=False) -> dict:
     return prefs(user)
 
 
-def ui(user) -> dict:
-    """Для вікна «⚙ Колонки»: галочки обох файлів і скільки вибрано."""
+def ui(user, platform="mouser") -> dict:
+    """Для вікна «⚙ Колонки»: галочки обох файлів і скільки вибрано (назви — для платформи оцінки)."""
+    from suppliers.services import mouser_cart, platforms
     pr = prefs(user)
-    up = [{"key": k, "label": UPLOAD_LABELS[k][0], "hint": UPLOAD_LABELS[k][1], "header": h,
-           "on": k in pr["upload"], "locked": k in UPLOAD_ALWAYS} for k, h, _ in UPLOAD_COLUMNS]
-    est = [{"key": k, "label": ESTIMATE_LABELS.get(k, h), "on": k in pr["estimate"]} for k, h in ESTIMATE]
+    rl = (lambda t: platforms.relabel(t, platform))
+    up = [{"key": k, "label": rl(UPLOAD_LABELS[k][0]), "hint": rl(UPLOAD_LABELS[k][1]), "header": h,
+           "on": k in pr["upload"], "locked": k in UPLOAD_ALWAYS}
+          for k, h, _ in mouser_cart.upload_columns(platform)]
+    est = [{"key": k, "label": rl(ESTIMATE_LABELS.get(k, h)), "on": k in pr["estimate"]} for k, h in ESTIMATE]
     return {"upload": up, "estimate": est, "custom": pr["custom"],
             "upload_n": len(pr["upload"]), "upload_all": len(UPLOAD_KEYS),
             "estimate_n": len(pr["estimate"]), "estimate_all": len(ESTIMATE_KEYS)}
@@ -182,9 +185,10 @@ def _value(key, row, i):
     }[key]
 
 
-def estimate_columns(keys, boards, lang="uk") -> list:
+def estimate_columns(keys, boards, lang="uk", platform="mouser") -> list:
     """[(назва у файлі, ключ, індекс тиражу | None)] — колонки тиражів ідуть групою на місці першої з них."""
-    heads = {**dict(ESTIMATE), **ESTIMATE_LANG.get(lang, {})}
+    from suppliers.services import platforms
+    heads = {k: platforms.relabel(v, platform) for k, v in {**dict(ESTIMATE), **ESTIMATE_LANG.get(lang, {})}.items()}
     vkeys = [k for k in keys if k in VARIANT_KEYS]
     out, placed = [], False
     for k in keys:
@@ -203,7 +207,7 @@ def estimate_xlsx(estimate, keys=None, lang="uk") -> bytes:
     from openpyxl.styles import Font
     keys = clean_estimate(keys) if keys is not None else list(ESTIMATE_KEYS)
     data = bom.plan(estimate, save=False)
-    cols = estimate_columns(keys, data["boards"], lang)
+    cols = estimate_columns(keys, data["boards"], lang, estimate.platform)
     tot = TOTALS_HEAD.get(lang) or TOTALS_HEAD["uk"]
     wb = Workbook()
     ws = wb.active

@@ -22,6 +22,9 @@
   .bc-tot td, .bc-tot th { white-space: nowrap; }
   .bc-tot td.bc-wrap { white-space: normal; }
   .bc-part { display: inline-block; margin: 0 10px 2px 0; }
+  .bc-win { background: color-mix(in srgb, var(--success-fg, #2e7d32) 12%, transparent); }
+  .bc-win-tag { font-size: 11px; color: var(--success-fg, #2e7d32); font-weight: 600; display: block; }
+  .bc-mix td { border-top: 2px solid var(--border-strong, #ccc); }
   .bw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; align-items: center; }
   .bw-chip { border: 1px solid var(--border-strong, #ccc); border-radius: 12px; padding: 1px 9px; font-size: 12px; cursor: pointer; background: transparent; color: inherit; }
   .bw-chip.on { background: var(--primary, #79aec8); color: #fff; border-color: transparent; }
@@ -54,22 +57,22 @@
 </style>
 <div class="spp bc">
   <div class="spf-card">
-    <div class="spf-h">⚖️ Порівняння оцінок BOM</div>
+    <div class="spf-h">{% if cross %}⚖️ Порівняння платформ: {{ res.icon_a }} {{ res.name_a }} ↔ {{ res.icon_b }} {{ res.name_b }}{% else %}⚖️ Порівняння оцінок BOM{% endif %}</div>
     <div class="bc-ab">
-      <div><span class="bc-tag">A · було</span> <a class="bc-name" href="{% url 'admin:suppliers_bomestimate_work' a.pk %}" translate="no">{{ a.name }}</a>
-        <div class="spf-muted">позицій {{ res.lines_a }} · створено {{ a.created_at|date:"d.m.Y H:i" }} · {% if a.priced_at %}ціни Mouser від {{ a.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}</div></div>
-      <div class="bc-arrow">→</div>
-      <div><span class="bc-tag">B · стало</span> <a class="bc-name" href="{% url 'admin:suppliers_bomestimate_work' b.pk %}" translate="no">{{ b.name }}</a>
-        <div class="spf-muted">позицій {{ res.lines_b }} · створено {{ b.created_at|date:"d.m.Y H:i" }} · {% if b.priced_at %}ціни Mouser від {{ b.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}</div></div>
+      <div><span class="bc-tag">{% if cross %}A · {{ res.icon_a }} {{ res.name_a }}{% else %}A · було{% endif %}</span> <a class="bc-name" href="{% url 'admin:suppliers_bomestimate_work' a.pk %}" translate="no">{{ a.name }}</a>
+        <div class="spf-muted">позицій {{ res.lines_a }} · створено {{ a.created_at|date:"d.m.Y H:i" }} · {% if a.priced_at %}ціни {{ res.name_a }} від {{ a.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}</div></div>
+      <div class="bc-arrow">{% if cross %}↔{% else %}→{% endif %}</div>
+      <div><span class="bc-tag">{% if cross %}B · {{ res.icon_b }} {{ res.name_b }}{% else %}B · стало{% endif %}</span> <a class="bc-name" href="{% url 'admin:suppliers_bomestimate_work' b.pk %}" translate="no">{{ b.name }}</a>
+        <div class="spf-muted">позицій {{ res.lines_b }} · створено {{ b.created_at|date:"d.m.Y H:i" }} · {% if b.priced_at %}ціни {{ res.name_b }} від {{ b.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}</div></div>
     </div>
     {% if res.rate_note %}<div class="spf-warn" style="margin-top:8px">💱 {{ res.rate_note }}</div>{% endif %}
     {% if settings_diff %}<div class="spf-warn" style="margin-top:8px">⚠️ Оцінки рахуються з різними налаштуваннями «⚙️ Як рахувати» — суми через це теж різні: {{ settings_diff|join:"; " }}</div>{% endif %}
     {% if res.matched_by_refs %}<div class="spf-muted" style="margin-top:6px">🔁 За позначеннями зіставлено позицій: {{ res.matched_by_refs }} — на тих самих місцях стоїть інша деталь.</div>{% endif %}
     <form method="get" class="spf-row bc-form">
       <input type="hidden" name="keep" value="1">
-      <label>A <select name="a">{% for o in others %}<option value="{{ o.pk }}"{% if o.pk == a.pk %} selected{% endif %} translate="no">{{ o.name }} · {{ o.created_at|date:"d.m.Y" }}</option>{% endfor %}</select></label>
-      <label>B <select name="b">{% for o in others %}<option value="{{ o.pk }}"{% if o.pk == b.pk %} selected{% endif %} translate="no">{{ o.name }} · {{ o.created_at|date:"d.m.Y" }}</option>{% endfor %}</select></label>
-      <label title="Обидві оцінки рахуються на цих тиражах — кожна зі своїми налаштуваннями, без запитів до Mouser">Тиражі <input name="boards" value="{{ boards_text }}"></label>
+      <label>A <select name="a">{% for o in others %}<option value="{{ o.pk }}"{% if o.pk == a.pk %} selected{% endif %} translate="no">{{ o.icon }} {{ o.name }} · {{ o.created_at|date:"d.m.Y" }}</option>{% endfor %}</select></label>
+      <label>B <select name="b">{% for o in others %}<option value="{{ o.pk }}"{% if o.pk == b.pk %} selected{% endif %} translate="no">{{ o.icon }} {{ o.name }} · {{ o.created_at|date:"d.m.Y" }}</option>{% endfor %}</select></label>
+      <label title="Обидві оцінки рахуються на цих тиражах — кожна зі своїми налаштуваннями, без запитів до Mouser / DigiKey">Тиражі <input name="boards" value="{{ boards_text }}"></label>
       <button type="submit" class="default">⚖️ Порівняти</button>
       <a href="{{ swap_url }}" title="A ↔ B">⇄ Поміняти місцями</a>
       <a class="button" href="{{ xlsx_url }}">⬇ Excel</a>
@@ -79,17 +82,22 @@
   <div class="spf-card">
     <div class="spf-h">💶 Суми за тиражами</div>
     <table class="spf-table bc-tot">
-      <tr><th>Тираж</th><th>A, {{ currency }}</th><th>B, {{ currency }}</th><th>Різниця B − A</th><th>За 1 шт: A → B</th><th>Звідки різниця</th><th>Без ціни · мало на складі Mouser</th></tr>
+      <tr><th>Тираж</th><th>{% if cross %}{{ res.icon_a }} {{ res.name_a }}{% else %}A{% endif %}, {{ currency }}</th><th>{% if cross %}{{ res.icon_b }} {{ res.name_b }}{% else %}B{% endif %}, {{ currency }}</th><th>Різниця B − A</th><th>За 1 шт: A → B</th>{% if cross %}<th title="Кожна позиція — на тій платформі, де вона дешевша для цього тиражу">🏆 Кожну там, де дешевше</th>{% else %}<th>Звідки різниця</th>{% endif %}<th>Без ціни · мало на складі</th></tr>
       {% for t in totals %}<tr>
         <td><b>{{ t.boards }} шт</b></td>
         <td>{{ t.a_t }}</td><td>{{ t.b_t }}</td>
         <td><span class="{% if t.diff > 0 %}bc-up{% elif t.diff < 0 %}bc-down{% endif %}">{{ t.diff_t }}</span>{% if t.pct_t %} <span class="spf-muted">({{ t.pct_t }})</span>{% endif %}</td>
         <td>{{ t.a_pb }} → {{ t.b_pb }}</td>
-        <td class="bc-wrap">{% for label, text, v in t.parts %}<span class="bc-part">{{ label }} <span class="{% if v > 0 %}bc-up{% elif v < 0 %}bc-down{% endif %}">{{ text }}</span></span>{% empty %}<span class="spf-muted">—</span>{% endfor %}</td>
+        {% if cross %}{% with m=t.mix_v %}<td class="bc-wrap"><b>{{ m.total_t }} {{ currency }}</b> <span class="spf-muted">({{ m.per_board_t }} за 1 шт)</span>
+          <div class="bw-small">{{ res.icon_a }} {{ res.name_a }}: {{ m.a }} поз. · {{ res.icon_b }} {{ res.name_b }}: {{ m.b }} поз.{% if m.missing %} · <span class="bw-bad">✗ без ціни на обох: {{ m.missing }}</span>{% endif %}</div>
+          <div class="bw-small">економія: проти «все на {{ res.name_a }}» <span class="bc-down">{{ m.save_a_t }}</span> · проти «все на {{ res.name_b }}» <span class="bc-down">{{ m.save_b_t }}</span></div>
+          <div class="bw-small">📗 Файли лише з цими позиціями: <a href="{{ pick_url }}&amp;side=a&amp;n={{ t.boards }}">{{ res.name_a }}</a> · <a href="{{ pick_url }}&amp;side=b&amp;n={{ t.boards }}">{{ res.name_b }}</a></div></td>{% endwith %}
+        {% else %}<td class="bc-wrap">{% for label, text, v in t.parts %}<span class="bc-part">{{ label }} <span class="{% if v > 0 %}bc-up{% elif v < 0 %}bc-down{% endif %}">{{ text }}</span></span>{% empty %}<span class="spf-muted">—</span>{% endfor %}</td>{% endif %}
         <td class="bc-wrap spf-muted">A: ✗ {{ t.a_missing }} · ⚠️ {{ t.a_short }}{% if t.a_lead %} (до {{ t.a_lead }} дн.){% endif %}<br>B: ✗ {{ t.b_missing }} · ⚠️ {{ t.b_short }}{% if t.b_lead %} (до {{ t.b_lead }} дн.){% endif %}</td>
       </tr>{% endfor %}
     </table>
     <div class="spf-muted" style="margin-top:6px">«+» — B дорожча (червоним), «−» — дешевша (зеленим). Суми — як на сторінці оцінки: позиції «✗ без ціни» в них не входять, 📦 з нашого складу — 0.</div>
+    {% if cross %}<div class="spf-muted" style="margin-top:4px">🏆 «Кожну там, де дешевше» — лише ціни деталей: два замовлення — дві доставки (і в кожного свій поріг безкоштовної доставки), тож для кількох дешевих позицій вигідніше лишитися на одній платформі. Позиція без ціни на одній платформі береться там, де ціна є, однакова ціна — на {{ res.name_a }}.</div>{% endif %}
   </div>
 
   <div class="spf-card" style="overflow:auto">
@@ -100,16 +108,17 @@
       <span class="bc-sort" id="bc-sort">Порядок: <button type="button" class="on" data-s="pos">за позицією</button> <button type="button" data-s="diff" title="Спершу позиції, що найбільше змінили суму тиражу {{ last_boards }} шт">за різницею ({{ last_boards }} шт)</button></span>
     </div>
     <table class="bw-t bc-t" id="bc-table">
-      <thead><tr><th>Фото</th><th>Що змінилось</th><th>A · було</th><th>B · стало</th>
+      <thead><tr><th>Фото</th><th>Що змінилось</th><th>{% if cross %}A · {{ res.icon_a }} {{ res.name_a }}{% else %}A · було{% endif %}</th><th>{% if cross %}B · {{ res.icon_b }} {{ res.name_b }}{% else %}B · стало{% endif %}</th>
         {% for n in res.boards %}<th class="bw-cell">{{ n }} шт: A → B, {{ currency }}</th>{% endfor %}</tr></thead>
       <tbody>
       {% for r in rows %}<tr class="bc-{{ r.kind }}" data-k="{{ r.kind }}" data-i="{{ forloop.counter }}" data-d="{{ r.sort_diff }}">
-        <td>{% if r.image %}<a class="bw-pic" href="{{ r.url|default:r.image }}" target="_blank" rel="noopener noreferrer" title="Фото Mouser — відкрити деталь на Mouser"><img class="bw-im" src="{{ r.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"><img class="bw-big" src="{{ r.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>{% else %}<span class="bw-pic-none" title="Немає фото"></span>{% endif %}</td>
+        <td>{% if r.image %}<a class="bw-pic" href="{{ r.url|default:r.image }}" target="_blank" rel="noopener noreferrer" title="Фото деталі — відкрити на сайті платформи"><img class="bw-im" src="{{ r.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"><img class="bw-big" src="{{ r.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>{% else %}<span class="bw-pic-none" title="Немає фото"></span>{% endif %}</td>
         <td><span class="bc-k bc-k-{{ r.kind }}">{{ r.label }}</span>
           {% if r.flags %}<ul class="bc-flags">{% for f in r.flags %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}</td>
-        <td>{% include "admin/suppliers/_bom_cmp_side.html" with s=r.a_v %}</td>
-        <td>{% include "admin/suppliers/_bom_cmp_side.html" with s=r.b_v %}</td>
-        {% for c in r.cells %}<td class="bw-cell">
+        <td>{% include "admin/suppliers/_bom_cmp_side.html" with s=r.a_v pname=res.name_a %}</td>
+        <td>{% include "admin/suppliers/_bom_cmp_side.html" with s=r.b_v pname=res.name_b %}</td>
+        {% for c in r.cells %}<td class="bw-cell{% if c.cheaper %} bc-win{% endif %}">
+          {% if c.cheaper == 'a' %}<span class="bc-win-tag">🏆 {{ res.name_a }}</span>{% elif c.cheaper == 'b' %}<span class="bc-win-tag">🏆 {{ res.name_b }}</span>{% endif %}
           {{ c.a_total|default:"—" }} → {{ c.b_total|default:"—" }}
           {% if c.diff %}<span class="{% if c.diff > 0 %}bc-up{% else %}bc-down{% endif %}">{{ c.diff_t }}</span>{% endif %}
           {% if c.a %}<span class="bw-small {{ c.a.cls }}">A: {{ c.a.text }}</span>{% endif %}

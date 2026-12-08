@@ -81,9 +81,12 @@
   @media (max-width: 900px) { .bw-mail-grid { grid-template-columns: 1fr; } }
   .bw-cmp { display: inline-flex; gap: 6px; align-items: center; }
   .bw-cmp select { max-width: 320px; }
+  .bw-plats { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bw-plats .bw-plat { padding: 2px 8px; border-radius: 12px; border: 1px solid var(--hairline-color, #ccc); }
+  .bw-plats .bw-plat.on { border-color: var(--primary, #79aec8); font-weight: 600; }
 </style>
 <div class="spp bw">
-  {% if job %}<div class="spf-card bw-job" id="bw-job" data-url="{% url 'admin:suppliers_bomestimate_job' est.pk job %}">⏳ Шукаю деталі на Mouser… <span id="bw-job-t"></span></div>{% endif %}
+  {% if job %}<div class="spf-card bw-job" id="bw-job" data-url="{% url 'admin:suppliers_bomestimate_job' est.pk job %}">⏳ Шукаю деталі на {{ P.name }}… <span id="bw-job-t"></span></div>{% endif %}
   <div class="spf-card bw-msg" id="bw-msg" hidden></div>
   {% if est.error %}<div class="spf-card spf-bad">⚠️ {{ est.error }}</div>{% endif %}
 
@@ -92,8 +95,13 @@
     <div class="spf-muted">{{ est.get_source_display }}{% if est.source_name %} · <span translate="no">{{ est.source_name }}</span>{% endif %}
       {% if est.product %} · виріб <a href="{% url 'admin:inventory_product_change' est.product.pk %}" translate="no">{{ est.product.sku }}</a>{% endif %}
       {% if est.project %} · проєкт <a href="{% url 'admin:projects_project_change' est.project.pk %}" translate="no">{{ est.project }}</a>{% endif %}
-      · позицій {{ counts.lines }} · {% if est.priced_at %}ціни Mouser від {{ est.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}
+      · {{ P.icon }} {{ P.name }} · позицій {{ counts.lines }} · {% if est.priced_at %}ціни {{ P.name }} від {{ est.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}
       {% if est.owner %} · <span translate="no">{{ est.owner.get_full_name|default:est.owner.username }}</span>{% endif %}</div>
+    {% if siblings %}<div class="bw-plats" title="Той самий BOM — окрема оцінка на кожній платформі">
+      <span class="spf-muted">Той самий BOM:</span> <span class="bw-plat on">{{ P.icon }} {{ P.name }}</span>
+      {% for s in siblings %}<a class="bw-plat" href="{{ s.url }}">{{ s.icon }} {{ s.name }}{% if s.pricing %} ⏳{% endif %}</a>{% endfor %}
+      {% for s in siblings %}<a class="button" href="{{ s.compare }}" title="Де дешевше кожна позиція й увесь тираж: {{ P.name }} проти {{ s.name }}">⚖️ Порівняти платформи</a>{% endfor %}
+    </div>{% endif %}
     <div class="bw-tiles" style="margin-top:10px">
       {% for v in variants %}
       <div class="bw-tile{% if est.cart_boards == v.boards %} bw-cart{% endif %}">
@@ -101,7 +109,7 @@
         <b>{{ v.total_t }} {{ currency }}</b>
         <span class="spf-muted">{{ v.per_board_t }} {{ currency }} за 1 шт</span>
         {% if v.missing %}<div class="bw-bad">✗ без ціни / не знайдено: {{ v.missing }}</div>{% endif %}
-        {% if v.short %}<div class="bw-warn">⚠️ мало на складі Mouser: {{ v.short }}{% if v.lead_days %} · строк до {{ v.lead_days }} дн.{% endif %}</div>{% endif %}
+        {% if v.short %}<div class="bw-warn">⚠️ мало на складі {{ P.name }}: {{ v.short }}{% if v.lead_days %} · строк до {{ v.lead_days }} дн.{% endif %}</div>{% endif %}
         {% if v.from_stock %}<div class="spf-muted">📦 з нашого складу: {{ v.from_stock }}</div>{% endif %}
         {% if est.cart_boards == v.boards %}<div class="spf-muted">🛒 кошик Mouser</div>{% endif %}
       </div>
@@ -114,7 +122,7 @@
       {% if counts.none %}<button type="button" class="bw-chip" data-f="none">✗ Не знайдено {{ counts.none }}</button>{% endif %}
       {% if counts.obsolete %}<button type="button" class="bw-chip" data-f="obsolete">⛔ Застарілі {{ counts.obsolete }}</button>{% endif %}
       {% if counts.skipped %}<button type="button" class="bw-chip" data-f="skip">— Не купувати {{ counts.skipped }}</button>{% endif %}
-      {% if marks.short %}<button type="button" class="bw-chip" data-f="short" title="На складі Mouser менше, ніж треба хоча б на один тираж — решта прийде за строком поставки">⚠️ Мало на складі Mouser {{ marks.short }}</button>{% endif %}
+      {% if marks.short %}<button type="button" class="bw-chip" data-f="short" title="На складі {{ P.name }} менше, ніж треба хоча б на один тираж — решта прийде за строком поставки">⚠️ Мало на складі {{ P.name }} {{ marks.short }}</button>{% endif %}
       {% if marks.chosen %}<button type="button" class="bw-chip" data-f="chosen" title="Деталь вибрала людина — Minerva запам’ятала вибір для цього MPN">✋ Вибрано вручну {{ marks.chosen }}</button>{% endif %}
       {% if marks.break %}<button type="button" class="bw-chip" data-f="break" title="Купуємо більше, бо за наступним ступенем ціни це дешевше або так само">💡 Ступінь ціни {{ marks.break }}</button>{% endif %}
       {% if marks.stock %}<button type="button" class="bw-chip" data-f="stock" title="Частину або все беремо з нашого складу Minerva">📦 З нашого складу {{ marks.stock }}</button>{% endif %}
@@ -122,18 +130,18 @@
     <details class="bw-legend" id="bw-legend">
       <summary>ℹ️ Що означають значки</summary>
       <ul>
-        <li><b>✅</b> — на складі Mouser вистачає на цей тираж.</li>
-        <li><b>⚠️</b> — на складі Mouser менше, ніж треба купити на цей тираж: решту Mouser довезе за строком
-          поставки (дн. — біля деталі). У підсумку тиражу — «мало на складі Mouser: N · строк до … дн.».</li>
+        <li><b>✅</b> — на складі {{ P.name }} вистачає на цей тираж.</li>
+        <li><b>⚠️</b> — на складі {{ P.name }} менше, ніж треба купити на цей тираж: решту {{ P.name }} довезе за строком
+          поставки (дн. — біля деталі). У підсумку тиражу — «мало на складі {{ P.name }}: N · строк до … дн.».</li>
         <li><b>✋</b> — деталь вибрала людина (з «інші варіанти», 🔎 або 🔁). Minerva запам’ятала вибір для цього MPN
           і в наступних оцінках візьме його сама.</li>
         <li><b>❔</b> — біля деталі: кілька схожих деталей, Minerva не певна — перевірте й виберіть ✋; у колонці тиражу:
-          Mouser не дав ціни.</li>
+          {{ P.name }} не дав ціни.</li>
         <li><b>💡 ступінь ціни</b> — купуємо більше, ніж треба, бо за наступним ступенем ціни це дешевше або так само
           (наведіть мишку — скільки й за скільки). Вимкнути — «💡 Брати вигідніший ступінь ціни» в «⚙️ Як рахувати».</li>
         <li><b>📦</b> — частину або все беремо з нашого складу Minerva (галочка «Враховувати наш склад»).</li>
         <li><b>⛔</b> — деталь застаріла або знята з виробництва — «🔁 Знайти заміну».</li>
-        <li><b>✗</b> — не знайдено на Mouser — «🔁 Знайти заміну» або 🔎; у суми не входить.</li>
+        <li><b>✗</b> — не знайдено на {{ P.name }} — «🔁 Знайти заміну» або 🔎; у суми не входить.</li>
         <li><b>—</b> — не купуємо (🚫: DNP, не ставиться або є своє).</li>
       </ul>
       <div class="spf-muted">Фільтри вгорі показують лише рядки з цим значком; ще раз «Усі» — усі рядки.</div>
@@ -141,24 +149,24 @@
     <div class="spf-row">
       {% if can_change %}
       <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline">{% csrf_token %}
-        <input type="hidden" name="do" value="price"><button type="submit" class="default" {% if not has_search_key %}disabled title="Немає ключа Search API"{% endif %}>🔄 Перерахувати з Mouser</button></form>
+        <input type="hidden" name="do" value="price"><button type="submit" class="default" {% if not has_search_key %}disabled title="{{ search_missing }}"{% endif %}>🔄 Перерахувати з {{ P.name }}</button></form>
       <button type="button" id="bw-add">＋ Позиція</button>
       {% if alt_targets %}
       <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline-flex;gap:6px;align-items:center">{% csrf_token %}
         <input type="hidden" name="do" value="alt_all">
-        <button type="submit" {% if not has_search_key %}disabled{% endif %} title="{% if not has_search_key %}Немає ключа Search API · {% endif %}Для позицій «не знайдено» й застарілих: аналоги на Mouser за параметрами з опису (номінал, допуск, корпус, крок, контакти…) — до {{ alt_max }} позицій за раз">🔁 Знайти заміни ({{ alt_targets }})</button>
-        {% if ai_ready %}<label class="spf-muted" title="AI розшифрує MPN і назве відомі аналоги інших виробників — Minerva перевірить кожен на Mouser"><input type="checkbox" name="ai" class="bw-ai-pref"> 🧠 з AI</label>{% endif %}
+        <button type="submit" {% if not has_search_key %}disabled{% endif %} title="{% if not has_search_key %}{{ search_missing }} · {% endif %}Для позицій «не знайдено» й застарілих: аналоги на {{ P.name }} за параметрами з опису (номінал, допуск, корпус, крок, контакти…) — до {{ alt_max }} позицій за раз">🔁 Знайти заміни ({{ alt_targets }})</button>
+        {% if ai_ready %}<label class="spf-muted" title="AI розшифрує MPN і назве відомі аналоги інших виробників — Minerva перевірить кожен на {{ P.name }}"><input type="checkbox" name="ai" class="bw-ai-pref"> 🧠 з AI</label>{% endif %}
         <label class="spf-muted" title="Якщо знайдено деталь з такими самими параметрами в наявності — поставити її в позицію зі станом «❔ перевірте»"><input type="checkbox" name="propose" checked> підставити найкращу</label>
       </form>
       {% endif %}
       {% endif %}
       <a class="button" href="{% url 'admin:suppliers_bomestimate_export' est.pk %}">⬇ Excel</a>
-      <button type="button" class="bw-mail-open" title="BOM і розрахунок Mouser у вкладеннях: перегляд листа, чернетка або одразу зі своєї скриньки">✉️ Надіслати листом</button>
+      <button type="button" class="bw-mail-open" title="BOM і розрахунок {{ P.name }} у вкладеннях: перегляд листа, чернетка або одразу зі своєї скриньки">✉️ Надіслати листом</button>
       <button type="button" class="bw-cols-open" title="Які колонки класти у файли Excel і CSV — ваш вибір, для всіх оцінок">⚙ Колонки{% if cols.custom.estimate %} {{ cols.estimate_n }}/{{ cols.estimate_all }}{% endif %}</button>
-      <a href="{{ orders_url }}">📜 Замовлення Mouser</a>
+      {% if P.orders %}<a href="{{ orders_url }}">📜 Замовлення Mouser</a>{% endif %}
       {% if others %}<form method="get" action="{% url 'admin:suppliers_bomestimate_compare' %}" class="bw-cmp" title="Що змінилось між двома оцінками: додані, прибрані, замінені позиції, кількості й суми кожного тиражу. «Було» — старіша з двох">
         <input type="hidden" name="a" value="{{ est.pk }}">
-        <select name="b" aria-label="Порівняти з оцінкою">{% for o in others %}<option value="{{ o.pk }}" translate="no">{{ o.name }} · {{ o.created_at|date:"d.m.Y" }}</option>{% endfor %}</select>
+        <select name="b" aria-label="Порівняти з оцінкою">{% for o in others %}<option value="{{ o.pk }}" translate="no">{{ o.icon }} {{ o.name }} · {{ o.created_at|date:"d.m.Y" }}</option>{% endfor %}</select>
         <button type="submit">⚖️ Порівняти</button></form>{% endif %}
     </div>
   </div>
@@ -179,7 +187,7 @@
         <label><input type="checkbox" name="optimize_breaks" {% if est.optimize_breaks %}checked{% endif %}> 💡 Брати вигідніший ступінь ціни</label>
       </div>
       <div class="spf-wide"><label>Примітки <textarea name="notes" rows="2">{{ est.notes }}</textarea></label></div>
-      <div class="spf-row"><button type="submit">💾 Зберегти й порахувати</button><span class="spf-muted">Без запитів до Mouser — з уже знайдених цін.</span></div>
+      <div class="spf-row"><button type="submit">💾 Зберегти й порахувати</button><span class="spf-muted">Без запитів до {{ P.name }} — з уже знайдених цін.</span></div>
     </form>
   </details>
   {% endif %}
@@ -187,7 +195,7 @@
   <div class="spf-card" style="overflow:auto">
     <table class="bw-t" id="bw-table">
       <thead><tr>
-        <th>№</th><th class="bw-picc" title="Фото деталі Mouser (наведіть — більше), інакше фото товару Minerva">Фото</th><th>Позначення</th><th>Що (MPN · виробник · опис)</th><th>На 1</th><th>Деталь Mouser</th><th>Наш склад</th>
+        <th>№</th><th class="bw-picc" title="Фото деталі {{ P.name }} (наведіть — більше), інакше фото товару Minerva">Фото</th><th>Позначення</th><th>Що (MPN · виробник · опис)</th><th>На 1</th><th>Деталь {{ P.name }}</th><th>Наш склад</th>
         {% for b in boards %}<th class="bw-cell">{{ b }} шт: купити · сума, {{ currency }}</th>{% endfor %}
         <th>📜 Купували</th>{% if can_change %}<th></th>{% endif %}
       </tr></thead>
@@ -207,6 +215,7 @@
             <a href="{{ p.url }}" target="_blank" rel="noopener" class="bw-mpn" translate="no">{{ p.mouser_pn }}</a>
             {% if ln.match == 'chosen' %}<span title="Вибрано вручну">✋</span>{% elif ln.match == 'several' %}<span class="bw-warn" title="Кілька варіантів — перевірте">❔</span>{% endif %}
             {% if p.mpn and p.mpn != ln.mpn %}<div class="bw-small" translate="no">MPN {{ p.mpn }} · {{ p.manufacturer }}</div>{% endif %}
+            {% if p.package %}<div class="bw-small" title="Пакування DigiKey">📦 <span translate="no">{{ p.package }}</span>{% if p.marketplace %} · Marketplace{% if p.seller %} (<span translate="no">{{ p.seller }}</span>){% endif %}{% endif %}</div>{% endif %}
             <div class="bw-small">на складі {{ p.stock }}{% if p.on_order %} · очікується {% for o in p.on_order|slice:":2" %}{{ o.qty }} ({{ o.date }}){% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
               · min {{ p.min }}{% if p.mult > 1 %} · кратно {{ p.mult }}{% endif %}{% if p.lead_days %} · строк {{ p.lead_days }} дн.{% elif p.lead_time %} · строк {{ p.lead_time }}{% endif %}</div>
             {% if p.obsolete %}<div class="bw-bad">⛔ {{ p.lifecycle|default:"знято з виробництва" }}{% if p.replacement %} · заміна <span translate="no">{{ p.replacement }}</span>{% endif %}</div>
@@ -216,7 +225,7 @@
             {% if p.datasheet %}<a class="bw-small" href="{{ p.datasheet }}" target="_blank" rel="noopener">📄 даташит</a>{% endif %}
           {% elif ln.skip %}<span class="spf-muted">не купуємо</span>
           {% elif ln.match == 'error' %}<span class="bw-bad">⚠️ помилка пошуку</span>{% if can_change %}<br><button type="button" class="bw-alt-btn bw-alt" data-line="{{ ln.pk }}">🔁 Знайти заміну</button>{% endif %}
-          {% elif ln.match == 'none' %}<span class="bw-bad">✗ не знайдено</span>{% if can_change %}<br><button type="button" class="bw-alt-btn bw-alt" data-line="{{ ln.pk }}" title="Аналоги на Mouser за параметрами з опису">🔁 Знайти заміну</button>{% endif %}
+          {% elif ln.match == 'none' %}<span class="bw-bad">✗ не знайдено</span>{% if can_change %}<br><button type="button" class="bw-alt-btn bw-alt" data-line="{{ ln.pk }}" title="Аналоги на {{ P.name }} за параметрами з опису">🔁 Знайти заміну</button>{% endif %}
           {% else %}<span class="spf-muted">ще не шукали</span>{% endif %}
           {% if ln.candidates and can_change %}
           <details class="bw-cands"><summary>інші варіанти ({{ ln.candidates|length }})</summary>
@@ -238,8 +247,8 @@
         {% endfor %}
         <td>{% for b in r.before %}<div class="bw-small"><a href="{% url 'admin:inventory_purchaseorder_change' b.po_id %}">{{ b.po }}</a> {{ b.date|date:"m.Y" }} · {{ b.qty_t }} шт{% if b.unit_t %} × {{ b.unit_t }} {{ b.currency }}{% endif %}{% if b.supplier %} · <span translate="no">{{ b.supplier }}</span>{% endif %}</div>{% empty %}<span class="spf-muted">—</span>{% endfor %}</td>
         {% if can_change %}<td class="bw-acts" style="white-space:nowrap">
-          <button type="button" class="bw-find" data-line="{{ ln.pk }}" data-q="{{ ln.mpn|default:ln.description }}" title="Знайти іншу деталь на Mouser">🔎</button>
-          <button type="button" class="bw-alt" data-line="{{ ln.pk }}" title="Знайти заміну — аналоги на Mouser за параметрами">🔁</button>
+          <button type="button" class="bw-find" data-line="{{ ln.pk }}" data-q="{{ ln.mpn|default:ln.description }}" title="Знайти іншу деталь на {{ P.name }}">🔎</button>
+          <button type="button" class="bw-alt" data-line="{{ ln.pk }}" title="Знайти заміну — аналоги на {{ P.name }} за параметрами">🔁</button>
           <button type="button" class="bw-edit" data-edit="{{ r.edit }}" title="Змінити позицію">✏️</button>
           <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline">{% csrf_token %}
             <input type="hidden" name="do" value="skip"><input type="hidden" name="line" value="{{ ln.pk }}">
@@ -252,22 +261,24 @@
   </div>
 
   <div class="spf-card" id="cart">
-    <div class="spf-h">🛒 Кошик Mouser і закупівля</div>
+    <div class="spf-h">{% if P.cart %}🛒 Кошик Mouser і закупівля{% else %}🛒 Купити на {{ P.name }}{% endif %}</div>
     {% if can_change %}
-    <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" class="spf-row">{% csrf_token %}
+    {% if P.cart %}<form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" class="spf-row">{% csrf_token %}
       <input type="hidden" name="do" value="cart">
       Тираж: <select name="boards">{% for b in boards %}<option value="{{ b }}" {% if est.cart_boards == b %}selected{% endif %}>{{ b }} шт</option>{% endfor %}</select>
       {% if can_po %}<label><input type="checkbox" name="draft_po" checked> 🗒️ Чернетка закупівлі (PO)</label>{% endif %}
       <button type="submit" class="default" {% if not has_order_key %}disabled title="Немає ключа Cart / Order API"{% endif %}>{% if est.cart_key %}🔁 Оновити кошик Mouser{% else %}🛒 Створити кошик Mouser{% endif %}</button>
-    </form>
+    </form>{% endif %}
     <div class="spf-row bw-upload">
-      <span title="Файл для mouser.de → BOM Tool / Price &amp; Availability Assistant: перший рядок — назви колонок (Mouser Part Number, Quantity, Customer Part Number, Manufacturer Part Number…), далі — що купити на тираж; не знайдені на Mouser — з MPN і виробником, сайт спробує знайти їх сам">⬇ Для сайту Mouser:</span>
+      {% if P.cart %}<span title="Файл для mouser.de → BOM Tool / Price &amp; Availability Assistant: перший рядок — назви колонок (Mouser Part Number, Quantity, Customer Part Number, Manufacturer Part Number…), далі — що купити на тираж; не знайдені на Mouser — з MPN і виробником, сайт спробує знайти їх сам">⬇ Для сайту Mouser:</span>
+      {% else %}<span title="Файл для {{ P.site }} → BOM Manager: перший рядок — назви колонок (Digi-Key Part Number, Quantity, Customer Reference, Manufacturer Part Number…), далі — що купити на тираж; не знайдені на DigiKey — з MPN і виробником">⬇ Для сайту DigiKey:</span>{% endif %}
       {% for b in boards %}<span class="bw-up"><a class="button" href="{% url 'admin:suppliers_bomestimate_mouser_xlsx' est.pk %}?boards={{ b }}">📗 Excel {{ b }} шт</a>
         <a href="{% url 'admin:suppliers_bomestimate_csv' est.pk %}?boards={{ b }}" class="spf-muted">CSV</a></span>{% endfor %}
-      <button type="button" class="bw-cols-open" title="Які колонки класти у файл для mouser.de — ваш вибір, для всіх оцінок">⚙ Колонки{% if cols.custom.upload %} {{ cols.upload_n }}/{{ cols.upload_all }}{% endif %}</button>
+      <button type="button" class="bw-cols-open" title="Які колонки класти у файл для {{ P.site }} — ваш вибір, для всіх оцінок">⚙ Колонки{% if cols.custom.upload %} {{ cols.upload_n }}/{{ cols.upload_all }}{% endif %}</button>
     </div>
-    <div class="spf-muted">На mouser.de: «Konto &amp; Bestellungen» → <b>BOM Tool</b> (або Price &amp; Availability Assistant) → завантажте файл → «Zeilenpositionen beginnen in Reihe» = <b>2</b> (у рядку 1 — назви колонок) → над колонками виберіть, що в них: Mouser-Teile-Nr., Menge, Kunden-Teile-Nr., Herst.-Teile-Nr. → у кошик. Customer Part Number (до 21 знака) Mouser друкує на пакетиках.</div>
-    {% if not has_order_key %}<div class="spf-muted">Кошик через API потребує ключа Cart / Order API. Без нього — «📗 Excel» для тиражу і завантажте його на mouser.de (BOM Tool).</div>{% endif %}
+    {% if not P.cart %}<div class="spf-muted">На {{ P.site }}: увійдіть → <b>BOM Manager</b> («Upload a BOM» / «Create from file») → виберіть файл → перевірте, що DigiKey зіставив колонки (Digi-Key Part Number, Quantity, Customer Reference, Manufacturer Part Number) → «Add to Cart». Кошик і замовлення через API DigiKey Minerva не робить — оформлюєте на сайті.</div>
+    {% else %}<div class="spf-muted">На mouser.de: «Konto &amp; Bestellungen» → <b>BOM Tool</b> (або Price &amp; Availability Assistant) → завантажте файл → «Zeilenpositionen beginnen in Reihe» = <b>2</b> (у рядку 1 — назви колонок) → над колонками виберіть, що в них: Mouser-Teile-Nr., Menge, Kunden-Teile-Nr., Herst.-Teile-Nr. → у кошик. Customer Part Number (до 21 знака) Mouser друкує на пакетиках.</div>{% endif %}
+    {% if P.cart and not has_order_key %}<div class="spf-muted">Кошик через API потребує ключа Cart / Order API. Без нього — «📗 Excel» для тиражу і завантажте його на mouser.de (BOM Tool).</div>{% endif %}
     {% endif %}
     {% if est.cart_key %}
       <div class="spf-muted">Кошик <span translate="no">{{ est.cart_key }}</span> на {{ est.cart_boards }} шт · прочитано {{ est.cart_at|date:"d.m.Y H:i" }}
@@ -306,9 +317,9 @@
       </div>
       <div class="bw-mail-att">
         <b>Вкладення:</b>
-        <label title="Позиції оцінки: №, позначення, кількість на 1, MPN, виробник, опис, Mouser №"><input type="checkbox" name="att" value="bom" checked> 📋 BOM</label>
-        <label title="Ціни Mouser за ступенями для кожного тиражу — колонки як у «⚙ Колонки», назви колонок мовою листа"><input type="checkbox" name="att" value="estimate" checked> 📊 Розрахунок Mouser</label>
-        <label title="Файл для mouser.de (BOM Tool) — колонки як у «⚙ Колонки»"><input type="checkbox" name="att" value="upload"> 📗 Файл для mouser.de на
+        <label title="Позиції оцінки: №, позначення, кількість на 1, MPN, виробник, опис, {{ P.name }} №"><input type="checkbox" name="att" value="bom" checked> 📋 BOM</label>
+        <label title="Ціни {{ P.name }} за ступенями для кожного тиражу — колонки як у «⚙ Колонки», назви колонок мовою листа"><input type="checkbox" name="att" value="estimate" checked> 📊 Розрахунок {{ P.name }}</label>
+        <label title="Файл для {{ P.site }} — колонки як у «⚙ Колонки»"><input type="checkbox" name="att" value="upload"> 📗 Файл для {{ P.site }} на
           <select id="bw-mail-boards">{% for b in boards %}<option value="{{ b }}">{{ b }}</option>{% endfor %}</select> шт</label>
       </div>
       <label>Тема <input id="bw-mail-subject" maxlength="500"></label>
@@ -339,10 +350,10 @@
   <div class="spf-muted">Ваш вибір — лише для вас і діє для всіх оцінок BOM.</div>
   <form method="post" action="{% url 'admin:suppliers_bomestimate_columns' %}">{% csrf_token %}
     <input type="hidden" name="est" value="{{ est.pk }}">
-    {% if can_change %}<fieldset class="bw-cols"><legend>📗 Excel і CSV для mouser.de</legend>
+    {% if can_change %}<fieldset class="bw-cols"><legend>📗 Excel і CSV для {{ P.site }}</legend>
       <input type="hidden" name="sections" value="upload">
       {% for c in cols.upload %}<label{% if c.hint %} title="{{ c.hint }}"{% endif %}><input type="checkbox" name="up" value="{{ c.key }}" {% if c.on or c.locked %}checked{% endif %} {% if c.locked %}disabled{% endif %}> {{ c.label }} <span class="bw-small" translate="no">{{ c.header }}</span></label>{% endfor %}
-      <div class="spf-muted">«Кількість» — завжди; потрібен хоча б «Mouser №» або «MPN». Без «MPN» позиції, не знайдені на Mouser, у файл не потраплять.</div>
+      <div class="spf-muted">«Кількість» — завжди; потрібен хоча б «{{ P.name }} №» або «MPN». Без «MPN» позиції, не знайдені на {{ P.name }}, у файл не потраплять.</div>
     </fieldset>{% endif %}
     <fieldset class="bw-cols"><legend>⬇ Excel усієї оцінки</legend>
       <input type="hidden" name="sections" value="estimate">
@@ -356,9 +367,9 @@
 </dialog>
 <dialog class="bw-dlg" id="bw-search">
   <form method="dialog" style="float:right"><button>✕</button></form>
-  <div class="spf-h">🔎 Деталь на Mouser</div>
-  <div class="spf-row"><input id="bw-q" style="flex:1" placeholder="MPN, Mouser № або слова (напр. 10k 0603 1%)"><button type="button" id="bw-go" class="default">Шукати</button></div>
-  <div class="spf-muted">Кожен пошук — один запит Search API (ліміт Mouser 30 на хвилину, 1000 на день).</div>
+  <div class="spf-h">🔎 Деталь на {{ P.name }}</div>
+  <div class="spf-row"><input id="bw-q" style="flex:1" placeholder="MPN, {{ P.name }} № або слова (напр. 10k 0603 1%)"><button type="button" id="bw-go" class="default">Шукати</button></div>
+  <div class="spf-muted">{% if P.cart %}Кожен пошук — один запит Search API (ліміт Mouser 30 на хвилину, 1000 на день).{% else %}Кожен пошук — один запит ProductSearch DigiKey (ліміт 120 на хвилину, 1000 на день).{% endif %}</div>
   <div class="bw-res" id="bw-res"></div>
 </dialog>
 <dialog class="bw-dlg" id="bw-editdlg">
@@ -372,7 +383,7 @@
     </div>
     <div class="spf-wide"><label>Опис <input name="description" maxlength="300"></label></div>
     <div class="spf-wide"><label>Позначення <input name="refs"></label></div>
-    <div class="spf-muted">Змінили MPN або виробника — деталь Mouser шукається заново («🔄 Перерахувати»).</div>
+    <div class="spf-muted">Змінили MPN або виробника — деталь {{ P.name }} шукається заново («🔄 Перерахувати»).</div>
     <div class="spf-row"><button type="submit" class="default">💾 Зберегти</button>
       <button type="button" class="bw-del" style="margin-left:auto">🗑 Видалити позицію</button>
       <button type="button" onclick="this.closest('dialog').close()">Скасувати</button></div>
@@ -384,14 +395,14 @@
   <div class="bw-small" id="bw-alt-what" translate="no"></div>
   <div class="bw-want" id="bw-alt-want"></div>
   <div class="spf-row">
-    {% if ai_ready %}<label title="AI розшифрує MPN (корпус, номінал, допуск) і назве відомі аналоги інших виробників — Minerva перевірить кожен на Mouser. Витрати — з бюджету AI."><input type="checkbox" id="bw-alt-ai" class="bw-ai-pref"> 🧠 AI: розшифрувати MPN і назвати відомі аналоги</label>{% endif %}
+    {% if ai_ready %}<label title="AI розшифрує MPN (корпус, номінал, допуск) і назве відомі аналоги інших виробників — Minerva перевірить кожен на {{ P.name }}. Витрати — з бюджету AI."><input type="checkbox" id="bw-alt-ai" class="bw-ai-pref"> 🧠 AI: розшифрувати MPN і назвати відомі аналоги</label>{% endif %}
     <button type="button" class="default" id="bw-alt-go">🔁 Шукати</button>
     <span class="spf-muted" id="bw-alt-state"></span>
   </div>
   <div class="spf-muted" id="bw-alt-sum"></div>
   <div class="bw-res" id="bw-alt-res"></div>
   <label class="spf-muted" id="bw-alt-more" hidden><input type="checkbox" id="bw-alt-diff"> показати й ті, що відрізняються (<span></span>)</label>
-  <div class="spf-muted" style="margin-top:6px">✓ — усі параметри з опису підтверджено в описі Mouser · ≈ — нічого не суперечить, але чогось Mouser не вказав (перевірте за даташитом) · ✗ — хоч один параметр інший. «✋ Взяти» — деталь у позицію, Minerva запам’ятає її для цього MPN.</div>
+  <div class="spf-muted" style="margin-top:6px">✓ — усі параметри з опису підтверджено в описі {{ P.name }} · ≈ — нічого не суперечить, але чогось {{ P.name }} не вказав (перевірте за даташитом) · ✗ — хоч один параметр інший. «✋ Взяти» — деталь у позицію, Minerva запам’ятає її для цього MPN.</div>
 </dialog>
 <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" id="bw-choose" hidden>{% csrf_token %}
   <input type="hidden" name="do" value="choose"><input type="hidden" name="line"><input type="hidden" name="mouser_pn"></form>
@@ -400,6 +411,7 @@
 {% endif %}
 <script>
 (function(){
+  var PN = '{{ P.name|escapejs }}';
   var d = document.getElementById('bw-mail');
   if (!d) return;
   var $ = function(id){ return document.getElementById(id); };
@@ -586,7 +598,7 @@ document.querySelectorAll('.bw-cols-open').forEach(function(b){
       sp.className = 'bw-pill ' + (c.state || '');
       var t = (c.state ? STATE[c.state] + ' ' : '') + c.text + (c.ai ? ' 🧠' : '');
       if (c.have) t += ' → ' + c.have;
-      if (c.state === 'unknown') t += ' — Mouser не вказав';
+      if (c.state === 'unknown') t += ' — ' + PN + ' не вказав';
       if (c.state === 'better') sp.title = 'Краще за потрібне';
       if (c.ai) sp.title = 'З AI (розшифровка MPN), не з опису BOM';
       sp.textContent = t;
@@ -600,7 +612,7 @@ document.querySelectorAll('.bw-cols-open').forEach(function(b){
     if (r.want && r.want.length) { pills(r.want, wantBox); wantBox.insertAdjacentHTML('afterbegin', '<span class="spf-muted">Що шукаємо:</span>'); }
     var c = r.counts || {};
     var s = '✓ такі самі: ' + (c.same || 0) + ' · ≈ схожі: ' + (c.close || 0) + ' · у наявності на ' + r.need + ' шт: ' + (c.in_stock || 0) +
-      ' · запитів до Mouser: ' + r.calls + ' · ' + r.at;
+      ' · запитів до ' + PN + ': ' + r.calls + ' · ' + r.at;
     if (r.ai && r.ai.used) s += ' · 🧠 AI' + (r.ai.cost ? ' $' + r.ai.cost : '') + (r.ai.equivalents && r.ai.equivalents.length ? ', аналогів названо: ' + r.ai.equivalents.length : '');
     if (r.ai && r.ai.error) s += ' · 🧠 ' + r.ai.error;
     if (r.note) s += ' · ⚠️ ' + r.note;
@@ -609,19 +621,19 @@ document.querySelectorAll('.bw-cols-open').forEach(function(b){
     if (r.ai && r.ai.equivalents && r.ai.equivalents.length) {
       var e = document.createElement('div'); e.className = 'bw-small';
       e.textContent = '🧠 AI назвав аналоги: ' + r.ai.equivalents.map(function(x){
-        return x.mpn + (x.manufacturer ? ' (' + x.manufacturer + ')' : '') + (x.found ? ' ✓ є на Mouser' : ' — на Mouser немає');
+        return x.mpn + (x.manufacturer ? ' (' + x.manufacturer + ')' : '') + (x.found ? ' ✓ є на ' + PN : ' — на ' + PN + ' немає');
       }).join(' · ');
       e.setAttribute('translate', 'no'); sum.appendChild(e);
     }
     if (!r.params) { var w = document.createElement('div'); w.className = 'bw-warn'; w.textContent = 'У описі позиції не знайшлося параметрів — порівнювати нема з чим. Допишіть опис (✏️) або увімкніть 🧠 AI.'; sum.appendChild(w); }
-    if (!r.parts.length) { res.textContent = 'Mouser нічого підхожого не знайшов. Запити: ' + (r.queries || []).join(' · '); return; }
+    if (!r.parts.length) { res.textContent = PN + ' нічого підхожого не знайшов. Запити: ' + (r.queries || []).join(' · '); return; }
     var t = document.createElement('table'); t.className = 'spf-table bw-alt-t';
-    t.innerHTML = '<tr><th>Вердикт</th><th>Деталь Mouser</th><th>Параметри</th><th>На складі</th><th>Ціна за ' + esc(r.need) + ' шт</th><th></th></tr>';
+    t.innerHTML = '<tr><th>Вердикт</th><th>Деталь ' + esc(PN) + '</th><th>Параметри</th><th>На складі</th><th>Ціна за ' + esc(r.need) + ' шт</th><th></th></tr>';
     var differs = 0;
     r.parts.forEach(function(p){
       var tr = document.createElement('tr');
       if (p.verdict === 'differs') { tr.className = 'bw-differs'; tr.hidden = true; differs++; }
-      var origin = (p.origin.indexOf('replacement') >= 0 ? ' · ⭐ Mouser радить як заміну' : '') + (p.origin.indexOf('ai') >= 0 ? ' · 🧠 відомий аналог' : '');
+      var origin = (p.origin.indexOf('replacement') >= 0 ? ' · ⭐ ' + PN + ' радить як заміну' : '') + (p.origin.indexOf('ai') >= 0 ? ' · 🧠 відомий аналог' : '');
       tr.innerHTML = '<td><span class="bw-v ' + esc(p.verdict) + '">' + esc(p.verdict_text) + '</span></td>' +
         '<td>' + pic(p) + '<a href="' + esc(p.url) + '" target="_blank" rel="noopener" translate="no"><b>' + esc(p.mouser_pn) + '</b></a>' +
         '<div class="bw-small" translate="no">' + esc(p.mpn) + ' · ' + esc(p.manufacturer) + '</div>' +
@@ -647,7 +659,7 @@ document.querySelectorAll('.bw-cols-open').forEach(function(b){
     var more = document.getElementById('bw-alt-more');
     more.hidden = !differs; more.querySelector('span').textContent = differs;
     document.getElementById('bw-alt-diff').checked = false;
-    if (r.queries && r.queries.length) { var q = document.createElement('div'); q.className = 'bw-small'; q.textContent = 'Запити до пошуку Mouser: «' + r.queries.join('» · «') + '»' + (r.numbers && r.numbers.length ? ' · номери: ' + r.numbers.join(', ') : ''); res.appendChild(q); }
+    if (r.queries && r.queries.length) { var q = document.createElement('div'); q.className = 'bw-small'; q.textContent = 'Запити до пошуку ' + PN + ': «' + r.queries.join('» · «') + '»' + (r.numbers && r.numbers.length ? ' · номери: ' + r.numbers.join(', ') : ''); res.appendChild(q); }
   }
   document.getElementById('bw-alt-diff').addEventListener('change', function(e){
     document.querySelectorAll('#bw-alt-res tr.bw-differs').forEach(function(tr){ tr.hidden = !e.target.checked; });

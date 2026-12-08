@@ -22,12 +22,12 @@
   .bn-map tr.bn-skip td.bn-st { text-decoration: none; }
   .bn-stale .bn-st { opacity: .35; }
   .bn-sum { margin-top: 6px; }
+  .bn-plats { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 8px; }
+  .bn-plats label { display: inline-flex; gap: 6px; align-items: center; flex: none; white-space: nowrap; }
+  .bn-plats label input { width: auto; margin: 0; flex: none; }
+  .bn-plats label .spf-muted { white-space: normal; }
 </style>
 <div class="spp">
-  {% if not cfg.search_key %}
-  <div class="spf-card spf-warn">⚠️ Ключа Mouser Search API ще немає — BOM збережеться, а ціни порахуються після того, як адміністратор впише ключ у
-    {% if is_admin %}<a href="{{ settings_url }}">🔌 Підключення Mouser</a>{% else %}«🔌 Підключення Mouser»{% endif %}.</div>
-  {% endif %}
 
   {% if table %}
   <form method="post" class="spf-card">{% csrf_token %}
@@ -64,15 +64,16 @@
         });
       })();
     </script>
+    {% include "admin/suppliers/_bom_platforms.html" %}
     <div class="spf-row">
-      <button type="submit" class="default">🧮 Створити оцінку й знайти на Mouser</button>
+      <button type="submit" class="default">🧮 Створити оцінку й знайти деталі</button>
       <a href="{% url 'admin:suppliers_bomestimate_new' %}">← Інший файл</a>
     </div>
   </form>
   {% else %}
   <form method="post" enctype="multipart/form-data" class="spf-card">{% csrf_token %}
     <div class="spf-h">Крок 1 · Звідки BOM</div>
-    <div class="spf-muted">Excel / CSV з Altium, KiCad, Eagle, від розробника — будь-які колонки: MPN (Manufacturer Part Number), виробник, кількість, позначення, опис, Mouser №, DNP. Або BOM товару Minerva («Ключові компоненти» / «Збирається заздалегідь»).</div>
+    <div class="spf-muted">Excel / CSV з Altium, KiCad, Eagle, від розробника — будь-які колонки: MPN (Manufacturer Part Number), виробник, кількість, позначення, опис, Mouser №, DigiKey №, DNP. Або BOM товару Minerva («Ключові компоненти» / «Збирається заздалегідь»).</div>
     <div class="spf-grid" style="margin-top:8px">
       <label>{{ form.name.label }} {{ form.name }}</label>
       <label>{{ form.boards.label }} {{ form.boards }}</label>
@@ -81,6 +82,7 @@
     <div class="spf-wide"><label>{{ form.file.label }}</label> {{ form.file }}</div>
     <div class="spf-wide"><label>{{ form.text.label }}</label> {{ form.text }}</div>
     <div class="spf-wide"><label>{{ form.product.label }}</label> {{ form.product }}</div>
+    {% include "admin/suppliers/_bom_platforms.html" %}
     <div class="spf-row"><button type="submit" class="default">Далі →</button>
       <a href="{{ list_url }}">← Оцінки BOM</a> · <a href="{{ orders_url }}">📜 Замовлення Mouser</a></div>
   </form>

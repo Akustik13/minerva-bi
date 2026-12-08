@@ -1,0 +1,25 @@
+{# Де шукати деталі нової оцінки BOM — admin_mouser._platform_choices; кожна платформа — своя оцінка (той самий batch) #}
+<div class="spf-wide">
+  <div class="bn-plats" id="bn-plats"><b>Де шукати деталі:</b>
+    {% for p in plats %}<label title="{% if p.ready %}{{ p.name }}: деталі за MPN, ціни за ступенями, склад, строк{% else %}{{ p.missing }}{% endif %}"><input type="checkbox" name="platforms" value="{{ p.key }}" {% if p.on %}checked{% endif %}> {{ p.icon }} {{ p.name }}{% if not p.ready %} <span class="spf-muted">⚠️ {{ p.missing }}</span>{% endif %}</label>{% endfor %}
+  </div>
+  <div class="spf-muted">Дві платформи — той самий BOM окремою оцінкою на кожній; потім «⚖️ Порівняти платформи»: де дешевше кожна позиція і весь тираж. Без доступу BOM усе одно збережеться — ціни порахуються, коли адміністратор налаштує доступ.</div>
+</div>
+<script>
+(function(){
+  var box = document.getElementById('bn-plats');
+  if (!box || box.dataset.ready) return;
+  box.dataset.ready = '1';
+  var all = box.querySelectorAll('input[name=platforms]');
+  {% if not table %}try {
+    var saved = JSON.parse(localStorage.getItem('bn-plats') || 'null');
+    if (Array.isArray(saved) && saved.length) all.forEach(function(x){ x.checked = saved.indexOf(x.value) >= 0; });
+  } catch (e) {}{% endif %}
+  box.addEventListener('change', function(){
+    var on = [];
+    all.forEach(function(x){ if (x.checked) on.push(x.value); });
+    if (!on.length) { all[0].checked = true; on = [all[0].value]; }
+    try { localStorage.setItem('bn-plats', JSON.stringify(on)); } catch (e) {}
+  });
+})();
+</script>

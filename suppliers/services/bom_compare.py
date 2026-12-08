@@ -16,6 +16,12 @@ suppliers/services/bom_compare.py — ⚖️ порівняння двох оц�
 Що змінилось (kind, одне на рядок, у такому порядку): added, removed, replaced, qty (кількість на плату або «не
 купувати»), part (той самий MPN — інша деталь Mouser), price (лише сума), same.
 Валюти різні — суми B перераховуються у валюту A за «Курсами валют» (offers.pricing.fx); курсу немає — без різниці.
+
+Різні платформи (A — Mouser, B — DigiKey, той самий BOM: BomEstimate.batch) — `cross`: позиції без MPN зіставляються
+не за номером деталі платформи (він різний), «🔀 Інша деталь» не буває; у кожній комірці тиражу `cheaper` a | b —
+де позиція дешевша (лише повністю з ціною з обох боків, інакше — там, де ціна є); у підсумку тиражу `mix` — «кожну
+там, де дешевше»: сума, скільки позицій на кожній платформі, без ціни на обох, економія проти «все на A / все на B»;
+`pick_lines(res, side, boards)` — позиції цієї сторони, які брати на ній (файл для сайту лише з ними).
 """
 from __future__ import annotations
 
@@ -23,7 +29,7 @@ import copy
 import re
 from decimal import ROUND_HALF_UP, Decimal
 
-from suppliers.services import bom
+from suppliers.services import bom, platforms
 from suppliers.services.mouser import norm
 
 ZERO = Decimal("0")
@@ -62,12 +68,13 @@ def refs_set(text) -> set:
     return out
 
 
-def key_of(line) -> str:
+def key_of(line, cross=False) -> str:
+    """Ключ пари позицій; cross (різні платформи) — без номера деталі платформи (у Mouser і DigiKey він різний)."""
     p = line.part or {}
     k = norm(line.mpn) or norm(p.get("mpn"))
     if k:
         return "mpn:" + k
-    k = norm(line.mouser_pn) or norm(p.get("mouser_pn")) or norm(line.mouser_hint)
+    k = "" if cross else (norm(line.mouser_pn) or norm(p.get("mouser_pn")) or norm(line.mouser_hint))
     if k:
         return "mouser:" + k
     if line.product_id:
@@ -89,12 +96,12 @@ def _plan(est, boards):
     return bom.plan(e, save=False)
 
 
-def _group(plan) -> tuple:
+def _group(plan, cross=False) -> tuple:
     """{ключ: сторона} і порядок ключів — зі збереженням порядку позицій."""
     groups, order = {}, []
     for r in plan["rows"]:
         ln = r["line"]
-        k = key_of(ln)
+        k = key_of(ln, cross)
         g = groups.get(k)
         if g is None:
             g = groups[k] = {"key": k, "rows": []}
@@ -172,7 +179,7 @@ def _q(value) -> str:
     return f"{d.normalize():f}" if d != d.to_integral() else str(int(d))
 
 
-def _flags(a, b) -> list:
+def _flags(a, b, names=("Mouser", "Mouser")) -> list:
     out = []
     if a and b:
         if a["skip"] != b["skip"]:
@@ -184,8 +191,8 @@ def _flags(a, b) -> list:
         elif (a["manufacturer"] and b["manufacturer"]
               and a["manufacturer"].strip().lower() != b["manufacturer"].strip().lower()):
             out.append(f"виробник {a['manufacturer']} → {b['manufacturer']}")
-        if a["mouser"] != b["mouser"] and not (a["skip"] or b["skip"]):
-            out.append(f"Mouser {', '.join(a['mouser']) or '—'} → {', '.join(b['mouser']) or '—'}")
+        if names[0] == names[1] and a["mouser"] != b["mouser"] and not (a["skip"] or b["skip"]):
+            out.append(f"{names[0]} {', '.join(a['mouser']) or '—'} → {', '.join(b['mouser']) or '—'}")
         plus, minus = b["refs_set"] - a["refs_set"], a["refs_set"] - b["refs_set"]
         if plus:
             out.append("позначення + " + ", ".join(sorted(plus, key=_ref_sort)[:12]) + ("…" if len(plus) > 12 else ""))
@@ -199,7 +206,7 @@ def _ref_sort(r):
     return (m.group(1), int(m.group(2))) if m else (r, 0)
 
 
-def _kind(a, b, cells) -> str:
+def _kind(a, b, cells, cross=False) -> str:
     if a is None:
         return "added"
     if b is None:
@@ -208,7 +215,7 @@ def _kind(a, b, cells) -> str:
         return "replaced"
     if a["skip"] != b["skip"] or a["qty_per"] != b["qty_per"]:
         return "qty"
-    if a["mouser"] != b["mouser"]:
+    if not cross and a["mouser"] != b["mouser"]:
         return "part"
     if any(c["diff"] not in (None, ZERO) for c in cells) or any(
             (c["a_missing"] != c["b_missing"]) for c in cells):
@@ -216,10 +223,67 @@ def _kind(a, b, cells) -> str:
     return "same"
 
 
+def _priced(cell, total) -> bool:
+    """Сторона комірки повністю з ціною (не «не купувати», не лише зі складу, без «✗ без ціни»)."""
+    return bool(cell) and total is not None and not cell["missing"] and not (cell["states"] <= {"skip", "stock"})
+
+
+def _cheaper(c) -> str | None:
+    """a | b — де позиція дешевша для тиражу (або де лише є ціна); однаково / нема з чим — None."""
+    pa, pb = _priced(c["a"], c["a_total"]), _priced(c["b"], c["b_total"])
+    if pa and pb:
+        if c["a_total"] == c["b_total"]:
+            return None
+        return "a" if c["a_total"] < c["b_total"] else "b"
+    return "a" if pa else ("b" if pb else None)
+
+
+def _mix(rows, i, total_a, total_b) -> dict:
+    """«Кожну там, де дешевше» для тиражу i."""
+    s, n_a, n_b, none = ZERO, 0, 0, 0
+    for r in rows:
+        c = r["cells"][i]
+        pick = c.get("cheaper")
+        pa, pb = _priced(c["a"], c["a_total"]), _priced(c["b"], c["b_total"])
+        if pick == "a" or (pick is None and pa):  # однакова ціна — на A (так само pick_lines)
+            s += c["a_total"]
+            n_a += 1
+        elif pick == "b" or (pick is None and pb):
+            s += c["b_total"]
+            n_b += 1
+        elif (c["a"] or c["b"]) and not ({*((c["a"] or {}).get("states") or ()),
+                                          *((c["b"] or {}).get("states") or ())} <= {"skip", "stock"}):
+            none += 1
+    return {"total": s, "a": n_a, "b": n_b, "missing": none,
+            "save_a": (total_a - s) if total_a is not None else None,
+            "save_b": (total_b - s) if total_b is not None else None}
+
+
+def pick_lines(res, side, boards) -> list:
+    """pk позицій сторони side (a | b), які в «кожну там, де дешевше» беремо на ній, для тиражу boards."""
+    if boards not in res["boards"]:
+        raise CompareError(f"Тиражу {boards} немає в порівнянні.")
+    i = res["boards"].index(boards)
+    out = []
+    for r in res["rows"]:
+        c, s = r["cells"][i], r[side]
+        if not s:
+            continue
+        pick = c.get("cheaper")
+        mine = _priced(c[side], c[f"{side}_total"])
+        other = "b" if side == "a" else "a"
+        if pick == side or (pick is None and mine and (side == "a" or not _priced(c[other], c[f"{other}_total"]))):
+            out += s["line_ids"]
+    return out
+
+
 def compare(a, b, boards=None) -> dict:
     """Див. опис модуля. boards — список тиражів (None — default_boards)."""
     if a.pk == b.pk:
         raise CompareError("Виберіть дві різні оцінки BOM.")
+    plat_a, plat_b = platforms.clean(a.platform), platforms.clean(b.platform)
+    cross = plat_a != plat_b
+    names = (platforms.name(plat_a), platforms.name(plat_b))
     runs = bom.parse_boards(", ".join(str(x) for x in boards)) if boards else default_boards(a, b)
     pa, pb = _plan(a, runs), _plan(b, runs)
     cur_a, cur_b = pa["currency"] or pb["currency"], pb["currency"] or pa["currency"]
@@ -229,8 +293,8 @@ def compare(a, b, boards=None) -> dict:
         rate = fx(cur_b, cur_a)
         rate_note = (f"Суми B перераховано з {cur_b} у {cur_a} за курсом {rate:.4f} («Курси валют»)." if rate
                      else f"A — у {cur_a}, B — у {cur_b}, курсу в «Курсах валют» немає: різницю не пораховано.")
-    ga, order_a = _group(pa)
-    gb, order_b = _group(pb)
+    ga, order_a = _group(pa, cross)
+    gb, order_b = _group(pb, cross)
     pairs = [(k, k) for k in order_a if k in gb]
     left_a = [k for k in order_a if k not in gb]
     left_b = [k for k in order_b if k not in ga]
@@ -241,6 +305,7 @@ def compare(a, b, boards=None) -> dict:
     pairs += [(k, None) for k in order_a if k not in paired_a]
     pairs += [(None, k) for k in order_b if k not in paired_b]
 
+    labels = {k: (platforms.relabel(v, plat_a) if not cross else v) for k, v in KIND_LABELS.items()}
     rows = []
     for ka, kb in pairs:
         sa, sb = (ga[ka] if ka else None), (gb[kb] if kb else None)
@@ -252,9 +317,13 @@ def compare(a, b, boards=None) -> dict:
             cells.append({"boards": n, "a": ca, "b": cb, "a_total": ta if ca else None, "b_total": tb if cb else None,
                           "diff": (tb - ta) if tb is not None else None,
                           "a_missing": ca["missing"] if ca else 0, "b_missing": cb["missing"] if cb else 0})
-        kind = _kind(sa, sb, cells)
-        rows.append({"kind": kind, "label": KIND_LABELS[kind], "a": sa, "b": sb, "cells": cells,
-                     "flags": _flags(sa, sb), "pos_a": sa["pos"] if sa else None, "pos_b": sb["pos"] if sb else None,
+        if cross:
+            for c in cells:
+                c["cheaper"] = _cheaper(c)
+        kind = _kind(sa, sb, cells, cross)
+        rows.append({"kind": kind, "label": labels[kind], "a": sa, "b": sb, "cells": cells,
+                     "flags": _flags(sa, sb, names), "pos_a": sa["pos"] if sa else None,
+                     "pos_b": sb["pos"] if sb else None,
                      "image": (sb or sa)["image"] or (sa or {}).get("image") or "",
                      "url": (sb or sa)["url"] or (sa or {}).get("url") or ""})
     rows.sort(key=lambda r: (r["pos_a"] if r["pos_a"] is not None else 10 ** 9,
@@ -279,13 +348,16 @@ def compare(a, b, boards=None) -> dict:
             "a_missing": va["missing"], "b_missing": vb["missing"], "a_short": va["short"], "b_short": vb["short"],
             "a_lead": va["lead_days"], "b_lead": vb["lead_days"],
             "by_kind": [(k, v) for k, v in by_kind.items() if v],
+            "mix": _mix(rows, i, ta, tb) if cross else None,
         })
     counts = {k: 0 for k in KINDS}
     for r in rows:
         counts[r["kind"]] += 1
     return {"a": a, "b": b, "boards": runs, "currency": cur_a or cur_b, "currency_b": cur_b, "rate": rate,
-            "rate_note": rate_note, "rows": rows, "totals": totals, "counts": counts,
-            "matched_by_refs": len(by_refs),
+            "rate_note": rate_note, "rows": rows, "totals": totals, "counts": counts, "labels": labels,
+            "matched_by_refs": len(by_refs), "cross": cross, "platform_a": plat_a, "platform_b": plat_b,
+            "name_a": names[0], "name_b": names[1],
+            "icon_a": platforms.ICONS[plat_a], "icon_b": platforms.ICONS[plat_b],
             "lines_a": len(pa["rows"]), "lines_b": len(pb["rows"])}
 
 
@@ -305,21 +377,33 @@ def _signed(value) -> str:
 
 def text(res, limit=60) -> str:
     a, b, cur = res["a"], res["b"], res["currency"]
-    out = [f"A #{a.pk} {a.name} ({res['lines_a']} позицій) → B #{b.pk} {b.name} ({res['lines_b']} позицій)"]
+    labels = res.get("labels") or KIND_LABELS
+    if res.get("cross"):
+        out = [f"A #{a.pk} {a.name} — {res['name_a']} ({res['lines_a']} позицій) ↔ B #{b.pk} {b.name} — "
+               f"{res['name_b']} ({res['lines_b']} позицій)"]
+    else:
+        out = [f"A #{a.pk} {a.name} ({res['lines_a']} позицій) → B #{b.pk} {b.name} ({res['lines_b']} позицій)"]
     if res["rate_note"]:
         out.append(res["rate_note"])
     for t in res["totals"]:
         line = (f"{t['boards']} шт: A {_m(t['a'])} → B {_m(t['b'])} {cur} · різниця {_signed(t['diff'])}"
                 + (f" ({'+' if t['pct'] > 0 else ''}{t['pct']} %)" if t["pct"] is not None else ""))
         if t["by_kind"]:
-            line += " · з них " + ", ".join(f"{KIND_LABELS[k]} {_signed(v)}" for k, v in t["by_kind"])
+            line += " · з них " + ", ".join(f"{labels[k]} {_signed(v)}" for k, v in t["by_kind"])
+        mx = t.get("mix")
+        if mx:
+            line += (f" · кожну там, де дешевше: {_m(mx['total'])} {cur} ({res['name_a']} {mx['a']} поз., "
+                     f"{res['name_b']} {mx['b']} поз." + (f", без ціни {mx['missing']}" if mx["missing"] else "")
+                     + f"; економія проти «все на {res['name_a']}» {_m(mx['save_a'])}"
+                     + (f", проти «все на {res['name_b']}» {_m(mx['save_b'])}" if mx["save_b"] is not None else "")
+                     + ")")
         miss = []
         if t["a_missing"]:
             miss.append(f"A без ціни {t['a_missing']}")
         if t["b_missing"]:
             miss.append(f"B без ціни {t['b_missing']}")
         out.append(line + (f" · {', '.join(miss)}" if miss else ""))
-    out.append("Позиції: " + ", ".join(f"{KIND_LABELS[k]} {n}" for k, n in res["counts"].items() if n))
+    out.append("Позиції: " + ", ".join(f"{labels[k]} {n}" for k, n in res["counts"].items() if n))
     shown = 0
     for r in res["rows"]:
         if r["kind"] == "same":
@@ -331,7 +415,9 @@ def text(res, limit=60) -> str:
         sa, sb = r["a"], r["b"]
         who = (f"A{sa['pos']} {sa['refs'][:40] or '—'} {sa['mpn'] or sa['description'][:40]}" if sa else "—") + " → " + \
               (f"B{sb['pos']} {sb['refs'][:40] or '—'} {sb['mpn'] or sb['description'][:40]}" if sb else "—")
-        money = "; ".join(f"{c['boards']} шт {_signed(c['diff'])}" for c in r["cells"] if c["diff"])
+        money = "; ".join(f"{c['boards']} шт {_signed(c['diff'])}"
+                          + (f" (дешевше {res['name_' + c['cheaper']]})" if c.get("cheaper") else "")
+                          for c in r["cells"] if c["diff"])
         out.append(f"{r['label']}: {who}" + (f" · {'; '.join(r['flags'])}" if r["flags"] else "")
                    + (f" · {money}" if money else ""))
     return "\n".join(out)
@@ -356,12 +442,19 @@ def xlsx(res) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Порівняння"
-    ws.append([f"A: {a.name}", "", "", f"B: {b.name}"])
+    if res.get("cross"):
+        ws.append([f"A: {a.name} — {res['name_a']}", "", "", f"B: {b.name} — {res['name_b']}"])
+    else:
+        ws.append([f"A: {a.name}", "", "", f"B: {b.name}"])
     ws.append([res["rate_note"]] if res["rate_note"] else [])
-    head = ["Що змінилось", "Деталі", "№ A", "Позначення A", "MPN A", "На 1 A", "Mouser A", "№ B", "Позначення B",
-            "MPN B", "На 1 B", "Mouser B", "Виробник", "Опис"]
+    na, nb = res.get("name_a", "Mouser"), res.get("name_b", "Mouser")
+    head = ["Що змінилось", "Деталі", "№ A", "Позначення A", "MPN A", "На 1 A", f"{na} A", "№ B", "Позначення B",
+            "MPN B", "На 1 B", f"{nb} B", "Виробник", "Опис"]
+    per = 4 if res.get("cross") else 3
     for n in res["boards"]:
         head += [f"{n} шт: A, {cur}", f"{n} шт: B, {cur}", f"{n} шт: різниця"]
+        if res.get("cross"):
+            head.append(f"{n} шт: дешевше")
     ws.append(head)
     hr = ws.max_row
     for c in ws[hr]:
@@ -381,18 +474,24 @@ def xlsx(res) -> bytes:
             row += [float(c["a_total"]) if c["a_total"] is not None else None,
                     float(c["b_total"]) if c["b_total"] is not None else None,
                     float(c["diff"]) if c["diff"] is not None else None]
+            if res.get("cross"):
+                row.append(res["name_" + c["cheaper"]] if c.get("cheaper") else "")
         ws.append(row)
         if r["kind"] in fills:
             fill = PatternFill("solid", fgColor=fills[r["kind"]])
             for c in ws[ws.max_row][:2]:
                 c.fill = fill
-    first_money = len(head) - 3 * len(res["boards"]) + 1
+    first_money = len(head) - per * len(res["boards"]) + 1
     for i in range(first_money, len(head) + 1):
+        if per == 4 and (i - first_money) % 4 == 3:
+            continue
         for (c,) in ws.iter_rows(min_row=hr + 1, min_col=i, max_col=i):
             c.number_format = '#,##0.00;[Red]-#,##0.00'
     ws.append([])
     ws.append(["Тираж", f"A, {cur}", f"B, {cur}", "Різниця", "%", "За 1 шт A", "За 1 шт B", "A без ціни",
-               "B без ціни", "Звідки різниця"])
+               "B без ціни", "Звідки різниця"]
+              + ([f"Кожну там, де дешевше, {cur}", f"Позицій на {na}", f"Позицій на {nb}", "Без ціни на обох",
+                  f"Економія проти «все на {na}»", f"Економія проти «все на {nb}»"] if res.get("cross") else []))
     for c in ws[ws.max_row]:
         c.font = Font(bold=True)
     for t in res["totals"]:
@@ -400,8 +499,12 @@ def xlsx(res) -> bytes:
                    float(t["diff"]) if t["diff"] is not None else None,
                    float(t["pct"]) if t["pct"] is not None else None, float(t["a_per_board"]),
                    float(t["b_per_board"]) if t["b_per_board"] is not None else None, t["a_missing"], t["b_missing"],
-                   ", ".join(f"{KIND_LABELS[k]} {_signed(v)}" for k, v in t["by_kind"])])
-    widths = [18, 34, 5, 18, 22, 7, 20, 5, 18, 22, 7, 20, 16, 40] + [13] * (3 * len(res["boards"]))
+                   ", ".join(f"{(res.get('labels') or KIND_LABELS)[k]} {_signed(v)}" for k, v in t["by_kind"])]
+                  + ([float(t["mix"]["total"]), t["mix"]["a"], t["mix"]["b"], t["mix"]["missing"],
+                      float(t["mix"]["save_a"]) if t["mix"]["save_a"] is not None else None,
+                      float(t["mix"]["save_b"]) if t["mix"]["save_b"] is not None else None]
+                     if t.get("mix") else []))
+    widths = [18, 34, 5, 18, 22, 7, 20, 5, 18, 22, 7, 20, 16, 40] + [13] * (per * len(res["boards"]))
     for i, w in enumerate(widths, 1):
         ws.column_dimensions[get_column_letter(i)].width = w
     ws.freeze_panes = ws.cell(row=hr + 1, column=3)
