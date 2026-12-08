@@ -262,7 +262,8 @@
         <button type="submit" class="button default">🔎 Підібрати деталі в JLCPCB</button></form>
       <form method="post" action="{{ act_url }}" class="jw-ajax jw-row" style="margin:0">{% csrf_token %}<input type="hidden" name="action" value="alt">
         <button type="submit" class="button">🔁 Заміни для відсутніх і нестачі</button>
-        <label class="jw-muted"><input type="checkbox" name="external" value="1" checked> також поза складом JLCPCB: що JLCPCB докупить (Global Sourcing) і Mouser</label></form>
+        <label class="jw-muted"><input type="checkbox" name="external" value="1" checked> також поза складом JLCPCB: що JLCPCB докупить (Global Sourcing) і Mouser</label>
+        {% if ai_ready %}<label class="jw-muted" title="AI розшифрує MPN і опис (номінал, корпус, допуск) і назве відомі аналоги з бібліотеки JLCPCB — Minerva перевірить кожен у JLCPCB. Витрати — з бюджету AI."><input type="checkbox" name="ai" value="1" class="jw-ai-pref"> 🧠 з AI</label>{% endif %}</form>
     </div>
     {% endif %}
     {% if not site_search %}<p class="jw-warn">Пошук на сайті jlcpcb.com вимкнено в налаштуваннях — шукається лише за C-номером.</p>{% endif %}
@@ -327,7 +328,8 @@
               <tr><td><span class="jw-v {{ c.verdict }}">{{ c.verdict_text }}</span></td>
                 <td translate="no"><a class="jw-mono" href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.code }}</a> {{ c.mpn }}<br><span class="jw-muted">{{ c.manufacturer }} {{ c.package }}</span></td>
                 <td class="jw-num">{{ c.stock }} шт{% if c.unit %}<br>${{ c.unit }}{% endif %}{% if c.lib %}<br><span class="jw-lib {{ c.library }}">{{ c.lib }}</span>{% endif %}
-                  {% if 'buy' in c.origin %}<br><span class="jw-muted">🌍 JLCPCB докупить</span>{% endif %}</td>
+                  {% if 'buy' in c.origin %}<br><span class="jw-muted">🌍 JLCPCB докупить</span>{% endif %}
+                  {% if 'ai' in c.origin %}<br><span class="jw-muted" title="Відомий аналог, який назвав AI; Minerva знайшла його в JLCPCB і порівняла параметри">🧠 аналог від AI</span>{% endif %}</td>
                 <td>{% if can_change %}<button type="button" class="button jw-small-btn jw-choose" data-line="{{ r.ln.pk }}" data-code="{{ c.code }}">✋ Вибрати</button>{% endif %}</td></tr>
               {% endfor %}
             </table>
@@ -695,11 +697,18 @@
   document.querySelectorAll('.jw-source').forEach(function(s){
     s.addEventListener('change', function(){ post({action: 'source', line: s.dataset.line, source: s.value}); });
   });
+  // 🧠 галочка AI для замін — запам'ятати (той самий ключ, що в оцінці BOM)
+  document.querySelectorAll('.jw-ai-pref').forEach(function(x){
+    try { x.checked = localStorage.getItem('bw-alt-ai') === '1'; } catch (e) {}
+    x.addEventListener('change', function(){ try { localStorage.setItem('bw-alt-ai', x.checked ? '1' : '0'); } catch (e) {} });
+  });
   // заміни для однієї позиції
   document.querySelectorAll('.jw-alt-btn').forEach(function(b){
     b.addEventListener('click', function(){
       var ext = document.querySelector('.jw-ajax [name=external]');
-      b.disabled = true; post({action: 'alt', line: b.dataset.line, external: ext && ext.checked ? '1' : ''});
+      var ai = document.querySelector('.jw-ajax [name=ai]');
+      b.disabled = true; post({action: 'alt', line: b.dataset.line, external: ext && ext.checked ? '1' : '',
+                               ai: ai && ai.checked ? '1' : ''});
     });
   });
   function choose(line, code){

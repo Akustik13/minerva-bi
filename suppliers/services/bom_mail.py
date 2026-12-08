@@ -37,6 +37,7 @@ TEXT = {
            "missing": " — без ціни позицій: {n}",
            "counts": "Позицій: {lines} · знайдено на Mouser: {found} · не знайдено: {none}",
            "obsolete": " · застарілих: {n}",
+           "swaps": "Взято замість оригіналу з BOM ({n}):",
            "note": "Позиції без ціни в суми не входять.",
            "files": "У вкладенні:",
            "f_bom": "BOM — позиції, MPN, виробник, опис, позначення, кількість",
@@ -51,6 +52,7 @@ TEXT = {
            "missing": " – ohne Preis: {n} Pos.",
            "counts": "Positionen: {lines} · bei Mouser gefunden: {found} · nicht gefunden: {none}",
            "obsolete": " · abgekündigt: {n}",
+           "swaps": "Statt Original aus der Stückliste verwendet ({n}):",
            "note": "Positionen ohne Preis sind in den Summen nicht enthalten.",
            "files": "Im Anhang:",
            "f_bom": "BOM – Positionen, MPN, Hersteller, Beschreibung, Bezeichner, Menge",
@@ -65,6 +67,7 @@ TEXT = {
            "missing": " – without price: {n} lines",
            "counts": "Lines: {lines} · found on Mouser: {found} · not found: {none}",
            "obsolete": " · obsolete: {n}",
+           "swaps": "Used instead of the original in the BOM ({n}):",
            "note": "Lines without a price are not included in the totals.",
            "files": "Attached:",
            "f_bom": "BOM – lines, MPN, manufacturer, description, designators, quantity",
@@ -134,6 +137,24 @@ def _date(dt, lang) -> str:
     return d.strftime("%Y-%m-%d") if lang == "en" else d.strftime("%d.%m.%Y")
 
 
+SWAPS_MAX = 12          # рядків «оригінал → взято» в листі
+
+
+def swap_lines(data, lang="uk") -> list:
+    """«– 3. R5 LM358D → LM358DT (STMicroelectronics) — аналог, такі самі параметри» для кожної позиції, де купуємо
+    не ту деталь, що в BOM (mouser_alt.substitute)."""
+    from suppliers.services import mouser_alt
+    out = []
+    for r in data["rows"]:
+        ln = r["line"]
+        sw = mouser_alt.substitute(ln, r["part"])
+        if sw:
+            orig = ln.mpn or (ln.description or "")[:40]
+            refs = f" {ln.refs[:20]}" if ln.refs else ""
+            out.append(f"– {ln.position}.{refs} {orig} → {mouser_alt.swap_text(sw, lang)}")
+    return out
+
+
 def default_text(estimate, lang, attach, boards=None, data=None) -> tuple:
     """(тема, текст) листа мовою lang — без підпису (його допише скринька)."""
     from suppliers.services import platforms
@@ -161,6 +182,11 @@ def default_text(estimate, lang, attach, boards=None, data=None) -> tuple:
         lines += ["", row + "."]
         if any(v.get("missing") for v in data["variants"]):
             lines.append(t["note"])
+        swaps = swap_lines(data, lang)
+        if swaps:
+            lines += ["", t["swaps"].format(n=len(swaps))] + swaps[:SWAPS_MAX]
+            if len(swaps) > SWAPS_MAX:
+                lines.append(f"– … +{len(swaps) - SWAPS_MAX}")
     else:
         lines.append(t["intro_only"].format(name=name))
     if attach:

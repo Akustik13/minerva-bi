@@ -27,6 +27,7 @@
   .bw-t tr.bw-skip td { opacity: .55; }
   .bw-t tr:target td { background: color-mix(in srgb, var(--primary, #79aec8) 14%, transparent); }
   .bw-mpn { font-weight: 600; font-family: ui-monospace, monospace; }
+  .bw-swap { min-width: 150px; } .bw-swap .bw-mpn { color: var(--warning-fg, #b06d00); }
   .bw-small { font-size: 11px; color: var(--text-muted, #888); }
   .bw-refs { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
   .bw-cell { white-space: nowrap; text-align: right; }
@@ -127,6 +128,7 @@
       {% if marks.chosen %}<button type="button" class="bw-chip" data-f="chosen" title="Деталь вибрала людина — Minerva запам’ятала вибір для цього MPN">✋ Вибрано вручну {{ marks.chosen }}</button>{% endif %}
       {% if marks.break %}<button type="button" class="bw-chip" data-f="break" title="Купуємо більше, бо за наступним ступенем ціни це дешевше або так само">💡 Ступінь ціни {{ marks.break }}</button>{% endif %}
       {% if marks.stock %}<button type="button" class="bw-chip" data-f="stock" title="Частину або все беремо з нашого складу Minerva">📦 З нашого складу {{ marks.stock }}</button>{% endif %}
+      {% if marks.alt %}<button type="button" class="bw-chip" data-f="alt" title="Купуємо не ту деталь, що в BOM: аналог, інший варіант MPN або підібрано за описом — колонка «🔁 Взято замість оригіналу»">🔁 Взято інше {{ marks.alt }}</button>{% endif %}
     </div>
     <details class="bw-legend" id="bw-legend">
       <summary>ℹ️ Що означають значки</summary>
@@ -142,6 +144,11 @@
           (наведіть мишку — скільки й за скільки). Вимкнути — «💡 Брати вигідніший ступінь ціни» в «⚙️ Як рахувати».</li>
         <li><b>📦</b> — частину або все беремо з нашого складу Minerva (галочка «Враховувати наш склад»).</li>
         <li><b>⛔</b> — деталь застаріла або знята з виробництва — «🔁 Знайти заміну».</li>
+        <li><b>🔁 Взято замість оригіналу</b> — колонка поруч з оригіналом з BOM: що купуємо натомість. «🔁 аналог» —
+          інша деталь (з вердиктом за параметрами: ✓ такі самі / ≈ схожа / ✗ відрізняється і чим саме), «≈ варіант
+          MPN» — той самий MPN з іншим суфіксом (пакування, котушка), «🔎 підібрано за описом» — у BOM не було MPN.
+          Внизу — хто вибрав: ✋ ви, ❔ Minerva запропонувала (перевірте й ✋ візьміть) або знайшов пошук.
+          Колонка з’являється, лише коли хоч одну деталь взято не ту, що в BOM.</li>
         <li><b>✗</b> — не знайдено на {{ P.name }} — «🔁 Знайти заміну» або 🔎; у суми не входить.</li>
         <li><b>—</b> — не купуємо (🚫: DNP, не ставиться або є своє).</li>
       </ul>
@@ -150,7 +157,8 @@
     <div class="spf-row">
       {% if can_change %}
       <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline">{% csrf_token %}
-        <input type="hidden" name="do" value="price"><button type="submit" class="default" {% if not has_search_key %}disabled title="{{ search_missing }}"{% endif %}>🔄 Перерахувати з {{ P.name }}</button></form>
+        <input type="hidden" name="do" value="price"><button type="submit" class="default" {% if not has_search_key %}disabled title="{{ search_missing }}"{% endif %}>🔄 Перерахувати з {{ P.name }}</button>
+        {% if ai_ready and P.auto_alt %}<label class="spf-muted" title="{{ P.name }} шукає заміни одразу після пошуку (деталі без номера, без MPN, застарілі). З галочкою AI розшифрує MPN і назве відомі аналоги — Minerva перевірить кожен на {{ P.name }}. Витрати — з бюджету AI."><input type="checkbox" name="alt_ai" class="bw-ai-pref"> 🧠 заміни з AI</label>{% endif %}</form>
       <button type="button" id="bw-add">＋ Позиція</button>
       {% if alt_targets %}
       <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline-flex;gap:6px;align-items:center">{% csrf_token %}
@@ -199,7 +207,7 @@
   <div class="spf-card" style="overflow:auto">
     <table class="bw-t" id="bw-table">
       <thead><tr>
-        <th>№</th><th class="bw-picc" title="Фото деталі {{ P.name }} (наведіть — більше), інакше фото товару Minerva">Фото</th><th>Позначення</th><th>Що (MPN · виробник · опис)</th><th>На 1</th><th>Деталь {{ P.name }}</th><th>Наш склад</th>
+        <th>№</th><th class="bw-picc" title="Фото деталі {{ P.name }} (наведіть — більше), інакше фото товару Minerva">Фото</th><th>Позначення</th><th>{% if marks.alt %}Оригінал з BOM{% else %}Що{% endif %} (MPN · виробник · опис)</th>{% if marks.alt %}<th title="Що купуємо замість деталі з BOM, якщо її немає або її замінили: аналог, інший варіант MPN або підібрано за описом">🔁 Взято замість оригіналу</th>{% endif %}<th>На 1</th><th>Деталь {{ P.name }}</th><th>Наш склад</th>
         {% for b in boards %}<th class="bw-cell">{{ b }} шт: купити · сума, {{ currency }}</th>{% endfor %}
         <th>📜 Купували</th>{% if can_change %}<th></th>{% endif %}
       </tr></thead>
@@ -213,12 +221,18 @@
           <div class="bw-small" translate="no">{{ ln.description|truncatechars:90 }}</div>
           {% if ln.product %}<div class="bw-small">🔩 <a href="{% url 'admin:inventory_product_change' ln.product.pk %}" translate="no">{{ ln.product.sku }}</a></div>{% endif %}
           {% if ln.note %}<div class="bw-small">{{ ln.note }}</div>{% endif %}</td>
+        {% if marks.alt %}<td class="bw-swap">{% if r.swap %}{% with s=r.swap %}
+          <span class="bw-mpn" translate="no">{{ s.mpn|default:s.pn }}</span>{% if s.manufacturer %} <span class="bw-small" translate="no">{{ s.manufacturer }}</span>{% endif %}
+          <div class="bw-small" title="{{ s.title }}">{{ s.label }}{% if s.verdict %} · <span class="{% if s.verdict == 'same' %}bw-ok{% elif s.verdict == 'differs' %}bw-bad{% else %}bw-warn{% endif %}">{{ s.verdict_text }}</span>{% endif %}</div>
+          {% for c in s.checks|slice:":4" %}<div class="bw-small{% if c.state == 'bad' %} bw-bad{% elif c.state == 'warn' %} bw-warn{% endif %}">{% if c.state == 'bad' %}✗{% elif c.state == 'warn' %}≈{% else %}❔{% endif %} {{ c.text }}{% if c.have %} → <span translate="no">{{ c.have }}</span>{% elif c.state == 'unknown' %} — не вказано{% endif %}</div>{% endfor %}
+          <div class="bw-small">{{ s.by_text }}</div>
+        {% endwith %}{% elif p.mouser_pn %}<span class="spf-muted" title="Купуємо саме ту деталь, що в BOM">= як у BOM</span>{% else %}<span class="spf-muted">—</span>{% endif %}</td>{% endif %}
         <td>{{ r.qty_per }}</td>
         <td>
           {% if p.mouser_pn %}
             <a href="{{ p.url }}" target="_blank" rel="noopener" class="bw-mpn" translate="no">{{ p.mouser_pn }}</a>
             {% if ln.match == 'chosen' %}<span title="Вибрано вручну">✋</span>{% elif ln.match == 'several' %}<span class="bw-warn" title="Кілька варіантів — перевірте">❔</span>{% endif %}
-            {% if p.mpn and p.mpn != ln.mpn %}<div class="bw-small" translate="no">MPN {{ p.mpn }} · {{ p.manufacturer }}</div>{% endif %}
+            {% if p.mpn and p.mpn != ln.mpn and not r.swap %}<div class="bw-small" translate="no">MPN {{ p.mpn }} · {{ p.manufacturer }}</div>{% endif %}
             {% if p.package %}<div class="bw-small" title="{% if P.jlc %}Бібліотека JLCPCB (Basic / Preferred — без доплати при монтажі, Extended — ще плата за котушку) і корпус{% else %}Пакування {{ P.name }}{% endif %}">📦 <span translate="no">{{ p.package }}</span>{% if p.marketplace %} · Marketplace{% if p.seller %} (<span translate="no">{{ p.seller }}</span>){% endif %}{% endif %}</div>{% endif %}
             <div class="bw-small">на складі {{ p.stock }}{% if p.on_order %} · очікується {% for o in p.on_order|slice:":2" %}{{ o.qty }} ({{ o.date }}){% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
               · min {{ p.min }}{% if p.mult > 1 %} · кратно {{ p.mult }}{% endif %}{% if p.lead_days %} · строк {{ p.lead_days }} дн.{% elif p.lead_time %} · строк {{ p.lead_time }}{% endif %}</div>

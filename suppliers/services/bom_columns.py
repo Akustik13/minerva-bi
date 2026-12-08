@@ -39,6 +39,7 @@ ESTIMATE = (
     ("mpn", "MPN"),
     ("manufacturer", "Виробник"),
     ("description", "Опис"),
+    ("alt", "Взято замість оригіналу"),
     ("qty_per", "На 1 плату"),
     ("mouser_pn", "Mouser №"),
     ("stock", "На складі Mouser"),
@@ -54,17 +55,20 @@ ESTIMATE = (
 )
 VARIANT_KEYS = ("v_qty", "v_unit", "v_total")
 ESTIMATE_LABELS = {"v_qty": "Купити, шт — для кожного тиражу", "v_unit": "Ціна за шт. — для кожного тиражу",
-                   "v_total": "Сума — для кожного тиражу", "url": "Посилання на Mouser"}
+                   "v_total": "Сума — для кожного тиражу", "url": "Посилання на Mouser",
+                   "alt": "🔁 Взято замість оригіналу (аналог, інший варіант MPN)"}
+# Колонки, яких ще не було, коли людина зберегла свій вибір, — вмикаються їй самі (prefs, estimate_seen)
+ESTIMATE_LATER = ("alt",)
 
 # Назви колонок «⬇ Excel» іншими мовами — для файлу, що йде листом («✉️ Надіслати листом», bom_mail)
 ESTIMATE_LANG = {
     "en": {"position": "No.", "refs": "Designators", "mpn": "MPN", "manufacturer": "Manufacturer",
-           "description": "Description", "qty_per": "Qty per board", "mouser_pn": "Mouser No.",
+           "description": "Description", "alt": "Used instead of the original", "qty_per": "Qty per board", "mouser_pn": "Mouser No.",
            "stock": "Mouser stock", "min": "Min", "mult": "Mult", "lead": "Lead time", "lifecycle": "Lifecycle",
            "have": "Our stock", "v_qty": "{b} pcs: buy", "v_unit": "{b} pcs: unit price", "v_total": "{b} pcs: total",
            "url": "Link"},
     "de": {"position": "Pos.", "refs": "Bezeichner", "mpn": "MPN", "manufacturer": "Hersteller",
-           "description": "Beschreibung", "qty_per": "Menge pro Platine", "mouser_pn": "Mouser-Nr.",
+           "description": "Beschreibung", "alt": "Statt Original verwendet", "qty_per": "Menge pro Platine", "mouser_pn": "Mouser-Nr.",
            "stock": "Mouser-Lagerbestand", "min": "Min", "mult": "Mult", "lead": "Lieferzeit",
            "lifecycle": "Lebenszyklus", "have": "Eigenes Lager", "v_qty": "{b} Stk: kaufen",
            "v_unit": "{b} Stk: Stückpreis", "v_total": "{b} Stk: Summe", "url": "Link"},
@@ -113,7 +117,12 @@ def prefs(user) -> dict:
     for name, clean in (("upload", clean_upload), ("estimate", clean_estimate)):
         if isinstance(raw.get(name), list):
             try:
-                out[name] = clean(raw[name])
+                got = list(raw[name])
+                if name == "estimate":          # нові колонки, яких людина ще не бачила, — увімкнено
+                    seen = raw.get("estimate_seen")
+                    seen = set(seen) if isinstance(seen, list) else set(ESTIMATE_KEYS) - set(ESTIMATE_LATER)
+                    got += [k for k in ESTIMATE_KEYS if k not in seen]
+                out[name] = clean(got)
                 out["custom"][name] = True
             except ColumnsError:
                 pass
@@ -145,6 +154,7 @@ def save(user, *, upload=None, estimate=None, reset=False) -> dict:
                 cur["upload"] = new_up
             if new_est is not None:
                 cur["estimate"] = new_est
+                cur["estimate_seen"] = list(ESTIMATE_KEYS)
             ui[PREF_KEY] = cur
         target = row if row is not None else p
         target.ui_prefs = ui
@@ -172,11 +182,14 @@ def _num(v):
     return float(v) if v is not None else None
 
 
-def _value(key, row, i):
+def _value(key, row, i, lang="uk"):
     ln, p = row["line"], row["part"]
     if key in VARIANT_KEYS:
         c = row["cells"][i]
         return c.get("qty") if key == "v_qty" else _num(c.get("unit" if key == "v_unit" else "total"))
+    if key == "alt":
+        from suppliers.services import mouser_alt
+        return mouser_alt.swap_text(mouser_alt.substitute(ln, p), lang) or None
     return {
         "position": ln.position, "refs": ln.refs, "mpn": ln.mpn, "manufacturer": ln.manufacturer,
         "description": ln.description, "qty_per": _num(ln.qty_per), "mouser_pn": ln.mouser_pn,
@@ -216,7 +229,7 @@ def estimate_xlsx(estimate, keys=None, lang="uk") -> bytes:
     for c in ws[1]:
         c.font = Font(bold=True)
     for r in data["rows"]:
-        ws.append([_value(k, r, i) for _, k, i in cols])
+        ws.append([_value(k, r, i, lang) for _, k, i in cols])
     ws.freeze_panes = "A2"
     ws.append([])
     ws.append(list(tot[:4]))

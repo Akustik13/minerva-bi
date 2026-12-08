@@ -78,7 +78,8 @@ class ColumnsTests(_Base):
         self.assertIn(("Тираж", "Разом", "Валюта", "За 1 шт"), rows)
         full = _sheet(bom_columns.estimate_xlsx(self.est))
         self.assertEqual(full[0][:3], ("№", "Позначення", "MPN"))
-        self.assertEqual(full[0][13:16], ("1 шт: купити", "1 шт: ціна", "1 шт: сума"))
+        self.assertEqual(full[0][5], "Взято замість оригіналу")
+        self.assertEqual(full[0][14:17], ("1 шт: купити", "1 шт: ціна", "1 шт: сума"))
         self.assertEqual(full[0][-1], "Посилання")
 
     def test_view_saves_and_downloads_use_choice(self):

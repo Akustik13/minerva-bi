@@ -494,3 +494,49 @@ class PageTests(Base):
         r = self.client.get(reverse("admin:jlcpcb_jlcdraft_package", args=[d.pk]))
         self.assertEqual(r["Content-Type"], "application/zip")
         self.assertIn("attachment", r["Content-Disposition"])
+
+
+class AltAITests(Base):
+    """🧠 AI-помічник у пошуку замін майстра: підказки під бібліотеку JLCPCB, відомі аналоги — у JLCPCB за MPN."""
+    REPLY = {"lines": [{"n": 1, "kind": "capacitor", "params": {"farad": 1e-7, "volt": 16, "package": "0402"},
+                        "equivalents": [{"mpn": "CL05B104KO5NNNC", "manufacturer": "Samsung"},
+                                        {"mpn": "MADE-UP-1", "manufacturer": "Nobody"}],
+                        "queries": [], "note": "100 нФ 16 В X7R 0402"}]}
+
+    def ai_call(self, reply=None):
+        return mock.patch("suppliers.services.ai.call",
+                          return_value=(json.dumps(reply or self.REPLY), Decimal("0.0021")))
+
+    def test_ai_equivalents_found_in_jlcpcb(self):
+        d = self.draft()
+        parts.match(d)
+        c = self.line(d, "C1")
+        with self.ai_call() as call, mock.patch("suppliers.services.mouser_alt.queries", return_value=[]):
+            res = parts.alternatives(c, ai=True, user=self.user, propose=False)
+        self.assertIn("LCSC", call.call_args[0][0], "промпт — під склад JLCPCB")
+        self.assertTrue(res["ai"]["used"])
+        self.assertEqual(res["ai"]["cost"], "0.0021")
+        self.assertEqual([e["found"] for e in res["ai"]["equivalents"]], [True, False])
+        codes = {p["code"]: p for p in res["parts"]}
+        self.assertIn("ai", codes["C1525"]["origin"])
+        self.assertTrue(any(w["key"] == "volt" for w in res["want"]), "параметри від AI — у порівнянні")
+
+    def test_batch_asks_ai_once_and_page_shows_checkbox(self):
+        from suppliers.services import mouser_alt
+        d = self.draft()
+        parts.match(d)
+        reply = {"lines": [{"n": i, "kind": None, "params": {}, "equivalents": [], "queries": []} for i in (1, 2, 3)]}
+        with self.ai_call(reply) as call, mock.patch.object(mouser_alt, "ai_ready", return_value=True):
+            parts.start_alternatives(d, self.user, ai=True)
+        self.assertEqual(call.call_count, 1)
+        self.client.force_login(self.user)
+        with mock.patch.object(mouser_alt, "ai_ready", return_value=True):
+            r = self.client.get(reverse("admin:jlcpcb_jlcdraft_change", args=[d.pk]))
+            self.assertContains(r, 'name="ai" value="1"')
+            with mock.patch.object(parts, "start_alternatives", return_value="j1") as start:
+                self.client.post(reverse("admin:jlcpcb_jlcdraft_act", args=[d.pk]), {"action": "alt", "ai": "1"},
+                                 HTTP_ACCEPT="application/json")
+            self.assertTrue(start.call_args.kwargs["ai"])
+        with mock.patch.object(mouser_alt, "ai_ready", return_value=False):
+            r = self.client.get(reverse("admin:jlcpcb_jlcdraft_change", args=[d.pk]))
+        self.assertNotContains(r, 'name="ai" value="1"')

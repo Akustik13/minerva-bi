@@ -424,7 +424,7 @@ def _pname(est) -> str:
 
 
 def _plan_text(est, data, with_before=True) -> str:
-    from suppliers.services import bom
+    from suppliers.services import bom, mouser_alt
     from suppliers.services.mouser_cart import cart_link
     cur = data['currency'] or est.currency
     out = []
@@ -456,6 +456,9 @@ def _plan_text(est, data, with_before=True) -> str:
             head += (f"\n   Mouser {p['mouser_pn']} (MPN {p['mpn']}, {p['manufacturer']}) · на складі {p.get('stock', 0)}"
                      f" · min {p.get('min')} / ×{p.get('mult')}" + (f" · строк {p['lead_time']}" if p.get('lead_time') else '')
                      + (f" · ⛔ {p.get('lifecycle')}" if p.get('obsolete') else ''))
+        sw = mouser_alt.substitute(ln, p)
+        if sw:
+            head += f"\n   🔁 замість оригіналу з BOM: {mouser_alt.swap_text(sw)} · {sw['by_text']}"
         if r['have'] is not None:
             head += f" · склад Minerva {r['have']:f}"
         cells = []

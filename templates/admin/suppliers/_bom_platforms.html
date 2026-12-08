@@ -9,6 +9,8 @@
       <select name="dk_currency" aria-label="Валюта {{ p.name }}">{% for c in p.currencies %}<option value="{{ c }}"{% if c == p.currency %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>
       {% else %}<span class="spf-muted"><span translate="no">{{ p.site }}{% if p.currency %} · {{ p.currency }}{% endif %}</span> — {% if p.key == "jlcpcb" %}один світовий прайс{% else %}як в акаунті{% endif %}</span>{% endif %}</span>{% endfor %}
   </div>
+  {% if ai_ready %}<div class="bn-ai"><label title="JLCPCB шукає заміни одразу після пошуку — для деталей без C-номера, без MPN і застарілих. З галочкою AI спершу розбере параметри з MPN і опису та назве відомі аналоги з бібліотеки JLCPCB, а Minerva перевірить кожен на складі. Витрати — з бюджету AI."><input type="checkbox" name="alt_ai" value="1" id="bn-alt-ai"{% if alt_ai %} checked{% endif %}> 🧠 AI-помічник для замін</label>
+    <span class="spf-muted">— для JLCPCB (там заміни шукаються одразу); на Mouser і DigiKey — кнопка «🔁 Знайти заміни» на сторінці оцінки, там така сама галочка 🧠.</span></div>{% endif %}
   <div class="spf-muted">Дві платформи — той самий BOM окремою оцінкою на кожній; потім «⚖️ Порівняти платформи»: де дешевше кожна позиція і весь тираж. Ціни DigiKey залежать від регіону сайту й валюти — вони підуть у запит. Mouser віддає ціни лише в регіоні й валюті свого акаунта (його Search API іншої не приймає), JLCPCB — у USD; порівняння перерахує все в одну валюту за курсом. Без доступу BOM усе одно збережеться — ціни порахуються, коли адміністратор налаштує доступ.</div>
 </div>
 <script>
@@ -37,6 +39,11 @@
     try { localStorage.setItem('bn-plats', JSON.stringify(on)); } catch (e) {}
     dim();
   });
+  var ai = document.getElementById('bn-alt-ai');
+  if (ai) {
+    {% if alt_ai is None %}try { ai.checked = localStorage.getItem('bw-alt-ai') === '1'; } catch (e) {}{% endif %}
+    ai.addEventListener('change', function(){ try { localStorage.setItem('bw-alt-ai', ai.checked ? '1' : '0'); } catch (e) {} });
+  }
   if (loc) loc.addEventListener('change', function(){
     var keep = {};
     sel.forEach(function(s){ keep[s.name] = s.value; });

@@ -7,4 +7,5 @@
   <div class="bw-small">{% if s.skip %}🚫 не купуємо{% else %}на 1 плату: <b>{{ s.qty_t }}</b>{% endif %}
     {% if s.mouser_t %} · {{ pname|default:"Mouser" }} {% if s.url %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer" translate="no">{{ s.mouser_t }}</a>{% else %}<span translate="no">{{ s.mouser_t }}</span>{% endif %}{% elif not s.skip %} · <span class="bw-bad">✗ на {{ pname|default:"Mouser" }} не знайдено</span>{% endif %}
     {% if s.product %} · 🔩 <a href="{% url 'admin:inventory_product_change' s.product.pk %}" translate="no">{{ s.product.sku }}</a>{% endif %}</div>
+  {% if s.swap %}<div class="bw-small bw-warn" title="{{ s.swap.title }}">{{ s.swap.label }} замість оригіналу: <span translate="no">{{ s.swap.mpn|default:s.swap.pn }}{% if s.swap.manufacturer %} ({{ s.swap.manufacturer }}){% endif %}</span>{% if s.swap.verdict_text %} · {{ s.swap.verdict_text }}{% endif %}</div>{% endif %}
 </div>{% else %}<span class="spf-muted">—</span>{% endif %}

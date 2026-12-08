@@ -144,6 +144,17 @@ def _group(plan, cross=False) -> tuple:
     return groups, order
 
 
+def _swap(rows):
+    """🔁 Що купуємо замість оригіналу з BOM (mouser_alt.substitute) — перша така позиція групи або None."""
+    from suppliers.services import mouser_alt
+    for r in rows:
+        if not r["line"].skip:
+            sw = mouser_alt.substitute(r["line"], r["part"] or {})
+            if sw:
+                return sw
+    return None
+
+
 def _side(g):
     rows = g["rows"]
     lines = [r["line"] for r in rows]
@@ -162,6 +173,7 @@ def _side(g):
                           and not r["line"].skip}),
         "part": part, "image": bom.image_url(part), "url": part.get("url") or "",
         "product": first.product if first.product_id else None,
+        "swap": _swap(rows),
     })
     cells = []
     for i in range(len(rows[0]["cells"])):

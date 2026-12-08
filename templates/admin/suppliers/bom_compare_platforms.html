@@ -144,6 +144,7 @@
         <td>{{ r.qty_t }}</td>
         {% for c in r.cells %}{% with run=forloop.counter0 %}{% for v in c.vals %}<td class="bcp-cell bcp-r bcp-r{{ run }}{% if v.best %} bcp-win{% endif %}">
           {% if v %}{% if v.pn %}{% if v.url %}<a class="bcp-pn" href="{{ v.url }}" target="_blank" rel="noopener noreferrer" translate="no">{{ v.pn }}</a>{% else %}<span class="bcp-pn" translate="no">{{ v.pn }}</span>{% endif %}{% endif %}
+            {% if v.swap %}<div class="bw-small bw-warn" title="{{ v.swap.title }}{% if v.swap.verdict_text %} · {{ v.swap.verdict_text }}{% endif %}">{{ v.swap.label }}: <span translate="no">{{ v.swap.mpn|default:v.swap.pn }}</span></div>{% endif %}
             <span class="{{ v.cls }}">{{ v.text }}</span>{% if v.total_t %}<br><b>{{ v.total_t }}</b>{% endif %}{% if v.best %}<span class="bcp-win-tag">✓ дешевше</span>{% endif %}
           {% else %}<span class="spf-muted" title="Цієї позиції немає в оцінці цієї платформи">—</span>{% endif %}
         </td>{% endfor %}{% endwith %}{% endfor %}

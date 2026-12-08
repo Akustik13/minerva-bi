@@ -312,7 +312,8 @@ def xlsx(res, lang="uk") -> bytes:
         first = next(s for s in r["sides"] if s)
         row = [first["pos"], r["refs"], r["mpn"], r["manufacturer"], (r["description"] or "")[:200],
                float(r["qty_per"])]
-        row += [", ".join(s["mouser"]) if s else "" for s in r["sides"]]
+        row += [(", ".join(s["mouser"]) + (f" (🔁 {s['swap']['mpn'] or s['swap']['pn']})" if s.get("swap") else ""))
+                if s else "" for s in r["sides"]]
         marks = []
         for c in r["cells"]:
             for j, v in enumerate(c["vals"]):

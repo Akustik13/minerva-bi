@@ -62,6 +62,12 @@ def _bom_headers(d: JLCDraft) -> list:
     return [{"i": i, "name": h, "field": chosen.get(i, "")} for i, h in enumerate(headers)]
 
 
+def _ai_ready() -> bool:
+    """🧠 AI для замін у майстрі — той самий ключ, що «🔁 Знайти заміну» в оцінці BOM."""
+    from suppliers.services import mouser_alt
+    return mouser_alt.ai_ready()
+
+
 @admin.register(JLCDraft)
 class JLCDraftAdmin(admin.ModelAdmin):
     change_list_template = "admin/jlcpcb/jlcdraft/change_list.html"
@@ -190,6 +196,7 @@ class JLCDraftAdmin(admin.ModelAdmin):
             "address_fields": [{"key": k, "label": wizard.ADDRESS_LABELS[k], "required": k in wizard.ADDRESS_REQUIRED,
                                 "value": address.get(k) or ""} for k in wizard.ADDRESS_FIELDS],
             "site_quote_url": wizard.SITE_QUOTE_URL, "site_search": cfg.parts_site_search,
+            "ai_ready": _ai_ready(),
             "package_url": reverse("admin:jlcpcb_jlcdraft_package", args=[d.pk]),
             "can_mouser": request.user.has_perm("suppliers.add_bomestimate"),
             "cmp": cmp, "mouser_ready": _mouser_ready(),
@@ -324,8 +331,10 @@ class JLCDraftAdmin(admin.ModelAdmin):
     def _act_alt(self, request, d):
         from .services import parts
         line = self._line(d, request.POST.get("line"))
+        from suppliers.services import mouser_alt
         job = parts.start_alternatives(d, request.user, line=line,
-                                       external=request.POST.get("external") == "1")
+                                       external=request.POST.get("external") == "1",
+                                       ai=request.POST.get("ai") == "1" and mouser_alt.ai_ready())
         return {"ok": True, "job": job, "anchor": f"ln-{line.pk}" if line else "s-parts",
                 "message": "⏳ Шукаю заміни…"}
 

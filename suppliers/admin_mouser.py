@@ -46,12 +46,13 @@ from suppliers.services.mouser import MouserError, norm, to_decimal
 
 TABLE_TTL = 3600
 STATE_ICONS = {"ok": "✅", "short": "⚠️", "stock": "📦", "none": "✗", "no_price": "❔", "skip": "—"}
-MARKS = ("short", "chosen", "break", "stock")     # фільтри за значками над таблицею (row_marks)
+MARKS = ("short", "chosen", "break", "stock", "alt")   # фільтри за значками над таблицею (row_marks)
 
 
-def row_marks(line, cells) -> list:
+def row_marks(line, cells, swap=None) -> list:
     """Значки рядка для фільтрів: ⚠️ short — на якийсь тираж на складі Mouser менше, ніж купити; ✋ chosen —
-    деталь вибрала людина; 💡 break — купуємо більше за вигіднішим ступенем ціни; 📦 stock — частина з нашого складу."""
+    деталь вибрала людина; 💡 break — купуємо більше за вигіднішим ступенем ціни; 📦 stock — частина з нашого складу;
+    🔁 alt — купуємо не ту деталь, що в BOM (mouser_alt.substitute: аналог, інший варіант MPN, підібрано за описом)."""
     out = []
     if any(c.get("state") == "short" for c in cells):
         out.append("short")
@@ -61,6 +62,8 @@ def row_marks(line, cells) -> list:
         out.append("break")
     if any(c.get("state") == "stock" or c.get("from_stock") for c in cells):
         out.append("stock")
+    if swap:
+        out.append("alt")
     return out
 PERIODS = [(30, "30 днів"), (60, "60 днів"), (90, "90 днів"), (180, "пів року"), (365, "рік"), (730, "2 роки")]
 
@@ -292,6 +295,11 @@ def _locale_of(request) -> dict:
     from suppliers.services import platforms
     return {"region": platforms.clean_region(request.POST.get("dk_region")),
             "currency": platforms.clean_currency(request.POST.get("dk_currency"))}
+
+
+def _alt_ai(request) -> bool:
+    """🧠 Галочка «AI-помічник для замін» (нова оцінка, «🔄 Перерахувати») — лише коли AI налаштовано."""
+    return bool(request.POST.get("alt_ai")) and mouser_alt.ai_ready()
 
 
 def _need_search(est):
@@ -527,7 +535,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
                 self.message_user(request, str(e), messages.ERROR)
                 return redirect(reverse("admin:suppliers_bomestimate_new"))
             cache.delete(f"bom-table:{request.user.pk}:{token}")
-            return self._start_many(request, ests)
+            ai = _alt_ai(request) if "platforms" in request.POST else bool(stored.get("alt_ai"))
+            return self._start_many(request, ests, alt_ai=ai)
         if request.method == "POST" and form.is_valid():
             cd = form.cleaned_data
             if cd["product"]:
@@ -564,18 +573,22 @@ class BomEstimateAdmin(admin.ModelAdmin):
                     cache.set(f"bom-table:{request.user.pk}:{token}", {
                         "headers": headers, "rows": rows, "name": name, "source": source,
                         "source_name": source_name, "boards": cd["boards"], "project": cd["project"],
-                        "platforms": _platforms_of(request), "where": _locale_of(request)}, TABLE_TTL)
+                        "platforms": _platforms_of(request), "where": _locale_of(request),
+                        "alt_ai": _alt_ai(request)}, TABLE_TTL)
                     table = _preview(token, name, headers, rows)
         chosen = _platforms_of(request) if request.method == "POST" else None
         where = _locale_of(request) if request.method == "POST" else None
         return TemplateResponse(request, "admin/suppliers/bom_new.html", self._ctx(
-            request, "🧮 Нова оцінка BOM", form=form, table=table, plats=_platform_choices(chosen, where)))
+            request, "🧮 Нова оцінка BOM", form=form, table=table, plats=_platform_choices(chosen, where),
+            ai_ready=mouser_alt.ai_ready(), alt_ai=_alt_ai(request) if request.method == "POST" else None))
 
     def _start(self, request, est):
         return self._start_many(request, [est])
 
-    def _start_many(self, request, ests):
-        """Пошук деталей для кожної оцінки (своя платформа) у фоні → сторінка першої; без ключа — попередження."""
+    def _start_many(self, request, ests, alt_ai=None):
+        """Пошук деталей для кожної оцінки (своя платформа) у фоні → сторінка першої; без ключа — попередження.
+        alt_ai — 🧠 AI для замін, які JLCPCB шукає одразу (None — з галочки форми)."""
+        alt_ai = _alt_ai(request) if alt_ai is None else alt_ai
         from suppliers.services import platforms
         started = {}
         for est in ests:
@@ -584,7 +597,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
                 self.message_user(request, f"{platforms.name(est.platform)}: BOM збережено, але {why} — після "
                                            f"цього натисніть «🔄 Перерахувати».", messages.WARNING)
                 continue
-            started[est.pk] = bom.start(est, request.user)
+            started[est.pk] = bom.start(est, request.user, alt_ai=alt_ai)
         if len(ests) > 1:
             names = ", ".join(f"{platforms.ICONS[platforms.clean(e.platform)]} {platforms.name(e.platform)}"
                               for e in ests)
@@ -610,10 +623,11 @@ class BomEstimateAdmin(admin.ModelAdmin):
                               "qty_t": qty_text(c["qty"]) if c.get("qty") else "",
                               "unit_t": unit_text(c.get("unit")) if c.get("unit") is not None else "",
                               "total_t": num(c.get("total")) if c.get("total") is not None else ""})
-            marks = row_marks(ln, r["cells"])
+            swap = mouser_alt.substitute(ln, p)
+            marks = row_marks(ln, r["cells"], swap)
             for m in marks:
                 mark_counts[m] += 1
-            rows.append({"line": ln, "part": p, "cells": cells, "qty_per": qty_text(ln.qty_per),
+            rows.append({"line": ln, "part": p, "cells": cells, "qty_per": qty_text(ln.qty_per), "swap": swap,
                          "marks": " ".join(marks), "pic": picture(ln, p),
                          "have": qty_text(r["have"]) if r["have"] is not None else None,
                          "breaks": [(b[0], unit_text(to_decimal(b[1]))) for b in (p.get("breaks") or [])[:8]],
@@ -882,7 +896,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
                             text += f" + 📦 {v['stock']}"
                     vals.append({"text": text, "cls": cls, "total_t": num(v["total"]) if v["priced"] else "",
                                  "best": c["best"] == j and not c["tie"], "pn": ", ".join(side["mouser"]),
-                                 "url": side["url"], "noprice": v["priced"] is False and not v["only_stock"]})
+                                 "url": side["url"], "noprice": v["priced"] is False and not v["only_stock"],
+                                 "swap": side.get("swap")})
                 state = "tie" if c["tie"] else ("none" if c["best"] is None else str(c["best"]))
                 cells.append({"vals": vals, "state": state})
             first = next(s for s in r["sides"] if s)
@@ -1049,7 +1064,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
                 return self._start_many(request, [new])
             if do == "price":
                 _need_search(est)
-                return redirect(f"{url}?job={bom.start(est, request.user)}")
+                return redirect(f"{url}?job={bom.start(est, request.user, alt_ai=_alt_ai(request))}")
             if do == "settings":
                 est.boards = ", ".join(str(b) for b in bom.parse_boards(request.POST.get("boards")))
                 try:

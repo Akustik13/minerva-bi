@@ -651,7 +651,9 @@ def _note(old, add) -> str:
     return old if add in old else f"{old} · {add}".strip(" ·")[:300]
 
 
-def start(estimate, user) -> str:
+def start(estimate, user, alt_ai=False) -> str:
+    """Пошук деталей у фоні; платформа з auto_alt (JLCPCB) — ще й 🔁 аналоги одразу, alt_ai — з 🧠 AI (параметри з
+    MPN і відомі аналоги під склад цієї платформи, mouser_alt.ai_system)."""
     from suppliers.services import jobs, platforms
 
     def run(report):
@@ -661,8 +663,8 @@ def start(estimate, user) -> str:
         if platforms.info(estimate.platform)["auto_alt"]:
             from suppliers.services import mouser_alt
             if mouser_alt.targets(estimate):              # 🔁 аналоги одразу: без деталі, без MPN, не продається
-                alt = mouser_alt.find_many(estimate, user=user, ai=False, propose=True, replace_obsolete=True,
-                                           report=report)
+                alt = mouser_alt.find_many(estimate, user=user, ai=bool(alt_ai) and mouser_alt.ai_ready(),
+                                           propose=True, replace_obsolete=True, report=report)
                 text += " · " + mouser_alt.summary_text(alt)
         return {"message": text}
     return jobs.start(user, f"BOM {estimate.pk}", run, progress=True)

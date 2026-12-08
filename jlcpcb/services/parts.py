@@ -125,8 +125,8 @@ def need(line, draft=None) -> int:
     return base
 
 
-def compare(line, p: dict) -> dict:
-    want = line_specs(line)
+def compare(line, p: dict, want=None) -> dict:
+    want = line_specs(line) if want is None else want
     have_text = " ".join(x for x in (p.get("description"), p.get("package"),
                                      " ".join(f"{k} {v}" for k, v in (p.get("attributes") or {}).items())) if x)
     return mouser_alt.compare(want, {"description": have_text, "category": p.get("category", "")})
@@ -313,12 +313,40 @@ class _AltLine:
         self.manufacturer = line.manufacturer
 
 
-def alternatives(line, client=None, external=False, report=None, propose=True) -> dict:
+AI_EQUIV_SEARCH = 4      # відомих аналогів від AI, які шукаємо в JLCPCB за MPN
+
+
+def ai_for(lines, user=None) -> tuple:
+    """🧠 Підказки AI для позицій майстра — під бібліотеку JLCPCB (mouser_alt.ai_system("jlcpcb")) →
+    ([hint | None], вартість $); помилка — mouser_alt.AltError."""
+    return mouser_alt.ai_hints([_AltLine(x) for x in lines], user, platform="jlcpcb")
+
+
+def alternatives(line, client=None, external=False, report=None, propose=True, ai=False, user=None,
+                 hint=None) -> dict:
+    """🔁 Заміни позиції в JLCPCB (+ поза складом). ai=True без hint — спитати 🧠 AI тут (параметри з MPN і опису,
+    відомі аналоги — їх шукаємо за MPN, запити); hint — готова відповідь AI (start_alternatives питає пачкою)."""
     from jlcpcb.models import JLCDraftLine as L
     from jlcpcb.services import parts_api
     client = client or parts_api.Client()
     report = report or (lambda text: None)
     want = line_specs(line)
+    ai_info = {"used": False, "cost": "", "note": "", "error": "", "equivalents": []}
+    if ai and hint is None:
+        report("🧠 Питаю AI…")
+        try:
+            hints, spent = ai_for([line], user)
+            hint = hints[0] if hints else None
+            ai_info["cost"] = f"{spent:.4f}"
+        except mouser_alt.AltError as e:
+            ai_info["error"] = str(e)[:300]
+    if hint:
+        ai_info.update(used=True, note=hint.get("note", ""), equivalents=[dict(e) for e in
+                                                                           hint.get("equivalents") or []])
+        if hint.get("kind") and not want.get("kind"):
+            want["kind"] = hint["kind"]
+        for k, v in (hint.get("params") or {}).items():
+            want.setdefault(k, v)
     n = need(line)
     pool, used, note = {}, [], ""
     current = (line.part_code or "").upper()
@@ -335,14 +363,21 @@ def alternatives(line, client=None, external=False, report=None, propose=True) -
         if suggested:
             report("🔁 Заміна, яку радить JLCPCB…")
             add(client.details(suggested), "jlc_alt")
-        qs = mouser_alt.queries(want, _AltLine(line))
+        for e in ai_info["equivalents"][:AI_EQUIV_SEARCH]:     # 🧠 відомі аналоги — у JLCPCB за MPN
+            report(f"🧠 JLCPCB: {e['mpn']}")
+            hits = [p for p in client.search(e["mpn"], size=PAGE_SIZE)
+                    if norm(p.get("mpn")) and (norm(p.get("mpn")).startswith(norm(e["mpn"]))
+                                               or norm(e["mpn"]).startswith(norm(p.get("mpn"))))]
+            e["found"] = bool(hits)
+            add(hits, "ai")
+        qs = mouser_alt.queries(want, _AltLine(line), (hint or {}).get("queries") or [])
         if line.mpn:
             qs = [line.mpn] + [q for q in qs if q.lower() != line.mpn.lower()]
         for q in qs:
             if len(used) >= MAX_QUERIES:
                 break
             same = sum(1 for p, _o in pool.values()
-                       if compare(line, p)["verdict"] == "same" and (p.get("stock") or 0) >= n)
+                       if compare(line, p, want)["verdict"] == "same" and (p.get("stock") or 0) >= n)
             if same >= ENOUGH_SAME:
                 break
             report(f"🔎 JLCPCB: «{q}»")
@@ -358,13 +393,13 @@ def alternatives(line, client=None, external=False, report=None, propose=True) -
             raise PartsError(note) from e
     rows = []
     for k, (p, origin) in pool.items():
-        c = compare(line, p)
+        c = compare(line, p, want)
         row = compact(p, n)
         row.update(verdict=c["verdict"], verdict_text=mouser_alt.VERDICTS[c["verdict"]], origin=sorted(origin),
                    checks=[{"text": x["text"], "state": x["state"], "have": x.get("have", "")} for x in c["checks"]])
         rows.append(row)
     rows.sort(key=lambda r: ({"same": 0, "close": 1, "differs": 2}[r["verdict"]],
-                             0 if "jlc_alt" in r["origin"] else 1,
+                             0 if "jlc_alt" in r["origin"] else (1 if "ai" in r["origin"] else 2),
                              0 if r["stock"] >= n else (1 if r["buyable"] else 2),
                              {"basic": 0, "preferred": 0}.get(r["library"], 1), _dec(r["unit"]) or Decimal("1e9")))
     good = [r for r in rows if r["verdict"] != "differs"]
@@ -378,6 +413,7 @@ def alternatives(line, client=None, external=False, report=None, propose=True) -
         except PartsError as e:
             note = (note + " · " if note else "") + str(e)
     result = {"want": mouser_alt.labels(want), "queries": used, "need": n, "parts": shown, "note": note,
+              "ai": ai_info,
               "external": ext, "at": timezone.localtime().strftime("%d.%m.%Y %H:%M"),
               "counts": {v: sum(1 for r in rows if r["verdict"] == v) for v in mouser_alt.VERDICTS}}
     line.candidates = shown
@@ -452,7 +488,8 @@ def mouser_snapshot(p: dict, line, n: int, by: str = "number", key: str = "") ->
             "at": timezone.now().isoformat()}
 
 
-def start_alternatives(draft, user, line=None, external=False) -> str:
+def start_alternatives(draft, user, line=None, external=False, ai=False) -> str:
+    """🔁 Заміни у фоні: одна позиція або всі відсутні / з нестачею; ai — 🧠 AI одним запитом на всі позиції."""
     from jlcpcb.models import JLCDraftLine as L
     from suppliers.services import jobs
 
@@ -463,11 +500,20 @@ def start_alternatives(draft, user, line=None, external=False) -> str:
         if not targets:
             return {"message": "Немає позицій без деталі чи з нестачею на складі JLCPCB — заміни не потрібні."}
         done, proposed, errors, notes = 0, 0, [], []
+        hints, ai_text = [None] * len(targets), ""
+        if ai and mouser_alt.ai_ready():
+            report(f"🧠 Питаю AI про {len(targets)} поз.…")
+            try:
+                hints, spent = ai_for(targets, user)
+                ai_text = f" 🧠 AI: ${spent:.4f}."
+            except mouser_alt.AltError as e:
+                ai_text = f" 🧠 AI не відповів: {str(e)[:120]} — шукаю без нього."
         for i, ln in enumerate(targets, 1):
             report(f"🔁 {i} / {len(targets)} · {(ln.mpn or ln.value)[:30]}")
             before = ln.match
             try:
-                res = alternatives(ln, external=external or ln.match == L.MISSING, report=report)
+                res = alternatives(ln, external=external or ln.match == L.MISSING, report=report, user=user,
+                                   hint=hints[i - 1] if i - 1 < len(hints) else None)
                 done += 1
                 proposed += int(before == L.MISSING and ln.match == L.CHECK)
                 for part in (res.get("note") or "").split(" · "):
@@ -476,7 +522,7 @@ def start_alternatives(draft, user, line=None, external=False) -> str:
             except PartsError as e:
                 errors.append(f"{ln.refs[:20]}: {e}")
         msg = f"🔁 Заміни переглянуто для {done} поз." + (f" Запропоновано {proposed} — перевірте ❔." if proposed
-                                                         else "")
+                                                         else "") + ai_text
         if errors or notes:
             msg += " ⚠️ " + "; ".join((errors + notes)[:2])
         return {"message": msg}
