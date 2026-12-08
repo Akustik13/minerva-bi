@@ -37,9 +37,25 @@
   .bw-job { padding: 8px 12px; border-left: 4px solid var(--primary, #79aec8); margin: 0 0 12px; }
   dialog.bw-dlg { max-width: 760px; width: 94vw; border: 1px solid var(--border-strong, #ccc); border-radius: 10px; background: var(--body-bg, #fff); color: var(--body-fg, #333); }
   .bw-res { max-height: 55vh; overflow: auto; margin-top: 8px; }
+  dialog.bw-alt-dlg { max-width: 1100px; }
+  .bw-alt-btn { font-size: 11px; padding: 1px 6px; margin-top: 3px; }
+  .bw-want { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; align-items: center; }
+  .bw-pill { border: 1px solid var(--border-strong, #ccc); border-radius: 10px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+  .bw-pill.ok { border-color: var(--success-fg, #2e7d32); } .bw-pill.bad { border-color: var(--error-fg, #c62828); }
+  .bw-pill.unknown, .bw-pill.warn { border-style: dashed; }
+  .bw-v { font-weight: 600; white-space: nowrap; }
+  .bw-v.same { color: var(--success-fg, #2e7d32); } .bw-v.close { color: var(--warning-fg, #b06d00); } .bw-v.differs { color: var(--error-fg, #c62828); }
+  .bw-alt-t td { vertical-align: top; }
+  .bw-alt-t tr.bw-differs { opacity: .7; }
+  .bw-alt-t tr.bw-differs[hidden] { display: none; }
+  .bw-msg { border-left: 4px solid var(--success-fg, #2e7d32); padding: 8px 12px; margin: 0 0 12px; }
+  .bw-upload { align-items: center; gap: 10px; margin-top: 8px; }
+  .bw-up { white-space: nowrap; }
+  .bw-up a.button { font-size: 12px; padding: 3px 10px; }
 </style>
 <div class="spp bw">
   {% if job %}<div class="spf-card bw-job" id="bw-job" data-url="{% url 'admin:suppliers_bomestimate_job' est.pk job %}">⏳ Шукаю деталі на Mouser… <span id="bw-job-t"></span></div>{% endif %}
+  <div class="spf-card bw-msg" id="bw-msg" hidden></div>
   {% if est.error %}<div class="spf-card spf-bad">⚠️ {{ est.error }}</div>{% endif %}
 
   <div class="spf-card">
@@ -75,6 +91,14 @@
       <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline">{% csrf_token %}
         <input type="hidden" name="do" value="price"><button type="submit" class="default" {% if not has_search_key %}disabled title="Немає ключа Search API"{% endif %}>🔄 Перерахувати з Mouser</button></form>
       <button type="button" id="bw-add">＋ Позиція</button>
+      {% if alt_targets %}
+      <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline-flex;gap:6px;align-items:center">{% csrf_token %}
+        <input type="hidden" name="do" value="alt_all">
+        <button type="submit" {% if not has_search_key %}disabled{% endif %} title="{% if not has_search_key %}Немає ключа Search API · {% endif %}Для позицій «не знайдено» й застарілих: аналоги на Mouser за параметрами з опису (номінал, допуск, корпус, крок, контакти…) — до {{ alt_max }} позицій за раз">🔁 Знайти заміни ({{ alt_targets }})</button>
+        {% if ai_ready %}<label class="spf-muted" title="AI розшифрує MPN і назве відомі аналоги інших виробників — Minerva перевірить кожен на Mouser"><input type="checkbox" name="ai" class="bw-ai-pref"> 🧠 з AI</label>{% endif %}
+        <label class="spf-muted" title="Якщо знайдено деталь з такими самими параметрами в наявності — поставити її в позицію зі станом «❔ перевірте»"><input type="checkbox" name="propose" checked> підставити найкращу</label>
+      </form>
+      {% endif %}
       {% endif %}
       <a class="button" href="{% url 'admin:suppliers_bomestimate_export' est.pk %}">⬇ Excel</a>
       <a href="{{ orders_url }}">📜 Замовлення Mouser</a>
@@ -111,7 +135,7 @@
       </tr></thead>
       <tbody>
       {% for r in rows %}{% with ln=r.line p=r.part %}
-      <tr id="l{{ ln.pk }}" class="{% if ln.skip %}bw-skip{% endif %}" data-f="{% if ln.skip %}skip{% elif ln.match == 'exact' or ln.match == 'chosen' %}ok{% elif ln.match == 'several' %}several{% else %}none{% endif %}{% if p.obsolete %} obsolete{% endif %}">
+      <tr id="l{{ ln.pk }}" class="{% if ln.skip %}bw-skip{% endif %}" data-label="{{ ln.position }}{% if ln.refs %} · {{ ln.refs|truncatechars:40 }}{% endif %}" data-what="{{ ln.mpn }}{% if ln.manufacturer %} · {{ ln.manufacturer }}{% endif %}{% if ln.description %} · {{ ln.description|truncatechars:90 }}{% endif %}" data-f="{% if ln.skip %}skip{% elif ln.match == 'exact' or ln.match == 'chosen' %}ok{% elif ln.match == 'several' %}several{% else %}none{% endif %}{% if p.obsolete %} obsolete{% endif %}">
         <td>{{ ln.position }}</td>
         <td><span class="bw-refs" title="{{ ln.refs }}" translate="no">{{ ln.refs|default:"—" }}</span></td>
         <td><span class="bw-mpn" translate="no">{{ ln.mpn|default:"—" }}</span>{% if ln.manufacturer %} <span class="bw-small" translate="no">{{ ln.manufacturer }}</span>{% endif %}
@@ -127,18 +151,20 @@
             <div class="bw-small">на складі {{ p.stock }}{% if p.on_order %} · очікується {% for o in p.on_order|slice:":2" %}{{ o.qty }} ({{ o.date }}){% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
               · min {{ p.min }}{% if p.mult > 1 %} · кратно {{ p.mult }}{% endif %}{% if p.lead_days %} · строк {{ p.lead_days }} дн.{% elif p.lead_time %} · строк {{ p.lead_time }}{% endif %}</div>
             {% if p.obsolete %}<div class="bw-bad">⛔ {{ p.lifecycle|default:"знято з виробництва" }}{% if p.replacement %} · заміна <span translate="no">{{ p.replacement }}</span>{% endif %}</div>
+              {% if can_change %}<button type="button" class="bw-alt-btn bw-alt" data-line="{{ ln.pk }}">🔁 Знайти заміну</button>{% endif %}
             {% elif p.lifecycle and p.lifecycle != 'Active' %}<div class="bw-small">{{ p.lifecycle }}</div>{% endif %}
             {% if r.breaks %}<div class="bw-brk" translate="no">{% for q, pr in r.breaks %}{{ q }}+: {{ pr }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}
             {% if p.datasheet %}<a class="bw-small" href="{{ p.datasheet }}" target="_blank" rel="noopener">📄 даташит</a>{% endif %}
           {% elif ln.skip %}<span class="spf-muted">не купуємо</span>
-          {% elif ln.match == 'error' %}<span class="bw-bad">⚠️ помилка пошуку</span>
-          {% elif ln.match == 'none' %}<span class="bw-bad">✗ не знайдено</span>
+          {% elif ln.match == 'error' %}<span class="bw-bad">⚠️ помилка пошуку</span>{% if can_change %}<br><button type="button" class="bw-alt-btn bw-alt" data-line="{{ ln.pk }}">🔁 Знайти заміну</button>{% endif %}
+          {% elif ln.match == 'none' %}<span class="bw-bad">✗ не знайдено</span>{% if can_change %}<br><button type="button" class="bw-alt-btn bw-alt" data-line="{{ ln.pk }}" title="Аналоги на Mouser за параметрами з опису">🔁 Знайти заміну</button>{% endif %}
           {% else %}<span class="spf-muted">ще не шукали</span>{% endif %}
           {% if ln.candidates and can_change %}
           <details class="bw-cands"><summary>інші варіанти ({{ ln.candidates|length }})</summary>
             {% for c in ln.candidates %}<form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}">{% csrf_token %}
               <input type="hidden" name="do" value="choose"><input type="hidden" name="line" value="{{ ln.pk }}"><input type="hidden" name="mouser_pn" value="{{ c.mouser_pn }}">
-              <button type="submit" title="{{ c.description }}">✋ <span translate="no">{{ c.mouser_pn }}</span></button>
+              <button type="submit" title="{{ c.description }}">{% if c.verdict == 'same' %}✓ {% elif c.verdict == 'close' %}≈ {% endif %}✋ <span translate="no">{{ c.mouser_pn }}</span></button>
+              {% if c.mpn and c.mpn != ln.mpn %}<span class="bw-small" translate="no">{{ c.mpn }}</span>{% endif %}
               <span class="bw-small"><span translate="no">{{ c.manufacturer }}</span> · на складі {{ c.stock }}{% if c.price %} · від <span translate="no">{{ c.price }}</span> {{ c.currency }}{% endif %}{% if c.reel %} · котушка{% endif %}{% if c.obsolete %} · ⛔{% endif %}</span>
             </form>{% endfor %}
           </details>{% endif %}
@@ -154,6 +180,7 @@
         <td>{% for b in r.before %}<div class="bw-small"><a href="{% url 'admin:inventory_purchaseorder_change' b.po_id %}">{{ b.po }}</a> {{ b.date|date:"m.Y" }} · {{ b.qty_t }} шт{% if b.unit_t %} × {{ b.unit_t }} {{ b.currency }}{% endif %}{% if b.supplier %} · <span translate="no">{{ b.supplier }}</span>{% endif %}</div>{% empty %}<span class="spf-muted">—</span>{% endfor %}</td>
         {% if can_change %}<td class="bw-acts" style="white-space:nowrap">
           <button type="button" class="bw-find" data-line="{{ ln.pk }}" data-q="{{ ln.mpn|default:ln.description }}" title="Знайти іншу деталь на Mouser">🔎</button>
+          <button type="button" class="bw-alt" data-line="{{ ln.pk }}" title="Знайти заміну — аналоги на Mouser за параметрами">🔁</button>
           <button type="button" class="bw-edit" data-edit="{{ r.edit }}" title="Змінити позицію">✏️</button>
           <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline">{% csrf_token %}
             <input type="hidden" name="do" value="skip"><input type="hidden" name="line" value="{{ ln.pk }}">
@@ -173,9 +200,14 @@
       Тираж: <select name="boards">{% for b in boards %}<option value="{{ b }}" {% if est.cart_boards == b %}selected{% endif %}>{{ b }} шт</option>{% endfor %}</select>
       {% if can_po %}<label><input type="checkbox" name="draft_po" checked> 🗒️ Чернетка закупівлі (PO)</label>{% endif %}
       <button type="submit" class="default" {% if not has_order_key %}disabled title="Немає ключа Cart / Order API"{% endif %}>{% if est.cart_key %}🔁 Оновити кошик Mouser{% else %}🛒 Створити кошик Mouser{% endif %}</button>
-      {% for b in boards %}<a href="{% url 'admin:suppliers_bomestimate_csv' est.pk %}?boards={{ b }}" class="spf-muted" title="Для Mouser BOM Tool — якщо кошик через API недоступний">⬇ CSV {{ b }} шт</a>{% endfor %}
     </form>
-    {% if not has_order_key %}<div class="spf-muted">Кошик через API потребує ключа Cart / Order API. Без нього — «⬇ CSV» і завантажте його в Mouser BOM Tool на сайті.</div>{% endif %}
+    <div class="spf-row bw-upload">
+      <span title="Файл для mouser.de → BOM Tool / Price &amp; Availability Assistant: перший рядок — назви колонок (Mouser Part Number, Quantity, Customer Part Number, Manufacturer Part Number…), далі — що купити на тираж; не знайдені на Mouser — з MPN і виробником, сайт спробує знайти їх сам">⬇ Для сайту Mouser:</span>
+      {% for b in boards %}<span class="bw-up"><a class="button" href="{% url 'admin:suppliers_bomestimate_mouser_xlsx' est.pk %}?boards={{ b }}">📗 Excel {{ b }} шт</a>
+        <a href="{% url 'admin:suppliers_bomestimate_csv' est.pk %}?boards={{ b }}" class="spf-muted">CSV</a></span>{% endfor %}
+    </div>
+    <div class="spf-muted">На mouser.de: «Konto &amp; Bestellungen» → <b>BOM Tool</b> (або Price &amp; Availability Assistant) → завантажте файл → «Zeilenpositionen beginnen in Reihe» = <b>2</b> (у рядку 1 — назви колонок) → над колонками виберіть, що в них: Mouser-Teile-Nr., Menge, Kunden-Teile-Nr., Herst.-Teile-Nr. → у кошик. Customer Part Number (до 21 знака) Mouser друкує на пакетиках.</div>
+    {% if not has_order_key %}<div class="spf-muted">Кошик через API потребує ключа Cart / Order API. Без нього — «📗 Excel» для тиражу і завантажте його на mouser.de (BOM Tool).</div>{% endif %}
     {% endif %}
     {% if est.cart_key %}
       <div class="spf-muted">Кошик <span translate="no">{{ est.cart_key }}</span> на {{ est.cart_boards }} шт · прочитано {{ est.cart_at|date:"d.m.Y H:i" }}
@@ -223,6 +255,21 @@
       <button type="button" onclick="this.closest('dialog').close()">Скасувати</button></div>
   </form>
 </dialog>
+<dialog class="bw-dlg bw-alt-dlg" id="bw-alt" data-url="{% url 'admin:suppliers_bomestimate_alt' est.pk %}" data-job="{% url 'admin:suppliers_bomestimate_job' est.pk 'JOBID' %}">
+  <form method="dialog" style="float:right"><button>✕</button></form>
+  <div class="spf-h">🔁 Заміна для позиції <span id="bw-alt-n"></span></div>
+  <div class="bw-small" id="bw-alt-what" translate="no"></div>
+  <div class="bw-want" id="bw-alt-want"></div>
+  <div class="spf-row">
+    {% if ai_ready %}<label title="AI розшифрує MPN (корпус, номінал, допуск) і назве відомі аналоги інших виробників — Minerva перевірить кожен на Mouser. Витрати — з бюджету AI."><input type="checkbox" id="bw-alt-ai" class="bw-ai-pref"> 🧠 AI: розшифрувати MPN і назвати відомі аналоги</label>{% endif %}
+    <button type="button" class="default" id="bw-alt-go">🔁 Шукати</button>
+    <span class="spf-muted" id="bw-alt-state"></span>
+  </div>
+  <div class="spf-muted" id="bw-alt-sum"></div>
+  <div class="bw-res" id="bw-alt-res"></div>
+  <label class="spf-muted" id="bw-alt-more" hidden><input type="checkbox" id="bw-alt-diff"> показати й ті, що відрізняються (<span></span>)</label>
+  <div class="spf-muted" style="margin-top:6px">✓ — усі параметри з опису підтверджено в описі Mouser · ≈ — нічого не суперечить, але чогось Mouser не вказав (перевірте за даташитом) · ✗ — хоч один параметр інший. «✋ Взяти» — деталь у позицію, Minerva запам’ятає її для цього MPN.</div>
+</dialog>
 <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" id="bw-choose" hidden>{% csrf_token %}
   <input type="hidden" name="do" value="choose"><input type="hidden" name="line"><input type="hidden" name="mouser_pn"></form>
 <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" id="bw-delform" hidden>{% csrf_token %}
@@ -238,10 +285,16 @@
         var out = document.getElementById('bw-job-t');
         if (s.status === 'running') { out.textContent = s.progress || ''; if (Date.now() - t0 < 15 * 60000) setTimeout(poll, 2000); return; }
         if (s.status === 'failed') { out.textContent = '⚠️ ' + (s.error || ''); return; }
+        if (s.message) { try { sessionStorage.setItem('bw-msg', s.message); } catch (e) {} }
         var u = new URL(location.href); u.searchParams.delete('job'); location.replace(u.toString());
       }).catch(function(){ setTimeout(poll, 4000); });
     })();
   }
+  try {
+    var msg = sessionStorage.getItem('bw-msg');
+    if (msg && !job) { var box = document.getElementById('bw-msg'); box.textContent = msg; box.hidden = false; }
+    sessionStorage.removeItem('bw-msg');
+  } catch (e) {}
   document.querySelectorAll('#bw-filter .bw-chip').forEach(function(b){
     b.addEventListener('click', function(){
       document.querySelectorAll('#bw-filter .bw-chip').forEach(function(x){ x.classList.toggle('on', x === b); });
@@ -282,6 +335,131 @@
   q.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); search(); } });
   document.querySelectorAll('.bw-find').forEach(function(b){
     b.addEventListener('click', function(){ curLine = b.dataset.line; q.value = b.dataset.q || ''; res.innerHTML = ''; sd.showModal(); q.focus(); });
+  });
+  // ── 🔁 заміна ──
+  var ad = document.getElementById('bw-alt'), altLine = null;
+  var aiBox = document.getElementById('bw-alt-ai');
+  document.querySelectorAll('.bw-ai-pref').forEach(function(x){
+    try { x.checked = localStorage.getItem('bw-alt-ai') === '1'; } catch (e) {}
+    x.addEventListener('change', function(){ try { localStorage.setItem('bw-alt-ai', x.checked ? '1' : '0'); } catch (e) {} });
+  });
+  function csrf(){ var t = document.querySelector('[name=csrfmiddlewaretoken]'); return t ? t.value : ''; }
+  var STATE = {ok: '✓', better: '✓', unknown: '？', warn: '≈', bad: '✗'};
+  function pills(list, box){
+    box.innerHTML = '';
+    (list || []).forEach(function(c){
+      var sp = document.createElement('span');
+      sp.className = 'bw-pill ' + (c.state || '');
+      var t = (c.state ? STATE[c.state] + ' ' : '') + c.text + (c.ai ? ' 🧠' : '');
+      if (c.have) t += ' → ' + c.have;
+      if (c.state === 'unknown') t += ' — Mouser не вказав';
+      if (c.state === 'better') sp.title = 'Краще за потрібне';
+      if (c.ai) sp.title = 'З AI (розшифровка MPN), не з опису BOM';
+      sp.textContent = t;
+      box.appendChild(sp);
+    });
+  }
+  function altShow(r){
+    var res = document.getElementById('bw-alt-res'), sum = document.getElementById('bw-alt-sum');
+    res.innerHTML = ''; sum.textContent = '';
+    var wantBox = document.getElementById('bw-alt-want');
+    if (r.want && r.want.length) { pills(r.want, wantBox); wantBox.insertAdjacentHTML('afterbegin', '<span class="spf-muted">Що шукаємо:</span>'); }
+    var c = r.counts || {};
+    var s = '✓ такі самі: ' + (c.same || 0) + ' · ≈ схожі: ' + (c.close || 0) + ' · у наявності на ' + r.need + ' шт: ' + (c.in_stock || 0) +
+      ' · запитів до Mouser: ' + r.calls + ' · ' + r.at;
+    if (r.ai && r.ai.used) s += ' · 🧠 AI' + (r.ai.cost ? ' $' + r.ai.cost : '') + (r.ai.equivalents && r.ai.equivalents.length ? ', аналогів названо: ' + r.ai.equivalents.length : '');
+    if (r.ai && r.ai.error) s += ' · 🧠 ' + r.ai.error;
+    if (r.note) s += ' · ⚠️ ' + r.note;
+    sum.textContent = s;
+    if (r.ai && r.ai.note) { var n = document.createElement('div'); n.className = 'bw-small'; n.textContent = '🧠 ' + r.ai.note; sum.appendChild(n); }
+    if (r.ai && r.ai.equivalents && r.ai.equivalents.length) {
+      var e = document.createElement('div'); e.className = 'bw-small';
+      e.textContent = '🧠 AI назвав аналоги: ' + r.ai.equivalents.map(function(x){
+        return x.mpn + (x.manufacturer ? ' (' + x.manufacturer + ')' : '') + (x.found ? ' ✓ є на Mouser' : ' — на Mouser немає');
+      }).join(' · ');
+      e.setAttribute('translate', 'no'); sum.appendChild(e);
+    }
+    if (!r.params) { var w = document.createElement('div'); w.className = 'bw-warn'; w.textContent = 'У описі позиції не знайшлося параметрів — порівнювати нема з чим. Допишіть опис (✏️) або увімкніть 🧠 AI.'; sum.appendChild(w); }
+    if (!r.parts.length) { res.textContent = 'Mouser нічого підхожого не знайшов. Запити: ' + (r.queries || []).join(' · '); return; }
+    var t = document.createElement('table'); t.className = 'spf-table bw-alt-t';
+    t.innerHTML = '<tr><th>Вердикт</th><th>Деталь Mouser</th><th>Параметри</th><th>На складі</th><th>Ціна за ' + esc(r.need) + ' шт</th><th></th></tr>';
+    var differs = 0;
+    r.parts.forEach(function(p){
+      var tr = document.createElement('tr');
+      if (p.verdict === 'differs') { tr.className = 'bw-differs'; tr.hidden = true; differs++; }
+      var origin = (p.origin.indexOf('replacement') >= 0 ? ' · ⭐ Mouser радить як заміну' : '') + (p.origin.indexOf('ai') >= 0 ? ' · 🧠 відомий аналог' : '');
+      tr.innerHTML = '<td><span class="bw-v ' + esc(p.verdict) + '">' + esc(p.verdict_text) + '</span></td>' +
+        '<td><a href="' + esc(p.url) + '" target="_blank" rel="noopener" translate="no"><b>' + esc(p.mouser_pn) + '</b></a>' +
+        '<div class="bw-small" translate="no">' + esc(p.mpn) + ' · ' + esc(p.manufacturer) + '</div>' +
+        '<div class="bw-small" translate="no">' + esc(p.description) + '</div>' +
+        '<div class="bw-small">' + origin.replace(/^ · /, '') + (p.datasheet ? ' <a href="' + esc(p.datasheet) + '" target="_blank" rel="noopener">📄 даташит</a>' : '') + '</div></td>' +
+        '<td><div class="bw-want"></div></td>' +
+        '<td class="bw-small"><span class="' + ((p.stock || 0) >= r.need ? 'bw-ok' : ((p.stock || 0) ? 'bw-warn' : 'bw-bad')) + '">' + esc(p.stock) + '</span>' +
+          (p.on_order && p.on_order.length ? '<br>очікується ' + esc(p.on_order[0].qty) + ' (' + esc(p.on_order[0].date) + ')' : '') +
+          '<br>min ' + esc(p.min) + (p.mult > 1 ? ' · кратно ' + esc(p.mult) : '') + (p.lead_days ? '<br>строк ' + esc(p.lead_days) + ' дн.' : (p.lead_time ? '<br>строк ' + esc(p.lead_time) : '')) +
+          (p.obsolete ? '<br>⛔ ' + esc(p.lifecycle) : '') + (p.reel ? '<br>котушка' : '') + '</td>' +
+        '<td class="bw-small">' + (p.price_t ? esc(p.buy_qty) + ' × ' + esc(p.price_t) + ' ' + esc(p.currency) : '—') + '</td><td></td>';
+      pills(p.checks, tr.children[2].firstChild);
+      var b = document.createElement('button'); b.type = 'button'; b.className = p.verdict === 'differs' ? '' : 'default'; b.textContent = '✋ Взяти';
+      b.title = 'Поставити цю деталь у позицію (і запам’ятати для цього MPN)';
+      b.addEventListener('click', function(){
+        if (p.verdict === 'differs' && !confirm('Параметри цієї деталі відрізняються від потрібних. Все одно взяти?')) return;
+        var f = document.getElementById('bw-choose'); f.line.value = altLine; f.mouser_pn.value = p.mouser_pn; f.submit();
+      });
+      tr.lastChild.appendChild(b);
+      t.appendChild(tr);
+    });
+    res.appendChild(t);
+    var more = document.getElementById('bw-alt-more');
+    more.hidden = !differs; more.querySelector('span').textContent = differs;
+    document.getElementById('bw-alt-diff').checked = false;
+    if (r.queries && r.queries.length) { var q = document.createElement('div'); q.className = 'bw-small'; q.textContent = 'Запити до пошуку Mouser: «' + r.queries.join('» · «') + '»' + (r.numbers && r.numbers.length ? ' · номери: ' + r.numbers.join(', ') : ''); res.appendChild(q); }
+  }
+  document.getElementById('bw-alt-diff').addEventListener('change', function(e){
+    document.querySelectorAll('#bw-alt-res tr.bw-differs').forEach(function(tr){ tr.hidden = !e.target.checked; });
+  });
+  function altState(t){ document.getElementById('bw-alt-state').textContent = t || ''; }
+  function altLoad(run){
+    fetch(ad.dataset.url + '?line=' + encodeURIComponent(altLine), {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(j){
+      if (j.error) { altState('⚠️ ' + j.error); return; }
+      if (j.result) { altShow(j.result); altState(''); document.getElementById('bw-alt-go').textContent = '↻ Шукати знову'; return; }
+      pills(j.want, document.getElementById('bw-alt-want'));
+      if (j.want && j.want.length) document.getElementById('bw-alt-want').insertAdjacentHTML('afterbegin', '<span class="spf-muted">Що шукаємо:</span>');
+      if (run) altRun();
+    }).catch(function(){ altState('⚠️ Немає відповіді'); });
+  }
+  function altRun(){
+    var fd = new FormData(); fd.append('line', altLine); if (aiBox && aiBox.checked) fd.append('ai', '1');
+    altState('⏳ Шукаю…'); document.getElementById('bw-alt-go').disabled = true;
+    fetch(ad.dataset.url, {method: 'POST', body: fd, credentials: 'same-origin', headers: {'X-CSRFToken': csrf()}})
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (j.error) { altState('⚠️ ' + j.error); document.getElementById('bw-alt-go').disabled = false; return; }
+        var t0 = Date.now();
+        (function poll(){
+          fetch(ad.dataset.job.replace('JOBID', j.job), {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(s){
+            if (s.status === 'running') { altState('⏳ ' + (s.progress || 'Шукаю…')); if (Date.now() - t0 < 10 * 60000) setTimeout(poll, 1500); return; }
+            document.getElementById('bw-alt-go').disabled = false;
+            if (s.status === 'failed') { altState('⚠️ ' + (s.error || 'Не вдалося')); return; }
+            altLoad(false);
+          }).catch(function(){ setTimeout(poll, 3000); });
+        })();
+      }).catch(function(){ altState('⚠️ Немає відповіді'); document.getElementById('bw-alt-go').disabled = false; });
+  }
+  document.getElementById('bw-alt-go').addEventListener('click', altRun);
+  document.querySelectorAll('.bw-alt').forEach(function(b){
+    b.addEventListener('click', function(){
+      altLine = b.dataset.line;
+      var tr = document.getElementById('l' + altLine);
+      document.getElementById('bw-alt-n').textContent = tr ? tr.dataset.label : '';
+      document.getElementById('bw-alt-what').textContent = tr ? tr.dataset.what : '';
+      ['bw-alt-want', 'bw-alt-res', 'bw-alt-sum'].forEach(function(id){ document.getElementById(id).innerHTML = ''; });
+      document.getElementById('bw-alt-more').hidden = true;
+      document.getElementById('bw-alt-go').textContent = '🔁 Шукати';
+      document.getElementById('bw-alt-go').disabled = false;
+      altState('');
+      ad.showModal();
+      altLoad(true);
+    });
   });
   var ed = document.getElementById('bw-editdlg'), ef = ed.querySelector('form');
   function openEdit(d){

@@ -10,7 +10,12 @@ suppliers/services/mouser_cart.py — 🛒 кошик Mouser з оцінки BOM
   draft_po(estimate, cart, user)   — чернетка закупівлі постачальника Mouser; уже є чернетка цієї оцінки —
                                      позиції замінюються. Номер чернетки («PO-123») — впишіть у полі «PO Number» на
                                      mouser.de при оформленні: імпорт замовлень прив'яже замовлення до неї;
-  csv_text(estimate, boards)       — CSV для Mouser BOM Tool (Mouser Part Number, Quantity, Customer Part Number);
+  upload_rows(estimate, boards)    — що купити для тиражу — для завантаження на mouser.de (BOM Tool / Price &
+                                     Availability Assistant): знайдене — Mouser № і кількість як у кошику, не знайдене
+                                     — MPN і виробник (Mouser спробує сам), без «не купувати» й узятого з нашого складу;
+  xlsx_bytes(estimate, boards)     — ⬇ Excel для mouser.de: один аркуш, перший рядок — назви колонок UPLOAD_HEADERS
+                                     (без шапки й підсумків, що заважають імпорту), кількість — числом;
+  csv_text(estimate, boards)       — те саме в CSV;
   cart_link(estimate)              — посилання на кошик (налаштування «Адреса кошика на сайті»).
 
 Customer Part Number (до 21 знака) — артикул Minerva, якщо позиція — наш товар, інакше «B<оцінка>-<№ позиції>»:
@@ -136,12 +141,62 @@ def draft_po(estimate, snap, user=None):
     return po
 
 
+UPLOAD_HEADERS = ("Mouser Part Number", "Quantity", "Customer Part Number", "Manufacturer Part Number", "Manufacturer",
+                  "Description", "Reference Designator")
+
+
+def upload_rows(estimate, boards) -> list:
+    """[{mouser_pn, qty, customer_pn, mpn, manufacturer, description, refs, found}] — див. опис модуля."""
+    data = bom.plan(estimate, save=False)
+    boards = int(boards)
+    if boards not in data["boards"]:
+        raise bom.BomError(f"Тиражу {boards} немає в оцінці (є: {', '.join(map(str, data['boards']))}).")
+    idx = data["boards"].index(boards)
+    out = []
+    for row in data["rows"]:
+        ln, cell = row["line"], row["cells"][idx]
+        if ln.skip or cell.get("state") in ("skip", "stock"):
+            continue
+        p = ln.part if ln.mouser_pn and (ln.part or {}).get("mouser_pn") else {}
+        qty = int(cell.get("qty") or cell.get("to_buy") or 0)
+        if qty <= 0:
+            continue
+        out.append({"mouser_pn": p.get("mouser_pn", ""), "qty": qty, "customer_pn": customer_pn(estimate, ln),
+                    "mpn": (p.get("mpn") or ln.mpn)[:120], "manufacturer": (p.get("manufacturer") or ln.manufacturer)[:120],
+                    "description": (ln.description or p.get("description") or "")[:250],
+                    "refs": " ".join(str(ln.refs or "").split())[:250], "found": bool(p)})
+    return out
+
+
+def _cells(r) -> list:
+    return [r["mouser_pn"], r["qty"], r["customer_pn"], r["mpn"], r["manufacturer"], r["description"], r["refs"]]
+
+
+def xlsx_bytes(estimate, boards) -> bytes:
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Mouser BOM"
+    ws.append(list(UPLOAD_HEADERS))
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    for r in upload_rows(estimate, boards):
+        ws.append(_cells(r))
+    for col, width in zip("ABCDEFG", (24, 10, 22, 26, 22, 50, 30)):
+        ws.column_dimensions[col].width = width
+    ws.freeze_panes = "A2"
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
 def csv_text(estimate, boards) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Mouser Part Number", "Quantity", "Customer Part Number"])
-    for it in items(estimate, int(boards)):
-        w.writerow([it["mouser_pn"], it["qty"], it["customer_pn"]])
+    w.writerow(UPLOAD_HEADERS)
+    for r in upload_rows(estimate, boards):
+        w.writerow(_cells(r))
     return buf.getvalue()
 
 

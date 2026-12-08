@@ -3,6 +3,8 @@
 Читання (запити до Mouser Search / Order API — ліміт Mouser 30 на хвилину й 1000 на день):
   mouser_search      — деталі за номерами (Mouser № або MPN, до 10) або словами: ціни за ступенями, склад, min / mult,
                        строк, життєвий цикл, заміна, посилання;
+  mouser_alternatives — 🔁 заміна / аналоги для деталі, якої немає на Mouser (застарілої, якої мало): параметри з опису
+                       → пошук → вердикт same / close / differs з поясненням (suppliers/services/mouser_alt.py);
   estimate_bom       — оцінити BOM без збереження (до ESTIMATE_MAX позицій): для кожного тиражу — що купити, за скільки,
                        чого бракує на Mouser, наш склад (suppliers/services/bom.py, у транзакції, що відкочується);
   find_bom_estimates / get_bom_estimate — збережені оцінки «🧮 Оцінка BOM» (без мережі);
@@ -63,6 +65,27 @@ ESTIMATE = {'name': 'estimate_bom',
                 'spare_pct': {'type': 'integer', 'minimum': 0, 'maximum': 200},
                 'use_stock': {'type': 'boolean', 'description': 'Враховувати склад Minerva (за замовчуванням так)'}},
                 'required': ['lines']}}
+ALT = {'name': 'mouser_alternatives',
+       'description': 'Заміна / аналоги на Mouser (наживо) для деталі, якої немає на Mouser, застарілої або якої мало: '
+                      'Minerva бере параметри з опису (вид, номінал, допуск, напруга, потужність, струм, корпус, '
+                      'діелектрик, контактів, рядів, крок, монтаж, штирі / гнізда), шукає на Mouser і для кожного '
+                      'кандидата дає вердикт: same — усі ці параметри підтверджено в описі Mouser, close — нічого не '
+                      'суперечить, але чогось Mouser не вказав, differs — чим саме відрізняється; склад, min / кратність, '
+                      'строк і ціну для потрібної кількості. estimate + position — позиція збереженої оцінки BOM '
+                      '(людина побачить той самий результат у вікні 🔁 позиції); або вільно mpn / manufacturer / '
+                      'description / refs. ai=true — ще й 🧠 AI розшифрує MPN і назве відомі аналоги інших виробників '
+                      '(кожен перевіряється на Mouser; витрати — з бюджету AI власника). До 4 запитів Search API. '
+                      'Поставити деталь у позицію — propose_bom_choice.',
+       'input_schema': {'type': 'object', 'properties': {
+           'estimate': _EST, 'position': {'type': 'integer', 'description': '№ позиції в оцінці'},
+           'mpn': {'type': 'string'}, 'manufacturer': {'type': 'string'},
+           'description': {'type': 'string', 'description': 'Опис з параметрами: «Resistor 4,7k 1% 0402», '
+                                                           '«Pin header 1x4 2.54mm THT»'},
+           'refs': {'type': 'string', 'description': 'Позначення (R1, C3, X2) — підказка виду деталі'},
+           'qty': {'type': 'integer', 'minimum': 1, 'description': 'Скільки штук потрібно (наявність і ціна)'},
+           'ai': {'type': 'boolean'}, 'refresh': {'type': 'boolean', 'description': 'Шукати знову (інакше — '
+                                                                                    'збережений результат за добу)'},
+           'limit': {'type': 'integer', 'minimum': 1, 'maximum': 15}}}}
 FIND = {'name': 'find_bom_estimates',
         'description': 'Збережені оцінки BOM («🧮 Оцінка BOM»): #id, назва, звідки, позицій, суми за тиражами, кошик '
                        'Mouser, закупівля. query — назва, файл, MPN або Mouser № у позиціях.',
@@ -114,7 +137,7 @@ P_IMPORT = {'name': 'propose_mouser_import',
                 'days': {'type': 'integer', 'minimum': 1, 'maximum': 730}, 'evidence': _EVIDENCE},
                 'required': ['evidence']}}
 
-TOOLS = [SEARCH, ESTIMATE, FIND, GET, ORDERS, ORDER, P_EST, P_CHOICE, P_CART, P_IMPORT]
+TOOLS = [SEARCH, ALT, ESTIMATE, FIND, GET, ORDERS, ORDER, P_EST, P_CHOICE, P_CART, P_IMPORT]
 KINDS = {AgentProposal.MOUSER: '🧮 Mouser · BOM'}
 APPLY_PERMS = (ADD, CHANGE, PO_ADD)
 
@@ -122,7 +145,7 @@ APPLY_PERMS = (ADD, CHANGE, PO_ADD)
 def tools_for(user) -> list:
     if user is None or not user.has_perm(VIEW):
         return []
-    out = [SEARCH, ESTIMATE, FIND, GET]
+    out = [SEARCH, ALT, ESTIMATE, FIND, GET]
     if user.has_perm(PO_VIEW):
         out += [ORDERS, ORDER]
     if user.has_perm(ADD):
@@ -178,6 +201,70 @@ def mouser_search(ctx, args) -> str:
     if not parts:
         return 'Mouser нічого не знайшов.'
     return _cut(f'Знайдено {len(parts)}:\n' + '\n'.join(f'• {_part_text(p)}' for p in parts[:limit]))
+
+
+def mouser_alternatives(ctx, args) -> str:
+    require(ctx.task.owner, VIEW)
+    from types import SimpleNamespace
+
+    from agent.tools import ToolError
+    from suppliers.services import bom, mouser_alt
+    from suppliers.services.mouser import MouserError
+    qty = clamp(args.get('qty'), 0, 0, 10_000_000)
+    if args.get('estimate') not in (None, ''):
+        est = _estimate(ctx, args.get('estimate'))
+        line = est.lines.filter(position=clamp(args.get('position'), 0, 0, 100000)).first()
+        if line is None:
+            raise ToolError(f'у оцінці #{est.pk} немає позиції {args.get("position")}')
+        boards = bom.parse_boards(est.boards)
+        where = f'оцінка #{est.pk}, позиція {line.position}'
+    else:
+        line = SimpleNamespace(pk=None, position=None, part={}, qty_per=1,
+                               mpn=one_line(args.get('mpn'), 120), manufacturer=one_line(args.get('manufacturer'), 120),
+                               description=one_line(args.get('description'), 300), refs=one_line(args.get('refs'), 200))
+        if not (line.mpn or line.description):
+            raise ToolError('потрібні estimate + position або mpn / description')
+        boards, where = [1], ''
+    try:
+        res = mouser_alt.find(line, ai=bool(args.get('ai')), user=ctx.task.owner, boards=boards,
+                              refresh=bool(args.get('refresh')), need=qty or None)
+    except MouserError as e:
+        raise _err(e)
+    limit = clamp(args.get('limit'), 10, 1, 15)
+    head = ' · '.join(x for x in (line.mpn, line.manufacturer, mouser_alt.line_text(line)[:120]) if x)
+    want = ', '.join(w['text'] + (' (AI)' if w['ai'] else '') for w in res['want']) or 'параметрів в описі не знайдено'
+    c = res['counts']
+    out = [f'🔁 Аналоги для: {head}' + (f' ({where})' if where else '') + f' — потрібно {res["need"]} шт',
+           f'Що шукали: {want}',
+           f'Запити до Mouser: {res["calls"]} · ' + '; '.join(res['queries'])
+           + (f' · номери: {", ".join(res["numbers"])}' if res['numbers'] else ''),
+           f'✓ такі самі: {c.get("same", 0)} · ≈ схожі: {c.get("close", 0)} · ✗ відрізняються: {c.get("differs", 0)}'
+           f' · у наявності на {res["need"]} шт: {c.get("in_stock", 0)}']
+    ai = res.get('ai') or {}
+    if ai.get('used'):
+        out.append('🧠 AI: ' + (ai.get('note') or '') + (f' · ${ai["cost"]}' if ai.get('cost') else ''))
+        if ai.get('equivalents'):
+            out.append('🧠 AI назвав аналоги: ' + ', '.join(
+                f'{e["mpn"]} ({"є на Mouser" if e.get("found") else "на Mouser немає"})' for e in ai['equivalents']))
+    if ai.get('error'):
+        out.append(f'🧠 AI: {ai["error"]}')
+    if res.get('note'):
+        out.append(f'⚠️ {res["note"]}')
+    marks = {'ok': '✓', 'better': '✓', 'unknown': '?', 'warn': '≈', 'bad': '✗'}
+    for p in res['parts'][:limit]:
+        checks = ', '.join(marks[x['state']] + ' ' + x['text'] + (f' → {x["have"]}' if x.get('have') else '')
+                           for x in p['checks'])
+        tags = ' '.join(t for t, on in (('⭐ Mouser радить як заміну', 'replacement' in p['origin']),
+                                        ('🧠 відомий аналог', 'ai' in p['origin'])) if on)
+        price = f'{p["buy_qty"]} шт × {p["price_need"]} {p["currency"]}' if p.get('price_need') else 'без ціни'
+        out.append(f'• [{p["verdict"]}] {p["mouser_pn"]} · MPN {p["mpn"]} · {p["manufacturer"]} — на складі '
+                   f'{p["stock"]} · {price}' + (f' · строк {p["lead_days"]} дн.' if p.get('lead_days') else '')
+                   + (' · ⛔ ' + p['lifecycle'] if p.get('obsolete') else '') + (f' · {tags}' if tags else '')
+                   + f'\n   {one_line(p["description"], 140)}' + (f'\n   параметри: {checks}' if checks else '')
+                   + (f'\n   {p["url"]}' if p.get('url') else ''))
+    if not res['parts']:
+        out.append('Mouser нічого підхожого не знайшов.')
+    return _cut('\n'.join(out))
 
 
 def _lines_from(args, cap):
@@ -575,7 +662,7 @@ def describe(p) -> tuple:
     return what, p.old_value, p.new_value
 
 
-HANDLERS = {'mouser_search': mouser_search, 'estimate_bom': estimate_bom, 'find_bom_estimates': find_bom_estimates,
+HANDLERS = {'mouser_search': mouser_search, 'mouser_alternatives': mouser_alternatives, 'estimate_bom': estimate_bom, 'find_bom_estimates': find_bom_estimates,
             'get_bom_estimate': get_bom_estimate, 'mouser_orders': mouser_orders, 'get_mouser_order': get_mouser_order,
             'propose_bom_estimate': propose_bom_estimate, 'propose_bom_choice': propose_bom_choice,
             'propose_mouser_cart': propose_mouser_cart, 'propose_mouser_import': propose_mouser_import}

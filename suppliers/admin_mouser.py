@@ -6,10 +6,13 @@ suppliers/admin_mouser.py — 🧮 Оцінка BOM (Mouser), 📜 Замовл�
   …/bomestimate/new/                           — файл / вставка / BOM товару → колонки → оцінка (пошук у фоні);
   …/bomestimate/<pk>/work/                     — позиції, деталі Mouser, ціни для тиражів, кошик, закупівля;
   …/bomestimate/<pk>/action/                   — POST: price, settings, choose, skip, edit, add, delete, cart,
-                                                 cart_refresh, rename;
+                                                 cart_refresh, rename, alt_all (🔁 заміни для всіх у фоні);
   …/bomestimate/<pk>/job/<id>/                 — стан пошуку у фоні (JSON);
   …/bomestimate/<pk>/search/?q=                — пошук деталі на Mouser для позиції (JSON);
+  …/bomestimate/<pk>/alt/                      — 🔁 заміна для позиції (suppliers/services/mouser_alt.py):
+                                                 GET ?line= — останній результат (JSON), POST line, ai — пошук у фоні;
   …/bomestimate/<pk>/export/ · csv/?boards=    — Excel оцінки · CSV для Mouser BOM Tool;
+  …/bomestimate/<pk>/mouser-xlsx/?boards=      — ⬇ Excel для швидкого завантаження на mouser.de (BOM Tool);
   …/bomestimate/mouser-orders/                 — історія замовлень Mouser, імпорт у закупівлі (POST);
   …/bomestimate/mouser-orders/detail/          — що в замовленні (JSON);
   /admin/suppliers/mousersettings/             — ключі, регіон, як рахувати, авто-імпорт; …/check/ — перевірка.
@@ -34,7 +37,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 
 from suppliers.models import BomEstimate, BomLine, MouserChoice, MouserSettings
-from suppliers.services import bom
+from suppliers.services import bom, mouser_alt
 from suppliers.services.mouser import MouserError, norm, to_decimal
 
 TABLE_TTL = 3600
@@ -311,8 +314,10 @@ class BomEstimateAdmin(admin.ModelAdmin):
             path("<int:pk>/action/", view(self.action_view), name="suppliers_bomestimate_action"),
             path("<int:pk>/job/<str:job_id>/", view(self.job_view), name="suppliers_bomestimate_job"),
             path("<int:pk>/search/", view(self.search_view), name="suppliers_bomestimate_search"),
+            path("<int:pk>/alt/", view(self.alt_view), name="suppliers_bomestimate_alt"),
             path("<int:pk>/export/", view(self.export_view), name="suppliers_bomestimate_export"),
             path("<int:pk>/csv/", view(self.csv_view), name="suppliers_bomestimate_csv"),
+            path("<int:pk>/mouser-xlsx/", view(self.mouser_xlsx_view), name="suppliers_bomestimate_mouser_xlsx"),
         ] + super().get_urls()
 
     def _ctx(self, request, title, **kw):
@@ -437,7 +442,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
             cart_total_t=num(cart.get("merchandise")) if cart.get("merchandise") else "",
             can_change=self.has_change_permission(request, est), job=request.GET.get("job") or "",
             has_search_key=bool(MouserSettings.get().search_key), has_order_key=bool(MouserSettings.get().order_key),
-            can_po=request.user.has_perm("inventory.add_purchaseorder")))
+            can_po=request.user.has_perm("inventory.add_purchaseorder"), ai_ready=mouser_alt.ai_ready(),
+            alt_targets=len(mouser_alt.targets(est)), alt_max=mouser_alt.LINES_MAX))
 
     def job_view(self, request, pk, job_id):
         from suppliers.services import jobs
@@ -481,8 +487,16 @@ class BomEstimateAdmin(admin.ModelAdmin):
                 bom.plan(est)
                 self.message_user(request, "✓ Збережено й пораховано заново (без запитів до Mouser).")
             elif do == "choose" and line is not None:
-                bom.choose(line, request.POST.get("mouser_pn"), request.user)
-                self.message_user(request, f"✋ Позиція {line.position}: {line.mouser_pn}")
+                mouser_alt.take(line, request.POST.get("mouser_pn"), request.user)   # заміна — без нового запиту
+                self.message_user(request, f"✋ Позиція {line.position}: {line.mouser_pn}" + (
+                    f" ({line.part.get('mpn')}, {line.part.get('manufacturer')})"
+                    if line.mpn and norm(line.part.get("mpn")) != norm(line.mpn) else ""))
+            elif do == "alt_all":
+                if not MouserSettings.get().search_key:
+                    raise bom.BomError("Немає ключа Mouser Search API — «🔌 Підключення Mouser».")
+                ai = bool(request.POST.get("ai")) and mouser_alt.ai_ready()
+                job = mouser_alt.start_many(est, request.user, ai=ai, propose=bool(request.POST.get("propose")))
+                return redirect(f"{url}?job={job}")
             elif do == "skip" and line is not None:
                 line.skip = not line.skip
                 line.save(update_fields=["skip"])
@@ -561,6 +575,29 @@ class BomEstimateAdmin(admin.ModelAdmin):
                                         "lead_time": p["lead_time"], "lead_days": p["lead_days"], "price_t": unit_text(to_decimal(
                                             p["breaks"][0][1])) if p["breaks"] else ""} for p in parts[:20]]})
 
+    def alt_view(self, request, pk):
+        """🔁 Заміна для позиції: GET ?line= — останній результат; POST line, ai — пошук у фоні → {job}."""
+        est = self._estimate(request, pk)
+        if not self.has_change_permission(request, est):
+            return JsonResponse({"error": "Немає права"}, status=403)
+        raw = request.POST.get("line") if request.method == "POST" else request.GET.get("line")
+        line = est.lines.filter(pk=int(raw)).first() if str(raw or "").isdigit() else None
+        if line is None:
+            return JsonResponse({"error": "Позицію не знайдено"}, status=404)
+        if request.method == "GET":
+            res = mouser_alt.cached(line)
+            if res:
+                res = {**res, "parts": [{**c, "price_t": unit_text(to_decimal(c["price_need"])) if c.get("price_need")
+                                         else ""} for c in res["parts"]]}
+            return JsonResponse({"result": res, "ai_ready": mouser_alt.ai_ready(),
+                                 "want": mouser_alt.labels(mouser_alt.line_specs(line))})
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["GET", "POST"])
+        if not MouserSettings.get().search_key:
+            return JsonResponse({"error": "Немає ключа Mouser Search API — «🔌 Підключення Mouser»."}, status=400)
+        ai = bool(request.POST.get("ai")) and mouser_alt.ai_ready()
+        return JsonResponse({"job": mouser_alt.start_one(line, request.user, ai=ai)})
+
     def export_view(self, request, pk):
         est = self._estimate(request, pk)
         from openpyxl import Workbook
@@ -608,6 +645,19 @@ class BomEstimateAdmin(admin.ModelAdmin):
             raise Http404(str(e))
         resp = HttpResponse("﻿" + text, content_type="text/csv; charset=utf-8")
         resp["Content-Disposition"] = f'attachment; filename="Mouser-BOM-{est.pk}-{boards}.csv"'
+        return resp
+
+    def mouser_xlsx_view(self, request, pk):
+        """⬇ Excel для mouser.de: перший рядок — назви колонок, далі — що купити на тираж (mouser_cart.upload_rows)."""
+        est = self._estimate(request, pk)
+        from suppliers.services import mouser_cart
+        try:
+            boards = int(request.GET.get("boards") or 0)
+            data = mouser_cart.xlsx_bytes(est, boards)
+        except (ValueError, bom.BomError) as e:
+            raise Http404(str(e))
+        resp = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        resp["Content-Disposition"] = f'attachment; filename="Mouser-BOM-{est.pk}-{boards}.xlsx"'
         return resp
 
     # ── 📜 Замовлення Mouser ──
