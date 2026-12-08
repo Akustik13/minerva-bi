@@ -326,6 +326,25 @@ def create(user, name, lines, *, source="file", source_name="", product=None, pr
 
 # ── Підбір деталей ────────────────────────────────────────────────────────────
 
+_UNSAFE_NAME_RE = re.compile(r"[^\w.()+&,-]+", re.U)
+_DATE_IN_NAME_RE = re.compile(r"\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\.\d{1,2}\.\d{2,4}|(?<!\d)20\d{6}(?!\d)")
+NAME_STEM_MAX = 80
+
+
+def file_name(estimate, tail: str, ext: str) -> str:
+    """Назва файлу, що вивантажується з кошторису: «<назва кошторису>_<tail>[_<дата>].<ext>».
+
+    «AoA Anchor Produkt BOM 2026-12-08» + «Mouser_10pcs» → «AoA_Anchor_Produkt_BOM_2026-12-08_Mouser_10pcs.xlsx».
+    Дата вивантаження — лише якщо в назві дати ще немає. Символи, яких не любить Windows, і пробіли — «_»;
+    літери будь-якої мови лишаються (заголовок — django.utils.http.content_disposition_header)."""
+    stem = _UNSAFE_NAME_RE.sub("_", estimate.name or "").strip("._-")[:NAME_STEM_MAX].strip("._-")
+    stem = re.sub(r"_{2,}", "_", stem) or f"BOM-{estimate.pk}"
+    parts = [stem, tail] if tail else [stem]
+    if not _DATE_IN_NAME_RE.search(stem):
+        parts.append(f"{timezone.localdate():%Y-%m-%d}")
+    return "_".join(parts) + "." + ext
+
+
 def _mfr_word(text) -> str:
     words = [w for w in re.split(r"[^a-z0-9]+", str(text or "").lower()) if len(w) >= 3
              and w not in ("inc", "ltd", "llc", "corp", "gmbh", "the", "electronics", "semiconductor", "semiconductors",

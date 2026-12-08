@@ -90,6 +90,29 @@ class SpecsTests(SimpleTestCase):
         self.assertEqual(mouser_alt.compare(want, hdr)["verdict"], "close")              # кута в BOM немає — прямий
 
 
+class FileNameTests(SimpleTestCase):
+    """Назви файлів кошторису — з назви кошторису, а не «Mouser-BOM-1-1»."""
+
+    def _name(self, name, tail="Mouser_10pcs", ext="xlsx"):
+        from datetime import date
+
+        from suppliers.services import bom
+        with mock.patch("suppliers.services.bom.timezone.localdate", return_value=date(2026, 12, 9)):
+            return bom.file_name(SimpleNamespace(name=name, pk=7), tail, ext)
+
+    def test_name_with_date_keeps_it(self):
+        self.assertEqual(self._name("AoA Anchor Produkt BOM 2026-12-08"),
+                         "AoA_Anchor_Produkt_BOM_2026-12-08_Mouser_10pcs.xlsx")
+        self.assertEqual(self._name("AoA_Anchor_Produkt_BOM_2026-12-08", "Mouser_prices"),
+                         "AoA_Anchor_Produkt_BOM_2026-12-08_Mouser_prices.xlsx")
+        self.assertEqual(self._name("Board 08.12.2026", ext="csv"), "Board_08.12.2026_Mouser_10pcs.csv")
+
+    def test_unsafe_characters_and_export_date(self):
+        self.assertEqual(self._name('Board v3: "demo"/x?'), "Board_v3_demo_x_Mouser_10pcs_2026-12-09.xlsx")
+        self.assertEqual(self._name("   "), "BOM-7_Mouser_10pcs_2026-12-09.xlsx")
+        self.assertEqual(self._name("Плата антени"), "Плата_антени_Mouser_10pcs_2026-12-09.xlsx")
+
+
 class AltTests(_Base):
     def setUp(self):
         super().setUp()
@@ -237,7 +260,7 @@ class AltTests(_Base):
         self.client.force_login(self.user)
         r = self.client.get(reverse("admin:suppliers_bomestimate_mouser_xlsx", args=[self.est.pk]), {"boards": 10})
         self.assertEqual(r.status_code, 200)
-        self.assertIn("Mouser-BOM-", r["Content-Disposition"])
+        self.assertIn(f'filename="{self.est.name.replace(" ", "_")}_Mouser_10pcs_', r["Content-Disposition"])
         rows = list(load_workbook(io.BytesIO(r.content)).active.iter_rows(values_only=True))
         self.assertEqual(rows[0][:5], ("Mouser Part Number", "Quantity", "Customer Part Number",
                                        "Manufacturer Part Number", "Manufacturer"))

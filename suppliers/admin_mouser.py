@@ -34,6 +34,7 @@ from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.http import content_disposition_header
 from django.utils.html import format_html
 
 from suppliers.models import BomEstimate, BomLine, MouserChoice, MouserSettings
@@ -632,7 +633,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
         buf = io.BytesIO()
         wb.save(buf)
         resp.write(buf.getvalue())
-        resp["Content-Disposition"] = f'attachment; filename="BOM-{est.pk}.xlsx"'
+        resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(est, "Mouser_prices", "xlsx"))
         return resp
 
     def csv_view(self, request, pk):
@@ -644,7 +645,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
         except (ValueError, bom.BomError) as e:
             raise Http404(str(e))
         resp = HttpResponse("﻿" + text, content_type="text/csv; charset=utf-8")
-        resp["Content-Disposition"] = f'attachment; filename="Mouser-BOM-{est.pk}-{boards}.csv"'
+        resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(est, f"Mouser_{boards}pcs", "csv"))
         return resp
 
     def mouser_xlsx_view(self, request, pk):
@@ -657,7 +658,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
         except (ValueError, bom.BomError) as e:
             raise Http404(str(e))
         resp = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        resp["Content-Disposition"] = f'attachment; filename="Mouser-BOM-{est.pk}-{boards}.xlsx"'
+        resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(est, f"Mouser_{boards}pcs", "xlsx"))
         return resp
 
     # ── 📜 Замовлення Mouser ──
