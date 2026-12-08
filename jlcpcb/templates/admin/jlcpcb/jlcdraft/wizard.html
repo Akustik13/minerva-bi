@@ -53,6 +53,9 @@
   .jw-tile { border: 1px solid var(--border-strong, #ccc); border-radius: 8px; padding: 6px 12px; min-width: 120px; }
   .jw-tile b { display: block; font-size: 18px; }
   .jw-tile.main { border-color: var(--primary, #79aec8); }
+  .jw-cmp { margin: 12px 0; border: 1px solid var(--border-strong, #ccc); border-radius: 8px; padding: 6px 10px; }
+  .jw-cmp > summary { cursor: pointer; padding: 2px 0; }
+  .jw-cmp .jw-tile > span:last-child { display: block; font-size: 11.5px; }
   .jw-t { border-collapse: collapse; width: 100%; font-size: 12.5px; }
   .jw-t th { position: sticky; top: 0; background: var(--body-bg, #fff); text-align: left; font-weight: 600; border-bottom: 2px solid var(--border-strong, #ccc); padding: 5px 6px; z-index: 1; }
   .jw-t td { border-bottom: 1px solid var(--hairline-color, #e5e5e5); padding: 5px 6px; vertical-align: top; }
@@ -343,6 +346,73 @@
       </tbody>
     </table>
     </div>
+
+    {# ⚖️ JLCPCB чи Mouser — jlcpcb/services/compare.py #}
+    {% if cmp %}
+    <details class="jw-cmp" id="s-compare" {% if cmp.checked %}open{% endif %}>
+      <summary><b>⚖️ JLCPCB чи Mouser — що де дешевше</b>
+        <span class="jw-muted">{% if cmp.checked %}усе з JLCPCB ≈ {{ cmp.totals.jlc.total }} · усе з Mouser ≈ {{ cmp.totals.mouser.total }} · найвигідніше ≈ {{ cmp.totals.mix.total }} {{ cmp.currency }}{% else %}Mouser ще не перевірено{% endif %}</span></summary>
+      {% if can_change %}
+      <div class="jw-row">
+        <form method="post" action="{{ act_url }}" class="jw-ajax">{% csrf_token %}<input type="hidden" name="action" value="compare">
+          <button type="submit" class="button default" {% if not mouser_ready %}disabled title="Немає ключа Mouser Search API"{% endif %}>⚖️ {% if cmp.checked %}Порівняти ще раз{% else %}Порівняти з Mouser{% endif %}</button></form>
+        {% if cmp.to_apply %}
+        <form method="post" action="{{ act_url }}" class="jw-ajax" data-confirm="Змінити «Звідки» для {{ cmp.to_apply }} поз.: дешевше на Mouser → «📦 Свої», дешевше в JLCPCB → «🏭 Склад JLCPCB»?">{% csrf_token %}<input type="hidden" name="action" value="mix">
+          <button type="submit" class="button">✓ Застосувати найвигідніше ({{ cmp.to_apply }} поз.)</button></form>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if not mouser_ready %}<p class="jw-warn">Немає ключа Mouser Search API — додайте його в «🔌 Підключення Mouser».</p>{% endif %}
+      <p class="jw-muted">Та сама кількість для {{ cmp.boards }} плат (з запасом JLCPCB на втрати). JLCPCB — ціна за ступенем, як у таблиці вище; Mouser — мінімум, кратність і вигідніший ступінь ціни. Суми — у {{ cmp.currency }} за «Курсами валют». До деталей додано плату JLCPCB за ручне завантаження котушки — {{ cmp.fee }} $ за кожну Extended і кожну свою деталь. Доставку своїх деталей до JLCPCB і мито не враховано.</p>
+      {% if cmp.checked %}
+      <div class="jw-tiles">
+        <div class="jw-tile"><span class="jw-muted">Усе з JLCPCB</span><b>{{ cmp.totals.jlc.total }} {{ cmp.currency }}</b>
+          <span class="jw-muted">деталі {{ cmp.totals.jlc.parts }} + котушки {{ cmp.totals.jlc.fees }}{% if cmp.totals.jlc.missing %} · <span class="jw-warn">без ціни {{ cmp.totals.jlc.missing }}</span>{% endif %}{% if cmp.totals.jlc.short %} · <span class="jw-warn">мало {{ cmp.totals.jlc.short }}</span>{% endif %}</span></div>
+        <div class="jw-tile"><span class="jw-muted">Усе з Mouser</span><b>{{ cmp.totals.mouser.total }} {{ cmp.currency }}</b>
+          <span class="jw-muted">деталі {{ cmp.totals.mouser.parts }} + котушки {{ cmp.totals.mouser.fees }}{% if cmp.totals.mouser.missing %} · <span class="jw-warn">не знайдено {{ cmp.totals.mouser.missing }}</span>{% endif %}{% if cmp.totals.mouser.similar %} · схожих {{ cmp.totals.mouser.similar }}{% endif %}{% if cmp.totals.mouser.short %} · <span class="jw-warn">мало {{ cmp.totals.mouser.short }}</span>{% endif %}</span></div>
+        <div class="jw-tile main"><span class="jw-muted">Найвигідніше</span><b>{{ cmp.totals.mix.total }} {{ cmp.currency }}</b>
+          <span class="jw-muted">з Mouser {{ cmp.totals.mix.to_mouser }} поз.{% if cmp.totals.mix.missing %} · <span class="jw-warn">нічого {{ cmp.totals.mix.missing }}</span>{% endif %}</span></div>
+        {% if cmp.saving is not None %}<div class="jw-tile"><span class="jw-muted">Економія проти «усе з JLCPCB»</span><b class="{% if cmp.saving > 0 %}jw-ok{% endif %}">{{ cmp.saving }} {{ cmp.currency }}</b></div>{% endif %}
+      </div>
+      {% endif %}
+      {% if cmp.no_rate %}<p class="jw-warn">Немає курсу {{ cmp.no_rate|join:", " }} → {{ cmp.currency }} — ці позиції не пораховано. Курс — «Інтернет-магазини → Налаштування цін → Курси валют».</p>{% endif %}
+      {% if cmp.unchecked and cmp.checked %}<p class="jw-warn">Mouser ще не перевірено для {{ cmp.unchecked }} поз. — «⚖️ Порівняти ще раз».</p>{% endif %}
+      {% if cmp.global %}<p class="jw-muted">🌍 Global Sourcing: {{ cmp.global }} поз. — їхні ціни JLCPCB показує лише на сайті.</p>{% endif %}
+      {% if cmp.checked %}
+      <div style="overflow:auto">
+      <table class="jw-t" id="jw-cmp">
+        <thead><tr><th>#</th><th>У BOM</th><th>JLCPCB</th><th>Mouser</th><th class="jw-num">JLCPCB, {{ cmp.currency }}</th><th class="jw-num">Mouser, {{ cmp.currency }}</th><th>Де купити</th><th>Зараз</th></tr></thead>
+        <tbody>
+        {% for r in cmp.rows %}
+        <tr>
+          <td class="jw-num"><a href="#ln-{{ r.line }}">{{ r.position }}</a></td>
+          <td translate="no"><span class="jw-mono">{{ r.mpn|default:r.value }}</span>{% if r.footprint %} <span class="jw-muted">{{ r.footprint }}</span>{% endif %}<br><span class="jw-muted">{{ r.refs|truncatechars:40 }} · треба {{ r.need }}</span></td>
+          <td>{% if r.jlc %}<span class="jw-mono" translate="no">{{ r.jlc.code }}</span>{% if r.jlc.lib %} <span class="jw-lib {{ r.jlc.library }}">{{ r.jlc.lib }}</span>{% endif %}
+              <br><span class="{% if r.jlc.ok %}jw-muted{% else %}jw-warn{% endif %}">склад {{ r.jlc.stock }}{% if r.jlc.have %} · My Parts {{ r.jlc.have }}{% endif %}</span>
+              {% if r.jlc.total is not None %}<br><span class="jw-muted">{{ r.jlc.buy }} × ${{ r.jlc.unit }} = ${{ r.jlc.total }}</span>{% endif %}
+            {% else %}<span class="jw-muted">немає</span>{% endif %}</td>
+          <td>{% if r.mouser %}<a href="{{ r.mouser.url }}" target="_blank" rel="noopener noreferrer" translate="no">{{ r.mouser.mouser_pn }}</a>
+              {% if r.mouser.verdict != 'same' %}<span class="jw-warn">≈ схожа</span>{% endif %}
+              <br><span class="{% if r.mouser.ok %}jw-muted{% else %}jw-warn{% endif %}">склад {{ r.mouser.stock }}{% if r.mouser.obsolete %} · застаріла{% endif %}{% if not r.mouser.ok and r.mouser.lead_days %} · строк {{ r.mouser.lead_days }} дн.{% endif %}</span>
+              {% if r.mouser.total is not None %}<br><span class="jw-muted" translate="no">{{ r.mouser.buy }} × {{ r.mouser.unit }} = {{ r.mouser.total }} {{ r.mouser.currency }}</span>{% endif %}
+              {% if r.mouser.note %}<br><span class="jw-muted">{{ r.mouser.note }}</span>{% endif %}
+              {% if r.mouser.stale %}<br><span class="jw-warn">ціна для іншої кількості — порівняйте ще раз</span>{% endif %}
+            {% elif r.checked %}<span class="jw-muted">не знайдено</span>{% else %}<span class="jw-muted">ще не перевірено</span>{% endif %}</td>
+          <td class="jw-num">{% if r.jlc_cost is not None %}{{ r.jlc_cost }}{% if r.jlc_fee %}<br><span class="jw-muted">з котушкою</span>{% endif %}{% else %}—{% endif %}</td>
+          <td class="jw-num">{% if r.mouser_cost is not None %}{{ r.mouser_cost }}<br><span class="jw-muted">з котушкою</span>{% else %}—{% endif %}</td>
+          <td>{% if r.best == 'jlc' %}<b>🏭 JLCPCB</b>{% elif r.best == 'mouser' %}<b>📦 Mouser</b>{% else %}<span class="jw-muted">—</span>{% endif %}
+              {% if r.saving %}<br><span class="jw-muted">{% if r.cheaper %}дешевше на {{ r.saving }}{% else %}дорожче на {{ r.saving }}{% endif %}</span>{% endif %}
+              {% if r.why %}<br><span class="jw-warn">{{ r.why }}</span>{% endif %}</td>
+          <td class="jw-muted">{{ r.source_text }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+    </details>
+    {% endif %}
+
     {% if can_change %}
     <form method="post" action="{{ act_url }}" class="jw-row">{% csrf_token %}
       <input type="hidden" name="action" value="goto"><input type="hidden" name="step" value="cart">
@@ -575,6 +645,7 @@
     var h = location.hash.slice(1); if (!h) return;
     var el = document.getElementById(h); if (!el) return;
     var sec = el.closest('details.jw-sec'); if (sec) sec.open = true;
+    if (el.tagName === 'DETAILS') el.open = true;
     el.scrollIntoView({block: 'start'});
   }
   openHash(); window.addEventListener('hashchange', openHash);
@@ -603,6 +674,7 @@
   document.querySelectorAll('form.jw-ajax').forEach(function(f){
     f.addEventListener('submit', function(e){
       e.preventDefault();
+      if (f.dataset.confirm && !window.confirm(f.dataset.confirm)) return;
       var b = f.querySelector('button[type=submit]'); if (b) { b.disabled = true; b.textContent = '⏳ ' + b.textContent; }
       post(new FormData(f)).then(function(j){ if (j && j.ok === false && b) { b.disabled = false; b.textContent = b.textContent.replace(/^⏳ /, ''); } });
     });

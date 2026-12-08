@@ -41,6 +41,14 @@ BUILD_HOURS = ((24, "24 год (терміново)"), (48, "48 год"), (72, "
                (168, "7 днів"))
 
 
+def _mouser_ready() -> bool:
+    try:
+        from suppliers.models import MouserSettings
+        return bool(MouserSettings.get().search_key)
+    except Exception:  # noqa: BLE001 — розділ постачальників недоступний
+        return False
+
+
 def _bom_headers(d: JLCDraft) -> list:
     """Колонки збереженого BOM → [{i, name, field}] — для «Які колонки що означають» (файл читається локально)."""
     if not d.bom_file:
@@ -165,6 +173,13 @@ class JLCDraftAdmin(admin.ModelAdmin):
                           "skip": skip})
         my_parts = parts.my_parts_safe() if d.assembly and lines else {}
         summary = parts.summary(d, my_parts) if d.assembly and lines else {}
+        cmp = {}
+        if d.assembly and lines:
+            from .services import compare
+            try:
+                cmp = compare.compare(d, my_parts)
+            except Exception:  # noqa: BLE001 — порівняння лише підказка, сторінка має відкритися
+                logger.exception("JLC draft %s: compare", d.pk)
         address = d.address or wizard.default_address()
         return {
             **self.admin_site.each_context(request), "title": f"🧭 {d}", "opts": self.model._meta, "d": d,
@@ -177,6 +192,7 @@ class JLCDraftAdmin(admin.ModelAdmin):
             "site_quote_url": wizard.SITE_QUOTE_URL, "site_search": cfg.parts_site_search,
             "package_url": reverse("admin:jlcpcb_jlcdraft_package", args=[d.pk]),
             "can_mouser": request.user.has_perm("suppliers.add_bomestimate"),
+            "cmp": cmp, "mouser_ready": _mouser_ready(),
             "check": d.cpl_check or {}, "fields": list(assembly_files.FIELD_LABELS.items()),
             "bom_headers": _bom_headers(d), "quote": wizard.quote_view(d) if d.quote else {},
             "sides": JLCDraft.SIDES, "builds": BUILD_HOURS, "line_count": len(lines),
@@ -349,6 +365,28 @@ class JLCDraftAdmin(admin.ModelAdmin):
         url = reverse("admin:suppliers_bomestimate_work", args=[est.pk])
         return {"ok": True, "anchor": "s-cart", "url": url,
                 "message": f"✓ Оцінка BOM Mouser «{est.name}» — {est.lines.count()} поз. Ціни й кошик — там."}
+
+    def _act_compare(self, request, d):
+        from .services import compare
+        if not d.assembly or not d.lines.exists():
+            raise wizard.WizardError("Спершу BOM (крок «3. Монтаж»).")
+        try:
+            job = compare.start(d, request.user)
+        except compare.CompareError as e:
+            raise wizard.WizardError(str(e)) from e
+        return {"ok": True, "job": job, "anchor": "s-compare", "message": "⏳ Порівнюю з Mouser…"}
+
+    def _act_mix(self, request, d):
+        from .services import compare
+        res = compare.apply_mix(d)
+        if not res["own"] and not res["jlc"]:
+            return {"ok": True, "anchor": "s-compare", "message": "Нічого змінювати — «Звідки» вже як найвигідніше."}
+        msg = f"✓ «Звідки» змінено: на Mouser (📦 свої) — {res['own']}, на склад JLCPCB — {res['jlc']}."
+        if res["own"]:
+            msg += " Кошик Mouser — у кроці «5. Закупівля компонентів» («→ Оцінка BOM Mouser»)."
+        if res["kept"]:
+            msg += f" Не змінено {res['kept']} поз. — схожа деталь або ніде не вистачає, вирішіть самі."
+        return {"ok": True, "anchor": "s-compare", "message": msg}
 
     def _act_link(self, request, d):
         if not can_order(request):

@@ -51,6 +51,10 @@ ACTIONS = {
     'rfq.update':      Action('Новий запит, отримувачі, пропозиція постачальника, стан, рішення, закупівля з '
                               'запиту — застосовує людина (✓)', INTERNAL),
     'rfq.send':        Action('Надіслати запит, нагадати, відповісти постачальнику — лише з ✓ людини', EXTERNAL),
+    'jlc.read':        Action('Деталі JLCPCB і Mouser, перевірка BOM, чернетки JLCPCB (без збереження)', READ),
+    'jlc.draft':       Action('Чернетка JLCPCB, деталь і «Звідки» позицій, порівняння з Mouser, оцінка BOM Mouser — '
+                              'застосовує людина (✓)', INTERNAL),
+    'jlc.order':       Action('Замовлення й оплата в JLCPCB (JPay, сайт jlcpcb.com)', NEVER),
     'shipping.book':   Action('Оформити відправлення в перевізника (етикетка, оплата)', NEVER),
     'product.price':   Action('Базові ціни й ціна продажу товару, списання й коригування залишків', NEVER),
 }

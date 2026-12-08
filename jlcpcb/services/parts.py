@@ -411,6 +411,7 @@ def _external(line, report=None) -> dict:
     report = report or (lambda text: None)
     n = need(line)
     m = Mouser(cfg)
+    by = "number"
     try:
         found = []
         if line.mpn:
@@ -419,24 +420,36 @@ def _external(line, report=None) -> dict:
         if not found:
             qs = mouser_alt.queries(line_specs(line), _AltLine(line))
             if qs:
+                by = "params"
                 report(f"🌍 Mouser: «{qs[0]}»")
                 found = [p for p in m.search_keyword(qs[0], limit=30)
                          if mouser_alt.compare(line_specs(line), p)["verdict"] != "differs"]
     except MouserError as e:
         raise PartsError(f"Mouser: {e}") from e
     if not found:
-        return {"found": False, "at": timezone.now().isoformat(), "need": n}
-    from suppliers.services.bom import _score, order_qty, _price_at
+        return {"found": False, "at": timezone.now().isoformat(), "need": n, "by": by}
+    from suppliers.services.bom import _score
     found.sort(key=lambda p: _score(p, n))
-    p = found[0]
+    return mouser_snapshot(found[0], line, n, by=by, key=line.mpn)
+
+
+def mouser_snapshot(p: dict, line, n: int, by: str = "number", key: str = "") -> dict:
+    """Деталь Mouser для позиції → line.external: ціни за ступенями (порівняння перераховує для іншого тиражу),
+    скільки купити на n шт, вердикт same (той самий MPN) / close / differs."""
+    from suppliers.services.bom import order_qty, _price_at
     q = order_qty(n, p)
-    unit = _price_at(p.get("breaks"), q)
-    return {"found": True, "mouser_pn": p["mouser_pn"], "mpn": p["mpn"], "manufacturer": p["manufacturer"],
-            "description": (p.get("description") or "")[:160], "stock": p.get("stock") or 0, "buy_qty": q,
-            "unit": str(unit) if unit is not None else "", "currency": p.get("currency") or "",
-            "lead_days": p.get("lead_days"), "url": p.get("url") or "", "need": n,
-            "verdict": mouser_alt.compare(line_specs(line), p)["verdict"] if not line.mpn or
-            norm(p["mpn"]) != norm(line.mpn) else "same", "at": timezone.now().isoformat()}
+    unit = _price_at(p.get("breaks"), q) if q else None
+    key = key or line.mpn
+    same = bool(norm(key)) and norm(p.get("mpn")) == norm(key)
+    return {"found": True, "mouser_pn": p.get("mouser_pn") or "", "mpn": p.get("mpn") or "",
+            "manufacturer": p.get("manufacturer") or "", "description": (p.get("description") or "")[:160],
+            "stock": p.get("stock") or 0, "buy_qty": q, "unit": str(unit) if unit is not None else "",
+            "currency": p.get("currency") or "", "lead_days": p.get("lead_days"), "url": p.get("url") or "",
+            "need": n, "breaks": [[int(b_qty), str(b_price)] for b_qty, b_price in (p.get("breaks") or [])][:12],
+            "min": int(p.get("min") or 1), "mult": int(p.get("mult") or 1), "obsolete": bool(p.get("obsolete")),
+            "lifecycle": p.get("lifecycle") or "", "by": by, "key": key or "",
+            "verdict": "same" if same else mouser_alt.compare(line_specs(line), p)["verdict"],
+            "at": timezone.now().isoformat()}
 
 
 def start_alternatives(draft, user, line=None, external=False) -> str:

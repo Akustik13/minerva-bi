@@ -141,6 +141,7 @@ Claude Desktop підключається через `mcp-remote` (потріб�
 - «Які нові повідомлення покупців DigiKey? Підготуй відповідь на питання про строк поставки».
 - «Запиши в askDANTE 1,5 год на проєкт DigiKey за вчора — опис з моїх листів».
 - «Оціни на Mouser BOM з ./board_v3.csv для 10 і 100 плат, підбери заміни застарілим і запропонуй кошик на 100».
+- «Перевір BOM з ./board_v3.csv у JLCPCB на 20 плат і порівняй з Mouser: що де дешевше, чого немає на складі JLCPCB?»
 - «Проаналізуй RFQ-2026-003: прочитай усі відповіді постачальників і їхні вкладення, внеси ціни в таблицю, порівняй
   для кожної кількості з разовими витратами й строками і запиши пораду в запит».
 - «Нагадай тим, хто не відповів на RFQ-2026-005, і додай до запиту ще двох виробників плат із категорії».
@@ -189,6 +190,8 @@ Claude Desktop підключається через `mcp-remote` (потріб�
 | `propose_rfq_reply`, `propose_rfq_link_reply` | 🔒 відповідь постачальнику в його гілку, лист — це відповідь / не відповідь | `agent:write` |
 | `mouser_search`, `mouser_alternatives`, `estimate_bom`, `find_bom_estimates`, `get_bom_estimate`, `compare_bom_estimates`, `mouser_orders`, `get_mouser_order` | 🧮 деталі на Mouser (ціни за ступенями, склад, строк), 🔁 заміни й аналоги за параметрами, оцінка BOM для тиражів без збереження, збережені оцінки, історія замовлень Mouser і закупівлі Minerva — див. [🧮 Оцінка BOM і Mouser](guide:inventory/mouser-bom) | `agent:read` |
 | `propose_bom_estimate`, `propose_bom_choice`, `propose_mouser_cart`, `propose_mouser_import` | зберегти оцінку BOM, вибрати деталь Mouser / не купувати, 🛒 кошик Mouser + чернетка закупівлі, замовлення Mouser → закупівлі (людина ✓) | `agent:write` |
+| `jlc_search_parts`, `jlc_check_bom`, `find_jlc_drafts`, `get_jlc_draft` | 🧭 деталі JLCPCB (C-номер, Basic / Extended, склад, ціни за ступенями, заміна від JLCPCB, Global Sourcing), перевірка BOM у JLCPCB без збереження з ⚖️ порівнянням «JLCPCB чи Mouser», чернетки замовлень JLCPCB — див. [🧭 Нове замовлення JLCPCB по кроках](guide:inventory/jlcpcb-new-order) | `agent:read` |
+| `propose_jlc_draft`, `propose_jlc_part`, `propose_jlc_sources`, `propose_jlc_compare`, `propose_jlc_to_mouser` | нова чернетка JLCPCB з BOM / Gerber / координатами, деталь позиції, «Звідки» деталей, порівняння з Mouser і «найвигідніше», «свої» позиції → оцінка BOM Mouser (людина ✓; замовлення й оплата в JLCPCB — лише людина) | `agent:write` |
 | `list_packaging`, `packaging_usage`, `similar_packaging` | 📦 коробки: каталог із запасом, скільки використали за період, розміри посилок без коробки, групи схожих коробок (±см) | `agent:read` |
 | `propose_packaging`, `propose_packaging_merge` | нова коробка, зміна полів, прихід, інвентаризація; злити схожі коробки в одну (людина ✓) | `agent:write` |
 | `list_mail`, `search_mail`, `read_email`, `read_mail_attachment`, `open_mail` | 🔒 ваші листи: останні, пошук (слова, відправник, клієнт, проєкт), лист повністю, вкладення | `agent:read` |
