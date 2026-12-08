@@ -1,9 +1,15 @@
-{# Де шукати деталі нової оцінки BOM — admin_mouser._platform_choices; кожна платформа — своя оцінка (той самий batch) #}
+{# Де шукати деталі нової оцінки BOM — admin_mouser._platform_choices; кожна платформа — своя оцінка (той самий batch). 🌍 Регіон і валюта цін — platforms.REGIONS / CURRENCIES (лише DigiKey приймає їх у запиті) #}
 <div class="spf-wide">
   <div class="bn-plats" id="bn-plats"><b>Де шукати деталі:</b>
     {% for p in plats %}<label title="{% if p.ready %}{{ p.name }}: деталі за MPN, ціни за ступенями, склад, строк{% else %}{{ p.missing }}{% endif %}"><input type="checkbox" name="platforms" value="{{ p.key }}" {% if p.on %}checked{% endif %}> {{ p.icon }} {{ p.name }}{% if not p.ready %} <span class="spf-muted">⚠️ {{ p.missing }}</span>{% endif %}</label>{% endfor %}
   </div>
-  <div class="spf-muted">Дві платформи — той самий BOM окремою оцінкою на кожній; потім «⚖️ Порівняти платформи»: де дешевше кожна позиція і весь тираж. Без доступу BOM усе одно збережеться — ціни порахуються, коли адміністратор налаштує доступ.</div>
+  <div class="bn-loc" id="bn-loc"><b>🌍 Регіон і валюта цін:</b>
+    {% for p in plats %}<span class="bn-loc-p" data-plat="{{ p.key }}" title="{{ p.note }}">{{ p.icon }} {{ p.name }}:
+      {% if p.regional %}<select name="dk_region" aria-label="Регіон {{ p.name }}">{% for code, label in p.regions %}<option value="{{ code }}"{% if code == p.region %} selected{% endif %}>{{ code }} · {{ label }}</option>{% endfor %}</select>
+      <select name="dk_currency" aria-label="Валюта {{ p.name }}">{% for c in p.currencies %}<option value="{{ c }}"{% if c == p.currency %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+      {% else %}<span class="spf-muted"><span translate="no">{{ p.site }}{% if p.currency %} · {{ p.currency }}{% endif %}</span> — {% if p.key == "jlcpcb" %}один світовий прайс{% else %}як в акаунті{% endif %}</span>{% endif %}</span>{% endfor %}
+  </div>
+  <div class="spf-muted">Дві платформи — той самий BOM окремою оцінкою на кожній; потім «⚖️ Порівняти платформи»: де дешевше кожна позиція і весь тираж. Ціни DigiKey залежать від регіону сайту й валюти — вони підуть у запит. Mouser віддає ціни лише в регіоні й валюті свого акаунта (його Search API іншої не приймає), JLCPCB — у USD; порівняння перерахує все в одну валюту за курсом. Без доступу BOM усе одно збережеться — ціни порахуються, коли адміністратор налаштує доступ.</div>
 </div>
 <script>
 (function(){
@@ -11,15 +17,31 @@
   if (!box || box.dataset.ready) return;
   box.dataset.ready = '1';
   var all = box.querySelectorAll('input[name=platforms]');
+  var loc = document.getElementById('bn-loc');
+  var sel = loc ? loc.querySelectorAll('select') : [];
   {% if not table %}try {
     var saved = JSON.parse(localStorage.getItem('bn-plats') || 'null');
     if (Array.isArray(saved) && saved.length) all.forEach(function(x){ x.checked = saved.indexOf(x.value) >= 0; });
+    var where = JSON.parse(localStorage.getItem('bn-loc') || 'null');
+    if (where) sel.forEach(function(s){ if (where[s.name] && s.querySelector('option[value="' + where[s.name] + '"]')) s.value = where[s.name]; });
   } catch (e) {}{% endif %}
+  function dim(){
+    var on = {};
+    all.forEach(function(x){ on[x.value] = x.checked; });
+    if (loc) loc.querySelectorAll('.bn-loc-p').forEach(function(p){ p.classList.toggle('bn-off', !on[p.dataset.plat]); });
+  }
   box.addEventListener('change', function(){
     var on = [];
     all.forEach(function(x){ if (x.checked) on.push(x.value); });
     if (!on.length) { all[0].checked = true; on = [all[0].value]; }
     try { localStorage.setItem('bn-plats', JSON.stringify(on)); } catch (e) {}
+    dim();
   });
+  if (loc) loc.addEventListener('change', function(){
+    var keep = {};
+    sel.forEach(function(s){ keep[s.name] = s.value; });
+    try { localStorage.setItem('bn-loc', JSON.stringify(keep)); } catch (e) {}
+  });
+  dim();
 })();
 </script>

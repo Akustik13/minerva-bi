@@ -224,7 +224,8 @@ class EstimateTests(_JL):
         s = ShopSettings.get()
         s.fx_rates = {}
         s.save()
-        res = bom_compare.compare(m, j, [10])
+        with mock.patch.object(bom_compare, "ONLINE", False):
+            res = bom_compare.compare(m, j, [10])
         self.assertTrue(res["cross"])
         self.assertIsNone(res["rate"])
         self.assertIsNone(res["totals"][0]["mix"])                          # без курсу «кожну там» не рахуємо

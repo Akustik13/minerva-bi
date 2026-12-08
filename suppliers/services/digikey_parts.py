@@ -144,13 +144,14 @@ def parts_of(product: dict, currency: str) -> list:
 class Client:
     platform = "digikey"
 
-    def __init__(self, config=None):
+    def __init__(self, config=None, *, site="", currency=""):
+        """site / currency — регіон і валюта цін оцінки (platforms.client_for); порожньо — з «Налаштувань DigiKey»."""
         if config is None:
             from bots.models import DigiKeyConfig
             config = DigiKeyConfig.get()
         self.cfg = config
-        self.currency = str(getattr(config, "locale_currency", "") or "").upper()
-        self.site = str(getattr(config, "locale_site", "") or "").upper()
+        self.currency = (str(currency or "") or str(getattr(config, "locale_currency", "") or "")).upper()
+        self.site = (str(site or "") or str(getattr(config, "locale_site", "") or "")).upper()
 
     def _post(self, body) -> dict:
         from bots.services.digikey import DigiKeyAPIError, _base_url, _headers, get_token
@@ -173,8 +174,12 @@ class Client:
             raise MouserError(f"DigiKey не відповідає: {type(e).__name__}", code="network", retryable=True) from e
         _count_call()
         try:
-            r = requests.post(_base_url(self.cfg) + PATH, headers=_headers(self.cfg, token), json=body,
-                              timeout=TIMEOUT)
+            headers = _headers(self.cfg, token)
+            if self.currency:
+                headers["X-DIGIKEY-Locale-Currency"] = self.currency
+            if self.site:
+                headers["X-DIGIKEY-Locale-Site"] = self.site
+            r = requests.post(_base_url(self.cfg) + PATH, headers=headers, json=body, timeout=TIMEOUT)
         except requests.RequestException as e:
             raise MouserError(f"DigiKey не відповідає: {type(e).__name__}", code="network", retryable=True) from e
         if r.status_code == 429:

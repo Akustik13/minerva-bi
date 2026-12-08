@@ -708,7 +708,9 @@ def find(line, *, client=None, ai=False, user=None, hint=None, boards=None, repo
         if hit and (hit.get("ai", {}).get("used") or not ai) and (not need or hit.get("need") == int(need)):
             return hit
     platform = _platform(line)
-    client = client or platforms.client(platform)
+    est = getattr(line, "estimate", None)
+    client = client or platforms.client(platform, region=getattr(est, "price_region", ""),
+                                        currency=getattr(est, "price_currency", ""))
     where = platforms.name(platform)
     want = line_specs(line)
     src = {k: "text" for k in want}
@@ -837,7 +839,7 @@ def find_many(estimate, *, user=None, ai=False, propose=True, client=None, repor
     пошуку, bom.start), а не лише позиціям без деталі."""
     from suppliers.models import BomLine
     from suppliers.services import bom, platforms
-    client = client or platforms.client(estimate.platform)
+    client = client or platforms.client_for(estimate)
     report = report or (lambda text: None)
     lines = targets(estimate)[:LINES_MAX]
     boards = bom.parse_boards(estimate.boards)

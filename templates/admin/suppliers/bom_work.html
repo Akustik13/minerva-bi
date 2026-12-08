@@ -95,12 +95,12 @@
     <div class="spf-muted">{{ est.get_source_display }}{% if est.source_name %} · <span translate="no">{{ est.source_name }}</span>{% endif %}
       {% if est.product %} · виріб <a href="{% url 'admin:inventory_product_change' est.product.pk %}" translate="no">{{ est.product.sku }}</a>{% endif %}
       {% if est.project %} · проєкт <a href="{% url 'admin:projects_project_change' est.project.pk %}" translate="no">{{ est.project }}</a>{% endif %}
-      · {{ P.icon }} {{ P.name }} · позицій {{ counts.lines }} · {% if est.priced_at %}ціни {{ P.name }} від {{ est.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}
+      · {{ P.icon }} {{ P.name }}{% if P.regional %} <span title="Регіон і валюта цін {{ P.name }} — «⚙️ Як рахувати»">🌍 <span translate="no">{{ P.region }} · {{ P.currency }}</span></span>{% endif %} · позицій {{ counts.lines }} · {% if est.priced_at %}ціни {{ P.name }} від {{ est.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}
       {% if est.owner %} · <span translate="no">{{ est.owner.get_full_name|default:est.owner.username }}</span>{% endif %}</div>
     {% if siblings or more_plats %}<div class="bw-plats" title="Той самий BOM — окрема оцінка на кожній платформі">
       <span class="spf-muted">Той самий BOM:</span> <span class="bw-plat on">{{ P.icon }} {{ P.name }}</span>
       {% for s in siblings %}<a class="bw-plat" href="{{ s.url }}">{{ s.icon }} {{ s.name }}{% if s.pricing %} ⏳{% endif %}</a>{% endfor %}
-      {% for s in siblings %}<a class="button" href="{{ s.compare }}" title="Де дешевше кожна позиція й увесь тираж: {{ P.name }} проти {{ s.name }}">⚖️ Порівняти платформи</a>{% endfor %}
+      {% if platforms_url %}<a class="button" href="{{ platforms_url }}" title="Де дешевше кожна позиція й увесь тираж — {{ P.name }}{% for s in siblings %} · {{ s.name }}{% endfor %} разом, суми в одній валюті">⚖️ Порівняти платформи{% if siblings|length > 1 %} ({{ siblings|length|add:1 }}){% endif %}</a>{% endif %}
       {% for m in more_plats %}<form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="do" value="platform"><button type="submit" class="button" name="platform" value="{{ m.key }}" title="{% if m.missing %}{{ m.missing }} — BOM збережеться, ціни порахуються, коли буде доступ{% else %}Окрема оцінка з тими самими позиціями й тиражами; деталі й ціни — з {{ m.name }}, потім «⚖️ Порівняти платформи»{% endif %}">＋ {{ m.icon }} Ще на {{ m.name }}</button></form>{% endfor %}
     </div>{% endif %}
     <div class="bw-tiles" style="margin-top:10px">
@@ -182,7 +182,10 @@
         <label>Тиражі (через кому, до 6) <input name="boards" value="{{ est.boards }}"></label>
         <label>Запас на втрати, % <input type="number" name="spare_pct" min="0" max="200" value="{{ est.spare_pct }}"></label>
         <label>Проєкт (P-… або #id) <input name="project" value="{{ est.project.code|default:'' }}"></label>
+        {% if P.regional %}<label title="{{ P.region_note }}">🌍 Регіон цін {{ P.name }} <select name="price_region">{% for code, label in regions %}<option value="{{ code }}"{% if code == P.region %} selected{% endif %}>{{ code }} · {{ label }}</option>{% endfor %}</select></label>
+        <label title="{{ P.region_note }}">💱 Валюта цін {{ P.name }} <select name="price_currency">{% for c in currencies %}<option value="{{ c }}"{% if c == P.currency %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>{% endif %}
       </div>
+      {% if P.regional %}<div class="spf-muted">Інші регіон або валюта — ціни {{ P.name }} буде знайдено заново («Зберегти» одразу почне пошук).</div>{% else %}<div class="spf-muted">🌍 {{ P.region_note }}</div>{% endif %}
       <div class="spf-row">
         <label><input type="checkbox" name="use_stock" {% if est.use_stock %}checked{% endif %}> 📦 Враховувати наш склад (купувати лише те, чого бракує)</label>
         <label><input type="checkbox" name="optimize_breaks" {% if est.optimize_breaks %}checked{% endif %}> 💡 Брати вигідніший ступінь ціни</label>
@@ -315,8 +318,8 @@
   <div class="bw-mail-grid">
     <div>
       <div class="bw-warn" id="bw-mail-noacc" hidden>У вас немає скриньки в Minerva — додайте її в «Email → Акаунти», тоді лист піде з неї.</div>
-      <label>Кому <input id="bw-mail-to" placeholder="name@firma.de, …" autocomplete="email"></label>
-      <label>Копія <input id="bw-mail-cc" autocomplete="email"></label>
+      <label>Кому <input id="bw-mail-to" placeholder="name@firma.de, …" autocomplete="off" data-mv-addr="" translate="no"></label>
+      <label>Копія <input id="bw-mail-cc" autocomplete="off" data-mv-addr="" data-mv-addr-to="#bw-mail-to" translate="no"></label>
       <div class="spf-row">
         <label>Мова листа <select id="bw-mail-lang">{% for code, label in mail_langs %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
       </div>

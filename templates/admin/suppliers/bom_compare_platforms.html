@@ -1,0 +1,331 @@
+{% extends "admin/base_site.html" %}
+{# ⚖️ Той самий BOM на 2–3 платформах — suppliers/admin_mouser.py BomEstimateAdmin.platforms_view; розрахунок — suppliers/services/bom_compare_many.py; лист — bom_compare_mail.py #}
+{% block title %}{{ title }} | Minerva{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Домівка</a> &rsaquo;
+  <a href="{{ list_url }}">Оцінки BOM</a> &rsaquo; ⚖️ Порівняння платформ
+</div>
+{% endblock %}
+{% block content %}
+{% include "admin/suppliers/_styles.html" %}
+<style>
+  .bcp { max-width: 1600px; }
+  .bcp-pick { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0; }
+  .bcp-pick label { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--border-strong, #ccc); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  .bcp-pick label.on { border-color: var(--primary, #79aec8); box-shadow: 0 0 0 1px var(--primary, #79aec8) inset; }
+  .bcp-pick label input { width: auto; margin: 0; }
+  .bcp-pick .bcp-sub { font-size: 11px; color: var(--text-muted, #888); display: block; }
+  .bcp-form { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; }
+  .bcp-form input[name=boards] { width: 140px; }
+  .bcp-form select { width: auto; max-width: 320px; }
+  .bcp-tot { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .bcp-tot th, .bcp-tot td { border-bottom: 1px solid var(--hairline-color, #e5e5e5); padding: 6px 8px; vertical-align: top; text-align: right; white-space: nowrap; }
+  .bcp-tot th { text-align: right; font-weight: 600; border-bottom: 2px solid var(--border-strong, #ccc); }
+  .bcp-tot th:first-child, .bcp-tot td:first-child { text-align: left; }
+  .bcp-tot td.bcp-mixc { text-align: left; white-space: normal; min-width: 260px; border-left: 2px solid var(--border-strong, #ccc); }
+  .bcp-sum { font-size: 15px; font-weight: 700; }
+  .bcp-small { display: block; font-size: 11px; color: var(--text-muted, #888); font-weight: 400; }
+  .bcp-win { background: color-mix(in srgb, var(--success-fg, #2e7d32) 13%, transparent); }
+  .bcp-win-tag { font-size: 11px; color: var(--success-fg, #2e7d32); font-weight: 700; display: block; }
+  .bcp-pill { display: inline-block; border: 1px solid var(--border-strong, #ccc); border-radius: 10px; padding: 0 8px; margin: 2px 4px 0 0; font-size: 12px; white-space: nowrap; }
+  .bcp-good { color: var(--success-fg, #2e7d32); font-weight: 700; }
+  .bcp-runs, .bcp-flt { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; }
+  .bcp-chip { border: 1px solid var(--border-strong, #ccc); border-radius: 12px; padding: 1px 10px; font-size: 12px; cursor: pointer; background: transparent; color: inherit; }
+  .bcp-chip.on { background: var(--primary, #79aec8); color: #fff; border-color: transparent; }
+  .bcp-t { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  .bcp-t th { position: sticky; top: 0; background: var(--body-bg, #fff); z-index: 1; text-align: left; font-weight: 600; border-bottom: 2px solid var(--border-strong, #ccc); padding: 5px 6px; }
+  .bcp-t td { border-bottom: 1px solid var(--hairline-color, #e5e5e5); padding: 5px 6px; vertical-align: top; }
+  .bcp-t .bcp-r { display: none; }
+  {% for b in boards %}.bcp-t[data-show="{{ forloop.counter0 }}"] .bcp-r{{ forloop.counter0 }} { display: table-cell; }
+  {% endfor %}
+  .bcp-cell { text-align: right; white-space: nowrap; min-width: 140px; }
+  .bcp-cell .bcp-pn { font-family: ui-monospace, monospace; font-size: 11px; display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; margin-left: auto; }
+  .bcp-cell b { font-size: 13px; }
+  .bw-mpn { font-weight: 600; font-family: ui-monospace, monospace; }
+  .bw-small { font-size: 11px; color: var(--text-muted, #888); }
+  .bw-refs { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; font-size: 12px; }
+  .bw-warn { color: var(--warning-fg, #b06d00); } .bw-bad { color: var(--error-fg, #c62828); }
+  .bw-pic { position: relative; display: inline-block; width: 40px; height: 40px; }
+  .bw-pic img.bw-im { width: 40px; height: 40px; object-fit: contain; background: #fff; border-radius: 5px; border: 1px solid var(--hairline-color, #e5e5e5); display: block; }
+  .bw-pic img.bw-big { display: none; position: absolute; left: 48px; top: -6px; width: 200px; height: 200px; object-fit: contain; background: #fff; border: 1px solid var(--border-strong, #ccc); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); z-index: 30; padding: 6px; }
+  .bw-pic:hover img.bw-big { display: block; }
+  .bw-pic.bw-nopic img { display: none !important; }
+  dialog.bcp-dlg { max-width: 1100px; width: 96vw; border: 1px solid var(--border-strong, #889); border-radius: 10px; background: var(--body-bg, #fff); color: var(--body-fg, #222); }
+  dialog.bcp-dlg::backdrop { background: rgba(0,0,0,.45); }
+  .bw-mail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 8px; }
+  .bw-mail-grid label { display: block; margin: 0 0 6px; }
+  .bw-mail-grid input:not([type=checkbox]), .bw-mail-grid textarea { width: 100%; box-sizing: border-box; }
+  .bw-mail-att { margin: 4px 0 8px; } .bw-mail-att label { display: inline-flex; gap: 4px; align-items: center; margin-right: 12px; }
+  .bw-mail-pv { border: 1px solid var(--border-color, #ddd); border-radius: 8px; padding: 8px 12px; background: var(--darkened-bg, #f8f8f8); }
+  .bw-mail-head > div { margin: 2px 0; overflow-wrap: anywhere; }
+  .bw-mail-text { white-space: pre-wrap; border-top: 1px solid var(--border-color, #ddd); margin-top: 8px; padding-top: 8px; max-height: 46vh; overflow: auto; font-size: 13px; }
+  .bw-mail-files { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .bw-pill { display: inline-block; border: 1px solid var(--border-strong, #ccc); border-radius: 10px; padding: 1px 8px; font-size: 12px; }
+  @media (max-width: 900px) { .bw-mail-grid { grid-template-columns: 1fr; } }
+</style>
+<div class="spp bcp">
+  <div class="spf-card">
+    <div class="spf-h">⚖️ Порівняння платформ: <span translate="no">{{ res.name }}</span></div>
+    <form method="get" class="bcp-form" id="bcp-form">
+      <div style="flex-basis:100%">
+        <b>Які оцінки порівнювати</b> <span class="spf-muted">(2 або 3 — той самий BOM на Mouser, DigiKey, JLCPCB)</span>
+        <div class="bcp-pick" id="bcp-pick">
+          {% for c in cand %}<label class="{% if c.on %}on{% endif %}" title="{{ c.title }} · {{ c.status }}"><input type="checkbox" name="ids" value="{{ c.pk }}" {% if c.on %}checked{% endif %}> {{ c.icon }} <b>{{ c.name }}</b> <span class="spf-muted">#{{ c.pk }}</span><span class="bcp-sub">{{ c.status }} · {{ c.date|date:"d.m.Y H:i" }}</span></label>{% endfor %}
+          {% if others %}<label title="Додати оцінку іншого BOM або давнішу"><select name="ids" aria-label="Додати іншу оцінку"><option value="">＋ інша оцінка…</option>{% for o in others %}<option value="{{ o.pk }}" translate="no">{{ o.icon }} {{ o.name }} · {{ o.created_at|date:"d.m.Y" }}</option>{% endfor %}</select></label>{% endif %}
+        </div>
+      </div>
+      <label title="Усі оцінки рахуються на цих тиражах — кожна зі своїми налаштуваннями, без запитів до платформ">Тиражі <input name="boards" value="{{ boards_text }}"></label>
+      <label title="Суми всіх платформ перераховуються в цю валюту">Валюта порівняння <select name="cur">{% for c in currencies %}<option value="{{ c }}"{% if c == currency %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+      <button type="submit" class="default">⚖️ Порівняти</button>
+      <a class="button" href="{{ xlsx_url }}">⬇ Excel</a>
+      {% if can_mail %}<button type="button" class="bcp-mail-open" title="Звіт порівняння листом: Excel і файли для сайтів лише з дешевшими позиціями — перегляд, чернетка або одразу зі своєї скриньки">✉️ Надіслати звіт</button>{% endif %}
+      {% if pair_url %}<a href="{{ pair_url }}" title="Ті самі дві оцінки в режимі «що змінилось» (додано / прибрано / замінено)">↔ Детально дві оцінки</a>{% endif %}
+    </form>
+    <div class="spf-row" style="margin-top:8px">
+      {% for c in cols %}<span class="bcp-pill" title="{{ c.loc.region_note }}">{{ c.icon }} <a href="{{ c.url }}">{{ c.name }} #{{ c.pk }}</a> · позицій {{ c.lines }} · <span translate="no">{{ c.site }}{% if c.currency %} · {{ c.currency }}{% endif %}</span> · {% if c.priced_at %}ціни від {{ c.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}</span>{% endfor %}
+    </div>
+    {% for n in res.notes %}<div class="spf-warn" style="margin-top:6px">💱 {{ n }}</div>{% endfor %}
+    {% if res.matched_by_refs %}<div class="spf-muted" style="margin-top:6px">🔁 За позначеннями зіставлено позицій: {{ res.matched_by_refs }} — на тих самих місцях на різних платформах стоїть інша деталь.</div>{% endif %}
+    <div class="spf-ok" id="bcp-msg" hidden></div>
+  </div>
+
+  <div class="spf-card" style="overflow:auto">
+    <div class="spf-h">Скільки коштує тираж, {{ currency }}</div>
+    <table class="bcp-tot">
+      <thead><tr><th>Тираж</th>{% for c in cols %}<th>{{ c.icon }} {{ c.name }}{% if c.other %}<span class="bcp-small">з {{ c.currency }} за курсом {{ c.rate_t }}</span>{% endif %}</th>{% endfor %}<th class="bcp-mixc" style="text-align:left">🏆 Кожну позицію там, де дешевше</th></tr></thead>
+      <tbody>
+      {% for t in totals %}<tr>
+        <td><b>{{ t.boards }} шт</b></td>
+        {% for c in t.cells %}<td class="{% if c.cheapest %}bcp-win{% endif %}">
+          {% if c.none %}<span class="bw-bad" title="Немає курсу цієї валюти">— немає курсу</span>{% else %}<span class="bcp-sum">{{ c.sum_t }}</span>{% if c.cheapest %}<span class="bcp-win-tag">✓ найдешевше все тут</span>{% endif %}
+          <span class="bcp-small">за 1 шт {{ c.per_t }}{% if c.own_t %} · {{ c.own_t }}{% endif %}</span>{% endif %}
+          {% if c.missing %}<span class="bcp-small bw-bad" title="Позиції без ціни на цій платформі — у суму не входять">✗ без ціни {{ c.missing }} поз.</span>{% endif %}
+          {% if c.gaps %}<span class="bcp-small bw-warn" title="Ці позиції мають ціну на іншій платформі, а тут їх немає або без ціни — «усе тут» так не купити, сума неповна">⚠️ сума неповна: {{ c.gaps }} поз. є лише деінде</span>{% endif %}
+          {% if c.short %}<span class="bcp-small bw-warn" title="На складі платформи менше, ніж треба купити">⚠️ мало на складі {{ c.short }}</span>{% endif %}
+          {% if c.lead %}<span class="bcp-small">строк до {{ c.lead }} дн.</span>{% endif %}
+        </td>{% endfor %}
+        <td class="bcp-mixc">
+          {% if t.multi %}<span class="bcp-sum">{{ t.mix_t }}</span> <span class="spf-muted">за 1 шт {{ t.mix_pb }}</span>
+            {% if t.save_pos %}<div class="bcp-good">економія {{ t.save_t }} {{ currency }} проти «все на {{ t.cheapest.name }}»</div>{% endif %}
+            <div>{% for p in t.picks %}<a class="bcp-pill" href="{{ p.url }}" title="📗 Файл для сайту {{ p.name }} — лише {{ p.n }} поз., які там дешевші, на {{ t.boards }} шт">📗 {{ p.icon }} {{ p.name }}: {{ p.n }} поз.</a>{% endfor %}</div>
+          {% elif t.picks %}<span class="spf-muted">Усе дешевше на одній платформі — {{ t.picks.0.icon }} {{ t.picks.0.name }}; ділити замовлення немає сенсу.</span>
+          {% else %}<span class="spf-muted">Немає цін для порівняння.</span>{% endif %}
+          {% if t.partial %}<div class="spf-muted">Жодна платформа не має цін на всі позиції — «все на одній» не порівнюється.</div>{% endif %}
+          {% if t.missing %}<div class="bw-bad">✗ без ціни ніде: {{ t.missing }} поз.</div>{% endif %}
+        </td>
+      </tr>{% endfor %}
+      </tbody>
+    </table>
+    <div class="spf-muted" style="margin-top:6px">Суми — без доставки, мит і (для JLCPCB) плати за Extended-деталі при монтажі. Позиції без ціни в суму платформи не входять — дивіться «✗ без ціни». «Кожну там, де дешевше» — кожна позиція на тій платформі, де вона дешевша для цього тиражу; 📗 — файл для сайту платформи лише з цими позиціями.</div>
+  </div>
+
+  <div class="spf-card" style="overflow:auto">
+    <div class="bcp-runs" id="bcp-runs"><b>Позиції на тираж:</b>{% for b in boards %}<button type="button" class="bcp-chip{% if forloop.last %} on{% endif %}" data-run="{{ forloop.counter0 }}">{{ b }} шт</button>{% endfor %}</div>
+    <div class="bcp-flt" id="bcp-flt"><b>Показати:</b>
+      <button type="button" class="bcp-chip on" data-f="all">усі</button>
+      {% for c in cols %}<button type="button" class="bcp-chip" data-f="{{ forloop.counter0 }}">дешевше на {{ c.icon }} {{ c.name }}</button>{% endfor %}
+      <button type="button" class="bcp-chip" data-f="tie">однаково</button>
+      <button type="button" class="bcp-chip" data-f="none">✗ ціни ніде</button>
+      {% if res.only %}<button type="button" class="bcp-chip" data-f="only">лише на одній платформі ({{ res.only }})</button>{% endif %}
+      <span class="spf-muted" id="bcp-count"></span>
+    </div>
+    <table class="bcp-t" id="bcp-t" data-show="{{ boards|length|add:-1 }}">
+      <thead><tr>
+        <th>№</th><th>Фото</th><th>Позначення</th><th>Що (MPN · виробник · опис)</th><th>На 1</th>
+        {% for b in boards %}{% with run=forloop.counter0 %}{% for c in cols %}<th class="bcp-cell bcp-r bcp-r{{ run }}">{{ c.icon }} {{ c.name }}<span class="bcp-small">деталь · {{ b }} шт: купити × ціна = сума, {{ currency }}</span></th>{% endfor %}{% endwith %}{% endfor %}
+      </tr></thead>
+      <tbody>
+      {% for r in rows %}<tr data-only="{% if r.only %}1{% endif %}" {% for c in r.cells %}data-s{{ forloop.counter0 }}="{{ c.state }}" {% endfor %}>
+        <td>{{ r.pos }}</td>
+        <td>{% if r.image %}<span class="bw-pic"><img class="bw-im" src="{{ r.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('bw-nopic')"><img class="bw-big" src="{{ r.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>{% endif %}</td>
+        <td><span class="bw-refs" title="{{ r.refs }}" translate="no">{{ r.refs|default:"—" }}</span></td>
+        <td translate="no"><span class="bw-mpn">{{ r.mpn|default:"" }}</span>{% if r.manufacturer %} <span class="bw-small">{{ r.manufacturer }}</span>{% endif %}<div class="bw-small">{{ r.description|truncatechars:90 }}</div>{% if r.only %}<div class="bw-small bw-warn" translate="yes">лише на одній платформі</div>{% endif %}</td>
+        <td>{{ r.qty_t }}</td>
+        {% for c in r.cells %}{% with run=forloop.counter0 %}{% for v in c.vals %}<td class="bcp-cell bcp-r bcp-r{{ run }}{% if v.best %} bcp-win{% endif %}">
+          {% if v %}{% if v.pn %}{% if v.url %}<a class="bcp-pn" href="{{ v.url }}" target="_blank" rel="noopener noreferrer" translate="no">{{ v.pn }}</a>{% else %}<span class="bcp-pn" translate="no">{{ v.pn }}</span>{% endif %}{% endif %}
+            <span class="{{ v.cls }}">{{ v.text }}</span>{% if v.total_t %}<br><b>{{ v.total_t }}</b>{% endif %}{% if v.best %}<span class="bcp-win-tag">✓ дешевше</span>{% endif %}
+          {% else %}<span class="spf-muted" title="Цієї позиції немає в оцінці цієї платформи">—</span>{% endif %}
+        </td>{% endfor %}{% endwith %}{% endfor %}
+      </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if can_mail %}
+<dialog class="bcp-dlg" id="bcp-mail" data-url="{{ mail_url }}" data-ids="{{ ids }}" data-boards="{{ raw }}" data-cur="{{ currency }}" data-xlsx="{{ xlsx_url }}" data-pick="{{ pick_base }}">
+  <form method="dialog" style="float:right"><button>✕</button></form>
+  <div class="spf-h">✉️ Звіт порівняння листом</div>
+  <div class="bw-mail-grid">
+    <div>
+      <div class="bw-warn" id="bcp-mail-noacc" hidden>У вас немає скриньки в Minerva — додайте її в «Email → Акаунти», тоді лист піде з неї.</div>
+      <label>Кому <input id="bcp-mail-to" placeholder="name@firma.de, …" autocomplete="off" data-mv-addr="" translate="no"></label>
+      <label>Копія <input id="bcp-mail-cc" autocomplete="off" data-mv-addr="" data-mv-addr-to="#bcp-mail-to" translate="no"></label>
+      <div class="spf-row"><label>Мова листа <select id="bcp-mail-lang">{% for code, label in mail_langs %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label></div>
+      <div class="bw-mail-att">
+        <b>Вкладення:</b>
+        <label title="Суми тиражів і ціна кожної позиції на кожній платформі — Excel, назви колонок мовою листа"><input type="checkbox" name="att" value="report" checked> 📊 Порівняння (Excel)</label>
+        <label title="Для кожної платформи — файл для її сайту лише з позиціями, які там дешевші"><input type="checkbox" name="att" value="picks"> 📗 Файли для сайтів на
+          <select id="bcp-mail-n">{% for b in boards %}<option value="{{ b }}"{% if forloop.last %} selected{% endif %}>{{ b }}</option>{% endfor %}</select> шт</label>
+      </div>
+      <label>Тема <input id="bcp-mail-subject" maxlength="500"></label>
+      <label>Текст <textarea id="bcp-mail-body" rows="12"></textarea></label>
+    </div>
+    <div class="bw-mail-pv">
+      <div class="spf-h">👁 Як виглядатиме лист</div>
+      <div class="bw-mail-head" translate="no">
+        <div><span class="spf-muted">Від:</span> <span id="bcp-pv-from"></span></div>
+        <div><span class="spf-muted">Кому:</span> <span id="bcp-pv-to"></span></div>
+        <div id="bcp-pv-ccrow"><span class="spf-muted">Копія:</span> <span id="bcp-pv-cc"></span></div>
+        <div><span class="spf-muted">Тема:</span> <b id="bcp-pv-subject"></b></div>
+      </div>
+      <div class="bw-mail-text" id="bcp-pv-body" translate="no"></div>
+      <div class="bw-mail-files" id="bcp-pv-files"></div>
+    </div>
+  </div>
+  <div class="bw-bad" id="bcp-mail-err" hidden></div>
+  <div class="spf-row">
+    <button type="button" class="default" id="bcp-mail-draft" title="Чернетка в пошті Minerva — відкриється «✏️ Написати», там перевірите й надішлете">📝 Чернетка — відкрити в пошті</button>
+    <button type="button" id="bcp-mail-send" title="Одразу зі своєї скриньки; копія — у «Надіслані»">✉️ Надіслати зараз</button>
+    <button type="button" onclick="this.closest('dialog').close()">Скасувати</button>
+  </div>
+</dialog>
+{% csrf_token %}
+{% endif %}
+<script>
+(function(){
+  var t = document.getElementById('bcp-t');
+  var runs = document.getElementById('bcp-runs'), flt = document.getElementById('bcp-flt');
+  var count = document.getElementById('bcp-count');
+  var f = 'all';
+  function apply(){
+    var run = t.dataset.show, shown = 0;
+    t.querySelectorAll('tbody tr').forEach(function(tr){
+      var s = tr.getAttribute('data-s' + run);
+      var ok = f === 'all' || (f === 'only' ? tr.dataset.only === '1' : s === f);
+      tr.hidden = !ok;
+      if (ok) shown++;
+    });
+    count.textContent = f === 'all' ? '' : 'показано ' + shown;
+  }
+  runs.addEventListener('click', function(e){
+    var b = e.target.closest('[data-run]'); if (!b) return;
+    runs.querySelectorAll('.bcp-chip').forEach(function(x){ x.classList.toggle('on', x === b); });
+    t.dataset.show = b.dataset.run; apply();
+  });
+  flt.addEventListener('click', function(e){
+    var b = e.target.closest('[data-f]'); if (!b) return;
+    flt.querySelectorAll('.bcp-chip').forEach(function(x){ x.classList.toggle('on', x === b); });
+    f = b.dataset.f; apply();
+  });
+  var pick = document.getElementById('bcp-pick');
+  pick.addEventListener('change', function(e){
+    var l = e.target.closest('label'); if (l && e.target.type === 'checkbox') l.classList.toggle('on', e.target.checked);
+    var n = pick.querySelectorAll('input[name=ids]:checked').length + (pick.querySelector('select[name=ids]') && pick.querySelector('select[name=ids]').value ? 1 : 0);
+    if (n > 3) { e.target.checked = false; if (l) l.classList.remove('on'); alert('Можна порівняти до трьох оцінок.'); }
+  });
+  document.getElementById('bcp-form').addEventListener('submit', function(e){
+    var n = pick.querySelectorAll('input[name=ids]:checked').length + (pick.querySelector('select[name=ids]') && pick.querySelector('select[name=ids]').value ? 1 : 0);
+    if (n < 2) { e.preventDefault(); alert('Виберіть дві або три оцінки.'); }
+  });
+})();
+(function(){
+  var d = document.getElementById('bcp-mail');
+  if (!d) return;
+  var $ = function(id){ return document.getElementById(id); };
+  var csrf = (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
+  var edited = false, loaded = false, sig = '', seq = 0, files = [];
+  var LKEY = 'bw-mail-lang';
+  try { var l = localStorage.getItem(LKEY); if (l) $('bcp-mail-lang').value = l; } catch (e) {}
+  function size(n){ return n >= 1048576 ? (n / 1048576).toFixed(1) + ' МБ' : Math.max(1, Math.round(n / 1024)) + ' КБ'; }
+  function att(){ return Array.prototype.map.call(d.querySelectorAll('input[name=att]:checked'), function(x){ return x.value; }); }
+  function params(){
+    var p = new URLSearchParams();
+    p.set('ids', d.dataset.ids); p.set('cur', d.dataset.cur);
+    if (d.dataset.boards) p.set('boards', d.dataset.boards);
+    p.set('lang', $('bcp-mail-lang').value); p.set('n', $('bcp-mail-n').value);
+    att().forEach(function(a){ p.append('att', a); });
+    return p;
+  }
+  function fileUrl(f){
+    if (f.key === 'report') return d.dataset.xlsx + '&lang=' + encodeURIComponent($('bcp-mail-lang').value);
+    return d.dataset.pick + '&col=' + f.col + '&n=' + encodeURIComponent($('bcp-mail-n').value);
+  }
+  function render(){
+    $('bcp-pv-to').textContent = $('bcp-mail-to').value.trim() || '—';
+    $('bcp-pv-cc').textContent = $('bcp-mail-cc').value.trim();
+    $('bcp-pv-ccrow').hidden = !$('bcp-mail-cc').value.trim();
+    $('bcp-pv-subject').textContent = $('bcp-mail-subject').value;
+    $('bcp-pv-body').textContent = $('bcp-mail-body').value + (sig ? '\n\n--\n' + sig : '');
+    var box = $('bcp-pv-files');
+    box.textContent = '';
+    files.forEach(function(f){
+      var a = document.createElement('a');
+      a.className = 'bw-pill'; a.href = fileUrl(f); a.title = 'Завантажити й переглянути цей файл';
+      a.setAttribute('translate', 'no');
+      a.textContent = '📎 ' + f.name + ' · ' + size(f.size);
+      box.appendChild(a);
+    });
+    if (!files.length) { var s = document.createElement('span'); s.className = 'spf-muted'; s.textContent = 'без вкладень'; box.appendChild(s); }
+  }
+  function load(withText){
+    var my = ++seq;
+    $('bcp-mail-err').hidden = true;
+    fetch(d.dataset.url + '?' + params().toString(), {credentials: 'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (my !== seq) return;
+        if (j.error) { $('bcp-mail-err').textContent = j.error; $('bcp-mail-err').hidden = false; return; }
+        $('bcp-pv-from').textContent = j.from || '—';
+        $('bcp-mail-noacc').hidden = j.has_account;
+        $('bcp-mail-draft').disabled = $('bcp-mail-send').disabled = !j.has_account;
+        sig = j.signature || ''; files = j.files || [];
+        if (withText) { $('bcp-mail-subject').value = j.subject; $('bcp-mail-body').value = j.body; edited = false; }
+        loaded = true; render();
+      })
+      .catch(function(){ $('bcp-mail-err').textContent = 'Не вдалося підготувати лист — оновіть сторінку.'; $('bcp-mail-err').hidden = false; });
+  }
+  document.querySelectorAll('.bcp-mail-open').forEach(function(b){
+    b.addEventListener('click', function(){ d.showModal(); if (!loaded) load(true); else render(); });
+  });
+  ['bcp-mail-to', 'bcp-mail-cc', 'bcp-mail-subject', 'bcp-mail-body'].forEach(function(id){
+    $(id).addEventListener('input', function(){ if (id === 'bcp-mail-subject' || id === 'bcp-mail-body') edited = true; render(); });
+  });
+  $('bcp-mail-lang').addEventListener('change', function(){
+    try { localStorage.setItem(LKEY, this.value); } catch (e) {}
+    load(!edited || confirm('Замінити тему й текст листа на текст цією мовою?'));
+  });
+  d.querySelectorAll('input[name=att]').forEach(function(x){ x.addEventListener('change', function(){ load(!edited); }); });
+  $('bcp-mail-n').addEventListener('change', function(){ load(!edited); });
+  function post(mode){
+    var p = params();
+    p.set('mode', mode); p.set('to', $('bcp-mail-to').value); p.set('cc', $('bcp-mail-cc').value);
+    p.set('subject', $('bcp-mail-subject').value); p.set('body', $('bcp-mail-body').value);
+    var btns = [$('bcp-mail-draft'), $('bcp-mail-send')];
+    btns.forEach(function(b){ b.disabled = true; });
+    $('bcp-mail-err').hidden = true;
+    return fetch(d.dataset.url, {method: 'POST', credentials: 'same-origin',
+      headers: {'X-CSRFToken': csrf, 'Content-Type': 'application/x-www-form-urlencoded'}, body: p.toString()})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        btns.forEach(function(b){ b.disabled = false; });
+        if (!j.ok) { $('bcp-mail-err').textContent = j.error || 'Не вдалося.'; $('bcp-mail-err').hidden = false; return; }
+        if (j.url) { window.location.href = j.url; return; }
+        d.close();
+        var m = $('bcp-msg');
+        if (m) { m.textContent = j.text; m.hidden = false; m.scrollIntoView({block: 'nearest'}); }
+      })
+      .catch(function(){ btns.forEach(function(b){ b.disabled = false; }); $('bcp-mail-err').textContent = 'Немає зв’язку з Minerva — спробуйте ще раз.'; $('bcp-mail-err').hidden = false; });
+  }
+  $('bcp-mail-draft').addEventListener('click', function(){ post('draft'); });
+  $('bcp-mail-send').addEventListener('click', function(){
+    var to = $('bcp-mail-to').value.trim();
+    if (!to) { $('bcp-mail-err').textContent = 'Кому надіслати? Впишіть адресу.'; $('bcp-mail-err').hidden = false; return; }
+    var who = [to, $('bcp-mail-cc').value.trim()].filter(Boolean).join(', ');
+    if (!confirm('Надіслати лист зараз на {0}? Вкладень: {1}'.replace('{0}', who).replace('{1}', files.length))) return;
+    post('send');
+  });
+})();
+</script>
+{% endblock %}

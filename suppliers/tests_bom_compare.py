@@ -101,13 +101,13 @@ class CompareTests(_Base):
         ws = load_workbook(BytesIO(r.content)).active
         labels = [row[0] for row in ws.iter_rows(min_row=4, values_only=True) if row and row[0]]
         self.assertIn("🔁 Замінено", labels)
-        # дія списку: рівно дві → сторінка порівняння, інакше — попередження
+        # дія списку: дві на одній платформі → «було → стало», одна — попередження
         changelist = reverse("admin:suppliers_bomestimate_changelist")
         r = self.client.post(changelist, {"action": "compare_selected", "_selected_action": [b.pk, a.pk]})
         self.assertRedirects(r, f"{url}?a={a.pk}&b={b.pk}", fetch_redirect_response=False)
         r = self.client.post(changelist, {"action": "compare_selected", "_selected_action": [a.pk]})
         self.assertEqual(r.status_code, 302)
-        self.assertIn("рівно дві", " ".join(str(m) for m in get_messages(r.wsgi_request)))
+        self.assertIn("Виберіть дві оцінки", " ".join(str(m) for m in get_messages(r.wsgi_request)))
         # кнопка на сторінці оцінки
         r = self.client.get(reverse("admin:suppliers_bomestimate_work", args=[a.pk]))
         self.assertContains(r, "⚖️ Порівняти</button>")

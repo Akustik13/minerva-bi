@@ -255,33 +255,49 @@ def preview(estimate, request, *, lang, attach, boards=None) -> dict:
 
 def draft(estimate, request, *, to, cc, subject, body, lang, attach, boards=None):
     """📝 Чернетка в пошті Minerva — відкрити в «✏️ Написати», перевірити й надіслати звідти."""
+    return draft_files(request, to=to, cc=cc, subject=subject, body=body,
+                       items=files(estimate, request.user, attach, lang, boards))
+
+
+def _addresses(to, cc, required=False) -> tuple:
+    def text(v):
+        return ", ".join(v) if isinstance(v, (list, tuple)) else (v or "")
+    return clean_addresses(text(to), required=required), clean_addresses(text(cc))
+
+
+def draft_files(request, *, to, cc, subject, body, items):
+    """Чернетка з готовими вкладеннями [{name, content, content_type}] (і для звіту порівняння — bom_compare_mail)."""
     from email_assistant import attachments
     from email_assistant.models import EmailDraft
     account = account_of(request)
     if account is None:
         raise BomMailError("У вас немає скриньки в Minerva — додайте її в «Email → Акаунти».")
-    to_list, cc_list = clean_addresses(to), clean_addresses(cc)
+    to_list, cc_list = _addresses(to, cc)
     subject = (subject or "").strip()[:500]
     if not (subject or (body or "").strip()):
         raise BomMailError("Порожній лист — впишіть тему або текст.")
-    items = [attachments.store_file(f["name"], f["content"], f["content_type"])
-             for f in files(estimate, request.user, attach, lang, boards)]
+    stored = [attachments.store_file(f["name"], f["content"], f["content_type"]) for f in items]
     return EmailDraft.objects.create(account=account, subject=subject, to_emails=to_list, cc_emails=cc_list,
-                                     body=body or "", attachments=items, source=EmailDraft.SOURCE_MANUAL)
+                                     body=body or "", attachments=stored, source=EmailDraft.SOURCE_MANUAL)
 
 
 def send(estimate, request, *, to, cc, subject, body, lang, attach, boards=None) -> dict:
     """✉️ Надіслати зараз — зі скриньки людини; копія — у «Надіслані» й гілку (відповідь ляже поруч)."""
+    return send_files(request, to=to, cc=cc, subject=subject, body=body,
+                      items=files(estimate, request.user, attach, lang, boards))
+
+
+def send_files(request, *, to, cc, subject, body, items) -> dict:
+    """✉️ Одразу зі скриньки людини з готовими вкладеннями; копія — у «Надіслані» й гілку."""
     from email_assistant.smtp_client import SMTPClient
     from suppliers.services.rfq import store_sent
     account = account_of(request)
     if account is None:
         raise BomMailError("У вас немає скриньки в Minerva — додайте її в «Email → Акаунти».")
-    to_list, cc_list = clean_addresses(to, required=True), clean_addresses(cc)
+    to_list, cc_list = _addresses(to, cc, required=True)
     subject = (subject or "").strip()[:500]
     if not subject:
         raise BomMailError("Впишіть тему листа.")
-    items = files(estimate, request.user, attach, lang, boards)
     atts = [{"name": f["name"], "content": f["content"], "content_type": f["content_type"]} for f in items]
     try:
         result = SMTPClient(account).send(to_emails=to_list, subject=subject, body_text=body or "",

@@ -604,6 +604,10 @@ class BomEstimate(models.Model):
     use_stock = models.BooleanField("Враховувати наш склад", default=True)
     optimize_breaks = models.BooleanField("Брати вигідніший ступінь ціни", default=True)
     currency = models.CharField("Валюта", max_length=3, blank=True, default="")
+    # 🌍 у якому регіоні й валюті питати ціни (platforms.REGIONS / CURRENCIES; діє там, де платформа це вміє —
+    # DigiKey; Mouser — регіон і валюта акаунта, JLCPCB — USD); порожньо — як у налаштуваннях платформи
+    price_region = models.CharField("Регіон цін", max_length=2, blank=True, default="")
+    price_currency = models.CharField("Валюта цін (запит)", max_length=3, blank=True, default="")
     status = models.CharField("Стан", max_length=10, choices=STATUSES, default=NEW)
     priced_at = models.DateTimeField("Пораховано", null=True, blank=True)
     summary = models.JSONField("Підсумок", default=dict, blank=True)

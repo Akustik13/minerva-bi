@@ -314,7 +314,8 @@ def parse_boards(text) -> list:
 
 
 def create(user, name, lines, *, source="file", source_name="", product=None, project=None, boards=None,
-           cfg=None, platform="mouser", batch=""):
+           cfg=None, platform="mouser", batch="", region="", price_currency=""):
+    """region / price_currency — 🌍 регіон і валюта цін (лише там, де платформа їх приймає: platforms.regional)."""
     from inventory.services.stock import resolve_sku
     from suppliers.models import BomEstimate, BomLine, MouserSettings
     from suppliers.services import platforms
@@ -322,13 +323,16 @@ def create(user, name, lines, *, source="file", source_name="", product=None, pr
         raise BomError("У BOM немає жодної позиції (не впізнано колонок MPN / кількості?).")
     cfg = cfg or MouserSettings.get()
     platform = platforms.clean(platform)
+    region, want = ((platforms.clean_region(region), platforms.clean_currency(price_currency))
+                    if platforms.regional(platform) else ("", ""))
     with transaction.atomic():
         est = BomEstimate.objects.create(
             name=(name or source_name or "BOM")[:200], owner=user if getattr(user, "pk", None) else None,
             source=source, source_name=(source_name or "")[:255], product=product, project=project,
             boards=", ".join(str(b) for b in parse_boards(boards or "1, 10, 100")),
             spare_pct=cfg.spare_pct, use_stock=cfg.use_stock, optimize_breaks=cfg.optimize_breaks,
-            currency=platforms.currency(platform) or cfg.currency_code, platform=platform, batch=batch or "")
+            currency=platforms.currency(platform, want) or cfg.currency_code, platform=platform, batch=batch or "",
+            price_region=region, price_currency=want)
         objs = []
         for i, ln in enumerate(lines[:MAX_LINES], start=1):
             prod = ln.get("product") or (resolve_sku(ln["sku"]) if ln.get("sku") else None) or \
@@ -386,12 +390,13 @@ def lines_of(estimate) -> list:
             for ln in estimate.lines.select_related("product").order_by("position", "pk")]
 
 
-def copy_to(estimate, platform, user=None) -> tuple:
+def copy_to(estimate, platform, user=None, region="", price_currency="") -> tuple:
     """Той самий BOM ще на іншій платформі (дія списку, «＋ Ще на …» на сторінці оцінки, агент) → (оцінка, створено).
 
     Нова оцінка: ті самі позиції (№, позначення, MPN, виробник, опис, кількість, номери з BOM, товар Minerva,
     «не купувати»), назва, тиражі, запас, склад, проєкт; деталі й ціни шукаються заново (bom.start). Спільний
-    batch — у оцінки без нього з'являється новий. На цій платформі вже є оцінка того самого BOM — вона, (…, False)."""
+    batch — у оцінки без нього з'являється новий. На цій платформі вже є оцінка того самого BOM — вона, (…, False).
+    region / price_currency — 🌍 для нової оцінки (порожньо — як у цієї оцінки, інакше налаштування платформи)."""
     import secrets as _secrets
     from suppliers.models import BomEstimate, BomLine, MouserSettings
     from suppliers.services import platforms
@@ -408,12 +413,14 @@ def copy_to(estimate, platform, user=None) -> tuple:
         have = BomEstimate.objects.filter(batch=src.batch, platform=platform).order_by("pk").first()
         if have is not None:
             return have, False
+        reg = platforms.clean_region(region or src.price_region) if platforms.regional(platform) else ""
+        want = platforms.clean_currency(price_currency or src.price_currency) if platforms.regional(platform) else ""
         new = BomEstimate.objects.create(
             name=src.name, owner=user if getattr(user, "pk", None) else src.owner, source=src.source,
             source_name=src.source_name, product=src.product, project=src.project, boards=src.boards,
             spare_pct=src.spare_pct, use_stock=src.use_stock, optimize_breaks=src.optimize_breaks,
-            currency=platforms.currency(platform) or MouserSettings.get().currency_code, platform=platform,
-            batch=src.batch)
+            currency=platforms.currency(platform, want) or MouserSettings.get().currency_code, platform=platform,
+            batch=src.batch, price_region=reg, price_currency=want)
         BomLine.objects.bulk_create([
             BomLine(estimate=new, position=ln["position"], refs=ln["refs"], mpn=ln["mpn"],
                     manufacturer=ln["manufacturer"], description=ln["description"], qty_per=ln["qty_per"],
@@ -545,7 +552,7 @@ def match(estimate, client=None, report=None, fallback_max=FALLBACK_MAX) -> dict
     from suppliers.models import BomEstimate, BomLine, MouserChoice
     from suppliers.services import platforms
     platform = platforms.clean(estimate.platform)
-    client = client or platforms.client(platform)
+    client = client or platforms.client_for(estimate)
     report = report or (lambda text: None)
     lines = list(estimate.lines.select_related("product").filter(skip=False))
     boards = parse_boards(estimate.boards)
@@ -674,7 +681,7 @@ def choose(line, mouser_pn, user=None, part_data=None) -> None:
         if line.part.get("mouser_pn") and norm(line.part["mouser_pn"]) == norm(mouser_pn):
             data = line.part
         else:
-            hits = platforms.client(platform).search_numbers([mouser_pn], exact=True)
+            hits = platforms.client_for(line.estimate).search_numbers([mouser_pn], exact=True)
             data = next((p for p in hits if norm(p["mouser_pn"]) == norm(mouser_pn)), None)
             if data is None:
                 raise BomError(f"{platforms.name(platform)} не знайшов деталь «{mouser_pn}».")

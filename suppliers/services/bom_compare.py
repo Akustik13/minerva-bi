@@ -15,7 +15,9 @@ suppliers/services/bom_compare.py — ⚖️ порівняння двох оц�
   3) що лишилось — ➕ додано (лише в B) / ➖ прибрано (лише в A).
 Що змінилось (kind, одне на рядок, у такому порядку): added, removed, replaced, qty (кількість на плату або «не
 купувати»), part (той самий MPN — інша деталь Mouser), price (лише сума), same.
-Валюти різні — суми B перераховуються у валюту A за «Курсами валют» (offers.pricing.fx); курсу немає — без різниці.
+Валюти різні — суми B перераховуються у валюту A за fx_rate(): «Курси валют» Minerva (offers.pricing.fx) → «Курс для
+cін DigiKey», якщо там свій або онлайн (bots.services.dk_prices.fx) → онлайн-курс ЄЦБ (core.fx_online, кеш кілька
+годин; ONLINE); курсу немає ніде — без різниці.
 
 Різні платформи (A — Mouser, B — DigiKey, той самий BOM: BomEstimate.batch) — `cross`: позиції без MPN зіставляються
 не за номером деталі платформи (він різний), «🔀 Інша деталь» не буває; у кожній комірці тиражу `cheaper` a | b —
@@ -49,6 +51,36 @@ _RANGE_RE = re.compile(r"^([A-Za-z]+)(\d+)-(?:([A-Za-z]+))?(\d+)$")
 
 class CompareError(Exception):
     pass
+
+
+ONLINE = True                      # тести вимикають онлайн-курс ЄЦБ
+
+
+def fx_rate(src, dst) -> tuple:
+    """(курс 1 src = N dst | None, звідки)."""
+    src, dst = str(src or "").upper(), str(dst or "").upper()
+    if not src or not dst or src == dst:
+        return Decimal(1), ""
+    from offers.pricing import fx
+    r = fx(src, dst)
+    if r:
+        return r, "«Курси валют» Minerva"
+    try:
+        from bots.services import dk_prices
+        s = dk_prices.settings()
+        if s.fx_source != s.FX_RATES:
+            r = dk_prices.fx(src, dst, s)
+            if r:
+                return r, "«Курс для цін DigiKey»"
+    except Exception:  # noqa: BLE001 — без налаштувань DigiKey
+        r = None
+    if ONLINE:
+        from core import fx_online
+        data = fx_online.latest()
+        r = fx_online.cross(data, src, dst)
+        if r:
+            return r, f"онлайн-курс ЄЦБ від {(data or {}).get('date', '')}".strip()
+    return None, ""
 
 
 def refs_set(text) -> set:
@@ -291,10 +323,10 @@ def compare(a, b, boards=None) -> dict:
     cur_a, cur_b = pa["currency"] or pb["currency"], pb["currency"] or pa["currency"]
     rate, rate_note = Decimal(1), ""
     if cur_a and cur_b and cur_a.upper() != cur_b.upper():
-        from offers.pricing import fx
-        rate = fx(cur_b, cur_a)
-        rate_note = (f"Суми B перераховано з {cur_b} у {cur_a} за курсом {rate:.4f} («Курси валют»)." if rate
-                     else f"A — у {cur_a}, B — у {cur_b}, курсу в «Курсах валют» немає: різницю не пораховано.")
+        rate, src = fx_rate(cur_b, cur_a)
+        rate_note = (f"Суми B перераховано з {cur_b} у {cur_a} за курсом {rate:.4f} ({src})." if rate
+                     else f"A — у {cur_a}, B — у {cur_b}, курсу немає ні в «Курсах валют», ні онлайн: різницю не "
+                          f"пораховано.")
     ga, order_a = _group(pa, cross)
     gb, order_b = _group(pb, cross)
     pairs = [(k, k) for k in order_a if k in gb]

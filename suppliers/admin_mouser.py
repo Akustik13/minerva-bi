@@ -84,6 +84,11 @@ def _can(request, action, model="bomestimate", app="suppliers"):
     return request.user.has_perm(f"{app}.{action}_{model}")
 
 
+def _home_currency() -> str:
+    from offers.pricing import home_currency
+    return home_currency()
+
+
 def num(value, places=2) -> str:
     """1234.5 → «1 234,50»; None → «—»."""
     if value is None or value == "":
@@ -263,17 +268,30 @@ def _platforms_of(request) -> list:
     return [p for p in platforms.KEYS if p in got]
 
 
-def _platform_choices(chosen=None) -> list:
+def _platform_choices(chosen=None, where=None) -> list:
     """Галочки «Де шукати»: Mouser — за замовчуванням, DigiKey — якщо є доступ (platforms.DEFAULT_ON), JLCPCB —
-    лише якщо вибрати (або як вибрала людина)."""
+    лише якщо вибрати (або як вибрала людина). 🌍 регіон і валюта цін — where ({region, currency} з форми) або
+    налаштування платформи; вибір — лише там, де платформа їх приймає (platforms.regional)."""
     from suppliers.services import platforms
+    where = where or {}
     out = []
     for p in platforms.KEYS:
         ready = platforms.ready(p)
         on = (p in chosen) if chosen else (p == platforms.MOUSER or (p in platforms.DEFAULT_ON and ready))
+        loc = platforms.locale(p, where.get("region"), where.get("currency"))
         out.append({"key": p, "name": platforms.name(p), "icon": platforms.ICONS[p], "ready": ready,
-                    "missing": platforms.missing(p), "on": on})
+                    "missing": platforms.missing(p), "on": on, "regional": platforms.regional(p),
+                    "region": loc["region"], "currency": loc["currency"], "site": platforms.site(p, loc["region"]),
+                    "note": platforms.region_note(p), "regions": platforms.REGIONS,
+                    "currencies": platforms.CURRENCIES})
     return out
+
+
+def _locale_of(request) -> dict:
+    """🌍 Регіон і валюта цін з форми (поки — лише DigiKey: dk_region / dk_currency)."""
+    from suppliers.services import platforms
+    return {"region": platforms.clean_region(request.POST.get("dk_region")),
+            "currency": platforms.clean_currency(request.POST.get("dk_currency"))}
 
 
 def _need_search(est):
@@ -333,13 +351,17 @@ class BomEstimateAdmin(admin.ModelAdmin):
     list_per_page = 50
     actions = ["compare_selected", "copy_platforms", "copy_jlcpcb"]
 
-    @admin.action(description="⚖️ Порівняти дві оцінки BOM", permissions=["view"])
+    @admin.action(description="⚖️ Порівняти оцінки BOM (2–3: платформи або «було → стало»)", permissions=["view"])
     def compare_selected(self, request, queryset):
-        ests = list(queryset.order_by("created_at", "pk").values_list("pk", flat=True)[:3])
-        if len(ests) != 2:
-            self.message_user(request, "Виберіть рівно дві оцінки BOM — «було» і «стало».", messages.WARNING)
+        """Дві оцінки на одній платформі — «було → стало»; різні платформи або три — «⚖️ Порівняння платформ»."""
+        ests = list(queryset.order_by("created_at", "pk").values_list("pk", "platform")[:4])
+        if not 2 <= len(ests) <= 3:
+            self.message_user(request, "Виберіть дві оцінки («було» і «стало» або дві платформи) чи три — "
+                                       "той самий BOM на Mouser, DigiKey і JLCPCB.", messages.WARNING)
             return None
-        return redirect(reverse("admin:suppliers_bomestimate_compare") + f"?a={ests[0]}&b={ests[1]}")
+        if len(ests) == 2 and ests[0][1] == ests[1][1]:
+            return redirect(reverse("admin:suppliers_bomestimate_compare") + f"?a={ests[0][0]}&b={ests[1][0]}")
+        return redirect(reverse("admin:suppliers_bomestimate_platforms") + "?ids=" + ",".join(str(p) for p, _ in ests))
 
     @admin.action(description="🟦🟥 Той самий BOM ще на іншій платформі (Mouser ↔ DigiKey)", permissions=["add"])
     def copy_platforms(self, request, queryset):
@@ -444,6 +466,9 @@ class BomEstimateAdmin(admin.ModelAdmin):
         return [
             path("new/", view(self.new_view), name="suppliers_bomestimate_new"),
             path("compare/", view(self.compare_view), name="suppliers_bomestimate_compare"),
+            path("compare/platforms/", view(self.platforms_view), name="suppliers_bomestimate_platforms"),
+            path("compare/platforms/mail/", view(self.platforms_mail_view),
+                 name="suppliers_bomestimate_platforms_mail"),
             path("mouser-orders/", view(self.orders_view), name="suppliers_bomestimate_orders"),
             path("mouser-orders/detail/", view(self.order_detail_view), name="suppliers_bomestimate_order_detail"),
             path("<int:pk>/work/", view(self.work_view), name="suppliers_bomestimate_work"),
@@ -491,11 +516,13 @@ class BomEstimateAdmin(admin.ModelAdmin):
                 if f in bom.FIELDS and f not in mapping.values():
                     mapping[i] = f
             plats = _platforms_of(request) or stored.get("platforms")
+            where = _locale_of(request) if request.POST.get("dk_region") else (stored.get("where") or {})
             try:
                 lines = bom.rows_to_lines(stored["headers"], stored["rows"], mapping)
                 ests = bom.create_many(request.user, stored["name"], lines, plats, source=stored["source"],
                                        source_name=stored["source_name"], project=_project(stored.get("project")),
-                                       boards=stored["boards"])
+                                       boards=stored["boards"], region=where.get("region", ""),
+                                       price_currency=where.get("currency", ""))
             except bom.BomError as e:
                 self.message_user(request, str(e), messages.ERROR)
                 return redirect(reverse("admin:suppliers_bomestimate_new"))
@@ -509,10 +536,12 @@ class BomEstimateAdmin(admin.ModelAdmin):
                 if product is None or not product.components.exists():
                     self.message_user(request, f"У товару «{cd['product']}» немає BOM (компонентів).", messages.ERROR)
                 else:
+                    where = _locale_of(request)
                     ests = bom.create_many(request.user, cd["name"] or f"BOM {product.sku}",
                                            bom.from_product(product), _platforms_of(request),
                                            source=BomEstimate.SRC_PRODUCT, source_name=product.sku, product=product,
-                                           project=_project(cd["project"]), boards=cd["boards"])
+                                           project=_project(cd["project"]), boards=cd["boards"],
+                                           region=where["region"], price_currency=where["currency"])
                     return self._start_many(request, ests)
             else:
                 upload = cd.get("file")
@@ -535,11 +564,12 @@ class BomEstimateAdmin(admin.ModelAdmin):
                     cache.set(f"bom-table:{request.user.pk}:{token}", {
                         "headers": headers, "rows": rows, "name": name, "source": source,
                         "source_name": source_name, "boards": cd["boards"], "project": cd["project"],
-                        "platforms": _platforms_of(request)}, TABLE_TTL)
+                        "platforms": _platforms_of(request), "where": _locale_of(request)}, TABLE_TTL)
                     table = _preview(token, name, headers, rows)
         chosen = _platforms_of(request) if request.method == "POST" else None
+        where = _locale_of(request) if request.method == "POST" else None
         return TemplateResponse(request, "admin/suppliers/bom_new.html", self._ctx(
-            request, "🧮 Нова оцінка BOM", form=form, table=table, plats=_platform_choices(chosen)))
+            request, "🧮 Нова оцінка BOM", form=form, table=table, plats=_platform_choices(chosen, where)))
 
     def _start(self, request, est):
         return self._start_many(request, [est])
@@ -596,7 +626,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
                     for v in data["variants"]]
         cart = est.cart or {}
         from suppliers.services import mouser_cart, platforms
-        plat = platforms.info(est.platform)
+        plat = platforms.info(est.platform, est.price_region, est.price_currency)
         return TemplateResponse(request, "admin/suppliers/bom_work.html", self._ctx(
             request, f"🧮 {est.name}", est=est, rows=rows, variants=variants, counts=data["counts"], currency=cur,
             boards=data["boards"], cart=cart, cart_link=mouser_cart.cart_link(est) if est.cart_key else "",
@@ -607,12 +637,14 @@ class BomEstimateAdmin(admin.ModelAdmin):
             has_search_key=platforms.ready(est.platform), search_missing=platforms.missing(est.platform),
             has_order_key=plat["cart"] and bool(MouserSettings.get().order_key), P=plat,
             siblings=self._siblings(request, est), more_plats=self._more_plats(request, est),
+            platforms_url=self._platforms_url(request, est),
             file_tag=platforms.file_tag(est.platform),
             can_po=request.user.has_perm("inventory.add_purchaseorder"), ai_ready=mouser_alt.ai_ready(),
             alt_targets=len(mouser_alt.targets(est)), alt_max=mouser_alt.LINES_MAX,
             cols=bom_columns.ui(request.user, est.platform), marks=mark_counts,
             others=self._others(request, est.pk), jlc=self._jlc_info(request, est, data["rows"]),
-            mail_langs=[(c, bom_mail.LANG_NAMES[c]) for c in bom_mail.LANGS]))
+            mail_langs=[(c, bom_mail.LANG_NAMES[c]) for c in bom_mail.LANGS],
+            regions=platforms.REGIONS, currencies=platforms.CURRENCIES))
 
     @staticmethod
     def _jlc_info(request, est, rows):
@@ -637,6 +669,16 @@ class BomEstimateAdmin(admin.ModelAdmin):
         for r in rows:
             r["icon"] = platforms.ICONS[platforms.clean(r["platform"])]
         return rows
+
+    def _platforms_url(self, request, est):
+        """«⚖️ Порівняти платформи» — ця оцінка й інші платформи того самого BOM (до 3), без запитів до платформ."""
+        from suppliers.services import bom_compare_many as many
+        visible = set(self.get_queryset(request).values_list("pk", flat=True).filter(batch=est.batch)) \
+            if est.batch else set()
+        ests = [est] + [s for s in bom.siblings(est) if s.pk in visible]
+        if len(ests) < 2:
+            return ""
+        return self._many_url(many.order(ests[:many.MAX_COLS]))
 
     def _siblings(self, request, est):
         """Той самий BOM на інших платформах (batch) — перемикач угорі сторінки й «⚖️ Порівняти платформи»."""
@@ -677,6 +719,10 @@ class BomEstimateAdmin(admin.ModelAdmin):
             messages.warning(request, "Виберіть дві різні оцінки BOM.")
             return redirect(reverse("admin:suppliers_bomestimate_work", args=[a.pk]))
         from suppliers.services import platforms
+        if (platforms.clean(a.platform) != platforms.clean(b.platform) and not request.GET.get("export")
+                and not request.GET.get("pair")):          # різні платформи — сторінка «⚖️ Порівняння платформ»
+            raw = " ".join(str(request.GET.get("boards") or "").split())[:100]
+            return redirect(self._many_url([a, b], raw))
         if not request.GET.get("keep"):
             order = {p: i for i, p in enumerate(platforms.KEYS)}
             pa, pb = order.get(platforms.clean(a.platform)), order.get(platforms.clean(b.platform))
@@ -735,6 +781,169 @@ class BomEstimateAdmin(admin.ModelAdmin):
             + f"?a={b.pk}&b={a.pk}&keep=1" + (f"&boards={raw}" if raw else ""),
             xlsx_url=reverse("admin:suppliers_bomestimate_compare")
             + f"?a={a.pk}&b={b.pk}&keep=1&export=xlsx" + (f"&boards={raw}" if raw else "")))
+
+    # ── ⚖️ порівняння платформ: 2–3 оцінки того самого BOM (suppliers/services/bom_compare_many.py) ──
+    def _many(self, request, src):
+        """(res, ests, boards_raw, cur) з ?ids= (або кількох ids) · boards · cur; CompareError — текст для людини."""
+        from suppliers.services import bom_compare_many as many
+        raw_ids = ",".join(src.getlist("ids")) if hasattr(src, "getlist") else str(src.get("ids") or "")
+        ids = many.clean_ids(raw_ids)
+        ests = many.order([self._estimate(request, pk) for pk in ids])
+        raw = " ".join(str(src.get("boards") or "").split())[:100]
+        cur = str(src.get("cur") or "").strip().upper()[:3]
+        res = many.compare(ests, bom.parse_boards(raw) if raw else None, cur)
+        return res, ests, raw, cur
+
+    def _many_url(self, ests, raw="", cur="", **extra):
+        from urllib.parse import urlencode
+        q = [("ids", ",".join(str(e.pk) for e in ests))]
+        if raw:
+            q.append(("boards", raw))
+        if cur:
+            q.append(("cur", cur))
+        q += [(k, v) for k, v in extra.items() if v not in (None, "")]
+        return reverse("admin:suppliers_bomestimate_platforms") + "?" + urlencode(q)
+
+    def platforms_view(self, request):
+        """⚖️ ?ids=2,5,6[&boards=][&cur=EUR][&export=xlsx[&lang=]|pick&col=&n=] — без запитів до платформ."""
+        from suppliers.services import bom_compare_many as many
+        from suppliers.services import bom_compare_mail, platforms
+        try:
+            res, ests, raw, cur = self._many(request, request.GET)
+        except bom_compare.CompareError as e:
+            messages.warning(request, str(e))
+            return redirect(reverse("admin:suppliers_bomestimate_changelist"))
+        export = request.GET.get("export")
+        if export == "xlsx":
+            resp = HttpResponse(many.xlsx(res, bom_mail.clean_lang(request.GET.get("lang") or "uk")),
+                                content_type=bom_mail.XLSX)
+            resp["Content-Disposition"] = content_disposition_header(True, many.file_name(res))
+            return resp
+        if export == "pick":
+            try:
+                f = bom_compare_mail.pick_file(res, int(request.GET.get("col") or -1), int(request.GET.get("n") or 0),
+                                               request.user)
+            except (ValueError, bom_compare.CompareError):
+                raise Http404("Тираж або платформа не ті.")
+            if f is None:
+                raise Http404("На цій платформі для цього тиражу нічого не дешевше.")
+            resp = HttpResponse(f["content"], content_type=bom_mail.XLSX)
+            resp["Content-Disposition"] = content_disposition_header(True, f["name"])
+            return resp
+        base = res["currency"]
+        cols = []
+        for c in res["cols"]:
+            cols.append({**c, "pk": c["est"].pk, "url": reverse("admin:suppliers_bomestimate_work", args=[c["est"].pk]),
+                         "other": bool(c["currency"]) and c["currency"] != base,
+                         "rate_t": f"{c['rate']:.4f}" if c["rate"] is not None else "",
+                         "loc": platforms.info(c["platform"], c["est"].price_region, c["est"].price_currency)})
+        totals = []
+        for t in res["totals"]:
+            cells = []
+            for j, c in enumerate(cols):
+                s = t["sums"][j]
+                cells.append({"sum_t": num(s) if s is not None else "", "none": s is None,
+                              "own_t": f"{num(t['own'][j])} {c['currency']}" if c["other"] else "",
+                              "per_t": unit_text(t["per_board"][j]) if t["per_board"][j] is not None else "",
+                              "missing": t["missing"][j], "short": t["short"][j], "lead": t["lead"][j],
+                              "gaps": t["gaps"][j], "cheapest": t["cheapest"] == j})
+            mx = t["mix"]
+            best = t["sums"][t["cheapest"]] if t["cheapest"] is not None else None
+            save = (best - mx["total"]) if best is not None else None
+            picks = [{"icon": c["icon"], "name": c["name"], "n": k,
+                      "url": self._many_url(ests, raw, cur, export="pick", col=j, n=t["boards"])}
+                     for j, (c, k) in enumerate(zip(cols, mx["picks"])) if k]
+            totals.append({"boards": t["boards"], "cells": cells, "mix_t": num(mx["total"]),
+                           "mix_pb": unit_text(mx["per_board"]), "picks": picks, "multi": len(picks) > 1,
+                           "missing": mx["missing"], "save_t": num(save) if save is not None else "",
+                           "save_pos": save is not None and save > 0,
+                           "cheapest": cols[t["cheapest"]] if t["cheapest"] is not None else None,
+                           "partial": t["cheapest"] is None and any(t["gaps"])})
+        rows = []
+        for r in res["rows"]:
+            cells = []
+            for i, c in enumerate(r["cells"]):
+                vals = []
+                for j, v in enumerate(c["vals"]):
+                    side = r["sides"][j]
+                    if v is None:
+                        vals.append(None)
+                        continue
+                    if v["skip"]:
+                        text, cls = "—", "spf-muted"
+                    elif v["missing"] and not v["qty"]:
+                        text, cls = "✗ без ціни", "bw-bad"
+                    elif not v["qty"] and v["stock"]:
+                        text, cls = f"📦 {v['stock']} зі складу", "spf-muted"
+                    else:
+                        text = f"{v['qty']} × {unit_text(v['unit'])}" if v["unit"] is not None else f"{v['qty']} шт"
+                        cls = "bw-warn" if v["missing"] else ""
+                        if v["stock"]:
+                            text += f" + 📦 {v['stock']}"
+                    vals.append({"text": text, "cls": cls, "total_t": num(v["total"]) if v["priced"] else "",
+                                 "best": c["best"] == j and not c["tie"], "pn": ", ".join(side["mouser"]),
+                                 "url": side["url"], "noprice": v["priced"] is False and not v["only_stock"]})
+                state = "tie" if c["tie"] else ("none" if c["best"] is None else str(c["best"]))
+                cells.append({"vals": vals, "state": state})
+            first = next(s for s in r["sides"] if s)
+            rows.append({"pos": first["pos"], "refs": r["refs"], "mpn": r["mpn"], "manufacturer": r["manufacturer"],
+                         "description": r["description"], "qty_t": qty_text(r["qty_per"]), "image": r["image"],
+                         "only": r["only"], "none": r["none"], "by_refs": r["by_refs"], "cells": cells,
+                         "where": [bool(s) for s in r["sides"]]})
+        picked = {e.pk for e in ests}
+        cand, seen = [], set()
+        for e in ests:
+            for x in [e] + bom.siblings(e):
+                if x.pk in seen:
+                    continue
+                seen.add(x.pk)
+                p = platforms.clean(x.platform)
+                cand.append({"pk": x.pk, "icon": platforms.ICONS[p], "name": platforms.name(p), "title": x.name,
+                             "on": x.pk in picked, "status": x.get_status_display(),
+                             "date": x.priced_at or x.created_at})
+        cand = [c for c in cand if c["pk"] in set(self.get_queryset(request).filter(
+            pk__in=[c["pk"] for c in cand]).values_list("pk", flat=True))]
+        others = [o for o in self._others(request) if o["pk"] not in seen]
+        currencies = sorted(set(res["currencies"]) | {base} | ({_home_currency()} - {""}))
+        last = res["boards"][-1]
+        can_mail = all(self.has_change_permission(request, e) for e in ests)
+        return TemplateResponse(request, "admin/suppliers/bom_compare_platforms.html", self._ctx(
+            request, "⚖️ " + " ↔ ".join(f"{c['name']}" for c in cols) + f" · {res['name']}", res=res, cols=cols,
+            totals=totals, rows=rows, currency=base, currencies=currencies, boards=res["boards"], last_boards=last,
+            boards_text=", ".join(str(x) for x in res["boards"]), raw=raw, cand=cand, others=others,
+            ids=",".join(str(e.pk) for e in ests), can_mail=can_mail,
+            xlsx_url=self._many_url(ests, raw, cur, export="xlsx"),
+            mail_url=reverse("admin:suppliers_bomestimate_platforms_mail"),
+            pick_base=self._many_url(ests, raw, cur, export="pick"),
+            mail_langs=[(c, bom_mail.LANG_NAMES[c]) for c in bom_mail.LANGS],
+            pair_url=(reverse("admin:suppliers_bomestimate_compare") + f"?a={ests[0].pk}&b={ests[1].pk}&keep=1&pair=1"
+                      if len(ests) == 2 else "")))
+
+    def platforms_mail_view(self, request):
+        """✉️ Звіт порівняння листом (bom_compare_mail): GET — перегляд, POST mode=draft | send."""
+        from suppliers.services import bom_compare_mail
+        src = request.POST if request.method == "POST" else request.GET
+        try:
+            res, ests, raw, cur = self._many(request, src)
+        except bom_compare.CompareError as e:
+            return JsonResponse({"ok": False, "error": str(e)}, status=400)
+        if not all(self.has_change_permission(request, e) for e in ests):
+            return JsonResponse({"ok": False, "error": "Немає права надсилати ці оцінки."}, status=403)
+        args = {"lang": src.get("lang"), "attach": src.getlist("att"), "boards": src.get("n")}
+        try:
+            if request.method != "POST":
+                return JsonResponse(bom_compare_mail.preview(res, request, **args))
+            mail = {"to": src.get("to", ""), "cc": src.get("cc", ""), "subject": src.get("subject", ""),
+                    "body": src.get("body", ""), **args}
+            if src.get("mode") == "send":
+                out = bom_compare_mail.send(res, request, **mail)
+                return JsonResponse({"ok": True, "text": f"✉️ Звіт надіслано: {', '.join(out['to'])}"
+                                                         + (f", копія {', '.join(out['cc'])}" if out["cc"] else "")
+                                                         + f" · вкладень {len(out['files'])}"})
+            d = bom_compare_mail.draft(res, request, **mail)
+            return JsonResponse({"ok": True, "url": f"/email/compose/?draft={d.pk}"})
+        except bom_mail.BomMailError as e:
+            return JsonResponse({"ok": False, "error": str(e)}, status=400)
 
     @staticmethod
     def _mix_view(mx, t):
@@ -854,9 +1063,23 @@ class BomEstimateAdmin(admin.ModelAdmin):
                 if "project" in request.POST:
                     est.project = _project(request.POST.get("project"))
                 est.notes = (request.POST.get("notes") or est.notes or "")[:4000]
+                moved = False
+                from suppliers.services import platforms
+                if platforms.regional(est.platform) and "price_region" in request.POST:
+                    reg = platforms.clean_region(request.POST.get("price_region"))
+                    want = platforms.clean_currency(request.POST.get("price_currency"))
+                    old = platforms.locale(est.platform, est.price_region, est.price_currency)
+                    moved = platforms.locale(est.platform, reg, want) != old
+                    est.price_region, est.price_currency = reg, want
                 est.save()
+                if moved and platforms.ready(est.platform):
+                    loc = platforms.locale(est.platform, est.price_region, est.price_currency)
+                    self.message_user(request, f"🌍 Регіон і валюта {platforms.name(est.platform)} тепер "
+                                               f"{loc['region']} · {loc['currency']} — шукаю ціни заново.")
+                    return redirect(f"{url}?job={bom.start(est, request.user)}")
                 bom.plan(est)
-                self.message_user(request, "✓ Збережено й пораховано заново (без запитів до Mouser / DigiKey).")
+                self.message_user(request, "✓ Збережено й пораховано заново (без запитів до Mouser / DigiKey)."
+                                  + (" Регіон і валюта діятимуть з наступним пошуком цін." if moved else ""))
             elif do == "choose" and line is not None:
                 mouser_alt.take(line, request.POST.get("mouser_pn"), request.user)   # заміна — без нового запиту
                 self.message_user(request, f"✋ Позиція {line.position}: {line.mouser_pn}" + (
@@ -938,7 +1161,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
             return JsonResponse({"parts": []})
         from suppliers.services import platforms
         try:
-            client = platforms.client(est.platform)
+            client = platforms.client_for(est)
             parts = client.search_numbers([q], exact=False) if " " not in q else []
             if not parts:
                 parts = client.search_keyword(q, limit=20)

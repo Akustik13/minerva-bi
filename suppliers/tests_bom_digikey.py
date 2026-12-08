@@ -340,9 +340,14 @@ class PagesTests(_DK):
         m = self.estimate([dict(x) for x in A_LINES])
         d = self.dk_estimate([dict(x) for x in A_LINES])
         url = reverse("admin:suppliers_bomestimate_compare")
-        r = self.client.get(url + f"?a={d.pk}&b={m.pk}&boards=10")                # без keep — Mouser стає A
-        self.assertEqual(r.context["a"].pk, m.pk)
+        r = self.client.get(url + f"?a={d.pk}&b={m.pk}&boards=10")                # різні платформи — їхня сторінка
+        self.assertEqual(r.status_code, 302)
+        self.assertIn(reverse("admin:suppliers_bomestimate_platforms"), r["Location"])
+        r = self.client.get(r["Location"])
+        self.assertEqual([c["est"].pk for c in r.context["res"]["cols"]], [m.pk, d.pk])   # Mouser — перша колонка
         self.assertContains(r, "Порівняння платформ")
+        r = self.client.get(url + f"?a={d.pk}&b={m.pk}&boards=10&pair=1")         # «↔ Детально дві оцінки»
+        self.assertEqual(r.context["a"].pk, m.pk)
         self.assertContains(r, "🏆 Кожну там, де дешевше")
         self.assertContains(r, "🏆 DigiKey")
         r = self.client.get(url + f"?a={m.pk}&b={d.pk}&keep=1&boards=10&export=pick&side=b&n=10")
@@ -369,7 +374,7 @@ class AgentToolTests(_DK):
 
     def test_search_estimate_and_propose(self):
         out = self.call("mouser_search", part_numbers=["LM358DR"], platform="digikey")
-        self.assertIn("DigiKey — знайдено", out)
+        self.assertIn("DigiKey · 🌍 DE · EUR — знайдено", out)
         self.assertIn("296-1014-1-ND", out)
         self.assertIn("пакування Cut Tape (CT)", out)
         out = self.call("estimate_bom", lines=[{"mpn": "LM358DR", "qty_per": 1}, {"mpn": "CRCW060310K0FKEA",

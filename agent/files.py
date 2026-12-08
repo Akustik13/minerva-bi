@@ -16,6 +16,10 @@
   vcard:<pk>                       🪪 vCard візитки (.vcf) — те саме право
   pjexport:<pk>:plan:<мова>:<формат>  📅 план проєкту pdf (діаграма Ганта) / png / xlsx / json — щоразу свіжий
                                    (projects/exchange.py; projects.view_project)
+  bom:<pk>:<bom|estimate|upload>:<мова>[:<тираж>]   🧮 файли оцінки BOM — щоразу свіжі (suppliers/services/bom_mail.py;
+                                   suppliers.view_bomestimate): BOM, розрахунок з цінами, файл для сайту платформи
+  bomcmp:<id.id[.id]>:<report | pick<N>@<тираж>>:<мова>:<тиражі через .>:<валюта>   ⚖️ звіт порівняння 2–3 платформ
+                                   або файл платформи N лише з дешевшими там позиціями (bom_compare_mail.py)
 Кожне відкриття перевіряє права людини ключа заново (`open_file`); чуже, неіснуюче, без права — FileError.
 
 Посилання без ключа (агент з оболонкою — curl): `link_token` → GET /api/v1/files/link/<token>/ (завантажити,
@@ -55,7 +59,7 @@ IMAGE_TYPES = ('image/png', 'image/jpeg', 'image/gif', 'image/webp')
 # «надіслано» після відправки); решта копіюється у вкладення чернетки при ✓ (email_assistant.attachments.store_file).
 KEEP_REF = ('order', 'invoice', 'offer', 'rfq', 'rfqreply', 'kb')
 KINDS = ('order', 'invoice', 'offer', 'rfq', 'rfqreply', 'kb', 'cust', 'msg', 'datasheet', 'photo', 'upload',
-         'card', 'vcard', 'pjexport')
+         'card', 'vcard', 'pjexport', 'bom', 'bomcmp')
 REF_RE = re.compile(r'^([a-z]+):(.+)$')
 
 
@@ -330,10 +334,66 @@ def _open_pjexport(user, rest, personal):
         raise FileError(str(e)) from None
 
 
+def _open_bom(user, rest, personal):
+    """🧮 Файл оцінки BOM — щоразу свіжий: bom:<pk>:<bom|estimate|upload>:<мова>[:<тираж>]."""
+    from suppliers.models import BomEstimate
+    from suppliers.services import bom_mail
+    _perm(user, 'suppliers.view_bomestimate', 'оцінки BOM')
+    pk, what, lang, boards = (rest.split(':') + ['', '', '', ''])[:4]
+    est = BomEstimate.objects.filter(pk=int(pk)).first() if pk.isdigit() else None
+    if est is None:
+        raise FileError('такої оцінки BOM немає')
+    if what not in bom_mail.ATTACH:
+        raise FileError('bom:<id>:bom | estimate | upload:<мова>[:<тираж>]')
+    if what == 'upload' and not boards.isdigit():
+        raise FileError('файл для сайту — на тираж: bom:<id>:upload:<мова>:<тираж>')
+    try:
+        got = bom_mail.files(est, user, [what], lang, boards or None)
+    except bom_mail.BomMailError as e:
+        raise FileError(str(e)) from None
+    return got[0]['name'], got[0]['content'], got[0]['content_type']
+
+
+def bomcmp_ref(res, what, lang) -> str:
+    """Посилання на файл порівняння (suppliers/services/bom_compare_many.compare): what — report або pick<N>@<тираж>."""
+    ids = '.'.join(str(c['est'].pk) for c in res['cols'])
+    return f"bomcmp:{ids}:{what}:{lang}:{'.'.join(str(n) for n in res['boards'])}:{res['currency']}"
+
+
+def _open_bomcmp(user, rest, personal):
+    """⚖️ Звіт порівняння платформ або файл однієї платформи з дешевшими там позиціями — щоразу свіжий."""
+    from suppliers.models import BomEstimate
+    from suppliers.services import bom_compare, bom_compare_mail, bom_compare_many as many, bom_mail
+    _perm(user, 'suppliers.view_bomestimate', 'оцінки BOM')
+    ids, what, lang, boards, cur = (rest.split(':') + ['', '', '', '', ''])[:5]
+    pks = many.clean_ids(ids.replace('.', ','))
+    ests = list(BomEstimate.objects.filter(pk__in=pks))
+    if len(pks) < 2 or len(ests) != len(pks):
+        raise FileError('таких оцінок BOM немає (bomcmp:<id.id[.id]>:…)')
+    runs = [int(b) for b in boards.split('.') if b.isdigit()]
+    try:
+        res = many.compare(many.order(ests), runs or None, cur.upper()[:3])
+    except bom_compare.CompareError as e:
+        raise FileError(str(e)) from None
+    lang = bom_mail.clean_lang(lang)
+    if what == 'report':
+        return many.file_name(res), many.xlsx(res, lang), bom_mail.XLSX
+    m = re.fullmatch(r'pick(\d)@(\d+)', what)
+    if not m:
+        raise FileError('bomcmp:<id.id>:report | pick<N>@<тираж>:<мова>:<тиражі>:<валюта>')
+    col, n = int(m.group(1)), int(m.group(2))
+    if col >= len(res['cols']) or n not in res['boards']:
+        raise FileError(f'у порівнянні немає платформи {col} або тиражу {n}')
+    f = bom_compare_mail.pick_file(res, col, n, user)
+    if f is None:
+        raise FileError(f'на {res["cols"][col]["name"]} на {n} шт нічого не дешевше')
+    return f['name'], f['content'], f['content_type']
+
+
 _OPEN = {'order': _open_order, 'invoice': _open_invoice, 'offer': _open_offer, 'rfq': _open_rfq('SupplierRequestFile'),
          'rfqreply': _open_rfq('SupplierReplyFile'), 'kb': _open_kb, 'cust': _open_cust, 'msg': _open_msg,
          'datasheet': _open_datasheet, 'photo': _open_photo, 'upload': _open_upload, 'card': _open_card,
-         'vcard': _open_vcard, 'pjexport': _open_pjexport}
+         'vcard': _open_vcard, 'pjexport': _open_pjexport, 'bom': _open_bom, 'bomcmp': _open_bomcmp}
 
 
 def describe(user, ref, personal=False) -> dict:
@@ -501,6 +561,19 @@ def card_rows(user, m) -> list:
     return out
 
 
+def bom_rows(user, est) -> list:
+    """Файли оцінки BOM (без генерації: розмір — після get_file / read_file)."""
+    from suppliers.services import bom, platforms
+    tag = platforms.file_tag(est.platform)
+    rows = [_row(f'bom:{est.pk}:bom:de', bom.file_name(est, '', 'xlsx'), 0, '🧮 BOM (позиції, без цін)'),
+            _row(f'bom:{est.pk}:estimate:de', bom.file_name(est, f'{tag}_prices', 'xlsx'), 0,
+                 '🧮 розрахунок з цінами за тиражами')]
+    for n in bom.parse_boards(est.boards):
+        rows.append(_row(f'bom:{est.pk}:upload:de:{n}', bom.file_name(est, f'{tag}_{n}pcs', 'xlsx'), 0,
+                         f'📗 файл для {platforms.site(est.platform)} на {n} шт'))
+    return rows
+
+
 def upload_rows(user) -> list:
     from agent.models import AgentFile
     return [_row(f.ref, f.name, f.size, f'⬆ передано агентом {timezone.localtime(f.created_at):%d.%m %H:%M}')
@@ -508,7 +581,7 @@ def upload_rows(user) -> list:
 
 
 def list_files(user, personal=False, *, order='', product='', project='', request='', mail='', customer='',
-               offer='', card='', uploads=False) -> tuple:
+               offer='', card='', uploads=False, bom='') -> tuple:
     """(що, [рядки]) — файли одного об'єкта Minerva, які людина бачить."""
     if str(order or '').strip():
         o = find_order(user, order)
@@ -551,9 +624,18 @@ def list_files(user, personal=False, *, order='', product='', project='', reques
     if str(card or '').strip():
         m = _card(user, str(card).strip().lstrip('#'))
         return f'візитка #{m.pk}', card_rows(user, m)
+    if str(bom or '').strip():
+        _perm(user, 'suppliers.view_bomestimate', 'оцінки BOM')
+        from suppliers.models import BomEstimate
+        pk = str(bom).strip().lstrip('#')
+        est = BomEstimate.objects.filter(pk=int(pk)).first() if pk.isdigit() else None
+        if est is None:
+            raise FileError(f'оцінки BOM «{bom}» немає')
+        return f'оцінка BOM #{est.pk} {est.name}', bom_rows(user, est)
     if uploads:
         return 'файли, передані агентом', upload_rows(user)
-    raise FileError('вкажіть, чиї файли: order, product, project, request, mail, customer, offer, card або uploads')
+    raise FileError('вкажіть, чиї файли: order, product, project, request, mail, customer, offer, card, bom або '
+                    'uploads')
 
 
 # ── Передати файл у Minerva ───────────────────────────────────────────────────
