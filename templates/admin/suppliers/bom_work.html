@@ -58,6 +58,15 @@
   .bw-cols { border: 1px solid var(--border-color, #ddd); border-radius: 8px; padding: 6px 10px 8px; margin: 8px 0; }
   .bw-cols legend { font-weight: 600; padding: 0 4px; }
   .bw-cols label { display: inline-flex; align-items: center; gap: 4px; margin: 3px 14px 3px 0; white-space: nowrap; }
+  .bw-pic { position: relative; display: inline-block; width: 44px; height: 44px; }
+  .bw-pic img.bw-im { width: 44px; height: 44px; object-fit: contain; background: #fff; border-radius: 5px; border: 1px solid var(--hairline-color, #e5e5e5); display: block; }
+  .bw-pic img.bw-big { display: none; position: absolute; left: 52px; top: -6px; width: 220px; height: 220px; object-fit: contain; background: #fff; border: 1px solid var(--border-strong, #ccc); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); z-index: 30; padding: 6px; }
+  .bw-pic:hover img.bw-big, .bw-pic:focus-within img.bw-big { display: block; }
+  .bw-pic.bw-nopic img { display: none !important; }
+  .bw-pic-none { display: inline-block; width: 44px; height: 44px; }
+  .bw-nopic::after, .bw-pic-none::after { content: "🖼"; display: inline-block; width: 44px; text-align: center; opacity: .3; font-size: 18px; line-height: 44px; }
+  img.bw-dimg { float: left; width: 40px; height: 40px; object-fit: contain; background: #fff; border-radius: 4px; margin: 0 8px 4px 0; }
+  .bw-cimg { width: 22px; height: 22px; object-fit: contain; background: #fff; border-radius: 3px; vertical-align: middle; }
   .bw-cols .bw-small { color: var(--text-muted, #888); font-size: 11px; }
   .bw-cols-open { font-size: 12px; padding: 1px 8px; }
   dialog.bw-mail-dlg { max-width: 1100px; }
@@ -70,6 +79,8 @@
   .bw-mail-text { white-space: pre-wrap; border-top: 1px solid var(--border-color, #ddd); margin-top: 8px; padding-top: 8px; max-height: 46vh; overflow: auto; font-size: 13px; }
   .bw-mail-files { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
   @media (max-width: 900px) { .bw-mail-grid { grid-template-columns: 1fr; } }
+  .bw-cmp { display: inline-flex; gap: 6px; align-items: center; }
+  .bw-cmp select { max-width: 320px; }
 </style>
 <div class="spp bw">
   {% if job %}<div class="spf-card bw-job" id="bw-job" data-url="{% url 'admin:suppliers_bomestimate_job' est.pk job %}">⏳ Шукаю деталі на Mouser… <span id="bw-job-t"></span></div>{% endif %}
@@ -145,6 +156,10 @@
       <button type="button" class="bw-mail-open" title="BOM і розрахунок Mouser у вкладеннях: перегляд листа, чернетка або одразу зі своєї скриньки">✉️ Надіслати листом</button>
       <button type="button" class="bw-cols-open" title="Які колонки класти у файли Excel і CSV — ваш вибір, для всіх оцінок">⚙ Колонки{% if cols.custom.estimate %} {{ cols.estimate_n }}/{{ cols.estimate_all }}{% endif %}</button>
       <a href="{{ orders_url }}">📜 Замовлення Mouser</a>
+      {% if others %}<form method="get" action="{% url 'admin:suppliers_bomestimate_compare' %}" class="bw-cmp" title="Що змінилось між двома оцінками: додані, прибрані, замінені позиції, кількості й суми кожного тиражу. «Було» — старіша з двох">
+        <input type="hidden" name="a" value="{{ est.pk }}">
+        <select name="b" aria-label="Порівняти з оцінкою">{% for o in others %}<option value="{{ o.pk }}" translate="no">{{ o.name }} · {{ o.created_at|date:"d.m.Y" }}</option>{% endfor %}</select>
+        <button type="submit">⚖️ Порівняти</button></form>{% endif %}
     </div>
   </div>
 
@@ -172,7 +187,7 @@
   <div class="spf-card" style="overflow:auto">
     <table class="bw-t" id="bw-table">
       <thead><tr>
-        <th>№</th><th>Позначення</th><th>Що (MPN · виробник · опис)</th><th>На 1</th><th>Деталь Mouser</th><th>Наш склад</th>
+        <th>№</th><th class="bw-picc" title="Фото деталі Mouser (наведіть — більше), інакше фото товару Minerva">Фото</th><th>Позначення</th><th>Що (MPN · виробник · опис)</th><th>На 1</th><th>Деталь Mouser</th><th>Наш склад</th>
         {% for b in boards %}<th class="bw-cell">{{ b }} шт: купити · сума, {{ currency }}</th>{% endfor %}
         <th>📜 Купували</th>{% if can_change %}<th></th>{% endif %}
       </tr></thead>
@@ -180,6 +195,7 @@
       {% for r in rows %}{% with ln=r.line p=r.part %}
       <tr id="l{{ ln.pk }}" class="{% if ln.skip %}bw-skip{% endif %}" data-label="{{ ln.position }}{% if ln.refs %} · {{ ln.refs|truncatechars:40 }}{% endif %}" data-what="{{ ln.mpn }}{% if ln.manufacturer %} · {{ ln.manufacturer }}{% endif %}{% if ln.description %} · {{ ln.description|truncatechars:90 }}{% endif %}" data-f="{% if ln.skip %}skip{% elif ln.match == 'exact' or ln.match == 'chosen' %}ok{% elif ln.match == 'several' %}several{% else %}none{% endif %}{% if p.obsolete %} obsolete{% endif %}{% if r.marks %} {{ r.marks }}{% endif %}">
         <td>{{ ln.position }}</td>
+        <td class="bw-picc">{% if r.pic %}<a class="bw-pic" href="{{ r.pic.href }}" target="_blank" rel="noopener noreferrer" title="{{ r.pic.title }}"><img class="bw-im" src="{{ r.pic.src }}" alt="" loading="lazy"{% if r.pic.ext %} referrerpolicy="no-referrer"{% endif %}><img class="bw-big" src="{{ r.pic.src }}" alt="" loading="lazy"{% if r.pic.ext %} referrerpolicy="no-referrer"{% endif %}></a>{% else %}<span class="bw-pic-none" title="Немає фото"></span>{% endif %}</td>
         <td><span class="bw-refs" title="{{ ln.refs }}" translate="no">{{ ln.refs|default:"—" }}</span></td>
         <td><span class="bw-mpn" translate="no">{{ ln.mpn|default:"—" }}</span>{% if ln.manufacturer %} <span class="bw-small" translate="no">{{ ln.manufacturer }}</span>{% endif %}
           <div class="bw-small" translate="no">{{ ln.description|truncatechars:90 }}</div>
@@ -206,7 +222,7 @@
           <details class="bw-cands"><summary>інші варіанти ({{ ln.candidates|length }})</summary>
             {% for c in ln.candidates %}<form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}">{% csrf_token %}
               <input type="hidden" name="do" value="choose"><input type="hidden" name="line" value="{{ ln.pk }}"><input type="hidden" name="mouser_pn" value="{{ c.mouser_pn }}">
-              <button type="submit" title="{{ c.description }}">{% if c.verdict == 'same' %}✓ {% elif c.verdict == 'close' %}≈ {% endif %}✋ <span translate="no">{{ c.mouser_pn }}</span></button>
+              {% if c.image %}<img class="bw-cimg" src="{{ c.image }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}<button type="submit" title="{{ c.description }}">{% if c.verdict == 'same' %}✓ {% elif c.verdict == 'close' %}≈ {% endif %}✋ <span translate="no">{{ c.mouser_pn }}</span></button>
               {% if c.mpn and c.mpn != ln.mpn %}<span class="bw-small" translate="no">{{ c.mpn }}</span>{% endif %}
               <span class="bw-small"><span translate="no">{{ c.manufacturer }}</span> · на складі {{ c.stock }}{% if c.price %} · від <span translate="no">{{ c.price }}</span> {{ c.currency }}{% endif %}{% if c.reel %} · котушка{% endif %}{% if c.obsolete %} · ⛔{% endif %}</span>
             </form>{% endfor %}
@@ -514,9 +530,17 @@ document.querySelectorAll('.bw-cols-open').forEach(function(b){
       });
     });
   });
+  function noPic(t){
+    var box = t.closest && t.closest('.bw-pic');
+    if (box) { box.classList.add('bw-nopic'); box.title = 'Фото недоступне'; }
+    else if (t.classList.contains('bw-dimg') || t.classList.contains('bw-cimg')) t.remove();
+  }
+  document.addEventListener('error', function(e){ if (e.target && e.target.tagName === 'IMG') noPic(e.target); }, true);
+  document.querySelectorAll('.bw-pic img, img.bw-cimg').forEach(function(i){ if (i.complete && !i.naturalWidth) noPic(i); });
   var sd = document.getElementById('bw-search'); if (!sd) return;
   var curLine = null, res = document.getElementById('bw-res'), q = document.getElementById('bw-q');
   function esc(s){ var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function pic(p){ return p && p.image ? '<img class="bw-dimg" src="' + esc(p.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : ''; }
   function search(){
     if (!q.value.trim()) return;
     res.textContent = '⏳ …';
@@ -528,7 +552,7 @@ document.querySelectorAll('.bw-cols-open').forEach(function(b){
         var t = document.createElement('table'); t.className = 'spf-table';
         j.parts.forEach(function(p){
           var tr = document.createElement('tr');
-          tr.innerHTML = '<td><b translate="no">' + esc(p.mouser_pn) + '</b><div class="bw-small" translate="no">' + esc(p.mpn) + ' · ' + esc(p.manufacturer) + '</div><div class="bw-small" translate="no">' + esc(p.description) + '</div></td>' +
+          tr.innerHTML = '<td>' + pic(p) + '<b translate="no">' + esc(p.mouser_pn) + '</b><div class="bw-small" translate="no">' + esc(p.mpn) + ' · ' + esc(p.manufacturer) + '</div><div class="bw-small" translate="no">' + esc(p.description) + '</div></td>' +
             '<td class="bw-small">на складі ' + esc(p.stock) + '<br>min ' + esc(p.min) + (p.mult > 1 ? ' · кратно ' + esc(p.mult) : '') + (p.lead_days ? '<br>строк ' + esc(p.lead_days) + ' дн.' : (p.lead_time ? '<br>строк ' + esc(p.lead_time) : '')) + (p.obsolete ? '<br>⛔ ' + esc(p.lifecycle) : '') + '</td>' +
             '<td class="bw-small">' + (p.price_t ? 'від ' + esc(p.price_t) + ' ' + esc(p.currency) : '—') + (p.reel ? '<br>котушка' : '') + '</td><td></td>';
           var b = document.createElement('button'); b.type = 'button'; b.className = 'default'; b.textContent = '✋ Вибрати';
@@ -599,7 +623,7 @@ document.querySelectorAll('.bw-cols-open').forEach(function(b){
       if (p.verdict === 'differs') { tr.className = 'bw-differs'; tr.hidden = true; differs++; }
       var origin = (p.origin.indexOf('replacement') >= 0 ? ' · ⭐ Mouser радить як заміну' : '') + (p.origin.indexOf('ai') >= 0 ? ' · 🧠 відомий аналог' : '');
       tr.innerHTML = '<td><span class="bw-v ' + esc(p.verdict) + '">' + esc(p.verdict_text) + '</span></td>' +
-        '<td><a href="' + esc(p.url) + '" target="_blank" rel="noopener" translate="no"><b>' + esc(p.mouser_pn) + '</b></a>' +
+        '<td>' + pic(p) + '<a href="' + esc(p.url) + '" target="_blank" rel="noopener" translate="no"><b>' + esc(p.mouser_pn) + '</b></a>' +
         '<div class="bw-small" translate="no">' + esc(p.mpn) + ' · ' + esc(p.manufacturer) + '</div>' +
         '<div class="bw-small" translate="no">' + esc(p.description) + '</div>' +
         '<div class="bw-small">' + origin.replace(/^ · /, '') + (p.datasheet ? ' <a href="' + esc(p.datasheet) + '" target="_blank" rel="noopener">📄 даташит</a>' : '') + '</div></td>' +

@@ -1,0 +1,10 @@
+{# Одна сторона рядка порівняння (A або B) — suppliers/admin_mouser.py compare_view → _cmp_side #}
+{% if s %}<div class="bc-side-c">
+  <span class="spf-muted">№ {{ s.pos }}{% if s.lines > 1 %} · {{ s.lines }} позиції разом{% endif %}</span>
+  {% if s.refs %}<span class="bw-refs" title="{{ s.refs }}" translate="no">{{ s.refs }}</span>{% endif %}
+  <div><span class="bw-mpn" translate="no">{{ s.mpn|default:"—" }}</span>{% if s.manufacturer %} <span class="bw-small" translate="no">{{ s.manufacturer }}</span>{% endif %}</div>
+  {% if s.description %}<div class="bw-small" translate="no">{{ s.description|truncatechars:80 }}</div>{% endif %}
+  <div class="bw-small">{% if s.skip %}🚫 не купуємо{% else %}на 1 плату: <b>{{ s.qty_t }}</b>{% endif %}
+    {% if s.mouser_t %} · Mouser {% if s.url %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer" translate="no">{{ s.mouser_t }}</a>{% else %}<span translate="no">{{ s.mouser_t }}</span>{% endif %}{% elif not s.skip %} · <span class="bw-bad">✗ на Mouser не знайдено</span>{% endif %}
+    {% if s.product %} · 🔩 <a href="{% url 'admin:inventory_product_change' s.product.pk %}" translate="no">{{ s.product.sku }}</a>{% endif %}</div>
+</div>{% else %}<span class="spf-muted">—</span>{% endif %}

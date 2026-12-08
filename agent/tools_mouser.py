@@ -8,6 +8,8 @@
   estimate_bom       — оцінити BOM без збереження (до ESTIMATE_MAX позицій): для кожного тиражу — що купити, за скільки,
                        чого бракує на Mouser, наш склад (suppliers/services/bom.py, у транзакції, що відкочується);
   find_bom_estimates / get_bom_estimate — збережені оцінки «🧮 Оцінка BOM» (без мережі);
+  compare_bom_estimates — ⚖️ дві оцінки «було → стало»: що додано / прибрано / замінено, суми тиражів і різниця
+                       (suppliers/services/bom_compare.py, без мережі);
   mouser_orders / get_mouser_order      — історія замовлень Mouser і закупівлі Minerva, у які вони вже перейшли.
 Пропозиції (людина ✓ у «🧩 Завдання агенту»):
   propose_bom_estimate  — зберегти BOM як оцінку (пошук цін Mouser почнеться сам);
@@ -97,6 +99,16 @@ GET = {'name': 'get_bom_estimate',
                       'строк, для кожного тиражу купити × ціна = сума, наш склад, що з цього вже купували (закупівлі); '
                       'підсумки тиражів, кошик Mouser і закупівля.',
        'input_schema': {'type': 'object', 'properties': {'estimate': _EST}, 'required': ['estimate']}}
+COMPARE = {'name': 'compare_bom_estimates',
+           'description': 'Порівняти дві збережені оцінки BOM (без запитів до Mouser): a — «було», b — «стало». Позиції '
+                          'парами (той самий MPN; інакше ті самі позначення R1, C2… — «замінено»): додано, прибрано, '
+                          'замінено, інша кількість на плату, інша деталь Mouser, лише ціна; для кожного тиражу сума A '
+                          'і B, різниця й звідки вона. Обидві оцінки рахуються на тих самих тиражах (boards; за '
+                          'замовчуванням — тиражі обох оцінок), кожна зі своїми налаштуваннями.',
+           'input_schema': {'type': 'object', 'properties': {
+               'a': {'type': 'integer', 'description': '#id оцінки «було»'},
+               'b': {'type': 'integer', 'description': '#id оцінки «стало»'}, 'boards': _BOARDS},
+               'required': ['a', 'b']}}
 ORDERS = {'name': 'mouser_orders',
           'description': 'Історія замовлень Mouser (наживо, Order API): дата, Web №, Sales Order №, PO Number, хто, стан '
                          'у Mouser і закупівля Minerva (PO), якщо замовлення вже імпортовано.',
@@ -137,7 +149,7 @@ P_IMPORT = {'name': 'propose_mouser_import',
                 'days': {'type': 'integer', 'minimum': 1, 'maximum': 730}, 'evidence': _EVIDENCE},
                 'required': ['evidence']}}
 
-TOOLS = [SEARCH, ALT, ESTIMATE, FIND, GET, ORDERS, ORDER, P_EST, P_CHOICE, P_CART, P_IMPORT]
+TOOLS = [SEARCH, ALT, ESTIMATE, FIND, GET, COMPARE, ORDERS, ORDER, P_EST, P_CHOICE, P_CART, P_IMPORT]
 KINDS = {AgentProposal.MOUSER: '🧮 Mouser · BOM'}
 APPLY_PERMS = (ADD, CHANGE, PO_ADD)
 
@@ -145,7 +157,7 @@ APPLY_PERMS = (ADD, CHANGE, PO_ADD)
 def tools_for(user) -> list:
     if user is None or not user.has_perm(VIEW):
         return []
-    out = [SEARCH, ALT, ESTIMATE, FIND, GET]
+    out = [SEARCH, ALT, ESTIMATE, FIND, GET, COMPARE]
     if user.has_perm(PO_VIEW):
         out += [ORDERS, ORDER]
     if user.has_perm(ADD):
@@ -450,6 +462,29 @@ def get_bom_estimate(ctx, args) -> str:
     return _cut(head + '\n' + _plan_text(est, bom.plan(est, save=False)))
 
 
+def compare_bom_estimates(ctx, args) -> str:
+    require(ctx.task.owner, VIEW)
+    from django.urls import reverse
+
+    from agent.tools import ToolError
+    from suppliers.services import bom_compare
+    a, b = _estimate(ctx, args.get('a')), _estimate(ctx, args.get('b'))
+    boards = []
+    for x in args.get('boards') or []:
+        try:
+            boards.append(int(x))
+        except (TypeError, ValueError):
+            continue
+    try:
+        res = bom_compare.compare(a, b, boards or None)
+    except bom_compare.CompareError as e:
+        raise ToolError(str(e))
+    url = reverse('admin:suppliers_bomestimate_compare') + f'?a={a.pk}&b={b.pk}&keep=1'
+    if boards:
+        url += '&boards=' + ','.join(str(n) for n in res['boards'])
+    return _cut(bom_compare.text(res) + f'\nСторінка порівняння: {url}')
+
+
 def mouser_orders(ctx, args) -> str:
     require(ctx.task.owner, VIEW)
     require(ctx.task.owner, PO_VIEW)
@@ -663,6 +698,7 @@ def describe(p) -> tuple:
 
 
 HANDLERS = {'mouser_search': mouser_search, 'mouser_alternatives': mouser_alternatives, 'estimate_bom': estimate_bom, 'find_bom_estimates': find_bom_estimates,
-            'get_bom_estimate': get_bom_estimate, 'mouser_orders': mouser_orders, 'get_mouser_order': get_mouser_order,
+            'get_bom_estimate': get_bom_estimate, 'compare_bom_estimates': compare_bom_estimates,
+            'mouser_orders': mouser_orders, 'get_mouser_order': get_mouser_order,
             'propose_bom_estimate': propose_bom_estimate, 'propose_bom_choice': propose_bom_choice,
             'propose_mouser_cart': propose_mouser_cart, 'propose_mouser_import': propose_mouser_import}

@@ -853,8 +853,9 @@ def find_many(estimate, *, user=None, ai=False, propose=True, client=None, repor
         out["with_alt"] += 1
         need = res["need"]
         best = good[0]
-        cands = [{k: c[k] for k in ("mouser_pn", "mpn", "manufacturer", "description", "stock", "price", "price_qty",
-                                    "currency", "reel", "lifecycle", "obsolete", "url", "verdict")}
+        cands = [{k: c.get(k) for k in ("mouser_pn", "mpn", "manufacturer", "description", "stock", "price",
+                                        "price_qty", "currency", "reel", "lifecycle", "obsolete", "url", "verdict",
+                                        "image")}
                  for c in good[:bom.CANDIDATES_MAX]]
         for c in cands:
             c["description"] = c["description"][:90]

@@ -369,13 +369,23 @@ def _score(p, need=1):
             1 if p.get("obsolete") else 0, 1 if p.get("reel") else 0, price if price is not None else Decimal("1e9"))
 
 
+def image_url(p) -> str:
+    """Фото деталі зі знімка Mouser — лише https:// (http → https), інакше ''."""
+    u = str((p or {}).get("image") or "").strip()
+    if u.startswith("//"):
+        u = "https:" + u
+    if u[:7].lower() == "http://":
+        u = "https://" + u[7:]
+    return u if u[:8].lower() == "https://" and len(u) <= 500 and not any(c in u for c in ' "<>') else ""
+
+
 def _compact(p) -> dict:
     first = p["breaks"][0] if p.get("breaks") else None
     return {"mouser_pn": p["mouser_pn"], "mpn": p["mpn"], "manufacturer": p["manufacturer"],
             "description": (p.get("description") or "")[:90], "stock": p.get("stock") or 0,
             "price": first[1] if first else "", "price_qty": first[0] if first else 0,
             "currency": p.get("currency") or "", "reel": bool(p.get("reel")), "lifecycle": p.get("lifecycle") or "",
-            "obsolete": bool(p.get("obsolete")), "url": p.get("url") or ""}
+            "obsolete": bool(p.get("obsolete")), "url": p.get("url") or "", "image": image_url(p)}
 
 
 def select(candidates, line, need=1) -> tuple:

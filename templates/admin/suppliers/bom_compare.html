@@ -1,0 +1,155 @@
+{% extends "admin/base_site.html" %}
+{# ⚖️ Порівняння двох оцінок BOM — suppliers/admin_mouser.py BomEstimateAdmin.compare_view; розрахунок — suppliers/services/bom_compare.py #}
+{% block title %}{{ title }} | Minerva{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Домівка</a> &rsaquo;
+  <a href="{{ list_url }}">Оцінки BOM</a> &rsaquo; ⚖️ Порівняння
+</div>
+{% endblock %}
+{% block content %}
+{% include "admin/suppliers/_styles.html" %}
+<style>
+  .bc { max-width: 1500px; }
+  .bc-ab { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: start; }
+  .bc-ab .bc-arrow { font-size: 22px; padding-top: 4px; color: var(--text-muted, #888); }
+  .bc-tag { display: inline-block; border-radius: 10px; padding: 0 8px; font-size: 11px; font-weight: 600; margin-right: 4px; border: 1px solid var(--border-strong, #ccc); }
+  .bc-name { font-weight: 600; font-size: 15px; }
+  .bc-form select { max-width: 340px; }
+  .bc-form input[name=boards] { width: 140px; }
+  .bc-up { color: var(--error-fg, #c62828); font-weight: 600; }
+  .bc-down { color: var(--success-fg, #2e7d32); font-weight: 600; }
+  .bc-tot td, .bc-tot th { white-space: nowrap; }
+  .bc-tot td.bc-wrap { white-space: normal; }
+  .bc-part { display: inline-block; margin: 0 10px 2px 0; }
+  .bw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; align-items: center; }
+  .bw-chip { border: 1px solid var(--border-strong, #ccc); border-radius: 12px; padding: 1px 9px; font-size: 12px; cursor: pointer; background: transparent; color: inherit; }
+  .bw-chip.on { background: var(--primary, #79aec8); color: #fff; border-color: transparent; }
+  .bc-sort { margin-left: auto; font-size: 12px; }
+  .bc-sort button { font-size: 12px; padding: 1px 8px; }
+  .bc-sort button.on { font-weight: 700; text-decoration: underline; }
+  .bw-t { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  .bw-t th { position: sticky; top: 0; background: var(--body-bg, #fff); z-index: 1; text-align: left; font-weight: 600; border-bottom: 2px solid var(--border-strong, #ccc); padding: 5px 6px; }
+  .bw-t td { border-bottom: 1px solid var(--hairline-color, #e5e5e5); padding: 5px 6px; vertical-align: top; }
+  .bw-mpn { font-weight: 600; font-family: ui-monospace, monospace; }
+  .bw-small { font-size: 11px; color: var(--text-muted, #888); }
+  .bw-refs { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; font-size: 12px; }
+  .bw-cell { white-space: nowrap; text-align: right; }
+  .bw-cell .bw-small { display: block; }
+  .bw-warn { color: var(--warning-fg, #b06d00); } .bw-bad { color: var(--error-fg, #c62828); }
+  .bc-side-c { min-width: 180px; max-width: 300px; }
+  .bc-k { display: inline-block; font-weight: 600; white-space: nowrap; border-radius: 10px; padding: 0 8px; border: 1px solid var(--border-strong, #ccc); font-size: 12px; }
+  .bc-k-added { border-color: var(--success-fg, #2e7d32); } .bc-k-removed { border-color: var(--error-fg, #c62828); }
+  .bc-k-replaced, .bc-k-part { border-color: var(--warning-fg, #b06d00); } .bc-k-same { opacity: .6; }
+  .bc-flags { margin: 4px 0 0; padding-left: 16px; font-size: 11px; color: var(--text-muted, #888); }
+  .bc-t tr.bc-same td { opacity: .7; }
+  .bw-pic { position: relative; display: inline-block; width: 44px; height: 44px; }
+  .bw-pic img.bw-im { width: 44px; height: 44px; object-fit: contain; background: #fff; border-radius: 5px; border: 1px solid var(--hairline-color, #e5e5e5); display: block; }
+  .bw-pic img.bw-big { display: none; position: absolute; left: 52px; top: -6px; width: 220px; height: 220px; object-fit: contain; background: #fff; border: 1px solid var(--border-strong, #ccc); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); z-index: 30; padding: 6px; }
+  .bw-pic:hover img.bw-big, .bw-pic:focus-within img.bw-big { display: block; }
+  .bw-pic.bw-nopic img { display: none !important; }
+  .bw-pic-none { display: inline-block; width: 44px; height: 44px; }
+  .bw-nopic::after, .bw-pic-none::after { content: "🖼"; display: inline-block; width: 44px; text-align: center; opacity: .3; font-size: 18px; line-height: 44px; }
+  @media (max-width: 900px) { .bc-ab { grid-template-columns: 1fr; } .bc-ab .bc-arrow { display: none; } }
+</style>
+<div class="spp bc">
+  <div class="spf-card">
+    <div class="spf-h">⚖️ Порівняння оцінок BOM</div>
+    <div class="bc-ab">
+      <div><span class="bc-tag">A · було</span> <a class="bc-name" href="{% url 'admin:suppliers_bomestimate_work' a.pk %}" translate="no">{{ a.name }}</a>
+        <div class="spf-muted">позицій {{ res.lines_a }} · створено {{ a.created_at|date:"d.m.Y H:i" }} · {% if a.priced_at %}ціни Mouser від {{ a.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}</div></div>
+      <div class="bc-arrow">→</div>
+      <div><span class="bc-tag">B · стало</span> <a class="bc-name" href="{% url 'admin:suppliers_bomestimate_work' b.pk %}" translate="no">{{ b.name }}</a>
+        <div class="spf-muted">позицій {{ res.lines_b }} · створено {{ b.created_at|date:"d.m.Y H:i" }} · {% if b.priced_at %}ціни Mouser від {{ b.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}</div></div>
+    </div>
+    {% if res.rate_note %}<div class="spf-warn" style="margin-top:8px">💱 {{ res.rate_note }}</div>{% endif %}
+    {% if settings_diff %}<div class="spf-warn" style="margin-top:8px">⚠️ Оцінки рахуються з різними налаштуваннями «⚙️ Як рахувати» — суми через це теж різні: {{ settings_diff|join:"; " }}</div>{% endif %}
+    {% if res.matched_by_refs %}<div class="spf-muted" style="margin-top:6px">🔁 За позначеннями зіставлено позицій: {{ res.matched_by_refs }} — на тих самих місцях стоїть інша деталь.</div>{% endif %}
+    <form method="get" class="spf-row bc-form">
+      <input type="hidden" name="keep" value="1">
+      <label>A <select name="a">{% for o in others %}<option value="{{ o.pk }}"{% if o.pk == a.pk %} selected{% endif %} translate="no">{{ o.name }} · {{ o.created_at|date:"d.m.Y" }}</option>{% endfor %}</select></label>
+      <label>B <select name="b">{% for o in others %}<option value="{{ o.pk }}"{% if o.pk == b.pk %} selected{% endif %} translate="no">{{ o.name }} · {{ o.created_at|date:"d.m.Y" }}</option>{% endfor %}</select></label>
+      <label title="Обидві оцінки рахуються на цих тиражах — кожна зі своїми налаштуваннями, без запитів до Mouser">Тиражі <input name="boards" value="{{ boards_text }}"></label>
+      <button type="submit" class="default">⚖️ Порівняти</button>
+      <a href="{{ swap_url }}" title="A ↔ B">⇄ Поміняти місцями</a>
+      <a class="button" href="{{ xlsx_url }}">⬇ Excel</a>
+    </form>
+  </div>
+
+  <div class="spf-card">
+    <div class="spf-h">💶 Суми за тиражами</div>
+    <table class="spf-table bc-tot">
+      <tr><th>Тираж</th><th>A, {{ currency }}</th><th>B, {{ currency }}</th><th>Різниця B − A</th><th>За 1 шт: A → B</th><th>Звідки різниця</th><th>Без ціни · мало на складі Mouser</th></tr>
+      {% for t in totals %}<tr>
+        <td><b>{{ t.boards }} шт</b></td>
+        <td>{{ t.a_t }}</td><td>{{ t.b_t }}</td>
+        <td><span class="{% if t.diff > 0 %}bc-up{% elif t.diff < 0 %}bc-down{% endif %}">{{ t.diff_t }}</span>{% if t.pct_t %} <span class="spf-muted">({{ t.pct_t }})</span>{% endif %}</td>
+        <td>{{ t.a_pb }} → {{ t.b_pb }}</td>
+        <td class="bc-wrap">{% for label, text, v in t.parts %}<span class="bc-part">{{ label }} <span class="{% if v > 0 %}bc-up{% elif v < 0 %}bc-down{% endif %}">{{ text }}</span></span>{% empty %}<span class="spf-muted">—</span>{% endfor %}</td>
+        <td class="bc-wrap spf-muted">A: ✗ {{ t.a_missing }} · ⚠️ {{ t.a_short }}{% if t.a_lead %} (до {{ t.a_lead }} дн.){% endif %}<br>B: ✗ {{ t.b_missing }} · ⚠️ {{ t.b_short }}{% if t.b_lead %} (до {{ t.b_lead }} дн.){% endif %}</td>
+      </tr>{% endfor %}
+    </table>
+    <div class="spf-muted" style="margin-top:6px">«+» — B дорожча (червоним), «−» — дешевша (зеленим). Суми — як на сторінці оцінки: позиції «✗ без ціни» в них не входять, 📦 з нашого складу — 0.</div>
+  </div>
+
+  <div class="spf-card" style="overflow:auto">
+    <div class="bw-chips" id="bc-filter">
+      <button type="button" class="bw-chip{% if diffs %} on{% endif %}" data-f="diff" title="Усе, крім позицій без змін">Відмінності {{ diffs }}</button>
+      <button type="button" class="bw-chip{% if not diffs %} on{% endif %}" data-f="">Усі {{ rows|length }}</button>
+      {% for k, label, help, n in kinds %}{% if n %}<button type="button" class="bw-chip" data-f="{{ k }}" title="{{ help }}">{{ label }} {{ n }}</button>{% endif %}{% endfor %}
+      <span class="bc-sort" id="bc-sort">Порядок: <button type="button" class="on" data-s="pos">за позицією</button> <button type="button" data-s="diff" title="Спершу позиції, що найбільше змінили суму тиражу {{ last_boards }} шт">за різницею ({{ last_boards }} шт)</button></span>
+    </div>
+    <table class="bw-t bc-t" id="bc-table">
+      <thead><tr><th>Фото</th><th>Що змінилось</th><th>A · було</th><th>B · стало</th>
+        {% for n in res.boards %}<th class="bw-cell">{{ n }} шт: A → B, {{ currency }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for r in rows %}<tr class="bc-{{ r.kind }}" data-k="{{ r.kind }}" data-i="{{ forloop.counter }}" data-d="{{ r.sort_diff }}">
+        <td>{% if r.image %}<a class="bw-pic" href="{{ r.url|default:r.image }}" target="_blank" rel="noopener noreferrer" title="Фото Mouser — відкрити деталь на Mouser"><img class="bw-im" src="{{ r.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"><img class="bw-big" src="{{ r.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>{% else %}<span class="bw-pic-none" title="Немає фото"></span>{% endif %}</td>
+        <td><span class="bc-k bc-k-{{ r.kind }}">{{ r.label }}</span>
+          {% if r.flags %}<ul class="bc-flags">{% for f in r.flags %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}</td>
+        <td>{% include "admin/suppliers/_bom_cmp_side.html" with s=r.a_v %}</td>
+        <td>{% include "admin/suppliers/_bom_cmp_side.html" with s=r.b_v %}</td>
+        {% for c in r.cells %}<td class="bw-cell">
+          {{ c.a_total|default:"—" }} → {{ c.b_total|default:"—" }}
+          {% if c.diff %}<span class="{% if c.diff > 0 %}bc-up{% else %}bc-down{% endif %}">{{ c.diff_t }}</span>{% endif %}
+          {% if c.a %}<span class="bw-small {{ c.a.cls }}">A: {{ c.a.text }}</span>{% endif %}
+          {% if c.b %}<span class="bw-small {{ c.b.cls }}">B: {{ c.b.text }}</span>{% endif %}
+        </td>{% endfor %}
+      </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+(function(){
+  var table = document.getElementById('bc-table'), body = table.tBodies[0];
+  var filter = '{% if diffs %}diff{% endif %}';
+  function apply(){
+    Array.prototype.forEach.call(body.rows, function(tr){
+      var k = tr.dataset.k;
+      tr.hidden = filter === 'diff' ? k === 'same' : (!!filter && k !== filter);
+    });
+  }
+  document.querySelectorAll('#bc-filter .bw-chip').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#bc-filter .bw-chip').forEach(function(x){ x.classList.toggle('on', x === b); });
+      filter = b.dataset.f; apply();
+    });
+  });
+  document.querySelectorAll('#bc-sort button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#bc-sort button').forEach(function(x){ x.classList.toggle('on', x === b); });
+      var rows = Array.prototype.slice.call(body.rows);
+      rows.sort(b.dataset.s === 'diff'
+        ? function(x, y){ return (parseFloat(y.dataset.d) - parseFloat(x.dataset.d)) || (x.dataset.i - y.dataset.i); }
+        : function(x, y){ return x.dataset.i - y.dataset.i; });
+      rows.forEach(function(tr){ body.appendChild(tr); });
+    });
+  });
+  function noPic(t){ var box = t.closest && t.closest('.bw-pic'); if (box) { box.classList.add('bw-nopic'); box.title = 'Фото недоступне'; } }
+  document.addEventListener('error', function(e){ if (e.target && e.target.tagName === 'IMG') noPic(e.target); }, true);
+  document.querySelectorAll('.bw-pic img').forEach(function(i){ if (i.complete && !i.naturalWidth) noPic(i); });
+  apply();
+})();
+</script>
+{% endblock %}

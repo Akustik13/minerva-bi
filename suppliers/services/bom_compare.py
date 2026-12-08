@@ -1,0 +1,410 @@
+"""
+suppliers/services/bom_compare.py — ⚖️ порівняння двох оцінок BOM: «було» A → «стало» B.
+
+  compare(a, b, boards=None) — без мережі, зі збережених цін Mouser: обидві оцінки рахуються bom.plan() на тих самих
+                               тиражах (кожна — зі своїми налаштуваннями: запас, наш склад, ступені ціни) → позиції
+                               парами, що змінилось, сума кожного тиражу A і B, різниця й звідки вона;
+  default_boards(a, b)       — тиражі за замовчуванням: спершу спільні, потім решта (до bom.MAX_BOARDS);
+  text(result)               — те саме коротким текстом (агент / MCP);
+  xlsx(result)               — таблиця в Excel; file_name(a, b) — назва файлу.
+
+Пари позицій:
+  1) той самий MPN (нормалізовано: без пробілів і регістру; без MPN — деталь Mouser, товар Minerva, опис); кілька
+     позицій з тим самим ключем в одній оцінці — разом (кількість і позначення додаються);
+  2) решта — за спільними позначеннями (R1, C2…; «R1-R4» розгортається): інша деталь на тому самому місці → 🔁 замінено;
+  3) що лишилось — ➕ додано (лише в B) / ➖ прибрано (лише в A).
+Що змінилось (kind, одне на рядок, у такому порядку): added, removed, replaced, qty (кількість на плату або «не
+купувати»), part (той самий MPN — інша деталь Mouser), price (лише сума), same.
+Валюти різні — суми B перераховуються у валюту A за «Курсами валют» (offers.pricing.fx); курсу немає — без різниці.
+"""
+from __future__ import annotations
+
+import copy
+import re
+from decimal import ROUND_HALF_UP, Decimal
+
+from suppliers.services import bom
+from suppliers.services.mouser import norm
+
+ZERO = Decimal("0")
+CENT = Decimal("0.01")
+KINDS = ("added", "removed", "replaced", "qty", "part", "price", "same")
+KIND_LABELS = {"added": "➕ Додано", "removed": "➖ Прибрано", "replaced": "🔁 Замінено", "qty": "🔢 Кількість",
+               "part": "🔀 Інша деталь Mouser", "price": "💲 Лише ціна", "same": "= Без змін"}
+KIND_HELP = {"added": "Позиція є лише в B", "removed": "Позиція є лише в A",
+             "replaced": "На тих самих позначеннях — інший MPN",
+             "qty": "Інша кількість на плату або «не купувати»",
+             "part": "Той самий MPN, але інша деталь Mouser (котушка / стрічка, інший номер)",
+             "price": "Та сама деталь і кількість — інша сума (ціна Mouser, наш склад, запас, ступінь ціни)",
+             "same": "Нічого не змінилось"}
+REFS_MAX = 2000
+_RANGE_RE = re.compile(r"^([A-Za-z]+)(\d+)-(?:([A-Za-z]+))?(\d+)$")
+
+
+class CompareError(Exception):
+    pass
+
+
+def refs_set(text) -> set:
+    """«R1, R2-R4 C5» → {R1, R2, R3, R4, C5} (діапазон — до 500 позначень)."""
+    out = set()
+    for part in re.split(r"[,;\s]+", str(text or "").upper()):
+        if not part:
+            continue
+        m = _RANGE_RE.match(part)
+        if m and (not m.group(3) or m.group(3) == m.group(1)) and 0 <= int(m.group(4)) - int(m.group(2)) <= 500:
+            for n in range(int(m.group(2)), int(m.group(4)) + 1):
+                out.add(f"{m.group(1)}{n}")
+        else:
+            out.add(part)
+        if len(out) > REFS_MAX:
+            break
+    return out
+
+
+def key_of(line) -> str:
+    p = line.part or {}
+    k = norm(line.mpn) or norm(p.get("mpn"))
+    if k:
+        return "mpn:" + k
+    k = norm(line.mouser_pn) or norm(p.get("mouser_pn")) or norm(line.mouser_hint)
+    if k:
+        return "mouser:" + k
+    if line.product_id:
+        return f"product:{line.product_id}"
+    d = " ".join((line.description or "").lower().split())
+    return ("desc:" + d) if d else f"line:{line.pk}"
+
+
+def default_boards(a, b) -> list:
+    ra, rb = bom.parse_boards(a.boards), bom.parse_boards(b.boards)
+    common = [x for x in ra if x in rb]
+    rest = sorted(set(ra) ^ set(rb))
+    return sorted((common + rest)[:bom.MAX_BOARDS])
+
+
+def _plan(est, boards):
+    e = copy.copy(est)
+    e.boards = ", ".join(str(x) for x in boards)
+    return bom.plan(e, save=False)
+
+
+def _group(plan) -> tuple:
+    """{ключ: сторона} і порядок ключів — зі збереженням порядку позицій."""
+    groups, order = {}, []
+    for r in plan["rows"]:
+        ln = r["line"]
+        k = key_of(ln)
+        g = groups.get(k)
+        if g is None:
+            g = groups[k] = {"key": k, "rows": []}
+            order.append(k)
+        g["rows"].append(r)
+    for g in groups.values():
+        _side(g)
+    return groups, order
+
+
+def _side(g):
+    rows = g["rows"]
+    lines = [r["line"] for r in rows]
+    first = lines[0]
+    part = next((r["part"] for r in rows if (r["part"] or {}).get("mouser_pn")), rows[0]["part"] or {})
+    refs_text = ", ".join(x for x in (ln.refs.strip() for ln in lines) if x)
+    live = [ln for ln in lines if not ln.skip]
+    g.update({
+        "pos": min(ln.position for ln in lines), "line_ids": [ln.pk for ln in lines],
+        "mpn": next((ln.mpn for ln in lines if ln.mpn), "") or part.get("mpn") or "",
+        "manufacturer": next((ln.manufacturer for ln in lines if ln.manufacturer), "") or part.get("manufacturer") or "",
+        "description": next((ln.description for ln in lines if ln.description), "") or part.get("description") or "",
+        "refs": refs_text, "refs_set": refs_set(refs_text),
+        "qty_per": sum((Decimal(ln.qty_per) for ln in live), ZERO), "skip": not live,
+        "mouser": sorted({(r["part"] or {}).get("mouser_pn") for r in rows if (r["part"] or {}).get("mouser_pn")
+                          and not r["line"].skip}),
+        "part": part, "image": bom.image_url(part), "url": part.get("url") or "",
+        "product": first.product if first.product_id else None,
+    })
+    cells = []
+    for i in range(len(rows[0]["cells"])):
+        total, missing, qty, units, states = ZERO, 0, 0, set(), set()
+        for r in rows:
+            c = r["cells"][i]
+            st = c.get("state")
+            states.add(st)
+            if st in ("skip", "stock"):
+                continue
+            if c.get("total") is None:
+                missing += 1
+                continue
+            total += c["total"]
+            qty += int(c.get("qty") or 0)
+            if c.get("unit") is not None:
+                units.add(c["unit"])
+        cells.append({"total": total, "missing": missing, "qty": qty, "states": states,
+                      "unit": units.pop() if len(units) == 1 else None,
+                      "from_stock": sum(int(r["cells"][i].get("from_stock") or 0) for r in rows)})
+    g["cells"] = cells
+
+
+def _pair_by_refs(left_a, left_b, ga, gb) -> list:
+    pairs = []
+    cands = []
+    for ka in left_a:
+        ra = ga[ka]["refs_set"]
+        if not ra:
+            continue
+        for kb in left_b:
+            n = len(ra & gb[kb]["refs_set"])
+            if n:
+                cands.append((-n, ga[ka]["pos"], gb[kb]["pos"], ka, kb))
+    used_a, used_b = set(), set()
+    for _n, _pa, _pb, ka, kb in sorted(cands):
+        if ka in used_a or kb in used_b:
+            continue
+        used_a.add(ka)
+        used_b.add(kb)
+        pairs.append((ka, kb))
+    return pairs
+
+
+def _q(value) -> str:
+    d = Decimal(value)
+    return f"{d.normalize():f}" if d != d.to_integral() else str(int(d))
+
+
+def _flags(a, b) -> list:
+    out = []
+    if a and b:
+        if a["skip"] != b["skip"]:
+            out.append("🚫 у B не купуємо" if b["skip"] else "✓ у B знову купуємо")
+        elif a["qty_per"] != b["qty_per"]:
+            out.append(f"на 1 плату {_q(a['qty_per'])} → {_q(b['qty_per'])}")
+        if norm(a["mpn"]) != norm(b["mpn"]):
+            out.append(f"MPN {a['mpn'] or '—'} → {b['mpn'] or '—'}")
+        elif (a["manufacturer"] and b["manufacturer"]
+              and a["manufacturer"].strip().lower() != b["manufacturer"].strip().lower()):
+            out.append(f"виробник {a['manufacturer']} → {b['manufacturer']}")
+        if a["mouser"] != b["mouser"] and not (a["skip"] or b["skip"]):
+            out.append(f"Mouser {', '.join(a['mouser']) or '—'} → {', '.join(b['mouser']) or '—'}")
+        plus, minus = b["refs_set"] - a["refs_set"], a["refs_set"] - b["refs_set"]
+        if plus:
+            out.append("позначення + " + ", ".join(sorted(plus, key=_ref_sort)[:12]) + ("…" if len(plus) > 12 else ""))
+        if minus:
+            out.append("позначення − " + ", ".join(sorted(minus, key=_ref_sort)[:12]) + ("…" if len(minus) > 12 else ""))
+    return out
+
+
+def _ref_sort(r):
+    m = re.match(r"^([A-Z]+)(\d+)$", r)
+    return (m.group(1), int(m.group(2))) if m else (r, 0)
+
+
+def _kind(a, b, cells) -> str:
+    if a is None:
+        return "added"
+    if b is None:
+        return "removed"
+    if a["key"] != b["key"]:
+        return "replaced"
+    if a["skip"] != b["skip"] or a["qty_per"] != b["qty_per"]:
+        return "qty"
+    if a["mouser"] != b["mouser"]:
+        return "part"
+    if any(c["diff"] not in (None, ZERO) for c in cells) or any(
+            (c["a_missing"] != c["b_missing"]) for c in cells):
+        return "price"
+    return "same"
+
+
+def compare(a, b, boards=None) -> dict:
+    """Див. опис модуля. boards — список тиражів (None — default_boards)."""
+    if a.pk == b.pk:
+        raise CompareError("Виберіть дві різні оцінки BOM.")
+    runs = bom.parse_boards(", ".join(str(x) for x in boards)) if boards else default_boards(a, b)
+    pa, pb = _plan(a, runs), _plan(b, runs)
+    cur_a, cur_b = pa["currency"] or pb["currency"], pb["currency"] or pa["currency"]
+    rate, rate_note = Decimal(1), ""
+    if cur_a and cur_b and cur_a.upper() != cur_b.upper():
+        from offers.pricing import fx
+        rate = fx(cur_b, cur_a)
+        rate_note = (f"Суми B перераховано з {cur_b} у {cur_a} за курсом {rate:.4f} («Курси валют»)." if rate
+                     else f"A — у {cur_a}, B — у {cur_b}, курсу в «Курсах валют» немає: різницю не пораховано.")
+    ga, order_a = _group(pa)
+    gb, order_b = _group(pb)
+    pairs = [(k, k) for k in order_a if k in gb]
+    left_a = [k for k in order_a if k not in gb]
+    left_b = [k for k in order_b if k not in ga]
+    by_refs = _pair_by_refs(left_a, left_b, ga, gb)
+    pairs += by_refs
+    paired_a = {x for x, _ in pairs}
+    paired_b = {y for _, y in pairs}
+    pairs += [(k, None) for k in order_a if k not in paired_a]
+    pairs += [(None, k) for k in order_b if k not in paired_b]
+
+    rows = []
+    for ka, kb in pairs:
+        sa, sb = (ga[ka] if ka else None), (gb[kb] if kb else None)
+        cells = []
+        for i, n in enumerate(runs):
+            ca, cb = (sa["cells"][i] if sa else None), (sb["cells"][i] if sb else None)
+            ta = ca["total"] if ca else ZERO
+            tb = (cb["total"] * rate).quantize(CENT, ROUND_HALF_UP) if (cb and rate) else (ZERO if not cb else None)
+            cells.append({"boards": n, "a": ca, "b": cb, "a_total": ta if ca else None, "b_total": tb if cb else None,
+                          "diff": (tb - ta) if tb is not None else None,
+                          "a_missing": ca["missing"] if ca else 0, "b_missing": cb["missing"] if cb else 0})
+        kind = _kind(sa, sb, cells)
+        rows.append({"kind": kind, "label": KIND_LABELS[kind], "a": sa, "b": sb, "cells": cells,
+                     "flags": _flags(sa, sb), "pos_a": sa["pos"] if sa else None, "pos_b": sb["pos"] if sb else None,
+                     "image": (sb or sa)["image"] or (sa or {}).get("image") or "",
+                     "url": (sb or sa)["url"] or (sa or {}).get("url") or ""})
+    rows.sort(key=lambda r: (r["pos_a"] if r["pos_a"] is not None else 10 ** 9,
+                             r["pos_b"] if r["pos_b"] is not None else 10 ** 9))
+
+    totals = []
+    for i, n in enumerate(runs):
+        va, vb = pa["variants"][i], pb["variants"][i]
+        ta = va["total"]
+        tb = (vb["total"] * rate).quantize(CENT, ROUND_HALF_UP) if rate else None
+        diff = (tb - ta) if tb is not None else None
+        by_kind = {k: ZERO for k in KINDS if k != "same"}
+        for r in rows:
+            d = r["cells"][i]["diff"]
+            if d and r["kind"] in by_kind:
+                by_kind[r["kind"]] += d
+        totals.append({
+            "boards": n, "a": ta, "b": tb, "diff": diff,
+            "pct": (diff / ta * 100).quantize(Decimal("0.1"), ROUND_HALF_UP) if (diff is not None and ta) else None,
+            "a_per_board": (ta / n).quantize(Decimal("0.0001"), ROUND_HALF_UP),
+            "b_per_board": (tb / n).quantize(Decimal("0.0001"), ROUND_HALF_UP) if tb is not None else None,
+            "a_missing": va["missing"], "b_missing": vb["missing"], "a_short": va["short"], "b_short": vb["short"],
+            "a_lead": va["lead_days"], "b_lead": vb["lead_days"],
+            "by_kind": [(k, v) for k, v in by_kind.items() if v],
+        })
+    counts = {k: 0 for k in KINDS}
+    for r in rows:
+        counts[r["kind"]] += 1
+    return {"a": a, "b": b, "boards": runs, "currency": cur_a or cur_b, "currency_b": cur_b, "rate": rate,
+            "rate_note": rate_note, "rows": rows, "totals": totals, "counts": counts,
+            "matched_by_refs": len(by_refs),
+            "lines_a": len(pa["rows"]), "lines_b": len(pb["rows"])}
+
+
+# ── Текст і Excel ─────────────────────────────────────────────────────────────
+
+def _m(value) -> str:
+    if value is None:
+        return "—"
+    return f"{Decimal(value):,.2f}".replace(",", " ").replace(".", ",")
+
+
+def _signed(value) -> str:
+    if value is None:
+        return "—"
+    return ("+" if value > 0 else "") + _m(value)
+
+
+def text(res, limit=60) -> str:
+    a, b, cur = res["a"], res["b"], res["currency"]
+    out = [f"A #{a.pk} {a.name} ({res['lines_a']} позицій) → B #{b.pk} {b.name} ({res['lines_b']} позицій)"]
+    if res["rate_note"]:
+        out.append(res["rate_note"])
+    for t in res["totals"]:
+        line = (f"{t['boards']} шт: A {_m(t['a'])} → B {_m(t['b'])} {cur} · різниця {_signed(t['diff'])}"
+                + (f" ({'+' if t['pct'] > 0 else ''}{t['pct']} %)" if t["pct"] is not None else ""))
+        if t["by_kind"]:
+            line += " · з них " + ", ".join(f"{KIND_LABELS[k]} {_signed(v)}" for k, v in t["by_kind"])
+        miss = []
+        if t["a_missing"]:
+            miss.append(f"A без ціни {t['a_missing']}")
+        if t["b_missing"]:
+            miss.append(f"B без ціни {t['b_missing']}")
+        out.append(line + (f" · {', '.join(miss)}" if miss else ""))
+    out.append("Позиції: " + ", ".join(f"{KIND_LABELS[k]} {n}" for k, n in res["counts"].items() if n))
+    shown = 0
+    for r in res["rows"]:
+        if r["kind"] == "same":
+            continue
+        if shown >= limit:
+            out.append(f"… ще {sum(1 for x in res['rows'] if x['kind'] != 'same') - shown}")
+            break
+        shown += 1
+        sa, sb = r["a"], r["b"]
+        who = (f"A{sa['pos']} {sa['refs'][:40] or '—'} {sa['mpn'] or sa['description'][:40]}" if sa else "—") + " → " + \
+              (f"B{sb['pos']} {sb['refs'][:40] or '—'} {sb['mpn'] or sb['description'][:40]}" if sb else "—")
+        money = "; ".join(f"{c['boards']} шт {_signed(c['diff'])}" for c in r["cells"] if c["diff"])
+        out.append(f"{r['label']}: {who}" + (f" · {'; '.join(r['flags'])}" if r["flags"] else "")
+                   + (f" · {money}" if money else ""))
+    return "\n".join(out)
+
+
+def _stem(est, limit=50) -> str:
+    s = bom._UNSAFE_NAME_RE.sub("_", est.name or "").strip("._-")[:limit].strip("._-")
+    return re.sub(r"_{2,}", "_", s) or f"BOM-{est.pk}"
+
+
+def file_name(a, b) -> str:
+    return f"Compare_{_stem(a)}_vs_{_stem(b)}.xlsx"
+
+
+def xlsx(res) -> bytes:
+    import io
+
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+    a, b, cur = res["a"], res["b"], res["currency"]
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Порівняння"
+    ws.append([f"A: {a.name}", "", "", f"B: {b.name}"])
+    ws.append([res["rate_note"]] if res["rate_note"] else [])
+    head = ["Що змінилось", "Деталі", "№ A", "Позначення A", "MPN A", "На 1 A", "Mouser A", "№ B", "Позначення B",
+            "MPN B", "На 1 B", "Mouser B", "Виробник", "Опис"]
+    for n in res["boards"]:
+        head += [f"{n} шт: A, {cur}", f"{n} шт: B, {cur}", f"{n} шт: різниця"]
+    ws.append(head)
+    hr = ws.max_row
+    for c in ws[hr]:
+        c.font = Font(bold=True)
+        c.alignment = Alignment(wrap_text=True, vertical="top")
+    fills = {"added": "E8F5E9", "removed": "FFEBEE", "replaced": "FFF8E1", "qty": "E3F2FD", "part": "F3E5F5",
+             "price": "FAFAFA"}
+    for r in res["rows"]:
+        sa, sb = r["a"] or {}, r["b"] or {}
+        row = [r["label"], "; ".join(r["flags"]),
+               sa.get("pos"), sa.get("refs", ""), sa.get("mpn", ""), float(sa["qty_per"]) if sa else None,
+               ", ".join(sa.get("mouser") or []),
+               sb.get("pos"), sb.get("refs", ""), sb.get("mpn", ""), float(sb["qty_per"]) if sb else None,
+               ", ".join(sb.get("mouser") or []),
+               (sb or sa).get("manufacturer", ""), ((sb or sa).get("description") or "")[:200]]
+        for c in r["cells"]:
+            row += [float(c["a_total"]) if c["a_total"] is not None else None,
+                    float(c["b_total"]) if c["b_total"] is not None else None,
+                    float(c["diff"]) if c["diff"] is not None else None]
+        ws.append(row)
+        if r["kind"] in fills:
+            fill = PatternFill("solid", fgColor=fills[r["kind"]])
+            for c in ws[ws.max_row][:2]:
+                c.fill = fill
+    first_money = len(head) - 3 * len(res["boards"]) + 1
+    for i in range(first_money, len(head) + 1):
+        for (c,) in ws.iter_rows(min_row=hr + 1, min_col=i, max_col=i):
+            c.number_format = '#,##0.00;[Red]-#,##0.00'
+    ws.append([])
+    ws.append(["Тираж", f"A, {cur}", f"B, {cur}", "Різниця", "%", "За 1 шт A", "За 1 шт B", "A без ціни",
+               "B без ціни", "Звідки різниця"])
+    for c in ws[ws.max_row]:
+        c.font = Font(bold=True)
+    for t in res["totals"]:
+        ws.append([t["boards"], float(t["a"]), float(t["b"]) if t["b"] is not None else None,
+                   float(t["diff"]) if t["diff"] is not None else None,
+                   float(t["pct"]) if t["pct"] is not None else None, float(t["a_per_board"]),
+                   float(t["b_per_board"]) if t["b_per_board"] is not None else None, t["a_missing"], t["b_missing"],
+                   ", ".join(f"{KIND_LABELS[k]} {_signed(v)}" for k, v in t["by_kind"])])
+    widths = [18, 34, 5, 18, 22, 7, 20, 5, 18, 22, 7, 20, 16, 40] + [13] * (3 * len(res["boards"]))
+    for i, w in enumerate(widths, 1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+    ws.freeze_panes = ws.cell(row=hr + 1, column=3)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()

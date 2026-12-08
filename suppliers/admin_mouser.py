@@ -13,6 +13,9 @@ suppliers/admin_mouser.py — 🧮 Оцінка BOM (Mouser), 📜 Замовл�
                                                  GET ?line= — останній результат (JSON), POST line, ai — пошук у фоні;
   …/bomestimate/<pk>/export/ · csv/?boards=    — Excel оцінки · CSV для Mouser BOM Tool;
   …/bomestimate/<pk>/mouser-xlsx/?boards=      — ⬇ Excel для швидкого завантаження на mouser.de (BOM Tool);
+  …/bomestimate/compare/?a=&b=[&boards=]      — ⚖️ порівняння двох оцінок (suppliers/services/bom_compare.py),
+                                                 «було» — старіша (keep=1 — як вибрано), export=xlsx — Excel;
+                                                 дія списку «⚖️ Порівняти дві оцінки BOM»;
   …/bomestimate/mouser-orders/                 — історія замовлень Mouser, імпорт у закупівлі (POST);
   …/bomestimate/mouser-orders/detail/          — що в замовленні (JSON);
   /admin/suppliers/mousersettings/             — ключі, регіон, як рахувати, авто-імпорт; …/check/ — перевірка.
@@ -37,7 +40,7 @@ from django.utils.http import content_disposition_header
 from django.utils.html import format_html
 
 from suppliers.models import BomEstimate, BomLine, MouserChoice, MouserSettings
-from suppliers.services import bom, bom_columns, bom_mail, mouser_alt
+from suppliers.services import bom, bom_columns, bom_compare, bom_mail, mouser_alt
 from suppliers.services.mouser import MouserError, norm, to_decimal
 
 TABLE_TTL = 3600
@@ -59,6 +62,21 @@ def row_marks(line, cells) -> list:
         out.append("stock")
     return out
 PERIODS = [(30, "30 днів"), (60, "60 днів"), (90, "90 днів"), (180, "пів року"), (365, "рік"), (730, "2 роки")]
+
+
+def picture(line, part) -> dict:
+    """🖼 Фото позиції: деталь Mouser, інакше фото товару Minerva → {src, href, title} або {}."""
+    src = bom.image_url(part)
+    if src:
+        return {"src": src, "href": (part or {}).get("url") or src, "title": "Фото Mouser — відкрити деталь на Mouser",
+                "ext": True}
+    if line.product_id:
+        from inventory import thumbs
+        src = thumbs.thumb_url(line.product)
+        if src:
+            return {"src": src, "href": thumbs.image_href(line.product) or src, "title": "Фото товару Minerva",
+                    "ext": False}
+    return {}
 
 
 def _can(request, action, model="bomestimate", app="suppliers"):
@@ -279,6 +297,15 @@ class BomEstimateAdmin(admin.ModelAdmin):
     list_filter = ("status", "source")
     search_fields = ("name", "source_name", "lines__mpn", "lines__mouser_pn")
     list_per_page = 50
+    actions = ["compare_selected"]
+
+    @admin.action(description="⚖️ Порівняти дві оцінки BOM", permissions=["view"])
+    def compare_selected(self, request, queryset):
+        ests = list(queryset.order_by("created_at", "pk").values_list("pk", flat=True)[:3])
+        if len(ests) != 2:
+            self.message_user(request, "Виберіть рівно дві оцінки BOM — «було» і «стало».", messages.WARNING)
+            return None
+        return redirect(reverse("admin:suppliers_bomestimate_compare") + f"?a={ests[0]}&b={ests[1]}")
 
     def get_queryset(self, request):
         from django.db.models import Count
@@ -324,6 +351,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
         view = self.admin_site.admin_view
         return [
             path("new/", view(self.new_view), name="suppliers_bomestimate_new"),
+            path("compare/", view(self.compare_view), name="suppliers_bomestimate_compare"),
             path("mouser-orders/", view(self.orders_view), name="suppliers_bomestimate_orders"),
             path("mouser-orders/detail/", view(self.order_detail_view), name="suppliers_bomestimate_order_detail"),
             path("<int:pk>/work/", view(self.work_view), name="suppliers_bomestimate_work"),
@@ -446,7 +474,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
             for m in marks:
                 mark_counts[m] += 1
             rows.append({"line": ln, "part": p, "cells": cells, "qty_per": qty_text(ln.qty_per),
-                         "marks": " ".join(marks),
+                         "marks": " ".join(marks), "pic": picture(ln, p),
                          "have": qty_text(r["have"]) if r["have"] is not None else None,
                          "breaks": [(b[0], unit_text(to_decimal(b[1]))) for b in (p.get("breaks") or [])[:8]],
                          "before": [{**b, "qty_t": qty_text(b["qty"]), "unit_t": unit_text(b["unit"])
@@ -468,8 +496,113 @@ class BomEstimateAdmin(admin.ModelAdmin):
             has_search_key=bool(MouserSettings.get().search_key), has_order_key=bool(MouserSettings.get().order_key),
             can_po=request.user.has_perm("inventory.add_purchaseorder"), ai_ready=mouser_alt.ai_ready(),
             alt_targets=len(mouser_alt.targets(est)), alt_max=mouser_alt.LINES_MAX,
-            cols=bom_columns.ui(request.user), marks=mark_counts,
+            cols=bom_columns.ui(request.user), marks=mark_counts, others=self._others(request, est.pk),
             mail_langs=[(c, bom_mail.LANG_NAMES[c]) for c in bom_mail.LANGS]))
+
+    def _others(self, request, but=None, limit=200):
+        qs = BomEstimate.objects.filter(pk__in=self.get_queryset(request).values("pk")).order_by("-created_at", "-pk")
+        if but:
+            qs = qs.exclude(pk=but)
+        return list(qs.values("pk", "name", "created_at")[:limit])
+
+    # ── ⚖️ порівняння двох оцінок ──
+    def compare_view(self, request):
+        """⚖️ ?a=&b=[&boards=1, 10, 100][&keep=1][&export=xlsx] — без запитів до Mouser (bom_compare)."""
+        ids = [str(request.GET.get(k) or "").strip() for k in ("a", "b")]
+        if not all(x.isdigit() for x in ids):
+            messages.warning(request, "Виберіть дві оцінки BOM — «було» і «стало».")
+            return redirect(reverse("admin:suppliers_bomestimate_changelist"))
+        a, b = (self._estimate(request, int(x)) for x in ids)
+        if a.pk == b.pk:
+            messages.warning(request, "Виберіть дві різні оцінки BOM.")
+            return redirect(reverse("admin:suppliers_bomestimate_work", args=[a.pk]))
+        if not request.GET.get("keep") and (b.created_at, b.pk) < (a.created_at, a.pk):
+            a, b = b, a
+        raw = " ".join(str(request.GET.get("boards") or "").split())[:100]
+        res = bom_compare.compare(a, b, bom.parse_boards(raw) if raw else None)
+        if request.GET.get("export") == "xlsx":
+            resp = HttpResponse(bom_compare.xlsx(res), content_type=bom_mail.XLSX)
+            resp["Content-Disposition"] = content_disposition_header(True, bom_compare.file_name(a, b))
+            return resp
+        cur = res["currency"]
+        rows = []
+        last = len(res["boards"]) - 1
+        for r in res["rows"]:
+            cells = []
+            for c in r["cells"]:
+                cells.append({"boards": c["boards"], "a": self._cmp_cell(c["a"]), "b": self._cmp_cell(c["b"]),
+                              "a_total": self._cmp_total(c["a"], c["a_total"]),
+                              "b_total": self._cmp_total(c["b"], c["b_total"]),
+                              "diff": c["diff"], "diff_t": self._signed(c["diff"]),
+                              "a_missing": c["a_missing"], "b_missing": c["b_missing"]})
+            d = r["cells"][last]["diff"] if r["cells"] else None
+            rows.append({**r, "cells": cells, "sort_diff": str(abs(d)) if d is not None else "0",
+                         "a_v": self._cmp_side(r["a"]), "b_v": self._cmp_side(r["b"])})
+        totals = [{**t, "a_t": num(t["a"]), "b_t": num(t["b"]) if t["b"] is not None else "—",
+                   "diff_t": self._signed(t["diff"]),
+                   "pct_t": (("+" if t["pct"] > 0 else "") + num(t["pct"], 1) + " %") if t["pct"] is not None else "",
+                   "a_pb": unit_text(t["a_per_board"]),
+                   "b_pb": unit_text(t["b_per_board"]) if t["b_per_board"] is not None else "—",
+                   "parts": [(bom_compare.KIND_LABELS[k], self._signed(v), v) for k, v in t["by_kind"]]}
+                  for t in res["totals"]]
+        diffs = sum(n for k, n in res["counts"].items() if k != "same")
+        yes = {True: "так", False: "ні"}
+        settings_diff = [f"{label}: A {va}, B {vb}" for label, va, vb in (
+            ("запас на втрати", f"{a.spare_pct} %", f"{b.spare_pct} %"),
+            ("наш склад", yes[a.use_stock], yes[b.use_stock]),
+            ("вигідніший ступінь ціни", yes[a.optimize_breaks], yes[b.optimize_breaks])) if va != vb]
+        others = self._others(request)
+        for est in (a, b):
+            if not any(o["pk"] == est.pk for o in others):
+                others.append({"pk": est.pk, "name": est.name, "created_at": est.created_at})
+        return TemplateResponse(request, "admin/suppliers/bom_compare.html", self._ctx(
+            request, f"⚖️ {a.name} → {b.name}", a=a, b=b, res=res, rows=rows, totals=totals, currency=cur,
+            boards_text=", ".join(str(x) for x in res["boards"]), last_boards=res["boards"][last],
+            counts=res["counts"], kinds=[(k, bom_compare.KIND_LABELS[k], bom_compare.KIND_HELP[k], res["counts"][k])
+                                         for k in bom_compare.KINDS], diffs=diffs, settings_diff=settings_diff,
+            others=others, swap_url=reverse("admin:suppliers_bomestimate_compare")
+            + f"?a={b.pk}&b={a.pk}&keep=1" + (f"&boards={raw}" if raw else ""),
+            xlsx_url=reverse("admin:suppliers_bomestimate_compare")
+            + f"?a={a.pk}&b={b.pk}&keep=1&export=xlsx" + (f"&boards={raw}" if raw else "")))
+
+    @staticmethod
+    def _signed(value) -> str:
+        if value is None:
+            return "—"
+        return ("+" if value > 0 else "") + num(value)
+
+    @staticmethod
+    def _cmp_total(cell, total) -> str:
+        """Сума сторони в комірці тиражу; «не купувати» або сторони немає — ''."""
+        if total is None or not cell or cell["states"] <= {"skip"}:
+            return ""
+        return num(total)
+
+    @staticmethod
+    def _cmp_cell(c):
+        """Комірка однієї сторони: «2 × 0,1330», 📦 зі складу, ✗ без ціни."""
+        if not c:
+            return None
+        states = c["states"]
+        if states <= {"skip"}:
+            return {"text": "—", "cls": "spf-muted"}
+        if c["missing"] and not c["qty"]:
+            return {"text": "✗ без ціни", "cls": "bw-bad"}
+        if not c["qty"] and c["from_stock"]:
+            return {"text": f"📦 {c['from_stock']} зі складу", "cls": "spf-muted"}
+        t = f"{c['qty']} × {unit_text(c['unit'])}" if c["unit"] is not None else f"{c['qty']} шт"
+        if c["from_stock"]:
+            t += f" + 📦 {c['from_stock']}"
+        if c["missing"]:
+            t += " · ✗ частина без ціни"
+        return {"text": t, "cls": "bw-warn" if "short" in states else ""}
+
+    @staticmethod
+    def _cmp_side(s):
+        if not s:
+            return None
+        return {**s, "qty_t": qty_text(s["qty_per"]), "mouser_t": ", ".join(s["mouser"]),
+                "lines": len(s["line_ids"])}
 
     def job_view(self, request, pk, job_id):
         from suppliers.services import jobs
