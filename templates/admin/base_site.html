@@ -1319,12 +1319,11 @@ window.MV_GROUPS = [
       { href:'/admin/inventory/supplier/cards/',           icon:'🪪', label:'Усі візитки',         app:'inventory', model:'Supplier' },
       { href:'/admin/inventory/supplier/find-in-mail/',    icon:'🔎', label:'Знайти в пошті',      app:'inventory', model:'Supplier' },
       { href:'/admin/suppliers/suppliercategory/',         icon:'🗂', label:'Категорії',           app:'suppliers', model:'SupplierCategory' },
-      { heading:true,                                      icon:'🧮', label:'Mouser · BOM',        app:'suppliers' },
+      { heading:true,                                      icon:'🧮', label:'BOM і компоненти',    app:'suppliers' },
       { href:'/admin/suppliers/bomestimate/',              icon:'🧮', label:'Оцінка BOM',          app:'suppliers', model:'BomEstimate', cls:'mg-sub' },
       { href:'/admin/suppliers/bomestimate/new/',          icon:'➕', label:'Нова оцінка BOM',     app:'suppliers', model:'BomEstimate', cls:'mg-sub' },
       { href:'/admin/suppliers/bomestimate/mouser-orders/', icon:'📜', label:'Замовлення Mouser',  app:'suppliers', model:'BomEstimate', cls:'mg-sub' },
-      { href:'/admin/suppliers/mousersettings/',           icon:'🔌', label:'Підключення Mouser',  app:'suppliers', model:'MouserSettings', cls:'mg-sub' },
-    ], apps:['suppliers'] },
+    ], apps:['suppliers'], hide:['/admin/suppliers/mousersettings/'] },
   { id:'tasks', icon:'✅', label:'✅ Задачі', apps:['tasks'] },
   { id:'ai', icon:'🏛️', label:'🏛️ Minerva AI', href:'/ai/',
     links:[
@@ -1413,6 +1412,8 @@ window.MV_GROUPS = [
       { href:'/admin/bots/bot/',           icon:'🤖', label:'Боти та скрипти',   app:'bots',        model:'Bot', cls:'mg-sub' },
       { href:'/admin/bots/botlog/',        icon:'📋', label:'Лог ботів',         app:'bots',        model:'BotLog', cls:'mg-sub' },
       { href:'/admin/bots/bot/ai-info/',   icon:'🧠', label:'AI (штучний інтелект)', app:'bots', cls:'mg-sub' },
+      { heading:true,                      icon:'🟦', label:'Mouser',            app:'suppliers' },
+      { href:'/admin/suppliers/mousersettings/', icon:'🔌', label:'Підключення (ключі API)', app:'suppliers', model:'MouserSettings', cls:'mg-sub' },
       { heading:true,                      icon:'🔬', label:'JLCPCB',            app:'jlcpcb' },
       { href:'/admin/jlcpcb/jlcorder/',    icon:'🔬', label:'Замовлення',        app:'jlcpcb',      model:'JLCOrder', cls:'mg-sub' },
       { href:'/admin/jlcpcb/jlcdraft/',    icon:'🧭', label:'Нове замовлення по кроках', app:'jlcpcb', model:'JLCDraft', cls:'mg-sub' },
@@ -1675,6 +1676,7 @@ document.addEventListener('DOMContentLoaded', function(){
     '/admin/accounting/':'accounting',
     '/admin/shipping/':  'shipping',
     '/admin/inventory/': 'inventory',
+    '/admin/suppliers/': 'suppliers',
     '/labels/':          'inventory',
     '/admin/tasks/':     'tasks',
     '/admin/documents/': 'documents',
@@ -1703,6 +1705,7 @@ document.addEventListener('DOMContentLoaded', function(){
     '/dashboard/bots/':      'bots',
     '/dashboard/api/':       'bots',
     '/admin/shop/':          'shop',
+    '/admin/suppliers/mousersettings/': 'bots',
     '/dashboard/shop/':      'shop',
     '/dashboard/system/':    'system',
     '/guide/':               'system',
@@ -1827,6 +1830,14 @@ document.addEventListener('DOMContentLoaded', function(){
       var modEl = mods[name];
       if (!modEl) return;
       if (appsFound.length > 1) makeModCollapsible(modEl);
+      /* grp.hide — сторінки застосунку, що живуть в іншій групі меню (ключі Mouser — «API та скрипти»):
+         рядок лише ховаємо — за ним _linkAllowed іншої групи бачить, що сторінка людині доступна */
+      (grp.hide || []).forEach(function(h){
+        modEl.querySelectorAll('a[href^="' + h + '"]').forEach(function(a){
+          var tr = a.closest('tr');
+          if (tr) { tr.style.display = 'none'; tr.classList.add('mg-moved'); }
+        });
+      });
       modsHost.appendChild(modEl);
     });
 

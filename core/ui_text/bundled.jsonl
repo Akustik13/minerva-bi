@@ -597,6 +597,7 @@
 {"uk": ") — учасники ще бачать старе", "en": ") — attendees still see the old version", "de": ") — die Teilnehmer sehen noch den alten Stand"}
 {"uk": ") — ціни запишуться у валюті кожного товару.", "en": ") — prices will be saved in each product’s currency.", "de": ") — die Preise werden in der Währung des jeweiligen Artikels gespeichert."}
 {"uk": ") → username (напр.", "en": ") → username (e.g.", "de": ") → username (z. B."}
+{"uk": ") → крок BOM → завантажте файл → перевірте колонки (Comment, Designator, JLCPCB Part #) → JLCPCB підставить деталі за C-номером. Для монтажу потрібен ще CPL-файл (координати деталей) з програми плати", "en": ") → BOM step → upload the file → check the columns (Comment, Designator, JLCPCB Part #) → JLCPCB fills in the parts by C number. Assembly also needs a CPL file (part coordinates) from the board software", "de": ") → Schritt BOM → Datei hochladen → Spalten prüfen (Comment, Designator, JLCPCB Part #) → JLCPCB setzt die Bauteile nach C-Nummer ein. Für die Bestückung braucht es noch eine CPL-Datei (Bauteilkoordinaten) aus dem Layoutprogramm"}
 {"uk": ") → скопіюйте токен.", "en": ") → copy the token.", "de": ") → kopieren Sie den Token."}
 {"uk": ")\" title=\"Видалити позицію\"", "en": ")\" title=\"Delete line\"", "de": ")\" title=\"Position löschen\""}
 {"uk": ")\" title=\"Видалити рядок\"", "en": ")\" title=\"Delete row\"", "de": ")\" title=\"Zeile löschen\""}
@@ -663,6 +664,7 @@
 {"uk": ". Загубили телефон — «🚫 Відключити»: ключ перестане діяти одразу.", "en": ". Lost the phone — «🚫 Disconnect»: the key stops working at once.", "de": ". Handy verloren — «🚫 Trennen»: der Schlüssel funktioniert sofort nicht mehr."}
 {"uk": ". Зазвичай", "en": ". Usually", "de": ". Normalerweise"}
 {"uk": ". Замовлення «{0}» — не закривається, доки не поїде все.", "en": ". Order “{0}” stays open until everything has shipped.", "de": ". Auftrag „{0}“ bleibt offen, bis alles versendet ist."}
+{"uk": ". Замовлення й оплату робите на сайті JLCPCB.", "en": ". You place and pay for the order on the JLCPCB website.", "de": ". Bestellung und Bezahlung erledigen Sie auf der JLCPCB-Website."}
 {"uk": ". Звірка з агендою — під пунктами агенди нижче (🤖).", "en": ". Agenda check — under the agenda items below (🤖).", "de": ". Abgleich mit der Agenda — unter den Agendapunkten unten (🤖)."}
 {"uk": ". Значки: 👁 перегляд · ➕ створення · ✏️ зміна · 🗑 видалення.", "en": ". Icons: 👁 view · ➕ create · ✏️ edit · 🗑 delete.", "de": ". Symbole: 👁 Ansehen · ➕ Anlegen · ✏️ Ändern · 🗑 Löschen."}
 {"uk": ". Зручно для щоденної роботи на телефоні.", "en": ". Convenient for everyday work on a phone.", "de": ". Praktisch für die tägliche Arbeit am Smartphone."}
@@ -1299,12 +1301,14 @@
 {"uk": "BOM (комплектація)", "en": "BOM (bill of materials)", "de": "BOM (Stückliste)"}
 {"uk": "BOM Mouser — там ціни, кошик Mouser і чернетка закупівлі.", "en": "Mouser BOM estimate: prices, Mouser cart and purchase order draft are there.", "de": "Mouser-BOM-Kalkulation: dort Preise, Mouser-Warenkorb und Bestellentwurf."}
 {"uk": "BOM від агента", "en": "BOM from the agent", "de": "BOM vom Agenten"}
+{"uk": "BOM для jlcpcb.com (монтаж PCB Assembly): перший рядок — назви колонок (JLCPCB Part #, Quantity, Comment, Designator, Manufacturer Part Number…), далі — деталі на тираж; не знайдені на JLCPCB — з MPN, JLCPCB спробує знайти їх сам", "en": "BOM for jlcpcb.com (PCB Assembly): the first row is the column names (JLCPCB Part #, Quantity, Comment, Designator, Manufacturer Part Number…), then the parts for the run; those not found on JLCPCB come with the MPN, JLCPCB will try to find them itself", "de": "BOM für jlcpcb.com (PCB Assembly): erste Zeile — Spaltennamen (JLCPCB Part #, Quantity, Comment, Designator, Manufacturer Part Number…), danach die Bauteile für die Auflage; bei JLCPCB nicht gefundene — mit MPN, JLCPCB versucht sie selbst zu finden"}
 {"uk": "BOM збережено, але ключа Mouser Search API ще немає — впишіть його в «🔌 Підключення Mouser» і натисніть «🔄 Перерахувати».", "en": "BOM saved, but there is no Mouser Search API key yet — enter it in «🔌 Mouser connection» and press «🔄 Recalculate».", "de": "BOM gespeichert, aber noch kein Mouser-Search-API-Schlüssel — tragen Sie ihn in «🔌 Mouser-Verbindung» ein und klicken Sie «🔄 Neu berechnen»."}
 {"uk": "BOM прочитано заново: {0} позицій.", "en": "BOM read again: {0} lines.", "de": "BOM neu eingelesen: {0} Positionen."}
 {"uk": "BOM товару", "en": "Product BOM", "de": "Artikel-BOM"}
 {"uk": "BOM товару {0}", "en": "BOM of product {0}", "de": "BOM des Artikels {0}"}
 {"uk": "BOM файл", "en": "BOM file", "de": "BOM-Datei"}
 {"uk": "BOM ще не завантажено.", "en": "BOM not uploaded yet.", "de": "BOM noch nicht hochgeladen."}
+{"uk": "BOM і компоненти", "en": "BOM and components", "de": "BOM und Bauteile"}
 {"uk": "BOM і розрахунок Mouser у вкладеннях: перегляд листа, чернетка або одразу зі своєї скриньки", "en": "BOM and Mouser estimate as attachments: preview the letter, save a draft or send right away from your mailbox", "de": "BOM und Mouser-Kalkulation als Anhang: Vorschau, Entwurf oder sofort aus Ihrem Postfach senden"}
 {"uk": "BOM і розрахунок {0} у вкладеннях: перегляд листа, чернетка або одразу зі своєї скриньки", "en": "BOM and {0} estimate as attachments: preview the letter, a draft or send right away from your mailbox", "de": "BOM und {0}-Kalkulation als Anhang: Vorschau, Entwurf oder sofort aus dem eigenen Postfach senden"}
 {"uk": "BOM-файл {0}", "en": "BOM file {0}", "de": "BOM-Datei {0}"}
@@ -1912,6 +1916,8 @@
 {"uk": "JLC-замовлення доставлено", "en": "JLC order delivered", "de": "JLC-Bestellung geliefert"}
 {"uk": "JLC-замовлення зроблено", "en": "JLC order placed", "de": "JLC-Bestellung aufgegeben"}
 {"uk": "JLC-замовлення проєкту (без закупівлі в Minerva)", "en": "Project JLC orders (without a purchase order in Minerva)", "de": "JLC-Bestellungen des Projekts (ohne Bestellung in Minerva)"}
+{"uk": "JLCPCB / LCSC C-номер (C25804), якщо відомий", "en": "JLCPCB / LCSC C number (C25804), if known", "de": "JLCPCB- / LCSC-C-Nummer (C25804), falls bekannt"}
+{"uk": "JLCPCB / LCSC C-номер з BOM", "en": "JLCPCB / LCSC C number from the BOM", "de": "JLCPCB- / LCSC-C-Nummer aus der BOM"}
 {"uk": "JLCPCB Developer Portal → App ID (числовий, наприклад 614741474579288066)", "en": "JLCPCB Developer Portal → App ID (numeric, e.g. 614741474579288066)", "de": "JLCPCB Developer Portal → App ID (numerisch, z. B. 614741474579288066)"}
 {"uk": "JLCPCB Developer Portal → Secret Key або Tokenization Key", "en": "JLCPCB Developer Portal → Secret Key or Tokenization Key", "de": "JLCPCB Developer Portal → Secret Key oder Tokenization Key"}
 {"uk": "JLCPCB Open API надає WIP лише для замовлень створених через API.", "en": "The JLCPCB Open API provides WIP only for orders created via the API.", "de": "Die JLCPCB Open API liefert WIP nur für Bestellungen, die über die API erstellt wurden."}
@@ -1938,6 +1944,7 @@
 {"uk": "JLCPCB і прив'яжіть його в кроці «7. Замовлення».", "en": "JLCPCB and link it in step «7. Order».", "de": "JLCPCB und verknüpfen Sie sie in Schritt «7. Bestellung»."}
 {"uk": "JLCPCB — Активні замовлення: {0}", "en": "JLCPCB — Active orders: {0}", "de": "JLCPCB — Aktive Bestellungen: {0}"}
 {"uk": "JLCPCB — активних замовлень немає.", "en": "JLCPCB — no active orders.", "de": "JLCPCB — keine aktiven Bestellungen."}
+{"uk": "JLCPCB: {0} / {1} номерів", "en": "JLCPCB: {0} / {1} numbers", "de": "JLCPCB: {0} / {1} Nummern"}
 {"uk": "JLCPCB: замовлення відправлено / доставлено", "en": "JLCPCB: order shipped / delivered", "de": "JLCPCB: Bestellung versandt / zugestellt"}
 {"uk": "JLCPCB: не знайдено", "en": "JLCPCB: not found", "de": "JLCPCB: nicht gefunden"}
 {"uk": "JLCPCB: немає", "en": "JLCPCB: none", "de": "JLCPCB: keins"}
@@ -3112,6 +3119,7 @@
 {"uk": "lines — список позицій BOM", "en": "lines — list of BOM lines", "de": "lines — Liste der BOM-Positionen"}
 {"uk": "lines: очікується список позицій.", "en": "lines: a list of lines is expected.", "de": "lines: Erwartet wird eine Liste von Positionen."}
 {"uk": "lines[{0}] — об'єкт", "en": "lines[{0}] — an object", "de": "lines[{0}] — ein Objekt"}
+{"uk": "lines[{0}].jlcpcb_pn — C-номер JLCPCB / LCSC (C25804)", "en": "lines[{0}].jlcpcb_pn — a JLCPCB / LCSC C number (C25804)", "de": "lines[{0}].jlcpcb_pn — eine JLCPCB- / LCSC-C-Nummer (C25804)"}
 {"uk": "lines[{0}].qty — число", "en": "lines[{0}].qty — a number", "de": "lines[{0}].qty — eine Zahl"}
 {"uk": "lines[{0}]: кількість {1} менша за вже отриману {2}.", "en": "lines[{0}]: quantity {1} is less than the quantity already received ({2}).", "de": "lines[{0}]: Menge {1} ist kleiner als die bereits erhaltene Menge ({2})."}
 {"uk": "lines[{0}]: очікується об'єкт.", "en": "lines[{0}]: an object is expected.", "de": "lines[{0}]: Erwartet wird ein Objekt."}
@@ -3119,6 +3127,7 @@
 {"uk": "lines[{0}]: позиція повторюється — однаковий артикул кількома рядками передавайте з різними line_id.", "en": "lines[{0}]: the line is repeated — send the same SKU in several rows with different line_id values.", "de": "lines[{0}]: Die Position kommt mehrfach vor — übermitteln Sie dieselbe Artikelnummer in mehreren Zeilen mit unterschiedlichen line_id."}
 {"uk": "lines[{0}]: позиції немає в замовленні.", "en": "lines[{0}]: the line is not in the order.", "de": "lines[{0}]: Die Position ist nicht in der Bestellung enthalten."}
 {"uk": "lines[{0}]: потрібен mpn, mouser_pn або sku", "en": "lines[{0}]: mpn, mouser_pn or sku required", "de": "lines[{0}]: mpn, mouser_pn oder sku erforderlich"}
+{"uk": "lines[{0}]: потрібен mpn, mouser_pn, jlcpcb_pn, sku або description", "en": "lines[{0}]: mpn, mouser_pn, jlcpcb_pn, sku or description is required", "de": "lines[{0}]: mpn, mouser_pn, jlcpcb_pn, sku oder description ist erforderlich"}
 {"uk": "lines[{0}]: потрібен mpn, value або lcsc", "en": "lines[{0}]: mpn, value or lcsc required", "de": "lines[{0}]: mpn, value oder lcsc erforderlich"}
 {"uk": "lines[{0}]: потрібен sku або line_id.", "en": "lines[{0}]: sku or line_id is required.", "de": "lines[{0}]: sku oder line_id ist erforderlich."}
 {"uk": "local_docs_path не вказано", "en": "local_docs_path is not set", "de": "local_docs_path ist nicht angegeben"}
@@ -4140,6 +4149,7 @@
 {"uk": "«{0}» після «{1}» — вийшло б коло: «{2}» уже йде після нього", "en": "«{0}» after «{1}» — that would be a loop: «{2}» already comes after it", "de": "«{0}» nach «{1}» — das wäre ein Kreis: «{2}» kommt bereits danach"}
 {"uk": "«{0}» у календарі Minerva: {1} подій.", "en": "“{0}” in the Minerva calendar: {1} events.", "de": "„{0}“ im Minerva-Kalender: {1} Termine."}
 {"uk": "«{0}» уже йде після цього кроку — вийшло б коло", "en": "“{0}” already comes after this step — that would create a loop", "de": "„{0}“ kommt bereits nach diesem Schritt — das ergäbe einen Kreis"}
+{"uk": "«{0}» уже на {1}.", "en": "“{0}” is already on {1}.", "de": "„{0}“ ist schon bei {1}."}
 {"uk": "«{0}» успішно опубліковано на DigiKey. Product ID: {1} | Offer ID: {2}", "en": "“{0}” was successfully published on DigiKey. Product ID: {1} | Offer ID: {2}", "de": "„{0}“ wurde erfolgreich auf DigiKey veröffentlicht. Product ID: {1} | Offer ID: {2}"}
 {"uk": "«{0}» — колонки", "en": "“{0}” — columns", "de": "„{0}“ – Spalten"}
 {"uk": "«{0}» — кількість ≥ 1 і ціна > 0", "en": "“{0}” — quantity ≥ 1 and price > 0", "de": "„{0}“ — Menge ≥ 1 und Preis > 0"}
@@ -5497,6 +5507,7 @@
 {"uk": "Бюджет AI вичерпано або немає відповіді.", "en": "The AI budget is exhausted or there is no response.", "de": "Das KI-Budget ist erschöpft oder es gibt keine Antwort."}
 {"uk": "Бюджет AI вичерпано на цей місяць.", "en": "The AI budget for this month has been used up.", "de": "Das KI-Budget für diesen Monat ist aufgebraucht."}
 {"uk": "Бюджет цього місяця", "en": "This month's budget", "de": "Budget dieses Monats"}
+{"uk": "Бібліотека JLCPCB (Basic / Preferred — без доплати при монтажі, Extended — ще плата за котушку) і корпус", "en": "JLCPCB library (Basic / Preferred — no assembly surcharge, Extended — plus a reel fee) and package", "de": "JLCPCB-Bibliothek (Basic / Preferred — kein Bestückungsaufpreis, Extended — zusätzlich Rollengebühr) und Gehäuse"}
 {"uk": "Бібліотека QR не завантажилась — перевірте інтернет.", "en": "The QR library did not load — check the internet connection.", "de": "Die QR-Bibliothek wurde nicht geladen — Internetverbindung prüfen."}
 {"uk": "Бібліотека контурів не завантажилась — знімайте «📷 Фото з камери».", "en": "The outline library did not load — use «📷 Photo from camera».", "de": "Die Umriss-Bibliothek wurde nicht geladen — nutzen Sie «📷 Foto mit Kamera»."}
 {"uk": "Бібліотека контурів не завантажилась — перевірте інтернет.", "en": "The outline library did not load — check the internet connection.", "de": "Die Umriss-Bibliothek wurde nicht geladen — Internetverbindung prüfen."}
@@ -5934,9 +5945,11 @@
 {"uk": "Вибрати — «↪ Переслати колезі»", "en": "Select — «↪ Forward to a colleague»", "de": "Auswählen — «↪ An Kollegen weiterleiten»"}
 {"uk": "Вибрати — поділитись разом з іншими", "en": "Select — share together with others", "de": "Auswählen — gemeinsam mit anderen teilen"}
 {"uk": "Вибір Incoterm DDP автоматично ставить «Мито: Відправник».", "en": "Selecting Incoterm DDP automatically sets “Duty: Sender”.", "de": "Die Auswahl von Incoterm DDP setzt automatisch „Zoll: Absender“."}
+{"uk": "Вибір деталей (Mouser / DigiKey / JLCPCB)", "en": "Part choices (Mouser / DigiKey / JLCPCB)", "de": "Bauteilauswahlen (Mouser / DigiKey / JLCPCB)"}
 {"uk": "Вибір деталей JLCPCB", "en": "JLCPCB part choices", "de": "JLCPCB-Bauteilauswahl"}
 {"uk": "Вибір деталей Mouser", "en": "Mouser part choices", "de": "Auswahl der Mouser-Teile"}
 {"uk": "Вибір деталей Mouser / DigiKey", "en": "Mouser / DigiKey part choices", "de": "Teileauswahlen Mouser / DigiKey"}
+{"uk": "Вибір деталі (Mouser / DigiKey / JLCPCB)", "en": "Part choice (Mouser / DigiKey / JLCPCB)", "de": "Bauteilauswahl (Mouser / DigiKey / JLCPCB)"}
 {"uk": "Вибір деталі JLCPCB", "en": "JLCPCB part choice", "de": "JLCPCB-Bauteilauswahl"}
 {"uk": "Вибір деталі Mouser", "en": "Mouser part choice", "de": "Auswahl des Mouser-Teils"}
 {"uk": "Вибір деталі Mouser / DigiKey", "en": "Mouser / DigiKey part choice", "de": "Teileauswahl Mouser / DigiKey"}
@@ -7489,6 +7502,8 @@
 {"uk": "Де дешевше", "en": "Where it is cheaper", "de": "Wo günstiger"}
 {"uk": "Де дешевше (з оцінкою #{0}, ціни {1} — як збережено)", "en": "Where it is cheaper (against estimate #{0}, {1} prices — as saved)", "de": "Wo es günstiger ist (gegenüber Kalkulation #{0}, Preise von {1} — wie gespeichert)"}
 {"uk": "Де дешевше кожна позиція й увесь тираж: {0} проти {1}", "en": "Where each line and the whole run is cheaper: {0} vs {1}", "de": "Wo jede Position und die ganze Losgröße günstiger ist: {0} ggü. {1}"}
+{"uk": "Де дешевше: {0} ↔ {1}", "en": "Where cheaper: {0} ↔ {1}", "de": "Wo günstiger: {0} ↔ {1}"}
+{"uk": "Де дешевше: {0} ↔ {1} (оцінка #{2} — ціни {3} як збережено)", "en": "Where cheaper: {0} ↔ {1} (estimate #{2} — {3} prices as saved)", "de": "Wo günstiger: {0} ↔ {1} (Kalkulation #{2} — Preise {3} wie gespeichert)"}
 {"uk": "Де змінити", "en": "Where to change", "de": "Wo ändern"}
 {"uk": "Де знаходиться", "en": "Where to find it", "de": "Wo zu finden"}
 {"uk": "Де кнопки", "en": "Where the buttons are", "de": "Wo die Schaltflächen sind"}
@@ -7503,7 +7518,9 @@
 {"uk": "Де шукати", "en": "Where to search", "de": "Wo suchen"}
 {"uk": "Де шукати деталі", "en": "Where to search for parts", "de": "Wo nach Teilen suchen"}
 {"uk": "Де шукати деталі: [\"mouser\"] (за замовчуванням), [\"digikey\"] або обидві — тоді окрема оцінка на кожній і порівняння «де дешевше»", "en": "Where to search for parts: [\"mouser\"] (default), [\"digikey\"] or both — then a separate estimate on each and a “where is it cheaper” comparison", "de": "Wo nach Teilen suchen: [\"mouser\"] (Standard), [\"digikey\"] oder beide – dann je eine eigene Kalkulation und ein Vergleich „wo günstiger“"}
+{"uk": "Де шукати деталі: [\"mouser\"] (за замовчуванням), [\"digikey\"], [\"jlcpcb\"] або кілька — тоді окрема оцінка на кожній і порівняння «де дешевше» першої з кожною іншою. JLCPCB: після пошуку Minerva сама підставляє «✓ такі самі» аналоги для позицій без деталі, без MPN і тих, яких JLCPCB не продає; ⏳ передзамовлення — JLCPCB докупить", "en": "Where to search for parts: [\"mouser\"] (default), [\"digikey\"], [\"jlcpcb\"] or several — then a separate estimate on each and a \"where is it cheaper\" comparison of the first with each other one. JLCPCB: after the search Minerva itself puts in \"✓ same\" alternatives for lines without a part, without an MPN and those JLCPCB no longer sells; ⏳ pre-order — JLCPCB will buy it in", "de": "Wo Bauteile suchen: [\"mouser\"] (Standard), [\"digikey\"], [\"jlcpcb\"] oder mehrere — dann je eine eigene Kalkulation und der Vergleich „wo günstiger“ der ersten mit jeder anderen. JLCPCB: nach der Suche setzt Minerva selbst „✓ gleiche“ Alternativen für Positionen ohne Bauteil, ohne MPN und solche, die JLCPCB nicht mehr verkauft; ⏳ Vorbestellung — JLCPCB kauft es zu"}
 {"uk": "Де шукати: mouser (за замовчуванням) або digikey", "en": "Where to search: mouser (default) or digikey", "de": "Wo suchen: mouser (Standard) oder digikey"}
+{"uk": "Де шукати: mouser (за замовчуванням), digikey або jlcpcb (деталі для монтажу на JLCPCB, USD; C-номер; Basic / Preferred — без доплати, Extended — ще плата за котушку)", "en": "Where to search: mouser (default), digikey or jlcpcb (parts for assembly at JLCPCB, USD; C number; Basic / Preferred — no surcharge, Extended — plus a reel fee)", "de": "Wo suchen: mouser (Standard), digikey oder jlcpcb (Bauteile für die Bestückung bei JLCPCB, USD; C-Nummer; Basic / Preferred — ohne Aufpreis, Extended — zusätzlich eine Rollengebühr)"}
 {"uk": "Деактивувати на DigiKey (dk_is_active=False)", "en": "Deactivate on DigiKey (dk_is_active=False)", "de": "Auf DigiKey deaktivieren (dk_is_active=False)"}
 {"uk": "Дедлайн", "en": "Deadline", "de": "Frist"}
 {"uk": "Дедлайн бачите лише ви; назва піде й у ваші підписки календаря (Google / Outlook), якщо вони є.", "en": "Only you see the deadline; its title also goes to your calendar subscriptions (Google / Outlook), if any.", "de": "Nur Sie sehen die Frist; der Titel geht auch in Ihre Kalenderabos (Google / Outlook), falls vorhanden."}
@@ -7573,6 +7590,7 @@
 {"uk": "Деталі", "en": "Details", "de": "Details"}
 {"uk": "Деталі / скрипт", "en": "Details / script", "de": "Details / Skript"}
 {"uk": "Деталі JLCPCB", "en": "JLCPCB parts", "de": "JLCPCB-Bauteile"}
+{"uk": "Деталі бібліотеки монтажу JLCPCB: Basic / Preferred уже стоять в автоматах, Extended — ставлять окремо, за кожну унікальну Extended-деталь JLCPCB бере ще плату за завантаження котушки", "en": "Parts of the JLCPCB assembly library: Basic / Preferred are already loaded in the machines, Extended are loaded separately — for each unique Extended part JLCPCB charges an extra reel loading fee", "de": "Bauteile der JLCPCB-Bestückungsbibliothek: Basic / Preferred sind schon in den Automaten, Extended werden extra gerüstet — für jedes einzelne Extended-Bauteil berechnet JLCPCB zusätzlich eine Rüstgebühr für die Rolle"}
 {"uk": "Деталі в консолі браузера (F12 → Console)", "en": "Details in the browser console (F12 → Console)", "de": "Details in der Browserkonsole (F12 → Console)"}
 {"uk": "Деталі відправлення", "en": "Shipment details", "de": "Sendungsdetails"}
 {"uk": "Деталі за C-номером і «My Parts» — офіційний Open API (розділ", "en": "Parts by C number and «My Parts» — official Open API (the", "de": "Bauteile nach C-Nummer und «My Parts» — offizielle Open API (der Bereich"}
@@ -7703,6 +7721,7 @@
 {"uk": "Для рахунку й оплати — сума документа.", "en": "For an invoice or payment — the document amount.", "de": "Für Rechnung und Zahlung — der Betrag des Dokuments."}
 {"uk": "Для сайту", "en": "For the website", "de": "Für die Website"}
 {"uk": "Для сайту DigiKey", "en": "For the DigiKey website", "de": "Für die DigiKey-Website"}
+{"uk": "Для сайту JLCPCB", "en": "For the JLCPCB website", "de": "Für die JLCPCB-Website"}
 {"uk": "Для сайту Mouser", "en": "For the Mouser website", "de": "Für die Mouser-Website"}
 {"uk": "Для товарів", "en": "For products", "de": "Für Artikel"}
 {"uk": "Для цих валют немає курсу в «Налаштуваннях цін» магазину — суми не додано", "en": "There is no exchange rate for these currencies in the shop’s “Price settings” — the amounts were not added", "de": "Für diese Währungen gibt es in den „Preiseinstellungen“ des Webshops keinen Wechselkurs — die Beträge wurden nicht addiert"}
@@ -10625,6 +10644,8 @@
 {"uk": "Ключі API → новий ключ з правами", "en": "API keys → new key with permissions", "de": "API-Schlüssel → neuer Schlüssel mit Berechtigungen"}
 {"uk": "Ключі Google / Microsoft", "en": "Google / Microsoft keys", "de": "Google-/Microsoft-Schlüssel"}
 {"uk": "Ключі Mouser API", "en": "Mouser API keys", "de": "Mouser-API-Schlüssel"}
+{"uk": "Ключі Open API, пошук деталей на сайті", "en": "Open API keys, part search on the website", "de": "Open-API-Schlüssel, Bauteilsuche auf der Website"}
+{"uk": "Ключі Search API і Cart / Order API", "en": "Search API and Cart / Order API keys", "de": "Schlüssel für Search API und Cart / Order API"}
 {"uk": "Ключі для RAG-ПК", "en": "Keys for the RAG PC", "de": "Schlüssel für den RAG-PC"}
 {"uk": "Ключі для RAG-ПК (наради)", "en": "Keys for the RAG PC (meetings)", "de": "Schlüssel für den RAG-PC (Besprechungen)"}
 {"uk": "Ключі доступу для ботів та інтеграцій", "en": "Access keys for bots and integrations", "de": "Zugriffsschlüssel für Bots und Integrationen"}
@@ -10819,6 +10840,7 @@
 {"uk": "Кожен отримає свій лист (не копію чужого) — відповіді Minerva знайде сама й покаже на сторінці запиту. Уже надісланих зняти не можна. Наведіть на назву — фото візитки; клік на назву — дані постачальника праворуч.", "en": "Everyone gets their own e-mail (not a copy of someone else's) — Minerva finds the replies itself and shows them on the request page. Already sent ones cannot be removed. Hover over a name — business card photo; click a name — supplier data on the right.", "de": "Jeder bekommt seine eigene E-Mail (keine Kopie einer fremden) — Antworten findet Minerva selbst und zeigt sie auf der Anfrageseite. Bereits gesendete lassen sich nicht entfernen. Name überfahren — Visitenkartenfoto; Klick auf den Namen — Lieferantendaten rechts."}
 {"uk": "Кожен отримає свій лист (своє привітання) — перегляньте будь-кого вгорі.", "en": "Everyone gets their own e-mail (their own greeting) — view anyone above.", "de": "Jeder bekommt seine eigene E-Mail (eigene Anrede) — oben jeden ansehen."}
 {"uk": "Кожен покупець веб-магазину (і гість) отримує Kundennummer з першим замовленням або реєстрацією — одну на клієнта CRM, спільну для всіх магазинів. Номери документів замовлень з сайту: PO", "en": "Every web shop customer (and guest) receives a Kundennummer with their first order or registration — one per CRM customer, shared by all shops. Document numbers for orders from the site: PO", "de": "Jeder Webshop-Kunde (und Gast) erhält mit dem ersten Auftrag oder der Registrierung eine Kundennummer — eine pro CRM-Kunde, gemeinsam für alle Shops. Dokumentnummern der Aufträge von der Website: PO"}
+{"uk": "Кожен пошук — запит до пошуку jlcpcb.com (не частіше раз на секунду): склад JLCPCB і деталі, які JLCPCB докупить (⏳ передзамовлення).", "en": "Each search is a request to the jlcpcb.com search (at most once a second): JLCPCB stock and parts JLCPCB will buy in (⏳ pre-order).", "de": "Jede Suche ist eine Anfrage an die Suche von jlcpcb.com (höchstens einmal pro Sekunde): JLCPCB-Lager und Bauteile, die JLCPCB zukauft (⏳ Vorbestellung)."}
 {"uk": "Кожен пошук — один запит ProductSearch DigiKey (ліміт 120 на хвилину, 1000 на день).", "en": "Each search is one DigiKey ProductSearch request (limit 120 per minute, 1000 per day).", "de": "Jede Suche ist eine DigiKey-ProductSearch-Abfrage (Limit 120 pro Minute, 1000 pro Tag)."}
 {"uk": "Кожен пошук — один запит Search API (ліміт Mouser 30 на хвилину, 1000 на день).", "en": "Each search is one Search API call (Mouser limit 30 per minute, 1000 per day).", "de": "Jede Suche ist eine Search-API-Abfrage (Mouser-Limit 30 pro Minute, 1000 pro Tag)."}
 {"uk": "Кожен раз при синхронізації", "en": "Every time on synchronization", "de": "Bei jeder Synchronisierung"}
@@ -12352,6 +12374,7 @@
 {"uk": "На developer.dhl.com перевір статус API у своєму App: має бути Aktiviert, а не Pending.", "en": "On developer.dhl.com check the API status in your App: it must be Aktiviert, not Pending.", "de": "Prüfen Sie auf developer.dhl.com den API-Status in Ihrer App: Er muss Aktiviert lauten, nicht Pending."}
 {"uk": "На mouser.de: «Konto & Bestellungen»", "en": "On mouser.de: “Konto & Bestellungen”", "de": "Auf mouser.de: „Konto & Bestellungen“"}
 {"uk": "На supplier.digikey.com не налаштовано жодного способу доставки.", "en": "No shipping method is set up on supplier.digikey.com.", "de": "Auf supplier.digikey.com ist keine Versandart eingerichtet."}
+{"uk": "На {0}: замовлення плати з монтажем (", "en": "On {0}: a board order with assembly (", "de": "Auf {0}: Leiterplattenauftrag mit Bestückung ("}
 {"uk": "На {0}: увійдіть", "en": "On {0}: sign in", "de": "Auf {0}: anmelden"}
 {"uk": "На «{0}» лежить {1} «{2}», перемістити {3} не можна.", "en": "«{0}» holds {1} of «{2}», cannot move {3}.", "de": "In «{0}» liegen {1} «{2}», {3} können nicht umgelagert werden."}
 {"uk": "На «{0}» лише {1} {2} — зібрані вже продано чи переміщено. Скасувати збірку {3} шт. не можна: виправте «Коригуванням».", "en": "Only {1} {2} at “{0}” — the assembled ones were already sold or moved. The assembly of {3} pcs cannot be undone: correct it with an “Adjustment”.", "de": "Auf „{0}“ nur {1} {2} — die montierten sind bereits verkauft oder umgelagert. Die Montage von {3} Stk. lässt sich nicht rückgängig machen: per „Korrektur“ berichtigen."}
@@ -12389,6 +12412,7 @@
 {"uk": "На склад {0}: {1} × {2}", "en": "Into warehouse {0}: {1} × {2}", "de": "Ins Lager {0}: {1} × {2}"}
 {"uk": "На складі", "en": "In stock", "de": "Auf Lager"}
 {"uk": "На складі (точно)", "en": "In stock (exact)", "de": "Auf Lager (exakt)"}
+{"uk": "На складі JLCPCB зараз немає — JLCPCB докупить деталь під замовлення (передзамовлення): довше, ціна може змінитись", "en": "Not in JLCPCB stock right now — JLCPCB will buy the part in for the order (pre-order): takes longer, the price may change", "de": "Derzeit nicht auf Lager bei JLCPCB — JLCPCB kauft das Bauteil für den Auftrag zu (Vorbestellung): dauert länger, der Preis kann sich ändern"}
 {"uk": "На складі Minerva ціни немає", "en": "No price in Minerva stock", "de": "Im Minerva-Lager ist kein Preis hinterlegt"}
 {"uk": "На складі Mouser", "en": "Mouser stock", "de": "Lager bei Mouser"}
 {"uk": "На складі Mouser менше, ніж треба хоча б на один тираж — решта прийде за строком поставки", "en": "Mouser has less in stock than needed for at least one run — the rest comes after the lead time", "de": "Mouser hat für mindestens eine Auflage zu wenig auf Lager — der Rest kommt nach der Lieferzeit"}
@@ -13831,6 +13855,7 @@
 {"uk": "Нове відправлення, у якому ви вкажете, скільки чого лежить у коробці; решта замовлення лишиться відкритою.", "en": "A new shipment where you enter how much of each item is in the box; the rest of the order stays open.", "de": "Neue Sendung, in der Sie angeben, wie viel von jeder Position im Karton ist; der Rest des Auftrags bleibt offen."}
 {"uk": "Нове завдання з тією самою інструкцією", "en": "A new task with the same instruction", "de": "Eine neue Aufgabe mit derselben Anweisung"}
 {"uk": "Нове замовлення", "en": "New order", "de": "Neuer Auftrag"}
+{"uk": "Нове замовлення JLCPCB", "en": "New JLCPCB order", "de": "Neuer JLCPCB-Auftrag"}
 {"uk": "Нове замовлення JLCPCB (чернетка)", "en": "New JLCPCB order (draft)", "de": "Neue JLCPCB-Bestellung (Entwurf)"}
 {"uk": "Нове замовлення JLCPCB по кроках", "en": "New JLCPCB order step by step", "de": "Neue JLCPCB-Bestellung Schritt für Schritt"}
 {"uk": "Нове замовлення {0}", "en": "New order {0}", "de": "Neue Bestellung {0}"}
@@ -14939,6 +14964,7 @@
 {"uk": "Пакування", "en": "Packaging", "de": "Verpackung"}
 {"uk": "Пакування / доставка", "en": "Packing / delivery", "de": "Verpackung / Lieferung"}
 {"uk": "Пакування DigiKey", "en": "DigiKey packaging", "de": "DigiKey-Verpackung"}
+{"uk": "Пакування {0}", "en": "{0} packaging", "de": "Verpackung {0}"}
 {"uk": "Пакування й доставка", "en": "Packaging and shipping", "de": "Verpackung und Versand"}
 {"uk": "Пакування і доставка", "en": "Packaging and shipping", "de": "Verpackung und Versand"}
 {"uk": "Палестина", "en": "Palestine", "de": "Palästina"}
@@ -15280,6 +15306,7 @@
 {"uk": "Передати файл за посиланням з upload_link (без ключа, діє 30 хв)", "en": "Upload a file via an upload_link link (no key, valid for 30 min)", "de": "Datei über einen upload_link-Link übergeben (ohne Schlüssel, 30 Min. gültig)"}
 {"uk": "Передати файл у Minerva → посилання upload:N (вкласти в лист, покласти до замовлення)", "en": "Upload a file to Minerva → reference upload:N (attach to an e-mail, add to an order)", "de": "Datei an Minerva übergeben → Verweis upload:N (an eine E-Mail anhängen, zum Auftrag legen)"}
 {"uk": "Передає замовлення постачальнику із зовнішньої CRM: створює або оновлює закупівлю й позиції (постачальник — за назвою чи email, нового створює).", "en": "Transfers a supplier order from an external CRM: creates or updates the purchase order and lines (supplier — by name or email, creates a new one if needed).", "de": "Übergibt eine Lieferantenbestellung aus einem externen CRM: legt die Bestellung und Positionen an oder aktualisiert sie (Lieferant — nach Name oder E-Mail, bei Bedarf wird ein neuer angelegt)."}
+{"uk": "Передзамовлення: {0} поз. — JLCPCB докупить, довше.", "en": "Pre-order: {0} lines — JLCPCB will buy them in, takes longer.", "de": "Vorbestellung: {0} Pos. — JLCPCB kauft sie zu, dauert länger."}
 {"uk": "Передоплата (Vorkasse)", "en": "Prepayment (Vorkasse)", "de": "Vorkasse"}
 {"uk": "Передоплата (Vorkasse) і рахунок — без Stripe: коли прийде переказ, натисніть «💶 Оплачено» в рядку (інший стан — у списку поруч), як у картці замовлення. Нижче — лише спроби онлайн-оплати Stripe.", "en": "Prepayment (Vorkasse) and invoice — without Stripe: when the transfer arrives, click «💶 Paid» in the row (another status — in the list next to it), as in the order card. Below — only Stripe online payment attempts.", "de": "Vorkasse und Rechnung — ohne Stripe: Wenn die Überweisung eingeht, in der Zeile «💶 Bezahlt» klicken (anderer Status — in der Liste daneben), wie in der Bestellkarte. Unten — nur Stripe-Onlinezahlungen."}
 {"uk": "Передоплата (Vorkasse) і рахунок — без Stripe: коли прийде переказ, поставте в замовленні «Статус оплати» → «Оплачено». Нижче — лише спроби онлайн-оплати Stripe.", "en": "Prepayment (Vorkasse) and invoice — without Stripe: when the transfer arrives, set “Payment status” → “Paid” in the order. Below — only Stripe online payment attempts.", "de": "Vorkasse und Rechnung — ohne Stripe: Wenn die Überweisung eingeht, im Auftrag „Zahlungsstatus“ → „Bezahlt“ setzen. Unten — nur Online-Zahlungsversuche über Stripe."}
@@ -17388,6 +17415,7 @@
 {"uk": "Підключати програму можуть лише співробітники Minerva.", "en": "Only Minerva staff can connect the app.", "de": "Nur Minerva-Mitarbeiter können die App verbinden."}
 {"uk": "Підключений календар", "en": "Connected calendar", "de": "Verbundener Kalender"}
 {"uk": "Підключення", "en": "Connection", "de": "Verbindung"}
+{"uk": "Підключення (ключі API)", "en": "Connection (API keys)", "de": "Verbindung (API-Schlüssel)"}
 {"uk": "Підключення DigiKey", "en": "DigiKey connection", "de": "DigiKey-Verbindung"}
 {"uk": "Підключення Mouser", "en": "Mouser connection", "de": "Mouser-Verbindung"}
 {"uk": "Підключення OAuth", "en": "OAuth connection", "de": "OAuth-Verbindung"}
@@ -20048,6 +20076,7 @@
 {"uk": "Той самий BOM", "en": "Same BOM", "de": "Gleiche BOM"}
 {"uk": "Той самий BOM на інших платформах", "en": "Same BOM on other platforms", "de": "Gleiche BOM auf anderen Plattformen"}
 {"uk": "Той самий BOM на іншій платформі", "en": "The same BOM on another platform", "de": "Dieselbe Stückliste auf einer anderen Plattform"}
+{"uk": "Той самий BOM ще на JLCPCB (деталі для монтажу)", "en": "The same BOM also on JLCPCB (parts for assembly)", "de": "Dieselbe BOM auch bei JLCPCB (Bauteile für die Bestückung)"}
 {"uk": "Той самий BOM ще на {0} — окрема оцінка, шукаю деталі. «⚖️ Порівняти платформи» — угорі сторінки, коли пошук закінчиться.", "en": "The same BOM also on {0} — a separate estimate, searching for parts. “⚖️ Compare platforms” is at the top of the page once the search is done.", "de": "Dieselbe Stückliste auch auf {0} — eine eigene Kalkulation, suche Teile. „⚖️ Plattformen vergleichen“ — oben auf der Seite, sobald die Suche fertig ist."}
 {"uk": "Той самий BOM ще на іншій платформі (Mouser ↔ DigiKey)", "en": "The same BOM also on another platform (Mouser ↔ DigiKey)", "de": "Dieselbe Stückliste auch auf einer anderen Plattform (Mouser ↔ DigiKey)"}
 {"uk": "Той самий BOM ще на іншій платформі — окремих оцінок: {0}, шукаю деталі. Перемикач і «⚖️ Порівняти платформи» — угорі сторінки оцінки.", "en": "The same BOM also on another platform — separate estimates: {0}, searching for parts. The switch and “⚖️ Compare platforms” are at the top of the estimate page.", "de": "Dieselbe Stückliste auch auf einer anderen Plattform — eigene Kalkulationen: {0}, suche Teile. Umschalter und „⚖️ Plattformen vergleichen“ — oben auf der Kalkulationsseite."}
@@ -21385,6 +21414,7 @@
 {"uk": "Ціни та закупівля", "en": "Prices and purchasing", "de": "Preise und Einkauf"}
 {"uk": "Ціни — автооновлення з Minerva", "en": "Prices — auto-update from Minerva", "de": "Preise — automatische Aktualisierung aus Minerva"}
 {"uk": "Ціни — вручну («Ціни з: вручну»)", "en": "Prices — manual (“Prices from: manual”)", "de": "Preise — manuell („Preise aus: manuell“)"}
+{"uk": "Ціни — деталі для монтажу на JLCPCB, у USD. Basic / Preferred: {0} поз. · Extended: {1} поз.", "en": "Prices are parts for assembly at JLCPCB, in USD. Basic / Preferred: {0} lines · Extended: {1} lines", "de": "Preise — Bauteile für die Bestückung bei JLCPCB, in USD. Basic / Preferred: {0} Pos. · Extended: {1} Pos."}
 {"uk": "Ціни — як пише постачальник, у його валюті", "en": "Prices as the supplier writes them, in their currency", "de": "Preise wie vom Lieferanten angegeben, in seiner Währung"}
 {"uk": "Ціни ← Minerva", "en": "Prices ← Minerva", "de": "Preise ← Minerva"}
 {"uk": "Ціни, час доставки, DHL Express трекінг", "en": "Prices, delivery time, DHL Express tracking", "de": "Preise, Lieferzeit, DHL-Express-Sendungsverfolgung"}
@@ -22851,6 +22881,7 @@
 {"uk": "вимкнено ({0})", "en": "disabled ({0})", "de": "deaktiviert ({0})"}
 {"uk": "вимкнено (за бажанням)", "en": "disabled (optional)", "de": "deaktiviert (optional)"}
 {"uk": "вимкнено (режим «Вимкнено»)", "en": "disabled (“Disabled” mode)", "de": "deaktiviert (Modus „Deaktiviert“)"}
+{"uk": "вимкнено «Пошук деталей на сайті JLCPCB» — «⚙️ Налаштування JLCPCB»", "en": "“Part search on the JLCPCB website” is off — “⚙️ JLCPCB settings”", "de": "„Bauteilsuche auf der JLCPCB-Website“ ist aus — „⚙️ JLCPCB-Einstellungen“"}
 {"uk": "вимкнено в налаштуваннях askDANTE", "en": "disabled in the askDANTE settings", "de": "in den askDANTE-Einstellungen deaktiviert"}
 {"uk": "вимкнено галочкою «Надсилається»", "en": "turned off with the «Being sent» checkbox", "de": "mit dem Häkchen „Wird gesendet“ ausgeschaltet"}
 {"uk": "вимкнено для всіх: «⚙️ Налаштування AI» → «🔒 Дозволи» → «{0}»", "en": "disabled for everyone: “⚙️ AI settings” → “🔒 Permissions” → “{0}”", "de": "für alle deaktiviert: „⚙️ KI-Einstellungen“ → „🔒 Berechtigungen“ → „{0}“"}
@@ -25801,6 +25832,8 @@
 {"uk": "передати файл", "en": "upload a file", "de": "Datei übergeben"}
 {"uk": "передати файл за посиланням", "en": "upload a file via a link", "de": "Datei über einen Link übergeben"}
 {"uk": "передача закупівлі", "en": "purchase order transfer", "de": "Übergabe einer Bestellung"}
+{"uk": "передзамовлення", "en": "pre-order", "de": "Vorbestellung"}
+{"uk": "передзамовлення JLCPCB", "en": "JLCPCB pre-order", "de": "JLCPCB-Vorbestellung"}
 {"uk": "перезавантажити сторінку.", "en": "reload the page.", "de": "die Seite neu laden."}
 {"uk": "перезаписані", "en": "overwritten", "de": "überschrieben"}
 {"uk": "перезапише поточні документи/зображення.", "en": "will overwrite the current documents/images.", "de": "überschreibt die aktuellen Dokumente/Bilder."}
@@ -26247,6 +26280,7 @@
 {"uk": "при збереженні замовлення через Django signals. Примусова синхронізація — кнопка", "en": "when an order is saved, via Django signals. Forced sync — the button", "de": "beim Speichern eines Auftrags über Django-Signals. Erzwungene Synchronisierung — die Schaltfläche"}
 {"uk": "при збоях DigiKey API.", "en": "on DigiKey API failures.", "de": "bei Ausfällen der DigiKey-API."}
 {"uk": "при збігу source + order_number — пропустити або оновити (вибір у wizard).", "en": "on a match of source + order_number — skip or update (chosen in the wizard).", "de": "bei Übereinstimmung von source + order_number — überspringen oder aktualisieren (Auswahl im Assistenten)."}
+{"uk": "при монтажі ще ≈ ${0} за кожну, у суми вище не входить", "en": "plus ≈ ${0} each at assembly, not included in the totals above", "de": "bei der Bestückung zusätzlich ≈ ${0} je Bauteil, nicht in den Summen oben enthalten"}
 {"uk": "при наведенні на Артикул або значок 📄 показує фото або PDF у маленькому спливаючому вікні.", "en": "when hovering over the SKU or the 📄 icon, shows the photo or PDF in a small pop-up window.", "de": "zeigt beim Überfahren der Artikelnummer oder des 📄-Symbols das Foto oder PDF in einem kleinen Popup-Fenster."}
 {"uk": "при натисканні «📧 Сформувати Email». Кожна категорія може мати власний шаблон.", "en": "when “📧 Generate E-mail” is clicked. Each category can have its own template.", "de": "beim Klick auf „📧 E-Mail erstellen“. Jede Kategorie kann eine eigene Vorlage haben."}
 {"uk": "при створенні UPS/DHL мітки PDF автоматично копіюється у папку документів замовлення на сервері і відображається в розділі «📋 Завантажені документи».", "en": "when a UPS/DHL label is created, the PDF is automatically copied to the order’s documents folder on the server and shown in the “📋 Uploaded documents” section.", "de": "beim Erstellen eines UPS/DHL-Etiketts wird das PDF automatisch in den Dokumentenordner des Auftrags auf dem Server kopiert und im Bereich „📋 Hochgeladene Dokumente“ angezeigt."}
@@ -27254,6 +27288,7 @@
 {"uk": "у JLCPCB позначено «не відстежувати»", "en": "marked “do not track” in JLCPCB", "de": "in JLCPCB als „nicht verfolgen“ markiert"}
 {"uk": "у JLCPCB уже: {0}", "en": "already at JLCPCB: {0}", "de": "bereits bei JLCPCB: {0}"}
 {"uk": "у Minerva", "en": "in Minerva", "de": "in Minerva"}
+{"uk": "у Minerva (BOM + CPL по кроках, той самий вибір деталей)", "en": "in Minerva (BOM + CPL step by step, the same part choices)", "de": "in Minerva (BOM + CPL Schritt für Schritt, dieselbe Bauteilauswahl)"}
 {"uk": "у Minerva немає", "en": "not in Minerva", "de": "nicht in Minerva"}
 {"uk": "у Minerva немає жодного активного перевізника — додайте його в «Перевізники»", "en": "Minerva has no active carrier — add one in «Carriers»", "de": "Minerva hat keinen aktiven Versanddienst — fügen Sie einen unter «Versanddienste» hinzu"}
 {"uk": "у Minerva немає ключа Mouser Search API («🔌 Підключення Mouser»)", "en": "Minerva has no Mouser Search API key («🔌 Mouser connection»)", "de": "Minerva hat keinen Mouser-Search-API-Schlüssel («🔌 Mouser-Verbindung»)"}

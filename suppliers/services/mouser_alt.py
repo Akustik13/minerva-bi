@@ -662,7 +662,8 @@ def _rank(c, need):
     stock = c["stock"] or 0
     price = Decimal(c["price_need"]) if c.get("price_need") else Decimal("1e9")
     return ({"same": 0, "close": 1, "differs": 2}[c["verdict"]], 0 if stock >= need else (1 if stock else 2),
-            1 if c["obsolete"] else 0, 0 if "replacement" in c["origin"] else (1 if "ai" in c["origin"] else 2),
+            1 if c["obsolete"] else 0, int(c.get("prefer") or 0),          # JLCPCB: Basic / Preferred перед Extended
+            0 if "replacement" in c["origin"] else (1 if "ai" in c["origin"] else 2),
             0 if c.get("price_need") else 1, 1 if c["reel"] else 0, price)
 
 
@@ -676,7 +677,8 @@ def _row(p, want, origin, need) -> dict:
             "need": need, "buy_qty": q, "price_need": str(unit) if unit is not None else "",
             "min": p.get("min") or 1, "mult": p.get("mult") or 1, "lead_days": p.get("lead_days"),
             "lead_time": p.get("lead_time") or "", "datasheet": p.get("datasheet") or "",
-            "on_order": (p.get("on_order") or [])[:2], "category": p.get("category") or ""}
+            "on_order": (p.get("on_order") or [])[:2], "category": p.get("category") or "",
+            "package": p.get("package") or "", "prefer": int(p.get("prefer") or 0), "presale": bool(p.get("presale"))}
 
 
 def cached(line) -> dict | None:
@@ -828,8 +830,11 @@ def _alt_note(old, add) -> str:
     return " · ".join(keep + [add])[:300]
 
 
-def find_many(estimate, *, user=None, ai=False, propose=True, client=None, report=None) -> dict:
-    """🔁 Заміни для всіх позицій без деталі / застарілих → {lines, with_alt, proposed, none, errors, ai_cost, note}."""
+def find_many(estimate, *, user=None, ai=False, propose=True, client=None, report=None,
+              replace_obsolete=False) -> dict:
+    """🔁 Заміни для всіх позицій без деталі / застарілих → {lines, with_alt, proposed, none, errors, ai_cost, note}.
+    replace_obsolete — підставити «✓ такі самі» в наявності й замість застарілої деталі (JLCPCB — одразу після
+    пошуку, bom.start), а не лише позиціям без деталі."""
     from suppliers.models import BomLine
     from suppliers.services import bom, platforms
     client = client or platforms.client(estimate.platform)
@@ -871,8 +876,9 @@ def find_many(estimate, *, user=None, ai=False, propose=True, client=None, repor
             c["description"] = c["description"][:90]
         fields = ["candidates", "note"]
         ln.candidates = cands
-        if propose and not ln.part.get("mouser_pn") and best["verdict"] == "same" and (best["stock"] or 0) >= need \
-                and not best["obsolete"]:
+        dead = replace_obsolete and bool(ln.part.get("obsolete")) and ln.match != BomLine.CHOSEN
+        if propose and (not ln.part.get("mouser_pn") or dead) and best["verdict"] == "same" \
+                and (best["stock"] or 0) >= need and not best["obsolete"]:
             data = cached_part(ln, best["mouser_pn"])
             if data:
                 ln.part, ln.mouser_pn, ln.match = data, data["mouser_pn"], BomLine.SEVERAL

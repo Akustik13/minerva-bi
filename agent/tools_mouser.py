@@ -20,6 +20,7 @@
 suppliers.add_bomestimate; вибір / кошик — suppliers.change_bomestimate; імпорт — inventory.add_purchaseorder.
 Замовлення на Mouser агент не оформлює й не оплачує — це робить людина на сайті Mouser.
 """
+import re
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
@@ -41,16 +42,20 @@ _LINE = {'type': 'object', 'properties': {
     'manufacturer': {'type': 'string'}, 'qty': {'type': 'number', 'description': 'Кількість на 1 плату / виріб'},
     'refs': {'type': 'string', 'description': 'Позначення: R1, R2…'}, 'description': {'type': 'string'},
     'mouser_pn': {'type': 'string', 'description': 'Mouser №, якщо відомий'},
+    'jlcpcb_pn': {'type': 'string', 'description': 'JLCPCB / LCSC C-номер (C25804), якщо відомий'},
     'sku': {'type': 'string', 'description': 'Артикул Minerva, якщо позиція — наш товар'},
     'dnp': {'type': 'boolean', 'description': 'Не ставиться / не купувати'}}}
 _BOARDS = {'type': 'array', 'items': {'type': 'integer', 'minimum': 1}, 'description': 'Тиражі, напр. [1, 10, 100]'}
 _EVIDENCE = {'type': 'string', 'description': 'Чому: звідки BOM, що просила людина, цифри'}
 _EST = {'type': 'integer', 'description': '#id оцінки BOM (find_bom_estimates)'}
-_PLATFORM = {'type': 'string', 'enum': ['mouser', 'digikey'],
-             'description': 'Де шукати: mouser (за замовчуванням) або digikey'}
-_PLATFORMS = {'type': 'array', 'items': {'type': 'string', 'enum': ['mouser', 'digikey']}, 'maxItems': 2,
-              'description': 'Де шукати деталі: ["mouser"] (за замовчуванням), ["digikey"] або обидві — тоді '
-                             'окрема оцінка на кожній і порівняння «де дешевше»'}
+_PLATFORM = {'type': 'string', 'enum': ['mouser', 'digikey', 'jlcpcb'],
+             'description': 'Де шукати: mouser (за замовчуванням), digikey або jlcpcb (деталі для монтажу на JLCPCB, '
+                            'USD; C-номер; Basic / Preferred — без доплати, Extended — ще плата за котушку)'}
+_PLATFORMS = {'type': 'array', 'items': {'type': 'string', 'enum': ['mouser', 'digikey', 'jlcpcb']}, 'maxItems': 3,
+              'description': 'Де шукати деталі: ["mouser"] (за замовчуванням), ["digikey"], ["jlcpcb"] або кілька — '
+                             'тоді окрема оцінка на кожній і порівняння «де дешевше» першої з кожною іншою. JLCPCB: '
+                             'після пошуку Minerva сама підставляє «✓ такі самі» аналоги для позицій без деталі, без '
+                             'MPN і тих, яких JLCPCB не продає; ⏳ передзамовлення — JLCPCB докупить'}
 
 SEARCH = {'name': 'mouser_search',
           'description': 'Пошук на Mouser або DigiKey (platform; наживо): part_numbers — до 10 номерів (номер деталі '
@@ -172,7 +177,7 @@ P_IMPORT = {'name': 'propose_mouser_import',
                 'required': ['evidence']}}
 
 TOOLS = [SEARCH, ALT, ESTIMATE, FIND, GET, COMPARE, ORDERS, ORDER, P_EST, P_CHOICE, P_CART, P_IMPORT]
-KINDS = {AgentProposal.MOUSER: '🧮 Mouser · BOM'}
+KINDS = {AgentProposal.MOUSER: '🧮 BOM і компоненти'}
 APPLY_PERMS = (ADD, CHANGE, PO_ADD)
 
 
@@ -331,11 +336,15 @@ def _lines_from(args, cap):
         mpn = str(it.get('mpn') or '').strip()[:120]
         mouser = str(it.get('mouser_pn') or '').strip()[:80]
         sku = str(it.get('sku') or '').strip()[:255]
-        if not (mpn or mouser or sku):
-            raise ToolError(f'lines[{i}]: потрібен mpn, mouser_pn або sku')
+        jlc = str(it.get('jlcpcb_pn') or '').strip().upper()[:20]
+        if jlc and not re.match(r'^C\d{1,9}$', jlc):
+            raise ToolError(f'lines[{i}].jlcpcb_pn — C-номер JLCPCB / LCSC (C25804)')
+        desc = str(it.get('description') or '').strip()
+        if not (mpn or mouser or sku or jlc or desc):
+            raise ToolError(f'lines[{i}]: потрібен mpn, mouser_pn, jlcpcb_pn, sku або description')
         out.append({'mpn': mpn, 'manufacturer': str(it.get('manufacturer') or '').strip()[:120], 'qty_per': qty,
                     'refs': str(it.get('refs') or '')[:2000], 'description': str(it.get('description') or '')[:300],
-                    'mouser_hint': mouser, 'sku': sku, 'skip': bool(it.get('dnp')) or qty == 0,
+                    'mouser_hint': mouser, 'jlc_hint': jlc, 'sku': sku, 'skip': bool(it.get('dnp')) or qty == 0,
                     'note': 'DNP' if it.get('dnp') else ''})
     return out
 
@@ -426,7 +435,7 @@ def estimate_bom(ctx, args) -> str:
     from suppliers.models import MouserSettings
     from suppliers.services import bom
     from suppliers.services.mouser import MouserError
-    from suppliers.services import bom_compare, platforms
+    from suppliers.services import bom_compare, mouser_alt, platforms
     base = _estimate(ctx, args['estimate']) if args.get('estimate') not in (None, '') else None
     if base is not None:
         from agent.tools import ToolError
@@ -461,16 +470,25 @@ def estimate_bom(ctx, args) -> str:
                     est.use_stock = False
                 est.save()
                 bom.match(est, fallback_max=FALLBACK_AGENT)
+                if platforms.info(est.platform)['auto_alt'] and mouser_alt.targets(est):
+                    alt = mouser_alt.find_many(est, user=owner, ai=False, propose=True, replace_obsolete=True)
+                    parts.append(f'🔁 {platforms.name(est.platform)}: ' + mouser_alt.summary_text(alt))
                 est.refresh_from_db()
                 parts.append((f'── {platforms.ICONS[est.platform]} {platforms.name(est.platform)} ──\n'
                               if len(ests) > 1 else '') + _plan_text(est, bom.plan(est, save=False), with_before=False))
-            if len(ests) == 2:
-                parts.append('── ⚖️ Де дешевше ──\n' + bom_compare.text(bom_compare.compare(ests[0], ests[1]),
-                                                                        limit=30))
-            elif base is not None and platforms.clean(ests[0].platform) != platforms.clean(base.platform):
-                a, b = sorted([base, ests[0]], key=lambda e: platforms.KEYS.index(platforms.clean(e.platform)))
-                parts.append(f'── ⚖️ Де дешевше (з оцінкою #{base.pk}, ціни {_pname(base)} — як збережено) ──\n'
-                             + bom_compare.text(bom_compare.compare(a, b, bom.parse_boards(boards)), limit=30))
+            order = (lambda e: platforms.KEYS.index(platforms.clean(e.platform)))
+            if base is not None:
+                for est in ests:
+                    if platforms.clean(est.platform) == platforms.clean(base.platform):
+                        continue
+                    a, b = sorted([base, est], key=order)
+                    parts.append(f'── ⚖️ Де дешевше: {_pname(a)} ↔ {_pname(b)} (оцінка #{base.pk} — ціни '
+                                 f'{_pname(base)} як збережено) ──\n'
+                                 + bom_compare.text(bom_compare.compare(a, b, bom.parse_boards(boards)), limit=30))
+            else:
+                for est in ests[1:]:
+                    parts.append(f'── ⚖️ Де дешевше: {_pname(ests[0])} ↔ {_pname(est)} ──\n'
+                                 + bom_compare.text(bom_compare.compare(ests[0], est), limit=30))
             text = '\n'.join(parts)
             raise _Rollback
     except _Rollback:
@@ -492,8 +510,9 @@ def _platforms(values) -> list:
 
 
 def _other_platforms(est) -> list:
+    """Без platforms для наявної оцінки: Mouser ↔ DigiKey (platforms.DEFAULT_ON), JLCPCB — лише якщо попросили."""
     from suppliers.services import platforms
-    return [p for p in platforms.KEYS if p != platforms.clean(est.platform)] or [platforms.MOUSER]
+    return [p for p in platforms.DEFAULT_ON if p != platforms.clean(est.platform)] or [platforms.MOUSER]
 
 
 def _estimate(ctx, value):

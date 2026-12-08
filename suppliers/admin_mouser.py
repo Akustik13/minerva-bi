@@ -1,5 +1,6 @@
 """
-suppliers/admin_mouser.py — 🧮 Оцінка BOM (Mouser), 📜 Замовлення Mouser, 🔌 Підключення Mouser.
+suppliers/admin_mouser.py — 🧮 Оцінка BOM (Mouser, DigiKey, JLCPCB), 📜 Замовлення Mouser, 🔌 Підключення Mouser
+(меню «🤖 API та скрипти» → Mouser).
 
 Сторінки (розділ «🏭 Постачальники»):
   /admin/suppliers/bomestimate/                — оцінки BOM;
@@ -263,12 +264,13 @@ def _platforms_of(request) -> list:
 
 
 def _platform_choices(chosen=None) -> list:
-    """Галочки «Де шукати»: Mouser — за замовчуванням, DigiKey — якщо є доступ (або як вибрала людина)."""
+    """Галочки «Де шукати»: Mouser — за замовчуванням, DigiKey — якщо є доступ (platforms.DEFAULT_ON), JLCPCB —
+    лише якщо вибрати (або як вибрала людина)."""
     from suppliers.services import platforms
     out = []
     for p in platforms.KEYS:
         ready = platforms.ready(p)
-        on = (p in chosen) if chosen else (p == platforms.MOUSER or ready)
+        on = (p in chosen) if chosen else (p == platforms.MOUSER or (p in platforms.DEFAULT_ON and ready))
         out.append({"key": p, "name": platforms.name(p), "icon": platforms.ICONS[p], "ready": ready,
                     "missing": platforms.missing(p), "on": on})
     return out
@@ -329,7 +331,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
     list_filter = ("platform", "status", "source")
     search_fields = ("name", "source_name", "lines__mpn", "lines__mouser_pn")
     list_per_page = 50
-    actions = ["compare_selected", "copy_platforms"]
+    actions = ["compare_selected", "copy_platforms", "copy_jlcpcb"]
 
     @admin.action(description="⚖️ Порівняти дві оцінки BOM", permissions=["view"])
     def compare_selected(self, request, queryset):
@@ -341,7 +343,19 @@ class BomEstimateAdmin(admin.ModelAdmin):
 
     @admin.action(description="🟦🟥 Той самий BOM ще на іншій платформі (Mouser ↔ DigiKey)", permissions=["add"])
     def copy_platforms(self, request, queryset):
-        """Кожна вибрана оцінка → така сама на інших платформах (bom.copy_to) + пошук у фоні; одна — її сторінка."""
+        """Mouser ↔ DigiKey (platforms.DEFAULT_ON); оцінка JLCPCB — на обох."""
+        from suppliers.services import platforms
+        return self._copy(request, queryset, lambda est: [p for p in platforms.DEFAULT_ON
+                                                          if p != platforms.clean(est.platform)])
+
+    @admin.action(description="🟩 Той самий BOM ще на JLCPCB (деталі для монтажу)", permissions=["add"])
+    def copy_jlcpcb(self, request, queryset):
+        from suppliers.services import platforms
+        return self._copy(request, queryset, lambda est: [platforms.JLCPCB])
+
+    def _copy(self, request, queryset, targets):
+        """Кожна вибрана оцінка → така сама на платформах targets(est) (bom.copy_to) + пошук у фоні; одна — її
+        сторінка."""
         from suppliers.services import platforms
         ests = list(queryset.order_by("created_at", "pk")[:bom.COPY_MAX + 1])
         if len(ests) > bom.COPY_MAX:
@@ -352,8 +366,9 @@ class BomEstimateAdmin(admin.ModelAdmin):
             if not self.has_change_permission(request, est):
                 refused += 1
                 continue
-            for p in platforms.KEYS:
+            for p in targets(est):
                 if p == platforms.clean(est.platform):
+                    self.message_user(request, f"«{est.name}» уже на {platforms.name(p)}.", messages.WARNING)
                     continue
                 try:
                     new, created = bom.copy_to(est, p, request.user)
@@ -596,8 +611,22 @@ class BomEstimateAdmin(admin.ModelAdmin):
             can_po=request.user.has_perm("inventory.add_purchaseorder"), ai_ready=mouser_alt.ai_ready(),
             alt_targets=len(mouser_alt.targets(est)), alt_max=mouser_alt.LINES_MAX,
             cols=bom_columns.ui(request.user, est.platform), marks=mark_counts,
-            others=self._others(request, est.pk),
+            others=self._others(request, est.pk), jlc=self._jlc_info(request, est, data["rows"]),
             mail_langs=[(c, bom_mail.LANG_NAMES[c]) for c in bom_mail.LANGS]))
+
+    @staticmethod
+    def _jlc_info(request, est, rows):
+        """🟩 JLCPCB: скільки Extended (плата за котушку при монтажі) і передзамовлень; майстер нового замовлення."""
+        from suppliers.services import platforms
+        if platforms.clean(est.platform) != platforms.JLCPCB:
+            return {}
+        live = [r["part"] for r in rows if r["part"].get("mouser_pn") and not r["line"].skip]
+        wizard = ""
+        if request.user.has_perm("jlcpcb.add_jlcdraft"):
+            wizard = reverse("admin:jlcpcb_jlcdraft_changelist")
+        return {"extended": sum(1 for p in live if p.get("library") == "extended"),
+                "basic": sum(1 for p in live if p.get("library") in ("basic", "preferred")),
+                "presale": sum(1 for p in live if p.get("presale")), "wizard": wizard}
 
     def _others(self, request, but=None, limit=200):
         from suppliers.services import platforms

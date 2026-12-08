@@ -216,9 +216,10 @@
             <a href="{{ p.url }}" target="_blank" rel="noopener" class="bw-mpn" translate="no">{{ p.mouser_pn }}</a>
             {% if ln.match == 'chosen' %}<span title="Вибрано вручну">✋</span>{% elif ln.match == 'several' %}<span class="bw-warn" title="Кілька варіантів — перевірте">❔</span>{% endif %}
             {% if p.mpn and p.mpn != ln.mpn %}<div class="bw-small" translate="no">MPN {{ p.mpn }} · {{ p.manufacturer }}</div>{% endif %}
-            {% if p.package %}<div class="bw-small" title="Пакування DigiKey">📦 <span translate="no">{{ p.package }}</span>{% if p.marketplace %} · Marketplace{% if p.seller %} (<span translate="no">{{ p.seller }}</span>){% endif %}{% endif %}</div>{% endif %}
+            {% if p.package %}<div class="bw-small" title="{% if P.jlc %}Бібліотека JLCPCB (Basic / Preferred — без доплати при монтажі, Extended — ще плата за котушку) і корпус{% else %}Пакування {{ P.name }}{% endif %}">📦 <span translate="no">{{ p.package }}</span>{% if p.marketplace %} · Marketplace{% if p.seller %} (<span translate="no">{{ p.seller }}</span>){% endif %}{% endif %}</div>{% endif %}
             <div class="bw-small">на складі {{ p.stock }}{% if p.on_order %} · очікується {% for o in p.on_order|slice:":2" %}{{ o.qty }} ({{ o.date }}){% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
               · min {{ p.min }}{% if p.mult > 1 %} · кратно {{ p.mult }}{% endif %}{% if p.lead_days %} · строк {{ p.lead_days }} дн.{% elif p.lead_time %} · строк {{ p.lead_time }}{% endif %}</div>
+            {% if p.presale %}<div class="bw-warn" title="На складі JLCPCB зараз немає — JLCPCB докупить деталь під замовлення (передзамовлення): довше, ціна може змінитись">⏳ передзамовлення JLCPCB</div>{% endif %}
             {% if p.obsolete %}<div class="bw-bad">⛔ {{ p.lifecycle|default:"знято з виробництва" }}{% if p.replacement %} · заміна <span translate="no">{{ p.replacement }}</span>{% endif %}</div>
               {% if can_change %}<button type="button" class="bw-alt-btn bw-alt" data-line="{{ ln.pk }}">🔁 Знайти заміну</button>{% endif %}
             {% elif p.lifecycle and p.lifecycle != 'Active' %}<div class="bw-small">{{ p.lifecycle }}</div>{% endif %}
@@ -272,12 +273,15 @@
     </form>{% endif %}
     <div class="spf-row bw-upload">
       {% if P.cart %}<span title="Файл для mouser.de → BOM Tool / Price &amp; Availability Assistant: перший рядок — назви колонок (Mouser Part Number, Quantity, Customer Part Number, Manufacturer Part Number…), далі — що купити на тираж; не знайдені на Mouser — з MPN і виробником, сайт спробує знайти їх сам">⬇ Для сайту Mouser:</span>
+      {% elif P.jlc %}<span title="BOM для jlcpcb.com (монтаж PCB Assembly): перший рядок — назви колонок (JLCPCB Part #, Quantity, Comment, Designator, Manufacturer Part Number…), далі — деталі на тираж; не знайдені на JLCPCB — з MPN, JLCPCB спробує знайти їх сам">⬇ Для сайту JLCPCB:</span>
       {% else %}<span title="Файл для {{ P.site }} → BOM Manager: перший рядок — назви колонок (Digi-Key Part Number, Quantity, Customer Reference, Manufacturer Part Number…), далі — що купити на тираж; не знайдені на DigiKey — з MPN і виробником">⬇ Для сайту DigiKey:</span>{% endif %}
       {% for b in boards %}<span class="bw-up"><a class="button" href="{% url 'admin:suppliers_bomestimate_mouser_xlsx' est.pk %}?boards={{ b }}">📗 Excel {{ b }} шт</a>
         <a href="{% url 'admin:suppliers_bomestimate_csv' est.pk %}?boards={{ b }}" class="spf-muted">CSV</a></span>{% endfor %}
       <button type="button" class="bw-cols-open" title="Які колонки класти у файл для {{ P.site }} — ваш вибір, для всіх оцінок">⚙ Колонки{% if cols.custom.upload %} {{ cols.upload_n }}/{{ cols.upload_all }}{% endif %}</button>
     </div>
-    {% if not P.cart %}<div class="spf-muted">На {{ P.site }}: увійдіть → <b>BOM Manager</b> («Upload a BOM» / «Create from file») → виберіть файл → перевірте, що DigiKey зіставив колонки (Digi-Key Part Number, Quantity, Customer Reference, Manufacturer Part Number) → «Add to Cart». Кошик і замовлення через API DigiKey Minerva не робить — оформлюєте на сайті.</div>
+    {% if P.jlc %}<div class="spf-muted">На {{ P.site }}: замовлення плати з монтажем (<b>PCB Assembly</b>) → крок BOM → завантажте файл → перевірте колонки (Comment, Designator, JLCPCB Part #) → JLCPCB підставить деталі за C-номером. Для монтажу потрібен ще CPL-файл (координати деталей) з програми плати{% if jlc.wizard %} — або <a href="{{ jlc.wizard }}">🟩 Нове замовлення JLCPCB</a> у Minerva (BOM + CPL по кроках, той самий вибір деталей){% endif %}. Замовлення й оплату робите на сайті JLCPCB.</div>
+    <div class="spf-muted" title="Деталі бібліотеки монтажу JLCPCB: Basic / Preferred уже стоять в автоматах, Extended — ставлять окремо, за кожну унікальну Extended-деталь JLCPCB бере ще плату за завантаження котушки">🟩 Ціни — деталі для монтажу на JLCPCB, у USD. Basic / Preferred: {{ jlc.basic }} поз. · Extended: {{ jlc.extended }} поз.{% if jlc.extended and P.extended_fee %} — при монтажі ще ≈ ${{ P.extended_fee }} за кожну, у суми вище не входить{% endif %}.{% if jlc.presale %} ⏳ Передзамовлення: {{ jlc.presale }} поз. — JLCPCB докупить, довше.{% endif %}</div>
+    {% elif not P.cart %}<div class="spf-muted">На {{ P.site }}: увійдіть → <b>BOM Manager</b> («Upload a BOM» / «Create from file») → виберіть файл → перевірте, що DigiKey зіставив колонки (Digi-Key Part Number, Quantity, Customer Reference, Manufacturer Part Number) → «Add to Cart». Кошик і замовлення через API DigiKey Minerva не робить — оформлюєте на сайті.</div>
     {% else %}<div class="spf-muted">На mouser.de: «Konto &amp; Bestellungen» → <b>BOM Tool</b> (або Price &amp; Availability Assistant) → завантажте файл → «Zeilenpositionen beginnen in Reihe» = <b>2</b> (у рядку 1 — назви колонок) → над колонками виберіть, що в них: Mouser-Teile-Nr., Menge, Kunden-Teile-Nr., Herst.-Teile-Nr. → у кошик. Customer Part Number (до 21 знака) Mouser друкує на пакетиках.</div>{% endif %}
     {% if P.cart and not has_order_key %}<div class="spf-muted">Кошик через API потребує ключа Cart / Order API. Без нього — «📗 Excel» для тиражу і завантажте його на mouser.de (BOM Tool).</div>{% endif %}
     {% endif %}
@@ -370,7 +374,7 @@
   <form method="dialog" style="float:right"><button>✕</button></form>
   <div class="spf-h">🔎 Деталь на {{ P.name }}</div>
   <div class="spf-row"><input id="bw-q" style="flex:1" placeholder="MPN, {{ P.name }} № або слова (напр. 10k 0603 1%)"><button type="button" id="bw-go" class="default">Шукати</button></div>
-  <div class="spf-muted">{% if P.cart %}Кожен пошук — один запит Search API (ліміт Mouser 30 на хвилину, 1000 на день).{% else %}Кожен пошук — один запит ProductSearch DigiKey (ліміт 120 на хвилину, 1000 на день).{% endif %}</div>
+  <div class="spf-muted">{% if P.cart %}Кожен пошук — один запит Search API (ліміт Mouser 30 на хвилину, 1000 на день).{% elif P.jlc %}Кожен пошук — запит до пошуку jlcpcb.com (не частіше раз на секунду): склад JLCPCB і деталі, які JLCPCB докупить (⏳ передзамовлення).{% else %}Кожен пошук — один запит ProductSearch DigiKey (ліміт 120 на хвилину, 1000 на день).{% endif %}</div>
   <div class="bw-res" id="bw-res"></div>
 </dialog>
 <dialog class="bw-dlg" id="bw-editdlg">
@@ -413,6 +417,7 @@
 <script>
 (function(){
   var PN = '{{ P.name|escapejs }}';
+  var P_JLC = {% if P.jlc %}true{% else %}false{% endif %};
   var d = document.getElementById('bw-mail');
   if (!d) return;
   var $ = function(id){ return document.getElementById(id); };
@@ -644,7 +649,8 @@ document.querySelectorAll('.bw-cols-open').forEach(function(b){
         '<td class="bw-small"><span class="' + ((p.stock || 0) >= r.need ? 'bw-ok' : ((p.stock || 0) ? 'bw-warn' : 'bw-bad')) + '">' + esc(p.stock) + '</span>' +
           (p.on_order && p.on_order.length ? '<br>очікується ' + esc(p.on_order[0].qty) + ' (' + esc(p.on_order[0].date) + ')' : '') +
           '<br>min ' + esc(p.min) + (p.mult > 1 ? ' · кратно ' + esc(p.mult) : '') + (p.lead_days ? '<br>строк ' + esc(p.lead_days) + ' дн.' : (p.lead_time ? '<br>строк ' + esc(p.lead_time) : '')) +
-          (p.obsolete ? '<br>⛔ ' + esc(p.lifecycle) : '') + (p.reel ? '<br>котушка' : '') + '</td>' +
+          (p.obsolete ? '<br>⛔ ' + esc(p.lifecycle) : '') + (p.reel ? '<br>котушка' : '') +
+          (p.presale ? '<br>⏳ передзамовлення' : '') + (P_JLC && p.package ? '<br>📦 <span translate="no">' + esc(p.package) + '</span>' : '') + '</td>' +
         '<td class="bw-small">' + (p.price_t ? esc(p.buy_qty) + ' × ' + esc(p.price_t) + ' ' + esc(p.currency) : '—') + '</td><td></td>';
       pills(p.checks, tr.children[2].firstChild);
       var b = document.createElement('button'); b.type = 'button'; b.className = p.verdict === 'differs' ? '' : 'default'; b.textContent = '✋ Взяти';

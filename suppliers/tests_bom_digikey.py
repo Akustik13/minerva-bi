@@ -309,7 +309,8 @@ class PagesTests(_DK):
         r = self.client.post(url, {"name": "Board X", "text": "MPN\tQty\tRef\nLM358DR\t2\tU1,U2\n", "boards": "5",
                                    "platforms": ["mouser", "digikey"]})
         token = r.context["table"]["token"]
-        self.assertTrue(all(p["on"] for p in r.context["plats"]))
+        on = {p["key"]: p["on"] for p in r.context["plats"]}
+        self.assertEqual(on, {"mouser": True, "digikey": True, "jlcpcb": False})   # JLCPCB — лише якщо вибрати
         cols = {f"col_{c['i']}": c["field"] for c in r.context["table"]["cols"]}
         r = self.client.post(url, {"stage": "create", "token": token, "platforms": ["mouser", "digikey"], **cols})
         ests = list(BomEstimate.objects.filter(name="Board X").order_by("pk"))
@@ -471,7 +472,7 @@ class CopyToPlatformTests(_DK):
         out, err = tools.run(ctx, "estimate_bom", {"estimate": m.pk})
         self.assertFalse(err, out)
         self.assertIn("DigiKey", out)
-        self.assertIn(f"з оцінкою #{m.pk}", out)
+        self.assertIn(f"(оцінка #{m.pk} — ціни Mouser як збережено)", out)
         self.assertEqual(BomEstimate.objects.count(), 1)                    # без збереження
         out, err = tools.run(ctx, "propose_bom_estimate", {"estimate": m.pk, "evidence": "порівняти з DigiKey"})
         self.assertFalse(err, out)

@@ -582,8 +582,8 @@ class BomEstimate(models.Model):
                (SRC_AGENT, "🤖 Агент")]
     NEW, PRICING, PRICED, ERROR = "new", "pricing", "priced", "error"
     STATUSES = [(NEW, "Нова"), (PRICING, "⏳ Рахується"), (PRICED, "✓ Пораховано"), (ERROR, "⚠️ Помилка")]
-    MOUSER, DIGIKEY = "mouser", "digikey"
-    PLATFORMS = [(MOUSER, "🟦 Mouser"), (DIGIKEY, "🟥 DigiKey")]
+    MOUSER, DIGIKEY, JLCPCB = "mouser", "digikey", "jlcpcb"
+    PLATFORMS = [(MOUSER, "🟦 Mouser"), (DIGIKEY, "🟥 DigiKey"), (JLCPCB, "🟩 JLCPCB")]
 
     name = models.CharField("Назва", max_length=200)
     platform = models.CharField("Де шукати", max_length=10, choices=PLATFORMS, default=MOUSER,
@@ -621,7 +621,7 @@ class BomEstimate(models.Model):
     class Meta:
         ordering = ["-created_at"]
         verbose_name = "🧮 Оцінка BOM"
-        verbose_name_plural = "🧮 Оцінки BOM (Mouser)"
+        verbose_name_plural = "🧮 Оцінки BOM"
 
     def __str__(self):
         return self.name
@@ -642,6 +642,7 @@ class BomLine(models.Model):
     qty_per = models.DecimalField("На 1 плату", max_digits=12, decimal_places=3, default=1)
     mouser_hint = models.CharField("Mouser № з BOM", max_length=80, blank=True, default="")
     dk_hint = models.CharField("DigiKey № з BOM", max_length=80, blank=True, default="")
+    jlc_hint = models.CharField("JLCPCB / LCSC C-номер з BOM", max_length=20, blank=True, default="")
     product = models.ForeignKey("inventory.Product", null=True, blank=True, on_delete=models.SET_NULL,
                                 related_name="+", verbose_name="Товар Minerva")
     skip = models.BooleanField("Не купувати (DNP / є своє)", default=False)
@@ -671,8 +672,8 @@ class MouserChoice(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Вибір деталі Mouser / DigiKey"
-        verbose_name_plural = "Вибір деталей Mouser / DigiKey"
+        verbose_name = "Вибір деталі (Mouser / DigiKey / JLCPCB)"
+        verbose_name_plural = "Вибір деталей (Mouser / DigiKey / JLCPCB)"
         constraints = [models.UniqueConstraint(fields=["platform", "mpn_key"], name="suppliers_choice_platform_mpn")]
 
     def __str__(self):

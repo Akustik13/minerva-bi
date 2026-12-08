@@ -42,10 +42,11 @@ MAX_LINES = 500
 MAX_BOARDS = 6                      # тиражів в одній оцінці
 FALLBACK_MAX = 40                   # пошуків «за початком номера» за один перерахунок (ліміт Mouser 30 / хв)
 CANDIDATES_MAX = 6
-FIELDS = ("mpn", "manufacturer", "qty", "refs", "description", "value", "mouser", "digikey", "sku", "dnp")
+FIELDS = ("mpn", "manufacturer", "qty", "refs", "description", "value", "mouser", "digikey", "jlcpcb", "sku", "dnp")
 FIELD_LABELS = {"mpn": "MPN (артикул виробника)", "manufacturer": "Виробник", "qty": "Кількість на плату",
                 "refs": "Позначення", "description": "Опис", "value": "Номінал", "mouser": "Mouser №",
-                "digikey": "DigiKey №", "sku": "Артикул Minerva", "dnp": "DNP / не ставити"}
+                "digikey": "DigiKey №", "jlcpcb": "JLCPCB / LCSC №", "sku": "Артикул Minerva",
+                "dnp": "DNP / не ставити"}
 ZERO = Decimal("0")
 CENT = Decimal("0.01")
 
@@ -136,6 +137,8 @@ def _field_of(header) -> str:
         return "mouser"
     if "digi key" in h or "digikey" in h or h.startswith((" dk part", " dk pn", " dk # ", " dk nr")):
         return "digikey"
+    if " lcsc" in h or " jlc" in h or h.startswith((" c number", " c nr", " c # ")):
+        return "jlcpcb"                              # «LCSC Part #», «JLCPCB Part #», «JLC Part»
     if h.startswith((" alt ", " alternative", " second source", " 2nd source", " ersatz", " альтернатив")):
         return ""                                    # другий постачальник / Alt. P/N — не основна деталь
     has_part = any(w in h for w in (" part", " pn ", " p n ", " number", " nr ", " no ", " # ", "teil", "артикул",
@@ -214,22 +217,25 @@ def rows_to_lines(headers, rows, mapping: dict, states: list | None = None) -> l
     merged, order = {}, []
     for row in rows:
         mpn, mouser, sku, dk = get(row, "mpn"), get(row, "mouser"), get(row, "sku"), get(row, "digikey")
+        jlc = get(row, "jlcpcb").upper()
+        jlc = jlc if _JLC_CODE_RE.match(jlc) else ""
+        dk = dk or ""
         desc = get(row, "description")
         value = get(row, "value")
         if value and value.lower() not in desc.lower():
             desc = f"{desc} {value}".strip()
         refs = get(row, "refs")
         mouser = mouser or ""
-        if not (mpn or mouser or dk or sku or desc or refs):
+        if not (mpn or mouser or dk or jlc or sku or desc or refs):
             mark(("ignored", None))
             continue
-        if mpn.lower() in ("mpn", "manufacturer part number") or (not mpn and not mouser and not dk and not sku
-                                                                   and not refs):
+        if mpn.lower() in ("mpn", "manufacturer part number") or (not mpn and not mouser and not dk and not jlc
+                                                                   and not sku and not refs):
             if not desc or desc.lower() in ("description", "comment"):
                 mark(("ignored", None))
                 continue
-        if not (mpn or mouser or dk or sku or desc) or (not mpn and not mouser and not dk
-                                                         and _TOTAL_RE.match(refs or desc)):
+        if not (mpn or mouser or dk or jlc or sku or desc) or (not mpn and not mouser and not dk and not jlc
+                                                                and _TOTAL_RE.match(refs or desc)):
             mark(("ignored", None))
             continue                                 # рядок «Total» / лише позначення — нічого купувати
         qty = _qty_value(get(row, "qty")) if "qty" in col else None
@@ -239,7 +245,8 @@ def rows_to_lines(headers, rows, mapping: dict, states: list | None = None) -> l
         skip = (dnp_text in _FITTED_NO) if dnp_inverted else (dnp_text in _DNP_YES)
         if re.search(r"\b(dnp|dni|not fitted|nicht bestückt)\b", f"{desc} {value}".lower()):
             skip = True
-        key = norm(mpn) or norm(mouser) or norm(dk) or ("sku:" + sku.lower() if sku else "") or ("d:" + desc.lower())
+        key = norm(mpn) or norm(mouser) or norm(dk) or norm(jlc) or ("sku:" + sku.lower() if sku else "") \
+            or ("d:" + desc.lower())
         if key in merged:
             m = merged[key]
             m["qty_per"] += qty
@@ -249,7 +256,7 @@ def rows_to_lines(headers, rows, mapping: dict, states: list | None = None) -> l
             continue
         merged[key] = {"mpn": mpn[:120], "manufacturer": get(row, "manufacturer")[:120], "qty_per": qty,
                        "refs": refs, "description": desc[:300], "mouser_hint": mouser[:80], "dk_hint": dk[:80],
-                       "sku": sku[:255],
+                       "jlc_hint": jlc[:20], "sku": sku[:255],
                        "skip": skip or qty == 0, "note": "DNP — не ставиться" if skip else ""}
         order.append(key)
         mark(("skip" if skip or qty == 0 else "line", len(order)))
@@ -331,7 +338,8 @@ def create(user, name, lines, *, source="file", source_name="", product=None, pr
                                 description=str(ln.get("description") or "")[:300],
                                 qty_per=Decimal(str(ln.get("qty_per") or 1)),
                                 mouser_hint=str(ln.get("mouser_hint") or "")[:80],
-                                dk_hint=str(ln.get("dk_hint") or "")[:80], product=prod,
+                                dk_hint=str(ln.get("dk_hint") or "")[:80],
+                                jlc_hint=str(ln.get("jlc_hint") or "")[:20], product=prod,
                                 skip=bool(ln.get("skip")), note=str(ln.get("note") or "")[:300]))
         BomLine.objects.bulk_create(objs)
     return est
@@ -356,6 +364,7 @@ def siblings(estimate) -> list:
     return sorted(rows, key=lambda e: (order.get(e.platform, 9), e.pk))
 
 
+_JLC_CODE_RE = re.compile(r"^C\d{1,9}$")
 _SEARCH_NOTES = ("🔁", "немає MPN —")
 COPY_MAX = 10
 
@@ -363,7 +372,8 @@ COPY_MAX = 10
 def _own_note(note) -> str:
     """Примітка позиції без того, що дописав пошук на платформі (заміна, помилка, «немає MPN»)."""
     keep = [x for x in str(note or "").split(" · ")
-            if x and not x.startswith(_SEARCH_NOTES) and "Mouser" not in x and "DigiKey" not in x]
+            if x and not x.startswith(_SEARCH_NOTES) and "Mouser" not in x and "DigiKey" not in x
+            and "JLCPCB" not in x]
     return " · ".join(keep)[:300]
 
 
@@ -371,7 +381,8 @@ def lines_of(estimate) -> list:
     """Позиції оцінки як рядки для create() — те, що було в BOM, без знайдених деталей."""
     return [{"position": ln.position, "refs": ln.refs, "mpn": ln.mpn, "manufacturer": ln.manufacturer,
              "description": ln.description, "qty_per": ln.qty_per, "mouser_hint": ln.mouser_hint,
-             "dk_hint": ln.dk_hint, "product": ln.product, "skip": ln.skip, "note": _own_note(ln.note)}
+             "dk_hint": ln.dk_hint, "jlc_hint": ln.jlc_hint, "product": ln.product, "skip": ln.skip,
+             "note": _own_note(ln.note)}
             for ln in estimate.lines.select_related("product").order_by("position", "pk")]
 
 
@@ -406,8 +417,8 @@ def copy_to(estimate, platform, user=None) -> tuple:
         BomLine.objects.bulk_create([
             BomLine(estimate=new, position=ln["position"], refs=ln["refs"], mpn=ln["mpn"],
                     manufacturer=ln["manufacturer"], description=ln["description"], qty_per=ln["qty_per"],
-                    mouser_hint=ln["mouser_hint"], dk_hint=ln["dk_hint"], product=ln["product"], skip=ln["skip"],
-                    note=ln["note"])
+                    mouser_hint=ln["mouser_hint"], dk_hint=ln["dk_hint"], jlc_hint=ln["jlc_hint"],
+                    product=ln["product"], skip=ln["skip"], note=ln["note"])
             for ln in lines_of(src)])
     return new, True
 
@@ -451,10 +462,12 @@ def _price_at(breaks, qty) -> Decimal | None:
 
 
 def _score(p, need=1):
-    """Менше — краще: є ціна, у наявності вистачає, не застаріла, не котушка, дешевше."""
+    """Менше — краще: є ціна, у наявності вистачає, (JLCPCB: Basic / Preferred перед Extended), не застаріла,
+    не котушка, дешевше."""
     price = _price_at(p.get("breaks"), max(need, p.get("min") or 1))
     return (0 if p.get("breaks") else 1, 0 if (p.get("stock") or 0) >= need else (1 if p.get("stock") else 2),
-            1 if p.get("obsolete") else 0, 1 if p.get("reel") else 0, price if price is not None else Decimal("1e9"))
+            int(p.get("prefer") or 0), 1 if p.get("obsolete") else 0, 1 if p.get("reel") else 0,
+            price if price is not None else Decimal("1e9"))
 
 
 def image_url(p) -> str:
@@ -495,7 +508,7 @@ def select(candidates, line, need=1) -> tuple:
     best = pool[0]
     groups = {(norm(p["mpn"]), _mfr_word(p["manufacturer"])) for p in pool}
     exact_mpn = bool(key) and norm(best["mpn"]) == key
-    hint = line.dk_hint if best.get("platform") == "digikey" else line.mouser_hint
+    hint = _hint(line, best.get("platform"))
     state = BomLine.EXACT if (len(groups) == 1 and (exact_mpn or norm(hint) == norm(best["mouser_pn"])
                                                      or not key)) else BomLine.SEVERAL
     others = [_compact(p) for p in sorted(candidates, key=lambda p: _score(p, need)) if p is not best]
@@ -510,7 +523,21 @@ def _need_hint(line, boards) -> int:
 
 
 def _hint(ln, platform) -> str:
-    return ln.dk_hint if platform == "digikey" else ln.mouser_hint
+    if platform == "digikey":
+        return ln.dk_hint
+    if platform == "jlcpcb":
+        return getattr(ln, "jlc_hint", "") or ""
+    return ln.mouser_hint
+
+
+def _jlc_choices(lines) -> dict:
+    """✋ Вибір деталей майстра нового замовлення JLCPCB (JLCPartChoice, ключ «m:<MPN>») — {MPN: C-номер}."""
+    try:
+        from jlcpcb.models import JLCPartChoice
+    except ImportError:                                  # pragma: no cover — застосунок jlcpcb завжди є
+        return {}
+    keys = ["m:" + norm(ln.mpn) for ln in lines if ln.mpn]
+    return {c.key[2:]: c.part_code for c in JLCPartChoice.objects.filter(key__in=keys)}
 
 
 def match(estimate, client=None, report=None, fallback_max=FALLBACK_MAX) -> dict:
@@ -524,6 +551,8 @@ def match(estimate, client=None, report=None, fallback_max=FALLBACK_MAX) -> dict
     boards = parse_boards(estimate.boards)
     choices = {c.mpn_key: c.mouser_pn for c in MouserChoice.objects.filter(
         platform=platform, mpn_key__in=[norm(ln.mpn) for ln in lines if ln.mpn])}
+    if platform == platforms.JLCPCB:
+        choices = {**_jlc_choices(lines), **choices}
 
     def key_of(ln):
         if ln.match == BomLine.CHOSEN and ln.mouser_pn:
@@ -532,6 +561,8 @@ def match(estimate, client=None, report=None, fallback_max=FALLBACK_MAX) -> dict
 
     numbers = [key_of(ln) for ln in lines if key_of(ln)]
     report(f"🔎 Шукаю на {platforms.name(platform)} {len(numbers)} номерів…")
+    if hasattr(client, "progress"):
+        client.progress = report
     BomEstimate.objects.filter(pk=estimate.pk).update(status=BomEstimate.PRICING, error="")
     try:
         found = client.search_numbers(numbers, exact=True)
@@ -618,9 +649,15 @@ def start(estimate, user) -> str:
 
     def run(report):
         out = match(estimate, report=report)
-        return {"message": f"✓ {platforms.name(estimate.platform)}: знайдено {out['found']}, кілька варіантів "
-                           f"{out['several']}, не знайдено {out['none']}"
-                           + (f", помилок {out['errors']}" if out["errors"] else "")}
+        text = (f"✓ {platforms.name(estimate.platform)}: знайдено {out['found']}, кілька варіантів "
+                f"{out['several']}, не знайдено {out['none']}" + (f", помилок {out['errors']}" if out["errors"] else ""))
+        if platforms.info(estimate.platform)["auto_alt"]:
+            from suppliers.services import mouser_alt
+            if mouser_alt.targets(estimate):              # 🔁 аналоги одразу: без деталі, без MPN, не продається
+                alt = mouser_alt.find_many(estimate, user=user, ai=False, propose=True, replace_obsolete=True,
+                                           report=report)
+                text += " · " + mouser_alt.summary_text(alt)
+        return {"message": text}
     return jobs.start(user, f"BOM {estimate.pk}", run, progress=True)
 
 
@@ -652,6 +689,11 @@ def choose(line, mouser_pn, user=None, part_data=None) -> None:
         MouserChoice.objects.update_or_create(platform=platform, mpn_key=norm(line.mpn)[:120], defaults={
             "mpn": line.mpn[:120], "mouser_pn": data["mouser_pn"][:80],
             "user": user if getattr(user, "pk", None) else None})
+        if platform == platforms.JLCPCB:                  # той самий вибір і в майстрі нового замовлення JLCPCB
+            from jlcpcb.models import JLCPartChoice
+            JLCPartChoice.objects.update_or_create(key=("m:" + norm(line.mpn))[:200], defaults={
+                "part_code": data["mouser_pn"][:20], "label": line.mpn[:200],
+                "user": user if getattr(user, "pk", None) else None})
     plan(line.estimate)
 
 

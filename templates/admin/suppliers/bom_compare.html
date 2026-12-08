@@ -88,7 +88,8 @@
         <td>{{ t.a_t }}</td><td>{{ t.b_t }}</td>
         <td><span class="{% if t.diff > 0 %}bc-up{% elif t.diff < 0 %}bc-down{% endif %}">{{ t.diff_t }}</span>{% if t.pct_t %} <span class="spf-muted">({{ t.pct_t }})</span>{% endif %}</td>
         <td>{{ t.a_pb }} → {{ t.b_pb }}</td>
-        {% if cross %}{% with m=t.mix_v %}<td class="bc-wrap"><b>{{ m.total_t }} {{ currency }}</b> <span class="spf-muted">({{ m.per_board_t }} за 1 шт)</span>
+        {% if cross and not t.mix_v %}<td class="bc-wrap spf-muted">— немає курсу {{ res.currency_b }} → {{ currency }}</td>
+        {% elif cross %}{% with m=t.mix_v %}<td class="bc-wrap"><b>{{ m.total_t }} {{ currency }}</b> <span class="spf-muted">({{ m.per_board_t }} за 1 шт)</span>
           <div class="bw-small">{{ res.icon_a }} {{ res.name_a }}: {{ m.a }} поз. · {{ res.icon_b }} {{ res.name_b }}: {{ m.b }} поз.{% if m.missing %} · <span class="bw-bad">✗ без ціни на обох: {{ m.missing }}</span>{% endif %}</div>
           <div class="bw-small">економія: проти «все на {{ res.name_a }}» <span class="bc-down">{{ m.save_a_t }}</span> · проти «все на {{ res.name_b }}» <span class="bc-down">{{ m.save_b_t }}</span></div>
           <div class="bw-small">📗 Файли лише з цими позиціями: <a href="{{ pick_url }}&amp;side=a&amp;n={{ t.boards }}">{{ res.name_a }}</a> · <a href="{{ pick_url }}&amp;side=b&amp;n={{ t.boards }}">{{ res.name_b }}</a></div></td>{% endwith %}

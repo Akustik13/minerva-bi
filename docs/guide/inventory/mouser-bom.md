@@ -1,11 +1,11 @@
 ---
-title: Оцінка BOM на Mouser і DigiKey — ціни, порівняння, кошик, замовлення в закупівлі
+title: Оцінка BOM — Mouser, DigiKey, JLCPCB: ціни, порівняння, кошик, замовлення в закупівлі
 order: 35
-summary: BOM (Excel, CSV, вставка з Altium / KiCad або BOM товару) → деталі Mouser і / або DigiKey з цінами за ступенями, наявністю й строком для кількох тиражів, з урахуванням нашого складу; порівняння Mouser ↔ DigiKey («кожну там, де дешевше»); кошик Mouser з BOM, файли для сайтів Mouser і DigiKey, чернетка закупівлі, історія замовлень Mouser → закупівлі (PO) з трек-номерами; інструменти для зовнішніх агентів (MCP).
-where: 🏭 Постачальники → Mouser · BOM → Оцінка BOM · Нова оцінка BOM · Замовлення Mouser · Підключення Mouser
-urls: /admin/suppliers/bomestimate/, /admin/suppliers/bomestimate/new/, /admin/suppliers/bomestimate/compare/, /admin/suppliers/bomestimate/mouser-orders/, /admin/suppliers/mousersettings/, /admin/bots/digikeyconfig/
+summary: BOM (Excel, CSV, вставка з Altium / KiCad або BOM товару) → деталі Mouser, DigiKey і / або JLCPCB (для монтажу на JLCPCB) з цінами за ступенями, наявністю й строком для кількох тиражів, з урахуванням нашого складу; порівняння платформ («кожну там, де дешевше»); на JLCPCB — Basic перед Extended, передзамовлення й аналоги одразу; кошик Mouser з BOM, файли для сайтів Mouser і DigiKey, чернетка закупівлі, історія замовлень Mouser → закупівлі (PO) з трек-номерами; інструменти для зовнішніх агентів (MCP).
+where: 🏭 Постачальники → 🧮 BOM і компоненти → Оцінка BOM · Нова оцінка BOM · Замовлення Mouser; ключі Mouser — 🤖 API та скрипти → Mouser → 🔌 Підключення
+urls: /admin/suppliers/bomestimate/, /admin/suppliers/bomestimate/new/, /admin/suppliers/bomestimate/compare/, /admin/suppliers/bomestimate/mouser-orders/, /admin/suppliers/mousersettings/, /admin/bots/digikeyconfig/, /admin/jlcpcb/jlcconfig/
 roles: адміністратор (ключі Mouser), складник, менеджер
-keywords: Mouser, маузер, BOM, бом, специфікація, Stückliste, bill of materials, оцінити BOM, вартість плати, ціна плати, собівартість, компоненти, MPN, Manufacturer Part Number, артикул виробника, Mouser №, ступені ціни, price breaks, Staffelpreise, тираж, кількість плат, мінімальна кількість, MOQ, кратність, multiple, котушка, reel, cut tape, наявність, на складі Mouser, строк поставки, lead time, застарілий, obsolete, EOL, NRND, заміна, кошик, cart, корзина, кошик з BOM, BOM Tool, CSV для Mouser, замовлення Mouser, історія замовлень, що замовляли, що купували раніше, закупівля, PO, PO Number, чернетка закупівлі, трек-номер Mouser, Altium, KiCad, Eagle, DNP, не ставити, позначення, designator, наш склад, запас на втрати, Search API, Order API, Cart API, ключ Mouser, MCP, агент, estimate_bom, mouser_search, надіслати BOM, лист з BOM, BOM поштою, розрахунок листом, фото деталі, картинка компонента, порівняти BOM, порівняння BOM, дві оцінки, ревізія плати, нова версія BOM, що змінилось, різниця в ціні, compare BOM, compare_bom_estimates, DigiKey, Digi-Key, діджікі, дигікей, digikey.de, ProductSearch, Digi-Key Part Number, BOM Manager, дві платформи, Mouser чи DigiKey, де дешевше, порівняти платформи, кожну там де дешевше, Cut Tape, Tape & Reel, Digi-Reel, Marketplace
+keywords: Mouser, маузер, BOM, бом, специфікація, Stückliste, bill of materials, оцінити BOM, вартість плати, ціна плати, собівартість, компоненти, MPN, Manufacturer Part Number, артикул виробника, Mouser №, ступені ціни, price breaks, Staffelpreise, тираж, кількість плат, мінімальна кількість, MOQ, кратність, multiple, котушка, reel, cut tape, наявність, на складі Mouser, строк поставки, lead time, застарілий, obsolete, EOL, NRND, заміна, кошик, cart, корзина, кошик з BOM, BOM Tool, CSV для Mouser, замовлення Mouser, історія замовлень, що замовляли, що купували раніше, закупівля, PO, PO Number, чернетка закупівлі, трек-номер Mouser, Altium, KiCad, Eagle, DNP, не ставити, позначення, designator, наш склад, запас на втрати, Search API, Order API, Cart API, ключ Mouser, MCP, агент, estimate_bom, mouser_search, надіслати BOM, лист з BOM, BOM поштою, розрахунок листом, фото деталі, картинка компонента, порівняти BOM, порівняння BOM, дві оцінки, ревізія плати, нова версія BOM, що змінилось, різниця в ціні, compare BOM, compare_bom_estimates, DigiKey, Digi-Key, діджікі, дигікей, digikey.de, ProductSearch, Digi-Key Part Number, BOM Manager, дві платформи, Mouser чи DigiKey, де дешевше, порівняти платформи, кожну там де дешевше, Cut Tape, Tape & Reel, Digi-Reel, Marketplace, JLCPCB, джейелсі, LCSC, C-номер, JLCPCB Part #, LCSC Part #, Basic, Extended, Preferred, плата за котушку, монтаж, PCB Assembly, PCBA, jlcpcb.com, передзамовлення, pre-order, докупить, Global Sourcing, аналоги автоматично, заміна автоматично, ключі Mouser, де ключі
 related: inventory/purchases, inventory/suppliers, inventory/supplier-requests, inventory/assembly, api/mcp, inventory/reorder
 ---
 
@@ -22,17 +22,19 @@ related: inventory/purchases, inventory/suppliers, inventory/supplier-requests, 
 трек-номери → «📥 До нас», «Очікується» на складі, отримання.
 
 Той самий BOM можна порахувати й на **🟥 DigiKey** — окремою оцінкою поруч з Mouser, і одразу побачити, **де
-дешевше кожна позиція** й увесь тираж (розділ [«🟥 DigiKey — той самий BOM на двох платформах»](#digikey-той-самий-bom-на-двох-платформах)).
+дешевше кожна позиція** й увесь тираж (розділ [«🟥 DigiKey — той самий BOM на двох платформах»](#digikey-той-самий-bom-на-двох-платформах)),
+і на **🟩 JLCPCB** — деталі для монтажу плати на JLCPCB (розділ [«🟩 JLCPCB — деталі для монтажу на JLCPCB»](#jlcpcb-деталі-для-монтажу-на-jlcpcb)).
 
-Меню — **🏭 Постачальники → Mouser · BOM**: [🧮 Оцінка BOM](/admin/suppliers/bomestimate/),
-[➕ Нова оцінка BOM](/admin/suppliers/bomestimate/new/), [📜 Замовлення Mouser](/admin/suppliers/bomestimate/mouser-orders/),
-[🔌 Підключення Mouser](/admin/suppliers/mousersettings/) (лише адміністратор).
+Меню — **🏭 Постачальники → 🧮 BOM і компоненти**: [🧮 Оцінка BOM](/admin/suppliers/bomestimate/),
+[➕ Нова оцінка BOM](/admin/suppliers/bomestimate/new/), [📜 Замовлення Mouser](/admin/suppliers/bomestimate/mouser-orders/).
+Ключі — у **🤖 API та скрипти**: [🔌 Підключення Mouser](/admin/suppliers/mousersettings/) (лише адміністратор),
+[налаштування DigiKey](/admin/bots/digikeyconfig/), [⚙️ Налаштування JLCPCB](/admin/jlcpcb/jlcconfig/).
 
 ## Підключення (один раз, адміністратор)
 
 1. На сайті Mouser увійдіть у **My Mouser → APIs** і отримайте два ключі: **Search API** (пошук і ціни) і
    **Cart / Order API** (кошик і історія замовлень). Це різні ключі.
-2. [🔌 Підключення Mouser](/admin/suppliers/mousersettings/): вставте обидва ключі, перевірте **країну** (DE) і
+2. [🔌 Підключення Mouser](/admin/suppliers/mousersettings/) (меню **🤖 API та скрипти → Mouser**): вставте обидва ключі, перевірте **країну** (DE) і
    **валюту** (EUR) — ціни й наявність Mouser показує як для цієї країни.
 3. **🔌 Перевірити зв’язок** — Minerva знайде тестову деталь і прочитає замовлення за 90 днів.
 4. За бажанням — **як рахувати за замовчуванням** (запас на втрати %, враховувати наш склад, вигідніший ступінь
@@ -157,7 +159,8 @@ Mouser. Різні налаштування (запас, наш склад, ст
 **BOM уже пораховано на Mouser?** Не треба завантажувати його знову:
 - на сторінці оцінки вгорі — **＋ 🟥 Ще на DigiKey**;
 - або в [списку оцінок](/admin/suppliers/bomestimate/) поставте галочки біля потрібних оцінок (до 10) → дія
-  **«🟦🟥 Той самий BOM ще на іншій платформі (Mouser ↔ DigiKey)»** → «Виконати».
+  **«🟦🟥 Той самий BOM ще на іншій платформі (Mouser ↔ DigiKey)»** → «Виконати» (на JLCPCB — окрема дія
+  «🟩 Той самий BOM ще на JLCPCB»).
 
 Minerva створить таку саму оцінку на іншій платформі — ті самі позиції (№, позначення, MPN, виробник, кількість,
 «не купувати», товари Minerva), тиражі й запас — і шукатиме деталі там. Що ви вибрали чи замінили на Mouser
@@ -186,6 +189,47 @@ Mouser, B — DigiKey**, позиції парами за MPN (без MPN — з
 
 > ⚠️ «Кожну там, де дешевше» рахує лише ціни деталей: два замовлення — це дві доставки (і в кожного свій поріг
 > безкоштовної доставки). Якщо різниця — кілька дрібних позицій, вигідніше лишитися на одній платформі.
+
+## 🟩 JLCPCB — деталі для монтажу на JLCPCB
+
+**Навіщо.** Якщо плату збирає JLCPCB (**PCB Assembly**), деталі беруться з бібліотеки монтажу JLCPCB (LCSC), ціни —
+у USD. Оцінка на 🟩 JLCPCB показує, скільки коштуватимуть деталі при монтажі на JLCPCB, і порівнюється з Mouser і
+DigiKey тим самим **⚖️ Порівняти платформи** (USD → EUR — за «Курсами валют»).
+
+**Підключення.** Те саме, що для [🧭 Нового замовлення JLCPCB](guide:inventory/jlcpcb-new-order): у [⚙️ Налаштування
+JLCPCB](/admin/jlcpcb/jlcconfig/) має бути увімкнено **«Пошук деталей на сайті JLCPCB»** (за MPN і словами деталі
+шукаються лише на jlcpcb.com; за C-номером — ще й через Open API JLCPCB, якщо його дозволено). Окремого ключа не
+треба.
+
+**Як порахувати.** На новій оцінці поставте галочку **🟩 JLCPCB** (за замовчуванням її немає). Уже пораховану
+оцінку — **＋ 🟩 Ще на JLCPCB** на її сторінці або дія списку **«🟩 Той самий BOM ще на JLCPCB (деталі для
+монтажу)»**. Minerva:
+- шукає кожну позицію за MPN на сайті JLCPCB; колонка **LCSC Part # / JLCPCB Part #** (C-номер, напр. C25804) у
+  файлі BOM — одразу ця деталь;
+- з однакових деталей бере **Basic / Preferred** (вони вже стоять в автоматах JLCPCB), а не Extended, навіть якщо
+  Extended трохи дешевша: за кожну Extended-деталь JLCPCB при монтажі бере ще плату за котушку (≈ $3 — «Плата за
+  Extended» у налаштуваннях JLCPCB). У суми оцінки ця плата не входить — скільки позицій Basic і Extended, видно в
+  блоці **🛒 Купити на JLCPCB**, бібліотеку деталі — біля неї (📦 «Basic · 0402»);
+- деталь, якої немає на складі JLCPCB, шукає ще й серед тих, що **JLCPCB докупить** — **⏳ передзамовлення JLCPCB**
+  (довше, ціна може змінитись);
+- **одразу після пошуку сама шукає аналоги (🔁)** для позицій без деталі, без MPN (лише опис на кшталт «Resistor
+  4,7k 1% 0402» — звично для BOM під JLCPCB) і тих, яких JLCPCB уже не продає: першою — заміна, яку радить сам
+  JLCPCB, далі — за параметрами серед деталей JLCPCB (Basic — першими). «✓ Такий самий» у наявності стає в
+  позицію як **❔ з «🔁 заміна — перевірте й ✋ візьміть»**; решта — в «інші варіанти»;
+- **✋ вибір деталі спільний** з [🧭 Новим замовленням JLCPCB](guide:inventory/jlcpcb-new-order): що ви вибрали
+  для MPN тут, майстер візьме там, і навпаки.
+
+Сайт JLCPCB відповідає не частіше разу на секунду, тож BOM на 100 позицій шукається 2–3 хвилини (у фоні; хід
+видно вгорі сторінки).
+
+**Файл для jlcpcb.com.** «📗 Excel / CSV» для тиражу — колонки JLCPCB Part #, Quantity, Comment, Designator,
+Manufacturer Part Number…: у замовленні плати з монтажем (PCB Assembly) на кроці BOM завантажте файл → перевірте
+колонки → JLCPCB підставить деталі за C-номером. Для монтажу потрібен ще CPL-файл (координати деталей) з програми
+плати — або зробіть усе по кроках у [🧭 Новому замовленні JLCPCB](/admin/jlcpcb/jlcdraft/). Замовлення й оплату
+робите на сайті JLCPCB.
+
+> ℹ️ **Global Sourcing** (деталі інших дистриб’юторів через JLCPCB) пошук сайту JLCPCB не віддає — ці ціни видно
+> лише на jlcpcb.com. Для цін інших дистриб’юторів — оцінки 🟦 Mouser і 🟥 DigiKey і «⚖️ Порівняти платформи».
 
 ## ✉️ Надіслати BOM і розрахунок листом
 
@@ -291,9 +335,9 @@ Panasonic…). Кожен названий аналог Minerva **перевір
 
 | Інструмент | Що робить |
 |---|---|
-| `mouser_search` | деталі на Mouser або DigiKey (`platform`: mouser / digikey) за номерами (до 10) або словами: ціни, склад, min / кратність, строк, життєвий цикл, пакування DigiKey |
+| `mouser_search` | деталі на Mouser, DigiKey або JLCPCB (`platform`: mouser / digikey / jlcpcb) за номерами (до 10; на JLCPCB — і C-номер) або словами: ціни, склад, min / кратність, строк, життєвий цикл, пакування DigiKey, бібліотека JLCPCB (Basic / Extended), ⏳ передзамовлення |
 | `mouser_alternatives` | 🔁 заміна для позиції оцінки (`estimate` + `position` — на платформі оцінки) або вільно за `mpn` / `description` (`platform`): параметри, кандидати з вердиктом same / close / differs і чим відрізняються, склад і ціна для `qty`; `ai: true` — ще й відомі аналоги від AI (перевірені на платформі) |
-| `estimate_bom` | оцінити BOM без збереження (до 80 позицій): що купити для кожного тиражу, за скільки, чого бракує; `platforms: ["mouser", "digikey"]` — на обох і «де дешевше»; `estimate` замість `lines` — позиції збереженої оцінки, за замовчуванням на іншій платформі й порівняння з нею |
+| `estimate_bom` | оцінити BOM без збереження (до 80 позицій): що купити для кожного тиражу, за скільки, чого бракує; `platforms: ["mouser", "digikey", "jlcpcb"]` — на кількох і «де дешевше» (перша з кожною іншою; на JLCPCB аналоги підставляються одразу); у позиції — `jlcpcb_pn` (C-номер), позиція може бути й лише з `description`; `estimate` замість `lines` — позиції збереженої оцінки, за замовчуванням на іншій платформі й порівняння з нею |
 | `find_bom_estimates`, `get_bom_estimate` | збережені оцінки й одна оцінка повністю (позиції, варіанти, кошик, закупівля, що купували) |
 | `compare_bom_estimates` | ⚖️ дві оцінки «було → стало» (`a`, `b`, `boards`): що додано / прибрано / замінено, кількості, суми тиражів, різниця й звідки вона, посилання на сторінку порівняння; Mouser ↔ DigiKey — де дешевше й «кожну там, де дешевше» |
 | `mouser_orders`, `get_mouser_order` | історія замовлень Mouser і закупівлі Minerva; одне замовлення з позиціями й трек-номерами |
@@ -314,6 +358,9 @@ Panasonic…). Кожен названий аналог Minerva **перевір
 - **Mouser чи DigiKey.** Нова оцінка з галочками 🟦 і 🟥 → «⚖️ Порівняти платформи» → на 100 плат «кожну там,
   де дешевше» на 18 EUR дешевше за «все на Mouser»: 31 позиція на Mouser, 6 на DigiKey → «📗 файли лише з цими
   позиціями» → завантажте кожен на свій сайт.
+- **Скільки деталі при монтажі на JLCPCB.** BOM з KiCad (колонки Comment, Designator, LCSC Part #) → галочки 🟦 і
+  🟩 → на JLCPCB C-номери з файлу взято як є, резистори без MPN отримали аналоги Basic (❔ — перевірте й ✋), у
+  блоці «🛒 Купити на JLCPCB» — «Extended: 3 поз.» → «⚖️ Порівняти платформи» з Mouser.
 - **Стара оцінка Mouser — а що на DigiKey?** Сторінка оцінки «Board v3» → «＋ 🟥 Ще на DigiKey» → хвилина пошуку →
   «⚖️ Порівняти платформи».
 - **Швидко в кошик на сайті.** Немає ключа Cart / Order API → «📗 Excel 100 шт» → mouser.de BOM Tool → рядок 2 →
@@ -323,7 +370,14 @@ Panasonic…). Кожен названий аналог Minerva **перевір
 
 ## Часті питання та проблеми
 
+- **Де ключі Mouser?** — **🤖 API та скрипти → Mouser → [🔌 Підключення](/admin/suppliers/mousersettings/)** (раніше
+  були в «🏭 Постачальники»; сторінка та сама).
 - **«Немає ключа Mouser Search API»** — ключ вписує адміністратор у [🔌 Підключення Mouser](/admin/suppliers/mousersettings/).
+- **JLCPCB: «вимкнено «Пошук деталей на сайті JLCPCB»»** — увімкніть у [⚙️ Налаштування JLCPCB](/admin/jlcpcb/jlcconfig/).
+- **JLCPCB: у позиції ❔ і «🔁 заміна»** — Minerva сама підставила аналог (позиції без деталі, без MPN або з
+  деталлю, якої JLCPCB не продає). Перевірте параметри й ✋ візьміть або виберіть іншу в «інші варіанти».
+- **JLCPCB: сума менша, ніж на сайті при замовленні** — плата за Extended-деталі (за котушку) і за монтаж у суми
+  оцінки не входять; оцінка — лише ціни деталей.
 - **«Mouser не прийняв ключ»** — перевірте, що Search і Cart / Order — різні ключі і вставлені у свої поля.
 - **«Вичерпано ліміт Search API на сьогодні»** — Mouser дає 1000 запитів на день; знайдене за 6 годин
   повторно не запитується. Великі BOM краще не перераховувати багато разів поспіль.

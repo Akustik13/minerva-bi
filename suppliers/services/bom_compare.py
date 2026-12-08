@@ -238,9 +238,10 @@ def _cheaper(c) -> str | None:
     return "a" if pa else ("b" if pb else None)
 
 
-def _mix(rows, i, total_a, total_b) -> dict:
-    """«Кожну там, де дешевше» для тиражу i."""
-    s, n_a, n_b, none = ZERO, 0, 0, 0
+def _mix(rows, i, total_a, total_b, rate=Decimal(1)) -> dict:
+    """«Кожну там, де дешевше» для тиражу i. Позиції B — у валюті B і перераховуються разом (як сума B), щоб
+    округлення кожної позиції не давало «економії» −0,01."""
+    s, raw_b, n_a, n_b, none = ZERO, ZERO, 0, 0, 0
     for r in rows:
         c = r["cells"][i]
         pick = c.get("cheaper")
@@ -249,11 +250,12 @@ def _mix(rows, i, total_a, total_b) -> dict:
             s += c["a_total"]
             n_a += 1
         elif pick == "b" or (pick is None and pb):
-            s += c["b_total"]
+            raw_b += c["b"]["total"]
             n_b += 1
         elif (c["a"] or c["b"]) and not ({*((c["a"] or {}).get("states") or ()),
                                           *((c["b"] or {}).get("states") or ())} <= {"skip", "stock"}):
             none += 1
+    s += (raw_b * rate).quantize(CENT, ROUND_HALF_UP)
     return {"total": s, "a": n_a, "b": n_b, "missing": none,
             "save_a": (total_a - s) if total_a is not None else None,
             "save_b": (total_b - s) if total_b is not None else None}
@@ -348,7 +350,7 @@ def compare(a, b, boards=None) -> dict:
             "a_missing": va["missing"], "b_missing": vb["missing"], "a_short": va["short"], "b_short": vb["short"],
             "a_lead": va["lead_days"], "b_lead": vb["lead_days"],
             "by_kind": [(k, v) for k, v in by_kind.items() if v],
-            "mix": _mix(rows, i, ta, tb) if cross else None,
+            "mix": _mix(rows, i, ta, tb, rate) if (cross and rate) else None,    # без курсу — не порівнюємо
         })
     counts = {k: 0 for k in KINDS}
     for r in rows:

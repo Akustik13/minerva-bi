@@ -158,10 +158,17 @@ DIGIKEY_HEADERS = {"mouser_pn": "Digi-Key Part Number", "qty": "Quantity", "cust
                    "refs": "Reference Designator"}
 
 
+JLCPCB_HEADERS = {"mouser_pn": "JLCPCB Part #", "qty": "Quantity", "customer_pn": "Customer Reference",
+                  "mpn": "Manufacturer Part Number", "manufacturer": "Manufacturer", "description": "Comment",
+                  "refs": "Designator"}
+SHEET_TITLES = {"digikey": "DigiKey BOM", "jlcpcb": "JLCPCB BOM"}
+
+
 def upload_columns(platform="mouser") -> tuple:
     """[(ключ, назва колонки у файлі, ширина)] — назви, які розуміє сайт платформи оцінки."""
-    if platform == "digikey":
-        return tuple((k, DIGIKEY_HEADERS[k], w) for k, _h, w in UPLOAD_COLUMNS)
+    heads = {"digikey": DIGIKEY_HEADERS, "jlcpcb": JLCPCB_HEADERS}.get(platform)
+    if heads:
+        return tuple((k, heads[k], w) for k, _h, w in UPLOAD_COLUMNS)
     return UPLOAD_COLUMNS
 
 
@@ -206,7 +213,7 @@ def xlsx_bytes(estimate, boards, columns=None, only=None) -> bytes:
     cols, rows = upload_table(estimate, boards, columns, only)
     wb = Workbook()
     ws = wb.active
-    ws.title = "DigiKey BOM" if estimate.platform == "digikey" else "Mouser BOM"
+    ws.title = SHEET_TITLES.get(estimate.platform, "Mouser BOM")
     ws.append([h for _, h, _ in cols])
     for c in ws[1]:
         c.font = Font(bold=True)
