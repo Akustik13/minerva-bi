@@ -6,7 +6,7 @@ where: 🤖 API та скрипти → JLCPCB → 🔬 Замовлення
 urls: /admin/jlcpcb/jlcorder/, /admin/jlcpcb/jlcconfig/, /admin/jlcpcb/jlcproductmapping/
 roles: адміністратор, складник
 keywords: JLCPCB, JLC, плати, PCB, Gerber, гербер, виробництво, замовлення плат, позиції, файли, part_1, part_2, board, що в замовленні, сповіщення, Telegram, відправлено, трекінг, CAUPS, Leiterplatten, закупівля, PO, очікується, оприбуткування, прийняти на склад, доставлено, трек-номер, створити товар, склад для плат, склад плат, не прив'язано, відв'язати, перепривязати, окремий товар, той самий артикул, PCB
-related: inventory/purchases, inventory/stock, shipping/shipments
+related: inventory/jlcpcb-new-order, inventory/purchases, inventory/stock, shipping/shipments
 ---
 
 ## Що це
@@ -14,6 +14,9 @@ related: inventory/purchases, inventory/stock, shipping/shipments
 **Замовлення JLCPCB** — плати, замовлені у виробника JLCPCB. Minerva забирає їх через API JLCPCB,
 стежить за статусом (замовлено → у виробництві → відправлено → доставлено), прив'язує файли до
 товарів складу й надсилає сповіщення.
+
+Нове замовлення — плату або плату з монтажем (BOM, координати, деталі JLCPCB, заміни) — зручно готувати
+по кроках: [Нове замовлення JLCPCB по кроках](guide:inventory/jlcpcb-new-order).
 
 Одне замовлення JLCPCB часто містить **кілька файлів (позицій)**: різні плати й кілька частин одного
 виробу — наприклад, `AN220203-02A … part_1` і `… part_2`. Minerva показує **усі** позиції, а не лише

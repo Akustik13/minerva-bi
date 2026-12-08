@@ -78,6 +78,16 @@ class JLCConfigAdmin(admin.ModelAdmin):
         ('📦 Склад', {
             'fields': ('auto_receive_on_delivered', 'default_location'),
         }),
+        ('🧭 Нове замовлення по кроках: деталі й монтаж', {
+            'fields': ('parts_site_search', 'pcba_setup_fee', 'pcba_stencil_fee', 'pcba_extended_fee',
+                       'pcba_joint_price'),
+            'description': (
+                'Деталі за C-номером і «My Parts» — офіційний Open API (розділ <b>Components</b> треба дозволити '
+                'для застосунку на open.jlcpcb.com). Пошуку за словом, ціни монтажу й замовлення монтажу в Open API '
+                'немає: пошук — як на jlcpcb.com/parts, ціна монтажу — орієнтовно за цими тарифами, монтаж '
+                'замовляється на сайті з файлами від Minerva.'
+            ),
+        }),
         ('🔔 Сповіщення', {
             'fields': (
                 'notify_on_shipped', 'notify_on_status_change', 'notify_on_delivered',
@@ -1894,3 +1904,4 @@ class JLCProductMappingAdmin(admin.ModelAdmin):
             '<a href="/admin/inventory/product/{}/change/" style="color:var(--link-fg)">{}</a>',
             obj.product_id, obj.product.sku,
         )
+from .admin_wizard import JLCDraftAdmin  # noqa: E402,F401 — 🧭 нове замовлення по кроках

@@ -25,6 +25,7 @@ MODULES = (                          # тека → розділ Minerva (пер
     ("shipments/", "shipping"), ("shipping/", "shipping"), ("generated_documents/", "documents"), ("document_templates/", "documents"),
     ("scraper/", "scraper_hub"), ("rfq_diagrams/", "inventory"), ("purchase_orders/", "inventory"),
     ("suppliers/", "inventory"), ("supplier_requests/", "suppliers"), ("customers/", "crm"),
+    ("jlcpcb/", "jlcpcb"),                       # 🧭 Gerber / BOM / координати чернеток замовлень JLCPCB
 )
 ADMIN_ONLY = ("knowledge/", "knowledge_sources/")
 NOBODY = ("meetings/", "email_ai/", "agent_files/")  # 🎙 наради, 📎 файли до запиту AI в пошті, файли від агента

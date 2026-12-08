@@ -405,6 +405,15 @@ class Command(BaseCommand):
             f'JLCPCB sync complete. New: {created}, Updated: {updated}, Errors: {errors}'
         ))
 
+        # 🧭 чернетки «по кроках», замовлені на сайті JLCPCB, — до своїх замовлень (за назвою файлу Gerber)
+        try:
+            from jlcpcb.services.wizard import auto_link
+            linked = auto_link()
+            if linked:
+                self.stdout.write(self.style.SUCCESS(f'  Linked {linked} wizard draft(s) to their orders'))
+        except Exception as e:  # noqa: BLE001 — прив'язка чернеток не зупиняє синхронізацію
+            self.stdout.write(self.style.WARNING(f'  Draft auto-link failed: {e}'))
+
 
         # ── Phase 1.5: WIP production progress for in-production orders ─────────
         self._check_wip(client)

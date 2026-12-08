@@ -70,6 +70,25 @@ class JLCConfig(models.Model):
         help_text='Ці адреси теж отримають лист — у копії',
     )
 
+    # ── 🧭 Нове замовлення по кроках: деталі й монтаж ──────────────────────
+    parts_site_search = models.BooleanField(
+        'Пошук деталей на сайті JLCPCB', default=True,
+        help_text='Пошук за словом / MPN і заміни — тим самим пошуком, що на jlcpcb.com/parts (без ключа, '
+                  'неофіційний: JLCPCB може його змінити). Вимкнено — деталі лише за C-номером (Open API).',
+    )
+    pcba_setup_fee = models.DecimalField(
+        'Монтаж: підготовка (setup), USD', max_digits=8, decimal_places=2, default=Decimal('8.00'),
+        help_text='Разова плата за монтаж замовлення (Economic PCBA). Ціни JLCPCB змінюються — звіряйте з jlcpcb.com.',
+    )
+    pcba_stencil_fee = models.DecimalField('Монтаж: трафарет, USD', max_digits=8, decimal_places=2,
+                                           default=Decimal('1.50'))
+    pcba_extended_fee = models.DecimalField(
+        'Монтаж: за кожну позицію Extended, USD', max_digits=8, decimal_places=2, default=Decimal('3.00'),
+        help_text='Basic і Preferred — без цієї плати.',
+    )
+    pcba_joint_price = models.DecimalField('Монтаж: за паяну точку, USD', max_digits=8, decimal_places=5,
+                                           default=Decimal('0.00170'))
+
     class Meta:
         verbose_name        = 'Налаштування JLCPCB'
         verbose_name_plural = '⚙️ Налаштування JLCPCB'
@@ -260,3 +279,148 @@ class JLCProductMapping(models.Model):
 
     def __str__(self):
         return f'{self.jlc_reference} → {self.product.sku}'
+
+
+# ── 🧭 Нове замовлення JLCPCB по кроках (плата / плата з монтажем) ─────────────
+
+def _draft_upload(instance, filename):
+    import os
+    from django.utils.text import get_valid_filename
+    return f'jlcpcb/drafts/{instance.pk or "new"}/{get_valid_filename(os.path.basename(filename))[:120]}'
+
+
+class JLCDraft(models.Model):
+    """Чернетка замовлення в JLCPCB: Gerber → параметри плати → (монтаж: BOM + координати) → компоненти →
+    кошик компонентів → ціна → замовлення (оплата — на сайті JLCPCB). Логіка — jlcpcb/services/wizard.py."""
+
+    STEPS = (
+        ('gerber',   '1. Gerber'),
+        ('pcb',      '2. Плата'),
+        ('assembly', '3. Монтаж'),
+        ('parts',    '4. Компоненти'),
+        ('cart',     '5. Закупівля компонентів'),
+        ('price',    '6. Ціна й доставка'),
+        ('order',    '7. Замовлення'),
+    )
+    DRAFT, ORDERED, CANCELLED = 'draft', 'ordered', 'cancelled'
+    STATUSES = ((DRAFT, 'Чернетка'), (ORDERED, 'Замовлено'), (CANCELLED, 'Скасовано'))
+    SIDES = (('top', 'Верх (Top)'), ('bottom', 'Низ (Bottom)'), ('both', 'Обидві сторони'))
+
+    owner   = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name='jlc_drafts', verbose_name='Хто готує')
+    name    = models.CharField('Назва', max_length=200, blank=True, default='')
+    status  = models.CharField('Стан', max_length=10, choices=STATUSES, default=DRAFT)
+    step    = models.CharField('Крок', max_length=10, choices=STEPS, default='gerber')
+    product = models.ForeignKey('inventory.Product', null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name='jlc_drafts', verbose_name='Товар (плата / виріб)')
+    project = models.ForeignKey('projects.Project', null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name='jlc_drafts', verbose_name='Проєкт')
+
+    # 1. Gerber
+    gerber_file = models.FileField('Gerber (.zip / .rar)', upload_to=_draft_upload, blank=True, max_length=300)
+    gerber_name = models.CharField('Файл Gerber', max_length=255, blank=True, default='')
+    file_key    = models.CharField('fileKey JLCPCB', max_length=200, blank=True, default='')
+    file_key_at = models.DateTimeField('fileKey отримано', null=True, blank=True)
+    audit       = models.JSONField('Перевірка Gerber (JLCPCB)', default=dict, blank=True)
+
+    # 2. Плата
+    pcb_param    = models.JSONField('Параметри плати (pcbParam)', default=dict, blank=True)
+    achieve_date = models.PositiveIntegerField('Строк виготовлення, год', null=True, blank=True)
+
+    # 3. Монтаж
+    assembly      = models.BooleanField('З монтажем (PCBA)', default=False)
+    assembly_qty  = models.PositiveIntegerField('Змонтувати плат', null=True, blank=True)
+    assembly_side = models.CharField('Сторона монтажу', max_length=6, choices=SIDES, default='top')
+    assembly_param = models.JSONField('Параметри монтажу', default=dict, blank=True)
+    bom_file  = models.FileField('BOM', upload_to=_draft_upload, blank=True, max_length=300)
+    bom_name  = models.CharField('Файл BOM', max_length=255, blank=True, default='')
+    bom_columns = models.JSONField('Колонки BOM', default=dict, blank=True)
+    cpl_file  = models.FileField('Координати (CPL)', upload_to=_draft_upload, blank=True, max_length=300)
+    cpl_name  = models.CharField('Файл координат', max_length=255, blank=True, default='')
+    placements = models.JSONField('Координати', default=list, blank=True)
+    cpl_check  = models.JSONField('Звірка BOM ↔ координати', default=dict, blank=True)
+    bom_key    = models.CharField('Файл BOM у JLCPCB', max_length=200, blank=True, default='')
+    cpl_key    = models.CharField('Файл координат у JLCPCB', max_length=200, blank=True, default='')
+
+    # 6. Ціна й доставка
+    country   = models.CharField('Країна доставки', max_length=2, blank=True, default='DE')
+    post_code = models.CharField('Індекс', max_length=20, blank=True, default='')
+    quote     = models.JSONField('Ціна (як відповів JLCPCB)', default=dict, blank=True)
+    quoted_at = models.DateTimeField('Ціну пораховано', null=True, blank=True)
+    shipping_method = models.CharField('Доставка', max_length=100, blank=True, default='')
+    address   = models.JSONField('Адреса доставки', default=dict, blank=True)
+
+    # 7. Замовлення
+    order      = models.ForeignKey(JLCOrder, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name='drafts', verbose_name='Замовлення JLCPCB')
+    ordered_at = models.DateTimeField('Замовлено', null=True, blank=True)
+    result     = models.JSONField('Відповідь JLCPCB на замовлення', default=dict, blank=True)
+    error      = models.CharField('Помилка', max_length=500, blank=True, default='')
+    notes      = models.TextField('Примітки', blank=True, default='')
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name        = 'Нове замовлення JLCPCB (чернетка)'
+        verbose_name_plural = 'Нові замовлення JLCPCB (чернетки)'
+        ordering            = ['-updated_at']
+
+    def __str__(self):
+        return self.name or self.gerber_name or f'Чернетка #{self.pk}'
+
+
+class JLCDraftLine(models.Model):
+    """Позиція BOM монтажу: що в файлі → деталь JLCPCB (C-номер), наявність, ціна, заміна, де купити."""
+
+    PENDING, FOUND, LOW, MISSING, CHOSEN, CHECK = 'pending', 'found', 'low', 'missing', 'chosen', 'check'
+    MATCHES = ((PENDING, '⏳ Ще не шукали'), (FOUND, '✓ Є в JLCPCB'), (LOW, '⚠️ Мало на складі JLCPCB'),
+               (MISSING, '✗ Немає в JLCPCB'), (CHOSEN, '✋ Вибрано'), (CHECK, '❔ Заміна — перевірте'))
+    SRC_JLC, SRC_GLOBAL, SRC_OWN, SRC_NONE = 'jlc', 'global', 'own', 'none'
+    SOURCES = ((SRC_JLC, '🏭 Склад JLCPCB'), (SRC_GLOBAL, '🌍 Global Sourcing (замовити на сайті JLCPCB)'),
+               (SRC_OWN, '📦 Свої / надішлемо в JLCPCB (напр. з Mouser)'), (SRC_NONE, '— Не ставити'))
+
+    draft    = models.ForeignKey(JLCDraft, on_delete=models.CASCADE, related_name='lines')
+    position = models.PositiveIntegerField('№', default=0)
+    refs     = models.TextField('Позначення', blank=True, default='')
+    value    = models.CharField('Comment / номінал', max_length=200, blank=True, default='')
+    footprint = models.CharField('Корпус', max_length=120, blank=True, default='')
+    lcsc_hint = models.CharField('C-номер з BOM', max_length=20, blank=True, default='')
+    mpn      = models.CharField('MPN', max_length=120, blank=True, default='')
+    manufacturer = models.CharField('Виробник', max_length=120, blank=True, default='')
+    description = models.CharField('Опис', max_length=300, blank=True, default='')
+    qty_per  = models.DecimalField('На 1 плату', max_digits=12, decimal_places=3, default=1)
+    skip     = models.BooleanField('Не ставити (DNP)', default=False)
+    match    = models.CharField('Підбір', max_length=10, choices=MATCHES, default=PENDING)
+    part_code = models.CharField('Деталь JLCPCB (C-номер)', max_length=20, blank=True, default='')
+    part     = models.JSONField('Деталь (знімок JLCPCB)', default=dict, blank=True)
+    candidates = models.JSONField('Інші варіанти / заміни', default=list, blank=True)
+    source   = models.CharField('Звідки деталь', max_length=6, choices=SOURCES, default=SRC_JLC)
+    external = models.JSONField('Деталь поза JLCPCB (Mouser)', default=dict, blank=True)
+    note     = models.CharField('Примітка', max_length=300, blank=True, default='')
+
+    class Meta:
+        verbose_name        = 'Позиція BOM (JLCPCB)'
+        verbose_name_plural = 'Позиції BOM (JLCPCB)'
+        ordering            = ['draft', 'position', 'pk']
+
+    def __str__(self):
+        return f'{self.refs[:40]} {self.value}'.strip()
+
+
+class JLCPartChoice(models.Model):
+    """Людина вибрала деталь JLCPCB для позиції BOM — наступного разу той самий MPN / номінал+корпус → той самий
+    C-номер (як MouserChoice)."""
+
+    key       = models.CharField('Ключ (MPN або номінал|корпус)', max_length=200, unique=True)
+    label     = models.CharField('Що в BOM', max_length=200, blank=True, default='')
+    part_code = models.CharField('C-номер', max_length=20)
+    user      = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name='+', verbose_name='Хто вибрав')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name        = 'Вибір деталі JLCPCB'
+        verbose_name_plural = 'Вибір деталей JLCPCB'
+
+    def __str__(self):
+        return f'{self.label or self.key} → {self.part_code}'

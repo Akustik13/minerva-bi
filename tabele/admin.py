@@ -88,7 +88,7 @@ def _get_app_list(self, request, app_label=None):
                          'shopproductrequest', 'shopmailtemplate', 'shopsettings'],
         'scraper_hub':  ['scrapersiteconfig', 'scraperrun', 'scraperdocument'],
         'bots':      ['digikeyconfig', 'digikeylisting', 'digikeypricerun', 'digikeypricesettings', 'bot', 'botlog'],
-        'jlcpcb':    ['jlcconfig', 'jlcorder', 'jlcproductmapping'],
+        'jlcpcb':    ['jlcconfig', 'jlcorder', 'jlcdraft', 'jlcproductmapping'],
         'documents': ['documenttemplate', 'generateddocument'],
     }
 

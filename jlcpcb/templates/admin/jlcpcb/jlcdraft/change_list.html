@@ -1,0 +1,8 @@
+{% extends "admin/change_list.html" %}
+{# 🧭 Замовлення JLCPCB по кроках — список чернеток (jlcpcb/admin_wizard.py JLCDraftAdmin) #}
+{% block object-tools-items %}
+  {% if has_add_permission %}
+  <li><a href="{% url 'admin:jlcpcb_jlcdraft_add' %}" class="addlink">🧭 Нове замовлення по кроках</a></li>
+  {% endif %}
+  <li><a href="{% url 'admin:jlcpcb_jlcorder_changelist' %}">📋 Замовлення JLCPCB</a></li>
+{% endblock %}

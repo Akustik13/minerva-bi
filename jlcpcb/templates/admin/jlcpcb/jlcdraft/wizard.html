@@ -1,0 +1,688 @@
+{% extends "admin/base_site.html" %}
+{% load l10n %}
+{# 🧭 Замовлення JLCPCB по кроках — jlcpcb/admin_wizard.py JLCDraftAdmin.change_view / context(); #}
+{# логіка — jlcpcb/services/wizard.py і parts.py; кожна зміна — POST на act_url (action=…) #}
+{% block title %}{{ title }} | Minerva{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Домівка</a> &rsaquo;
+  <a href="{{ list_url }}">Замовлення JLCPCB по кроках</a> &rsaquo; <span translate="no">{{ d }}</span>
+</div>
+{% endblock %}
+{% block content %}
+<style>
+  .jw { max-width: 1500px; }
+  .jw-muted { color: var(--text-muted, #888); font-size: 12px; }
+  .jw-ok { color: var(--success-fg, #2e7d32); } .jw-bad { color: var(--error-fg, #c62828); } .jw-warn { color: var(--warning-fg, #b06d00); }
+  .jw-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 10px; }
+  .jw-source { max-width: 165px; font-size: 12px; }
+  #jw-lines td:last-child { min-width: 120px; }
+  .jw-rename input { font-size: 13px; width: 260px; }
+  .jw-banner { border-left: 4px solid var(--primary, #79aec8); padding: 8px 12px; margin: 0 0 12px; }
+  .jw-banner.bad { border-color: var(--error-fg, #c62828); } .jw-banner.ok { border-color: var(--success-fg, #2e7d32); }
+  .jw-stepper { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
+  .jw-stepper a { display: inline-block; border: 1px solid var(--border-strong, #ccc); border-radius: 14px; padding: 3px 11px; font-size: 12.5px; text-decoration: none; color: inherit; }
+  .jw-stepper .done a { border-color: var(--success-fg, #2e7d32); }
+  .jw-stepper .current a { background: var(--primary, #79aec8); color: #fff; border-color: transparent; font-weight: 600; }
+  .jw-stepper .skip a { opacity: .45; text-decoration: line-through; }
+  .jw-sec { border: 1px solid var(--border-strong, #ccc); border-radius: 10px; margin: 0 0 12px; }
+  .jw-sec > summary { cursor: pointer; padding: 10px 16px; font-weight: 600; font-size: 15px; list-style: none; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .jw-sec > summary::-webkit-details-marker { display: none; }
+  .jw-sec > summary::before { content: "▸"; color: var(--text-muted, #888); }
+  .jw-sec[open] > summary::before { content: "▾"; }
+  .jw-sec > summary .jw-muted { font-weight: 400; }
+  .jw-sec.current { border-color: var(--primary, #79aec8); border-width: 2px; }
+  .jw-sec.skip { opacity: .6; }
+  .jw-body { padding: 0 16px 14px; }
+  .jw-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 8px 0; }
+  .jw-group { border: 1px solid var(--hairline-color, #e5e5e5); border-radius: 8px; padding: 6px 12px 10px; margin: 0 0 10px; }
+  .jw-group legend { font-weight: 600; padding: 0 4px; }
+  .jw-opt { display: grid; grid-template-columns: 210px 1fr; gap: 6px 12px; align-items: center; padding: 5px 0; border-bottom: 1px dashed var(--hairline-color, #e5e5e5); }
+  .jw-opt:last-child { border-bottom: 0; }
+  .jw-opt > span { font-size: 13px; }
+  .jw-opt .jw-help { grid-column: 2; font-size: 11px; color: var(--text-muted, #888); }
+  .jw-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .jw-pill input { position: absolute; opacity: 0; pointer-events: none; }
+  .jw-pill span { display: inline-block; border: 1px solid var(--border-strong, #ccc); border-radius: 6px; padding: 3px 10px; font-size: 12.5px; cursor: pointer; }
+  .jw-pill input:checked + span { background: var(--primary, #79aec8); color: #fff; border-color: transparent; }
+  .jw-pill input:focus-visible + span { outline: 2px solid var(--primary, #79aec8); outline-offset: 2px; }
+  .jw-opt input[type=text], .jw-opt textarea { font-size: 13px; width: 160px; }
+  .jw-opt textarea { width: 100%; max-width: 520px; }
+  @media (max-width: 700px) { .jw-opt { grid-template-columns: 1fr; } .jw-opt .jw-help { grid-column: 1; } }
+  .jw-tiles { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .jw-tile { border: 1px solid var(--border-strong, #ccc); border-radius: 8px; padding: 6px 12px; min-width: 120px; }
+  .jw-tile b { display: block; font-size: 18px; }
+  .jw-tile.main { border-color: var(--primary, #79aec8); }
+  .jw-t { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  .jw-t th { position: sticky; top: 0; background: var(--body-bg, #fff); text-align: left; font-weight: 600; border-bottom: 2px solid var(--border-strong, #ccc); padding: 5px 6px; z-index: 1; }
+  .jw-t td { border-bottom: 1px solid var(--hairline-color, #e5e5e5); padding: 5px 6px; vertical-align: top; }
+  .jw-t tr.jw-skip td { opacity: .5; }
+  .jw-t tr:target td { background: color-mix(in srgb, var(--primary, #79aec8) 14%, transparent); }
+  .jw-t tr[hidden] { display: none; }
+  .jw-num { text-align: right; white-space: nowrap; }
+  .jw-mono { font-family: ui-monospace, monospace; font-weight: 600; }
+  .jw-refs { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; font-size: 11px; color: var(--text-muted, #888); }
+  .jw-lib { display: inline-block; border: 1px solid var(--border-strong, #ccc); border-radius: 8px; padding: 0 6px; font-size: 10.5px; }
+  .jw-lib.basic, .jw-lib.preferred { border-color: var(--success-fg, #2e7d32); }
+  .jw-lib.extended { border-color: var(--warning-fg, #b06d00); }
+  .jw-cands summary { cursor: pointer; font-size: 11.5px; }
+  .jw-cands table { font-size: 11.5px; margin-top: 4px; }
+  .jw-v { font-weight: 600; white-space: nowrap; }
+  .jw-v.same { color: var(--success-fg, #2e7d32); } .jw-v.close { color: var(--warning-fg, #b06d00); } .jw-v.differs { color: var(--error-fg, #c62828); }
+  .jw-small-btn { font-size: 11.5px !important; padding: 1px 7px !important; margin: 1px 0; }
+  .jw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .jw-chip { border: 1px solid var(--border-strong, #ccc); border-radius: 12px; padding: 1px 10px; font-size: 12px; cursor: pointer; background: transparent; color: inherit; }
+  .jw-chip.on { background: var(--primary, #79aec8); color: #fff; border-color: transparent; }
+  .jw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 14px; }
+  .jw-grid label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--text-muted, #888); }
+  .jw-grid input, .jw-grid select { font-size: 13px; color: var(--body-fg); width: 100%; box-sizing: border-box; }
+  .jw-list { margin: 4px 0 8px; padding-left: 18px; } .jw-list li { margin: 2px 0; }
+  .jw-imgs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+  .jw-imgs img { max-width: 320px; max-height: 240px; border-radius: 8px; background: #fff; border: 1px solid var(--border-strong, #ccc); }
+  .jw-ships label { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; }
+  .jw-site ol { padding-left: 20px; } .jw-site li { margin: 4px 0; }
+  dialog.jw-dlg { max-width: 1100px; width: 94vw; border: 1px solid var(--border-strong, #ccc); border-radius: 10px; background: var(--body-bg, #fff); color: var(--body-fg, #333); }
+  .jw-res { max-height: 58vh; overflow: auto; margin-top: 8px; }
+  .jw-job { border-left: 4px solid var(--primary, #79aec8); padding: 8px 12px; margin: 0 0 12px; }
+</style>
+<form id="jw-csrf" hidden>{% csrf_token %}</form>
+<div class="jw" id="jw" data-ui="{{ ui }}" data-job="{{ job }}">
+
+{% if not has_keys %}
+<div class="jw-banner bad">⚠️ Немає ключів JLCPCB Open API — Gerber, ціну й замовлення Minerva не передасть.
+  <a href="{{ settings_url }}">⚙️ Налаштування JLCPCB</a></div>
+{% endif %}
+{% if job %}<div class="jw-job" id="jw-job">⏳ <span id="jw-job-t">Працюю…</span></div>{% endif %}
+<div class="jw-banner ok" id="jw-msg" hidden></div>
+
+<div class="jw-head">
+  <span class="jw-muted">{{ d.get_status_display }}{% if d.owner %} · {{ d.owner }}{% endif %} · змінено {{ d.updated_at|date:"d.m.Y H:i" }}</span>
+  {% if can_change %}
+  <form method="post" action="{{ act_url }}" class="jw-rename">{% csrf_token %}
+    <input type="hidden" name="action" value="rename">
+    <input type="text" name="name" value="{{ d.name }}" maxlength="200" placeholder="Назва чернетки" aria-label="Назва чернетки">
+    <button type="submit" class="button jw-small-btn">✏️ Перейменувати</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if d.order %}
+<div class="jw-banner ok">🚀 Замовлення JLCPCB:
+  <a href="{% url 'admin:jlcpcb_jlcorder_change' d.order_id %}" translate="no">{{ d.order.jlc_order_number|default:d.order.jlc_order_id }}</a>
+  {% if d.ordered_at %}· {{ d.ordered_at|date:"d.m.Y H:i" }}{% endif %}
+  · <a href="{{ pay_url }}" target="_blank" rel="noopener noreferrer">💳 Оплатити на сайті JLCPCB ↗</a></div>
+{% elif d.status == 'ordered' %}
+<div class="jw-banner bad">⚠️ Замовлення надіслано в JLCPCB, але відповіді не отримано. Перевірте My Orders на сайті
+  JLCPCB і прив'яжіть його в кроці «7. Замовлення».</div>
+{% endif %}
+{% if d.error %}<div class="jw-banner bad" translate="no">{{ d.error }}</div>{% endif %}
+
+<ol class="jw-stepper">
+  {% for s in steps %}
+  <li class="{% if s.current %}current{% elif s.skip %}skip{% elif s.done %}done{% endif %}">
+    <a href="#s-{{ s.key }}" data-open="s-{{ s.key }}">{% if s.done %}✓ {% endif %}{{ s.name }}</a></li>
+  {% endfor %}
+</ol>
+
+{# ───────────── 1. Gerber ───────────── #}
+<details class="jw-sec{% if d.step == 'gerber' %} current{% endif %}" id="s-gerber" {% if d.step == 'gerber' %}open{% endif %}>
+  <summary>1. Gerber <span class="jw-muted" translate="no">{{ d.gerber_name|default:"файлу ще немає" }}</span></summary>
+  <div class="jw-body">
+    {% if d.gerber_name %}
+    <p>📦 <b translate="no">{{ d.gerber_name }}</b>
+      {% if d.file_key %}<span class="jw-ok">· ✓ у JLCPCB</span>{% else %}<span class="jw-warn">· ще не передано в JLCPCB</span>{% endif %}
+      {% if pcb_text %}<br><span class="jw-muted">Плата: {{ pcb_text }}</span>{% endif %}</p>
+    {% else %}
+    <p class="jw-muted">Архів Gerber (.zip / .rar), як його вивантажує Altium, KiCad чи EasyEDA. JLCPCB перевіряє файл і
+      повідомляє шари й розмір плати — Minerva підставить їх у крок «Плата».</p>
+    {% endif %}
+    {% if can_change %}
+    <form method="post" action="{{ act_url }}" enctype="multipart/form-data" class="jw-row">{% csrf_token %}
+      <input type="hidden" name="action" value="gerber">
+      <input type="file" name="gerber" accept=".zip,.rar" required>
+      <button type="submit" class="button default">{% if d.gerber_name %}⬆ Замінити Gerber{% else %}⬆ Передати в JLCPCB{% endif %}</button>
+    </form>
+    {% endif %}
+  </div>
+</details>
+
+{# ───────────── 2. Плата ───────────── #}
+<details class="jw-sec{% if d.step == 'pcb' %} current{% endif %}" id="s-pcb" {% if d.step == 'pcb' %}open{% endif %}>
+  <summary>2. Плата <span class="jw-muted">{{ pcb_text }}</span></summary>
+  <div class="jw-body">
+    <form method="post" action="{{ act_url }}" id="jw-pcb">{% csrf_token %}
+      <input type="hidden" name="action" value="pcb">
+      <fieldset {% if not can_change %}disabled{% endif %} style="border:0;padding:0;margin:0">
+      {% for g in groups %}
+      {% if g.id == 'main' or g.id == 'look' %}<fieldset class="jw-group"><legend>{{ g.name }}</legend>
+      {% else %}<details class="jw-group" {% if g.open %}open{% endif %}><summary><b>{{ g.name }}</b>
+        <span class="jw-muted">— за замовчуванням, як на сайті JLCPCB</span></summary>{% endif %}
+        {% for o in g.options %}
+        <div class="jw-opt" {% if o.multilayer %}data-multilayer="1"{% endif %}>
+          <span>{{ o.label }}</span>
+          {% if o.kind == 'number' %}
+            <div><input type="text" inputmode="decimal" name="{{ o.key }}" value="{{ o.value }}" {% if o.hint_choices %}list="jw-dl-{{ o.key }}"{% endif %}>
+            {% if o.hint_choices %}<datalist id="jw-dl-{{ o.key }}">{% for h in o.hint_choices %}<option value="{{ h }}">{% endfor %}</datalist>{% endif %}</div>
+          {% elif o.kind == 'text' %}
+            <textarea name="{{ o.key }}" rows="2" maxlength="{{ o.max|default:500 }}">{{ o.value }}</textarea>
+          {% else %}
+            <div class="jw-pills" role="radiogroup" aria-label="{{ o.label }}">
+              {% for c in o.choices %}<label class="jw-pill"><input type="radio" name="{{ o.key }}" value="{{ c.v|unlocalize }}" {% if c.on %}checked{% endif %}><span>{{ c.label }}</span></label>{% endfor %}
+            </div>
+          {% endif %}
+          {% if o.help %}<div class="jw-help">{{ o.help }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      {% if g.id == 'main' or g.id == 'look' %}</fieldset>{% else %}</details>{% endif %}
+      {% endfor %}
+      {% if can_change %}<button type="submit" class="button default">💾 Зберегти й далі</button>{% endif %}
+      </fieldset>
+    </form>
+  </div>
+</details>
+
+{# ───────────── 3. Монтаж ───────────── #}
+<details class="jw-sec{% if d.step == 'assembly' %} current{% endif %}" id="s-assembly" {% if d.step == 'assembly' %}open{% endif %}>
+  <summary>3. Монтаж <span class="jw-muted">{% if d.assembly %}🔧 {{ d.assembly_qty }} шт · {{ d.get_assembly_side_display }}{% if line_count %} · {{ line_count }} поз. BOM{% endif %}{% else %}лише плата, без монтажу{% endif %}</span></summary>
+  <div class="jw-body">
+    <form method="post" action="{{ act_url }}" enctype="multipart/form-data" id="jw-asm">{% csrf_token %}
+      <input type="hidden" name="action" value="assembly">
+      <fieldset {% if not can_change %}disabled{% endif %} style="border:0;padding:0;margin:0">
+      <div class="jw-pills" role="radiogroup" aria-label="Монтаж">
+        <label class="jw-pill"><input type="radio" name="assembly" value="0" {% if not d.assembly %}checked{% endif %}><span>Лише плата</span></label>
+        <label class="jw-pill"><input type="radio" name="assembly" value="1" {% if d.assembly %}checked{% endif %}><span>🔧 З монтажем (PCBA)</span></label>
+      </div>
+      <div id="jw-asm-on" {% if not d.assembly %}hidden{% endif %}>
+        <div class="jw-grid" style="margin-top:10px">
+          <label>Скільки плат змонтувати (щонайменше 2)
+            <input type="number" name="assembly_qty" min="2" value="{{ d.assembly_qty|default:'' }}"></label>
+          <label>Сторона монтажу
+            <select name="assembly_side">{% for k, v in sides %}<option value="{{ k }}" {% if k == d.assembly_side %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+          <label>BOM (.csv / .xlsx / .xls){% if d.bom_name %} — зараз: <b translate="no">{{ d.bom_name }}</b>{% endif %}
+            <input type="file" name="bom" accept=".csv,.xlsx,.xls,.txt,.tsv"></label>
+          <label>Координати — pick &amp; place (.csv / .xlsx / .txt / .pos){% if d.cpl_name %} — зараз: <b translate="no">{{ d.cpl_name }}</b>{% endif %}
+            <input type="file" name="cpl" accept=".csv,.xlsx,.xls,.txt,.pos"></label>
+        </div>
+        <p class="jw-muted">Підходять файли JLCPCB / EasyEDA, Altium, KiCad (.pos). Позиції з DNP не ставляться. C-номер JLC
+          (LCSC) у BOM — найточніше, інакше Minerva шукає за MPN, потім за номіналом і корпусом.</p>
+      </div>
+      {% if can_change %}<button type="submit" class="button default">💾 Зберегти{% if d.assembly %} і прочитати файли{% endif %}</button>{% endif %}
+      </fieldset>
+    </form>
+
+    {% if d.assembly and check %}
+    <div style="margin-top:10px">
+      <b>Звірка BOM ↔ координати</b>
+      <span class="jw-muted">· позначень у BOM {{ check.refs_bom }} · у координатах {{ check.refs_cpl }} · верх {{ check.top }} · низ {{ check.bottom }}{% if check.dnp %} · DNP {{ check.dnp }}{% endif %}</span>
+      {% if check.problems %}<ul class="jw-list jw-bad">{% for p in check.problems %}<li translate="no">{{ p }}</li>{% endfor %}</ul>{% endif %}
+      {% if check.warnings %}<ul class="jw-list jw-warn">{% for p in check.warnings %}<li translate="no">{{ p }}</li>{% endfor %}</ul>{% endif %}
+      {% if not check.problems and not check.warnings %}<p class="jw-ok">✓ Кожна позиція BOM має координати.</p>{% endif %}
+    </div>
+    {% elif d.assembly and line_count and not d.placements %}
+    <p class="jw-warn">Без файлу координат JLCPCB не змонтує — додайте його.</p>
+    {% endif %}
+
+    {% if d.assembly and bom_headers %}
+    <details style="margin-top:8px"><summary>📑 Які колонки BOM що означають</summary>
+      <form method="post" action="{{ act_url }}">{% csrf_token %}
+        <input type="hidden" name="action" value="bom_columns">
+        <fieldset {% if not can_change %}disabled{% endif %} style="border:0;padding:0;margin:0">
+        <div class="jw-grid" style="margin:8px 0">
+          {% for h in bom_headers %}
+          <label><span translate="no">{{ h.name|default:"(без назви)" }}</span>
+            <select name="col_{{ h.i }}"><option value="">— не брати</option>
+              {% for k, v in fields %}<option value="{{ k }}" {% if k == h.field %}selected{% endif %}>{{ v }}</option>{% endfor %}
+            </select></label>
+          {% endfor %}
+        </div>
+        {% if can_change %}<button type="submit" class="button">↻ Прочитати BOM заново</button>
+        <span class="jw-muted">Вибрані деталі позицій тоді доведеться підібрати знову.</span>{% endif %}
+        </fieldset>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</details>
+
+{# ───────────── 4. Компоненти ───────────── #}
+<details class="jw-sec{% if d.step == 'parts' %} current{% endif %}{% if not d.assembly %} skip{% endif %}" id="s-parts" {% if d.step == 'parts' and d.assembly %}open{% endif %}>
+  <summary>4. Компоненти <span class="jw-muted">{% if not d.assembly %}лише для монтажу{% elif summary %}{{ summary.placed }} поз. · ✓ {{ summary.states.found|default:0 }}{% if summary.states.chosen %} · ✋ {{ summary.states.chosen }}{% endif %}{% if summary.states.low %} · ⚠️ {{ summary.states.low }}{% endif %}{% if summary.states.missing %} · ✗ {{ summary.states.missing }}{% endif %}{% if summary.states.check %} · ❔ {{ summary.states.check }}{% endif %}{% if summary.states.pending %} · ⏳ {{ summary.states.pending }}{% endif %}{% endif %}</span></summary>
+  <div class="jw-body">
+  {% if not d.assembly %}
+    <p class="jw-muted">Без монтажу компоненти не потрібні.</p>
+  {% elif not line_count %}
+    <p class="jw-muted">Спершу завантажте BOM у кроці «3. Монтаж».</p>
+  {% else %}
+    {% if can_change %}
+    <div class="jw-row">
+      <form method="post" action="{{ act_url }}" class="jw-ajax">{% csrf_token %}<input type="hidden" name="action" value="match">
+        <button type="submit" class="button default">🔎 Підібрати деталі в JLCPCB</button></form>
+      <form method="post" action="{{ act_url }}" class="jw-ajax jw-row" style="margin:0">{% csrf_token %}<input type="hidden" name="action" value="alt">
+        <button type="submit" class="button">🔁 Заміни для відсутніх і нестачі</button>
+        <label class="jw-muted"><input type="checkbox" name="external" value="1" checked> також поза складом JLCPCB: що JLCPCB докупить (Global Sourcing) і Mouser</label></form>
+    </div>
+    {% endif %}
+    {% if not site_search %}<p class="jw-warn">Пошук на сайті jlcpcb.com вимкнено в налаштуваннях — шукається лише за C-номером.</p>{% endif %}
+    <div class="jw-tiles">
+      <div class="jw-tile"><span class="jw-muted">Позицій ставиться</span><b>{{ summary.placed }}</b></div>
+      <div class="jw-tile"><span class="jw-muted">Треба дорішити</span><b class="{% if summary.todo %}jw-warn{% else %}jw-ok{% endif %}">{{ summary.todo }}</b></div>
+      <div class="jw-tile"><span class="jw-muted">Extended (плата за завантаження)</span><b>{{ summary.extended }}</b></div>
+      {% if summary.in_my_parts %}<div class="jw-tile"><span class="jw-muted">Уже лежать у JLCPCB (My Parts)</span><b>{{ summary.in_my_parts }}</b></div>{% endif %}
+      <div class="jw-tile main"><span class="jw-muted">Деталі зі складу JLCPCB ≈</span><b>${{ summary.jlc_parts }}</b></div>
+    </div>
+    <div class="jw-chips" id="jw-filter">
+      <button type="button" class="jw-chip on" data-f="all">Усі</button>
+      <button type="button" class="jw-chip" data-f="todo">⚠️ Дорішити</button>
+      <button type="button" class="jw-chip" data-f="global">🌍 Global Sourcing</button>
+      <button type="button" class="jw-chip" data-f="own">📦 Свої</button>
+      <button type="button" class="jw-chip" data-f="extended">Extended</button>
+    </div>
+    <div style="overflow:auto">
+    <table class="jw-t" id="jw-lines">
+      <thead><tr><th>#</th><th>У BOM</th><th>Деталь JLCPCB</th><th class="jw-num">Треба / купити</th><th class="jw-num">Ціна, $</th><th>Звідки</th><th>Заміни й пошук</th></tr></thead>
+      <tbody>
+      {% for r in lines %}
+      <tr id="ln-{{ r.ln.pk }}" class="{% if r.ln.skip or r.ln.source == 'none' %}jw-skip{% endif %}"
+          data-todo="{% if r.ln.match == 'missing' or r.ln.match == 'low' or r.ln.match == 'check' or r.ln.match == 'pending' or r.short %}1{% endif %}"
+          data-source="{{ r.ln.source }}" data-lib="{{ r.p.library|default:'' }}">
+        <td title="{{ r.ln.get_match_display }}">{{ r.icon }} {{ r.ln.position }}</td>
+        <td translate="no">
+          <span class="jw-refs" title="{{ r.ln.refs }}">{{ r.ln.refs|default:"—" }}</span>
+          <b>{{ r.ln.value }}</b> {{ r.ln.footprint }}
+          {% if r.ln.mpn %}<br><span class="jw-mono">{{ r.ln.mpn }}</span>{% if r.ln.manufacturer %} <span class="jw-muted">{{ r.ln.manufacturer }}</span>{% endif %}{% endif %}
+          {% if r.ln.lcsc_hint %}<br><span class="jw-muted">C у BOM: {{ r.ln.lcsc_hint }}</span>{% endif %}
+          {% if r.ln.note %}<br><span class="jw-muted">{{ r.ln.note|truncatechars:220 }}</span>{% endif %}
+        </td>
+        <td>
+          {% if r.p %}
+          <a class="jw-mono" href="{{ r.p.url }}" target="_blank" rel="noopener noreferrer" translate="no">{{ r.p.code }}</a>
+          {% if r.lib %}<span class="jw-lib {{ r.p.library }}">{{ r.lib }}</span>{% endif %}
+          <br><span translate="no">{{ r.p.mpn }} <span class="jw-muted">{{ r.p.manufacturer }}{% if r.p.package %} · {{ r.p.package }}{% endif %}</span></span>
+          <br><span class="{% if r.short %}jw-warn{% else %}jw-muted{% endif %}">на складі JLCPCB: {{ r.p.stock|default:0 }}</span>
+          {% if r.p.alternative %}<br><span class="jw-muted">JLCPCB радить заміну: <span translate="no">{{ r.p.alternative }}</span></span>{% endif %}
+          {% if r.p.buyable == False %}<br><span class="jw-bad">не продається{% if r.p.no_buy %}: <span translate="no">{{ r.p.no_buy }}</span>{% endif %}</span>{% endif %}
+          {% else %}<span class="jw-muted">{% if r.ln.match == 'pending' %}ще не шукали{% else %}не знайдено{% endif %}</span>{% endif %}
+        </td>
+        <td class="jw-num">{{ r.qty_per }} × плату = <b>{{ r.need }}</b>
+          {% if r.have %}<br><span class="jw-ok">у JLCPCB уже: {{ r.have }}</span>{% endif %}
+          {% if r.p %}<br><span class="jw-muted">купити: {{ r.buy }}</span>{% endif %}</td>
+        <td class="jw-num">{% if r.unit is not None %}{{ r.unit }}{% if r.total is not None %}<br><b>{{ r.total }}</b>{% endif %}{% else %}—{% endif %}</td>
+        <td>
+          <select class="jw-source" data-line="{{ r.ln.pk }}" {% if not can_change %}disabled{% endif %} aria-label="Звідки деталь">
+            {% for k, v in sources %}<option value="{{ k }}" {% if k == r.ln.source %}selected{% endif %}>{{ v }}</option>{% endfor %}
+          </select>
+        </td>
+        <td>
+          {% if can_change %}
+          <button type="button" class="button jw-small-btn jw-search-btn" data-line="{{ r.ln.pk }}" data-q="{{ r.ln.mpn|default:r.ln.value }}{% if not r.ln.mpn and r.ln.footprint %} {{ r.ln.footprint }}{% endif %}">🔎 Шукати</button>
+          <button type="button" class="button jw-small-btn jw-alt-btn" data-line="{{ r.ln.pk }}">🔁 Заміни</button>
+          {% endif %}
+          {% if r.candidates %}
+          <details class="jw-cands"><summary>Варіанти: {{ r.candidates|length }}</summary>
+            <table class="jw-t">
+              {% for c in r.candidates %}
+              <tr><td><span class="jw-v {{ c.verdict }}">{{ c.verdict_text }}</span></td>
+                <td translate="no"><a class="jw-mono" href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.code }}</a> {{ c.mpn }}<br><span class="jw-muted">{{ c.manufacturer }} {{ c.package }}</span></td>
+                <td class="jw-num">{{ c.stock }} шт{% if c.unit %}<br>${{ c.unit }}{% endif %}{% if c.lib %}<br><span class="jw-lib {{ c.library }}">{{ c.lib }}</span>{% endif %}
+                  {% if 'buy' in c.origin %}<br><span class="jw-muted">🌍 JLCPCB докупить</span>{% endif %}</td>
+                <td>{% if can_change %}<button type="button" class="button jw-small-btn jw-choose" data-line="{{ r.ln.pk }}" data-code="{{ c.code }}">✋ Вибрати</button>{% endif %}</td></tr>
+              {% endfor %}
+            </table>
+          </details>
+          {% endif %}
+          {% if r.ext %}
+          <div class="jw-muted" style="margin-top:4px">🌍 Mouser:
+            {% if r.ext.found %}<a href="{{ r.ext.url }}" target="_blank" rel="noopener noreferrer" translate="no">{{ r.ext.mpn }}</a>
+              · {{ r.ext.stock }} шт{% if r.ext.unit %} · {{ r.ext.unit }} {{ r.ext.currency }}{% endif %}
+              {% if r.ext.verdict and r.ext.verdict != 'same' %}<span class="jw-warn">(схожа, перевірте)</span>{% endif %}
+            {% else %}не знайдено{% endif %}</div>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if can_change %}
+    <form method="post" action="{{ act_url }}" class="jw-row">{% csrf_token %}
+      <input type="hidden" name="action" value="goto"><input type="hidden" name="step" value="cart">
+      <button type="submit" class="button default">Далі → закупівля компонентів</button>
+      {% if summary.todo %}<span class="jw-warn">Ще {{ summary.todo }} поз. без деталі чи з нестачею — дорішіть або змініть «Звідки».</span>{% endif %}
+    </form>
+    {% endif %}
+  {% endif %}
+  </div>
+</details>
+
+{# ───────────── 5. Закупівля компонентів ───────────── #}
+<details class="jw-sec{% if d.step == 'cart' %} current{% endif %}{% if not d.assembly %} skip{% endif %}" id="s-cart" {% if d.step == 'cart' and d.assembly %}open{% endif %}>
+  <summary>5. Закупівля компонентів <span class="jw-muted">{% if not d.assembly %}лише для монтажу{% elif buy %}🏭 {{ buy.jlc|length }} · 🌍 {{ buy.global|length }} · 📦 {{ buy.own|length }}{% endif %}</span></summary>
+  <div class="jw-body">
+  {% if d.assembly and buy %}
+    <h4>🏭 Склад JLCPCB — {{ buy.jlc|length }} поз.</h4>
+    <p class="jw-muted">JLCPCB бере їх зі свого складу під час замовлення монтажу — окремо купувати не треба.</p>
+    {% if buy.jlc %}
+    <table class="jw-t"><thead><tr><th>C-номер</th><th>Деталь</th><th class="jw-num">Треба</th><th class="jw-num">Купити</th><th class="jw-num">Сума, $</th></tr></thead><tbody>
+      {% for b in buy.jlc %}<tr><td class="jw-mono" translate="no">{{ b.code }}</td><td translate="no">{{ b.mpn }} <span class="jw-muted">{{ b.manufacturer }} · {{ b.refs|truncatechars:50 }}</span></td>
+        <td class="jw-num">{{ b.need }}</td><td class="jw-num">{{ b.buy }}</td><td class="jw-num">{{ b.total|default:"—" }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% endif %}
+
+    <h4>🌍 Global Sourcing / передзамовлення — {{ buy.global|length }} поз.</h4>
+    <p class="jw-muted">Чого немає на складі JLCPCB: на сайті JLCPCB → Parts Manager → Global Sourcing (або «Pre-order»)
+      замовте їх до замовлення монтажу. Список — файл <span translate="no">_GLOBAL_SOURCING.csv</span> у пакеті.</p>
+    {% if buy.global %}
+    <table class="jw-t"><thead><tr><th>MPN</th><th>Виробник</th><th>Позначення</th><th class="jw-num">Треба</th></tr></thead><tbody>
+      {% for b in buy.global %}<tr><td class="jw-mono" translate="no">{{ b.mpn|default:b.value }}</td><td translate="no">{{ b.manufacturer }}</td><td translate="no">{{ b.refs|truncatechars:60 }}</td><td class="jw-num">{{ b.need }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% endif %}
+
+    <h4>📦 Свої — купити й надіслати в JLCPCB — {{ buy.own|length }} поз.</h4>
+    <p class="jw-muted">Купуєте самі (напр. на Mouser) і надсилаєте в JLCPCB як «consigned parts». Minerva створить оцінку
+      BOM Mouser — там ціни, кошик Mouser і чернетка закупівлі.</p>
+    {% if buy.own %}
+    <table class="jw-t"><thead><tr><th>MPN</th><th>Виробник</th><th class="jw-num">Треба</th><th>Mouser</th></tr></thead><tbody>
+      {% for b in buy.own %}<tr><td class="jw-mono" translate="no">{{ b.mpn|default:b.value }}</td><td translate="no">{{ b.manufacturer }}</td><td class="jw-num">{{ b.need }}</td>
+        <td translate="no">{% if b.ext.found %}{{ b.ext.mouser_pn }} · {{ b.ext.stock }} шт{% else %}—{% endif %}</td></tr>{% endfor %}
+    </tbody></table>
+    {% if can_change and can_mouser %}
+    <form method="post" action="{{ act_url }}" class="jw-row">{% csrf_token %}<input type="hidden" name="action" value="mouser">
+      <button type="submit" class="button">🧮 → Оцінка BOM Mouser</button></form>
+    {% endif %}
+    {% endif %}
+
+    {% if buy.my_parts %}
+    <h4>✓ Уже лежать у JLCPCB (My Parts) — {{ buy.my_parts|length }} поз.</h4>
+    <p class="jw-muted">Ці деталі вже куплені й зберігаються в JLCPCB — купити треба лише різницю.</p>
+    {% endif %}
+
+    <div class="jw-row">
+      <a class="button" href="{{ package_url }}">⬇ Пакет для сайту JLCPCB (ZIP)</a>
+      {% if can_change %}
+      <form method="post" action="{{ act_url }}" style="margin:0">{% csrf_token %}<input type="hidden" name="action" value="purchase">
+        <button type="submit" class="button default">Далі → ціна й доставка</button></form>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="jw-muted">{% if d.assembly %}Спершу BOM і підбір деталей.{% else %}Без монтажу компоненти не потрібні.{% endif %}</p>
+  {% endif %}
+  </div>
+</details>
+
+{# ───────────── 6. Ціна й доставка ───────────── #}
+<details class="jw-sec{% if d.step == 'price' %} current{% endif %}" id="s-price" {% if d.step == 'price' %}open{% endif %}>
+  <summary>6. Ціна й доставка <span class="jw-muted">{% if quote.total is not None and quote.has %}≈ ${{ quote.total }}{% if quote.stale %} · ⚠️ застаріла{% endif %}{% else %}ще не пораховано{% endif %}</span></summary>
+  <div class="jw-body">
+    <form method="post" action="{{ act_url }}" class="jw-ajax">{% csrf_token %}
+      <input type="hidden" name="action" value="quote">
+      <fieldset {% if not can_change %}disabled{% endif %} style="border:0;padding:0;margin:0">
+      <div class="jw-grid">
+        <label>Країна доставки (ISO 2)<input type="text" name="country" maxlength="2" value="{{ d.country|default:'DE' }}"></label>
+        <label>Індекс<input type="text" name="post_code" maxlength="20" value="{{ d.post_code }}"></label>
+        <label>Строк виготовлення плати
+          <select name="achieve_date">{% for h, label in builds %}<option value="{{ h }}" {% if h == d.achieve_date or not d.achieve_date and h == 120 %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      </div>
+      {% if can_change %}<div class="jw-row"><button type="submit" class="button default" {% if not d.file_key and not d.gerber_file %}disabled title="Спершу Gerber"{% endif %}>💲 Порахувати ціну в JLCPCB</button></div>{% endif %}
+      </fieldset>
+    </form>
+    {% if quote.has %}
+      {% if quote.stale %}<p class="jw-warn">⚠️ Параметри плати змінились після розрахунку — порахуйте ціну ще раз.</p>{% endif %}
+      <div class="jw-tiles">
+        <div class="jw-tile"><span class="jw-muted">Плата (JLCPCB)</span><b>${{ quote.pcb|default:"—" }}</b></div>
+        <div class="jw-tile"><span class="jw-muted">Доставка</span><b>{% if quote.ship_price is not None %}${{ quote.ship_price }}{% else %}—{% endif %}</b></div>
+        {% if d.assembly %}
+        <div class="jw-tile"><span class="jw-muted">Монтаж ≈</span><b>${{ quote.assembly }}</b></div>
+        <div class="jw-tile"><span class="jw-muted">Деталі JLCPCB ≈</span><b>${{ quote.parts }}</b></div>
+        {% endif %}
+        <div class="jw-tile main"><span class="jw-muted">Разом{% if d.assembly %} ≈{% endif %}</span><b>${{ quote.total|default:"—" }}</b></div>
+      </div>
+      <p class="jw-muted">Пораховано {{ quote.at|date:"d.m.Y H:i" }}{% if quote.weight %} · вага ≈ {{ quote.weight }} кг{% endif %}. Ціни — у USD, як на сайті JLCPCB.</p>
+      {% if d.assembly %}
+      <p class="jw-warn">Ціну монтажу JLCPCB через API не дає — це оцінка за тарифами з «⚙️ Налаштувань JLCPCB»: налаштування
+        ${{ quote.fees.setup }}, трафарет ${{ quote.fees.stencil }}, Extended ${{ quote.fees.extended }}, паяння ${{ quote.fees.joints }}.
+        {% if quote.no_price %}Без ціни: {{ quote.no_price }} поз.{% endif %}{% if quote.joints_unknown %} Невідома кількість паяних точок: {{ quote.joints_unknown }} поз.{% endif %}
+        Точну ціну покаже сайт JLCPCB.</p>
+      {% endif %}
+      {% if quote.cost %}
+      <details><summary>Ціна плати по статтях</summary><ul class="jw-list" translate="no">{% for k, v in quote.cost.items %}<li>{{ k }}: ${{ v }}</li>{% endfor %}</ul></details>
+      {% endif %}
+      {% if quote.builds %}
+      <details><summary>Строки виготовлення й доплата</summary><ul class="jw-list">{% for b in quote.builds %}<li>{{ b.hours }} год — +${{ b.fee }}</li>{% endfor %}</ul></details>
+      {% endif %}
+      {% if quote.ships %}
+      <form method="post" action="{{ act_url }}" class="jw-ships">{% csrf_token %}
+        <input type="hidden" name="action" value="shipping">
+        <b>Доставка</b>
+        {% for s in quote.ships %}
+        <label><input type="radio" name="shipping_method" value="{{ s.method }}" {% if s.method == d.shipping_method %}checked{% endif %} {% if not can_change %}disabled{% endif %}>
+          <span translate="no">{{ s.name }}</span> — <b>${{ s.price }}</b>{% if s.days %} <span class="jw-muted">· {{ s.days }} дн.</span>{% endif %}</label>
+        {% endfor %}
+        {% if can_change %}<button type="submit" class="button default">Далі → замовлення</button>{% endif %}
+      </form>
+      {% endif %}
+      {% if quote.top or quote.bottom %}
+      <div class="jw-imgs">
+        {% if quote.top %}<img src="{{ quote.top }}" alt="Плата зверху" referrerpolicy="no-referrer" loading="lazy">{% endif %}
+        {% if quote.bottom %}<img src="{{ quote.bottom }}" alt="Плата знизу" referrerpolicy="no-referrer" loading="lazy">{% endif %}
+      </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</details>
+
+{# ───────────── 7. Замовлення ───────────── #}
+<details class="jw-sec{% if d.step == 'order' %} current{% endif %}" id="s-order" {% if d.step == 'order' or d.order %}open{% endif %}>
+  <summary>7. Замовлення <span class="jw-muted">{% if d.order %}✓ <span translate="no">{{ d.order.jlc_order_number|default:d.order.jlc_order_id }}</span>{% elif d.assembly %}з монтажем — на сайті JLCPCB{% else %}плата — з Minerva{% endif %}</span></summary>
+  <div class="jw-body">
+  {% if d.order %}
+    <p>✓ Замовлення <a href="{% url 'admin:jlcpcb_jlcorder_change' d.order_id %}" translate="no">{{ d.order.jlc_order_number|default:d.order.jlc_order_id }}</a>
+      — статус, трекінг і оприбуткування — у «Замовленнях JLCPCB». Оплата — <a href="{{ pay_url }}" target="_blank" rel="noopener noreferrer">на сайті JLCPCB ↗</a>.</p>
+  {% elif d.assembly %}
+    <div class="jw-site">
+      <p>JLCPCB не приймає замовлення монтажу через Open API — Minerva готує все для сайту:</p>
+      <ol>
+        <li><a class="button" href="{{ package_url }}">⬇ Пакет для сайту JLCPCB (ZIP)</a> — Gerber, BOM і координати у форматі
+          JLCPCB з вибраними C-номерами, список для Global Sourcing.</li>
+        <li><a href="{{ site_quote_url }}" target="_blank" rel="noopener noreferrer">Відкрити jlcpcb.com ↗</a> — завантажте Gerber,
+          виставте ті самі параметри плати ({{ pcb_text }}), увімкніть «PCB Assembly» ({{ d.assembly_qty }} шт,
+          {{ d.get_assembly_side_display }}), далі BOM і CPL з пакета.</li>
+        <li>Перевірте деталі на сайті, оплатіть.</li>
+        <li>Номер замовлення (W…) — сюди, щоб Minerva вела статус, трекінг і закупівлю.</li>
+      </ol>
+    </div>
+  {% else %}
+    {% if balance %}
+    <p class="jw-warn">💳 Баланс JPay: ${{ balance.balance|default:"0" }}{% if balance.frozen %} (заморожено ${{ balance.frozen }}){% endif %}.
+      JLCPCB може одразу списати замовлення з балансу; коштів не вистачає — замовлення чекає оплати на сайті.</p>
+    {% endif %}
+    {% if not quote.has %}<p class="jw-warn">Спершу порахуйте ціну й виберіть доставку (крок 6).</p>{% endif %}
+    <form method="post" action="{{ act_url }}" id="jw-order">{% csrf_token %}
+      <input type="hidden" name="action" value="order">
+      <input type="hidden" name="shipping_method" value="{{ d.shipping_method }}">
+      <fieldset {% if not can_order %}disabled{% endif %} style="border:0;padding:0;margin:0">
+      <b>Адреса доставки</b> <span class="jw-muted">(за замовчуванням — дані відправника перевізника)</span>
+      <div class="jw-grid" style="margin:6px 0 10px">
+        {% for f in address_fields %}
+        <label>{{ f.label }}{% if f.required %} *{% endif %}<input type="text" name="addr_{{ f.key }}" value="{{ f.value }}" {% if f.required %}required{% endif %} translate="no"></label>
+        {% endfor %}
+      </div>
+      <p>Плата: {{ pcb_text }}{% if d.shipping_method %} · доставка <b translate="no">{{ quote.ship.name|default:d.shipping_method }}</b>{% endif %}
+        {% if quote.total is not None %} · <b>≈ ${{ quote.total }}</b>{% endif %}</p>
+      <label><input type="checkbox" name="confirm" value="1" required> Так, створити замовлення в JLCPCB (оплата — на сайті JLCPCB або з балансу JPay)</label>
+      <div class="jw-row">
+        {% if can_order %}<button type="submit" class="button default" {% if not quote.has or not has_keys %}disabled{% endif %}>🚀 Замовити в JLCPCB</button>
+        {% else %}<span class="jw-muted">Замовити може людина з правом додавати замовлення JLCPCB.</span>{% endif %}
+      </div>
+      </fieldset>
+    </form>
+  {% endif %}
+  {% if not d.order and can_order %}
+    <details {% if d.assembly %}open{% endif %} style="margin-top:8px"><summary>🔗 Уже замовили на сайті JLCPCB? Прив'язати замовлення</summary>
+      <form method="post" action="{{ act_url }}" class="jw-row">{% csrf_token %}
+        <input type="hidden" name="action" value="link">
+        <input type="text" name="batch" placeholder="W2026120812345678" maxlength="40" required aria-label="Номер замовлення JLCPCB" translate="no">
+        <button type="submit" class="button">🔗 Прив'язати</button>
+        <span class="jw-muted">Minerva знайде його в «Замовленнях JLCPCB» або забере з JLCPCB.</span>
+      </form>
+    </details>
+  {% endif %}
+  </div>
+</details>
+</div>
+
+{# пошук деталі для позиції #}
+<dialog class="jw-dlg" id="jw-search">
+  <form method="dialog" class="jw-row" style="justify-content:space-between;margin:0"><b>🔎 Деталь JLCPCB для позиції</b><button class="button jw-small-btn">✕</button></form>
+  <div class="jw-row">
+    <input type="text" id="jw-q" style="flex:1;min-width:220px" placeholder="MPN, C-номер або «10k 0402»" translate="no">
+    <label class="jw-muted"><input type="checkbox" id="jw-presale"> лише те, чого немає на складі, але JLCPCB докупить</label>
+    <button type="button" class="button default" id="jw-go">Шукати</button>
+  </div>
+  <div class="jw-muted" id="jw-state"></div>
+  <div class="jw-res"><table class="jw-t" id="jw-res"></table></div>
+  <label class="jw-muted"><input type="checkbox" id="jw-remember" checked> запам'ятати вибір для цього MPN / номіналу й корпусу</label>
+</dialog>
+
+<script>
+(function(){
+  var root = document.getElementById('jw'), ui = JSON.parse(root.dataset.ui || '{}');
+  var csrf = document.querySelector('#jw-csrf [name=csrfmiddlewaretoken]').value;
+
+  function say(text, bad){ var m = document.getElementById('jw-msg'); m.textContent = text; m.className = 'jw-banner ' + (bad ? 'bad' : 'ok'); m.hidden = false; m.scrollIntoView({block: 'nearest'}); }
+  function reload(anchor, job){
+    var u = new URL(location.href); u.searchParams.delete('job');
+    if (job) u.searchParams.set('job', job);
+    u.hash = anchor ? '#' + anchor : '';
+    if (u.pathname + u.search === location.pathname + location.search) { history.replaceState(null, '', u.toString()); location.reload(); }
+    else location.replace(u.toString());
+  }
+  function post(data){
+    var fd = data instanceof FormData ? data : new FormData();
+    if (!(data instanceof FormData)) Object.keys(data).forEach(function(k){ fd.append(k, data[k]); });
+    fd.set('csrfmiddlewaretoken', csrf);
+    return fetch(ui.act, {method: 'POST', body: fd, credentials: 'same-origin', headers: {'Accept': 'application/json', 'X-CSRFToken': csrf}})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j.ok === false) { say('⚠️ ' + (j.error || 'Не вдалося.'), true); return j; }
+        if (j.message) { try { sessionStorage.setItem('jw-msg', j.message); } catch (e) {} }
+        if (j.url) { location.href = j.url; return j; }
+        reload(j.anchor, j.job); return j;
+      }).catch(function(){ say('⚠️ Немає зв’язку з Minerva — спробуйте ще раз.', true); });
+  }
+
+  // відкрити крок з адреси (#s-… або #ln-…)
+  function openHash(){
+    var h = location.hash.slice(1); if (!h) return;
+    var el = document.getElementById(h); if (!el) return;
+    var sec = el.closest('details.jw-sec'); if (sec) sec.open = true;
+    el.scrollIntoView({block: 'start'});
+  }
+  openHash(); window.addEventListener('hashchange', openHash);
+  document.querySelectorAll('[data-open]').forEach(function(a){ a.addEventListener('click', function(){ var s = document.getElementById(a.dataset.open); if (s) s.open = true; }); });
+
+  // повідомлення після перезавантаження
+  try { var msg = sessionStorage.getItem('jw-msg'); if (msg && !root.dataset.job) say(msg); sessionStorage.removeItem('jw-msg'); } catch (e) {}
+
+  // фонове завдання (підбір деталей, заміни)
+  if (root.dataset.job) {
+    var t0 = Date.now();
+    (function poll(){
+      fetch(ui.job.replace('_ID_', root.dataset.job), {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(s){
+        var out = document.getElementById('jw-job-t');
+        if (s.ok === false) { out.textContent = s.error || ''; return; }
+        if (s.status === 'running') { out.textContent = s.progress || 'Працюю…'; if (Date.now() - t0 < 20 * 60000) setTimeout(poll, 2000); return; }
+        if (s.status === 'failed') { out.textContent = '⚠️ ' + (s.error || 'Не вдалося.'); return; }
+        var m = (s.result && s.result.message) || '✓ Готово.';
+        try { sessionStorage.setItem('jw-msg', m); } catch (e) {}
+        reload(location.hash.slice(1) || 's-parts');
+      }).catch(function(){ setTimeout(poll, 4000); });
+    })();
+  }
+
+  // форми з class jw-ajax — без перезавантаження під час запиту (підбір, ціна)
+  document.querySelectorAll('form.jw-ajax').forEach(function(f){
+    f.addEventListener('submit', function(e){
+      e.preventDefault();
+      var b = f.querySelector('button[type=submit]'); if (b) { b.disabled = true; b.textContent = '⏳ ' + b.textContent; }
+      post(new FormData(f)).then(function(j){ if (j && j.ok === false && b) { b.disabled = false; b.textContent = b.textContent.replace(/^⏳ /, ''); } });
+    });
+  });
+
+  // монтаж: показати поля, лише коли вибрано «З монтажем»
+  document.querySelectorAll('#jw-asm [name=assembly]').forEach(function(r){
+    r.addEventListener('change', function(){ document.getElementById('jw-asm-on').hidden = r.value !== '1' || !r.checked; });
+  });
+  // плата: мідь внутрішніх шарів — лише 4+ шари
+  function layers(){
+    var l = document.querySelector('#jw-pcb [name=layer]:checked'), n = l ? parseInt(l.value, 10) : 2;
+    document.querySelectorAll('#jw-pcb [data-multilayer]').forEach(function(x){ x.hidden = n <= 2; });
+  }
+  document.querySelectorAll('#jw-pcb [name=layer]').forEach(function(r){ r.addEventListener('change', layers); }); layers();
+
+  // звідки деталь
+  document.querySelectorAll('.jw-source').forEach(function(s){
+    s.addEventListener('change', function(){ post({action: 'source', line: s.dataset.line, source: s.value}); });
+  });
+  // заміни для однієї позиції
+  document.querySelectorAll('.jw-alt-btn').forEach(function(b){
+    b.addEventListener('click', function(){
+      var ext = document.querySelector('.jw-ajax [name=external]');
+      b.disabled = true; post({action: 'alt', line: b.dataset.line, external: ext && ext.checked ? '1' : ''});
+    });
+  });
+  function choose(line, code){
+    var rem = document.getElementById('jw-remember');
+    return post({action: 'choose', line: line, code: code, remember: rem && !rem.checked ? '0' : '1'});
+  }
+  document.querySelectorAll('.jw-choose').forEach(function(b){
+    b.addEventListener('click', function(){ b.disabled = true; choose(b.dataset.line, b.dataset.code); });
+  });
+
+  // фільтр позицій
+  document.querySelectorAll('#jw-filter .jw-chip').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#jw-filter .jw-chip').forEach(function(x){ x.classList.toggle('on', x === b); });
+      var f = b.dataset.f;
+      document.querySelectorAll('#jw-lines tbody tr').forEach(function(tr){
+        tr.hidden = !(f === 'all' || (f === 'todo' && tr.dataset.todo) || (f === 'extended' && tr.dataset.lib === 'extended') || tr.dataset.source === f);
+      });
+    });
+  });
+
+  // пошук деталі
+  var dlg = document.getElementById('jw-search'), q = document.getElementById('jw-q'), res = document.getElementById('jw-res'), st = document.getElementById('jw-state'), cur = null;
+  function cell(tr, text, cls){ var td = document.createElement('td'); if (cls) td.className = cls; td.textContent = text == null ? '' : text; tr.appendChild(td); return td; }
+  function search(){
+    if (!cur) return;
+    st.textContent = '⏳ Шукаю…'; res.textContent = '';
+    var u = new URL(ui.search, location.href);
+    u.searchParams.set('q', q.value); u.searchParams.set('line', cur);
+    if (document.getElementById('jw-presale').checked) u.searchParams.set('presale', 'buy');
+    fetch(u, {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(j){
+      if (j.ok === false) { st.textContent = '⚠️ ' + j.error; return; }
+      st.textContent = 'Знайдено: ' + j.parts.length + ' · треба ' + j.need + ' шт';
+      j.parts.forEach(function(p){
+        var tr = document.createElement('tr');
+        var v = cell(tr, p.verdict_text || ''); v.className = 'jw-v ' + (p.verdict || '');
+        var c = cell(tr, ''); c.setAttribute('translate', 'no');
+        var a = document.createElement('a'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'jw-mono'; a.textContent = p.code; c.appendChild(a);
+        c.appendChild(document.createTextNode(' ' + p.mpn));
+        var sm = document.createElement('div'); sm.className = 'jw-muted'; sm.textContent = [p.manufacturer, p.package, p.lib].filter(Boolean).join(' · '); c.appendChild(sm);
+        var dsc = cell(tr, p.description, 'jw-muted'); dsc.setAttribute('translate', 'no');
+        cell(tr, p.stock + ' шт' + (p.buyable === false ? ' · не продається' : ''), 'jw-num');
+        cell(tr, p.unit ? '$' + p.unit : '—', 'jw-num');
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'button jw-small-btn'; b.textContent = '✋ Вибрати';
+        b.addEventListener('click', function(){ b.disabled = true; choose(cur, p.code); });
+        tr.appendChild(document.createElement('td')).appendChild(b);
+        res.appendChild(tr);
+      });
+    }).catch(function(){ st.textContent = '⚠️ Немає зв’язку з Minerva.'; });
+  }
+  document.querySelectorAll('.jw-search-btn').forEach(function(b){
+    b.addEventListener('click', function(){ cur = b.dataset.line; q.value = (b.dataset.q || '').trim(); res.textContent = ''; st.textContent = ''; dlg.showModal(); search(); });
+  });
+  document.getElementById('jw-go').addEventListener('click', search);
+  q.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); search(); } });
+})();
+</script>
+{% endblock %}
