@@ -167,6 +167,36 @@ class ParseTests(TestCase):
         self.assertEqual(res["refs"], "R1, R2, R5")
         self.assertTrue(next(x for x in lines if x["mpn"] == "CRCW0603000")["skip"])
 
+    def test_fit_column_total_row_and_alt_columns(self):
+        """Таблиця з шапкою над заголовками, «Fit» (Yes / DNP), «Alt. P/N», рядок «Total» і примітки внизу."""
+        import io
+        import openpyxl
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        for row in (["BOM - Main Board"], ["Boards to build", None, 1], [],
+                    ["#", "Designators", "Qty / board", "Value", "Description", "Manufacturer", "Manufacturer P/N",
+                     "Alt. manufacturer", "Alt. P/N", "Fit", "Qty to order", "Note"],
+                    [1, "C1, C2", 2, "10nF", "Capacitor 10nF 0402", "KEMET", "C0402C103K3RACTU", "Murata",
+                     "GCM155R71E103KA37D", "Yes", 2, None],
+                    [2, "R512", 1, "100R", "Resistor 100R 1206", "Vishay", "CRCW1206100RFKEAHP", "Panasonic",
+                     "ERJ-P08F1000V", "DNP", 0, "Do not place"],
+                    [None, "Total", 3, None, None, None, None, None, None, None, 3, None],
+                    ["Notes"], ["Alt. P/N = approved second source with the same footprint."]):
+            ws.append(row)
+        buf = io.BytesIO()
+        wb.save(buf)
+        headers, rows = bom.read_table(buf.getvalue(), "board.xlsx")
+        m = bom.guess(headers)
+        fields = {f: headers[i] for i, f in m.items() if f}
+        self.assertEqual(fields["mpn"], "Manufacturer P/N")
+        self.assertEqual(fields["manufacturer"], "Manufacturer")
+        self.assertEqual(fields["qty"], "Qty / board")
+        self.assertEqual(fields["dnp"], "Fit")
+        lines = bom.rows_to_lines(headers, rows, m)
+        self.assertEqual([x["mpn"] for x in lines], ["C0402C103K3RACTU", "CRCW1206100RFKEAHP"])   # без «Total»
+        self.assertFalse(lines[0]["skip"])
+        self.assertTrue(lines[1]["skip"])                                       # Fit = DNP — не купувати
+
     def test_paste_without_qty_counts_refs(self):
         headers, rows = bom.read_table("Reference\tValue\tMPN\nC1-C4\t100n\t06033C104KAT2A\n", "")
         lines = bom.rows_to_lines(headers, rows, bom.guess(headers))

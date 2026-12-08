@@ -130,6 +130,8 @@ def _field_of(header) -> str:
         return ""
     if "mouser" in h:
         return "mouser"
+    if h.startswith((" alt ", " alternative", " second source", " 2nd source", " ersatz", " альтернатив")):
+        return ""                                    # другий постачальник / Alt. P/N — не основна деталь
     has_part = any(w in h for w in (" part", " pn ", " p n ", " number", " nr ", " no ", " # ", "teil", "артикул",
                                     " mpn", "nummer"))
     if any(w in h for w in (" manufacturer", " mfr", " mfg", " hersteller", " виробник", " vendor")):
@@ -142,8 +144,8 @@ def _field_of(header) -> str:
     if any(w in h for w in (" designator", " reference", " ref ", " refs ", " refdes", " ref des", " позначення",
                             " bauteil ")):
         return "refs"
-    if any(w in h for w in (" dnp", " do not place", " dni ", " not fitted", " populate", " fitted", " bestückt",
-                            " bestueckt")):
+    if any(w in h for w in (" dnp", " do not place", " dni ", " not fitted", " populate", " fitted", " fit ",
+                            " bestückt", " bestueckt")):
         return "dnp"
     if any(w in h for w in (" sku ", " артикул", " internal", " our part", " minerva")):
         return "sku"
@@ -173,6 +175,7 @@ def _qty_value(text) -> Decimal | None:
     return Decimal(m.group(0)) if m else None
 
 
+_TOTAL_RE = re.compile(r"^\s*(total|totals|sum|summe|gesamt|insgesamt|разом|всього|усього|итого)\b", re.I)
 _DNP_YES = {"dnp", "yes", "y", "x", "1", "true", "ja", "так", "dni", "nf", "not fitted"}
 _FITTED_NO = {"no", "n", "0", "false", "nein", "ні", "dnp", "not fitted"}
 
@@ -191,8 +194,8 @@ def _refs_count(refs: str) -> int:
 def rows_to_lines(headers, rows, mapping: dict) -> list:
     """→ [{mpn, manufacturer, qty_per, refs, description, mouser_hint, sku, skip, note}] (однакові MPN — разом)."""
     col = {f: int(i) for i, f in mapping.items() if f}
-    dnp_inverted = "dnp" in col and any(w in _h(headers[col["dnp"]]) for w in (" populate", " fitted", " bestück",
-                                                                                " bestueck"))
+    dnp_inverted = "dnp" in col and any(w in _h(headers[col["dnp"]]) for w in (" populate", " fitted", " fit ",
+                                                                                " bestück", " bestueck"))
 
     def get(row, f):
         i = col.get(f)
@@ -211,6 +214,8 @@ def rows_to_lines(headers, rows, mapping: dict) -> list:
         if mpn.lower() in ("mpn", "manufacturer part number") or (not mpn and not mouser and not sku and not refs):
             if not desc or desc.lower() in ("description", "comment"):
                 continue
+        if not (mpn or mouser or sku or desc) or (not mpn and not mouser and _TOTAL_RE.match(refs or desc)):
+            continue                                 # рядок «Total» / лише позначення — нічого купувати
         qty = _qty_value(get(row, "qty")) if "qty" in col else None
         if qty is None:
             qty = Decimal(_refs_count(refs) or 1)
