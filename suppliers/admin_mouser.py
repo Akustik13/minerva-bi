@@ -22,7 +22,6 @@ suppliers/admin_mouser.py — 🧮 Оцінка BOM (Mouser), 📜 Замовл�
 """
 from __future__ import annotations
 
-import io
 import json
 import secrets
 from decimal import Decimal, InvalidOperation
@@ -38,7 +37,7 @@ from django.utils.http import content_disposition_header
 from django.utils.html import format_html
 
 from suppliers.models import BomEstimate, BomLine, MouserChoice, MouserSettings
-from suppliers.services import bom, mouser_alt
+from suppliers.services import bom, bom_columns, mouser_alt
 from suppliers.services.mouser import MouserError, norm, to_decimal
 
 TABLE_TTL = 3600
@@ -319,6 +318,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
             path("<int:pk>/export/", view(self.export_view), name="suppliers_bomestimate_export"),
             path("<int:pk>/csv/", view(self.csv_view), name="suppliers_bomestimate_csv"),
             path("<int:pk>/mouser-xlsx/", view(self.mouser_xlsx_view), name="suppliers_bomestimate_mouser_xlsx"),
+            path("export-columns/", view(self.columns_view), name="suppliers_bomestimate_columns"),
         ] + super().get_urls()
 
     def _ctx(self, request, title, **kw):
@@ -444,7 +444,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
             can_change=self.has_change_permission(request, est), job=request.GET.get("job") or "",
             has_search_key=bool(MouserSettings.get().search_key), has_order_key=bool(MouserSettings.get().order_key),
             can_po=request.user.has_perm("inventory.add_purchaseorder"), ai_ready=mouser_alt.ai_ready(),
-            alt_targets=len(mouser_alt.targets(est)), alt_max=mouser_alt.LINES_MAX))
+            alt_targets=len(mouser_alt.targets(est)), alt_max=mouser_alt.LINES_MAX,
+            cols=bom_columns.ui(request.user)))
 
     def job_view(self, request, pk, job_id):
         from suppliers.services import jobs
@@ -600,39 +601,10 @@ class BomEstimateAdmin(admin.ModelAdmin):
         return JsonResponse({"job": mouser_alt.start_one(line, request.user, ai=ai)})
 
     def export_view(self, request, pk):
+        """⬇ Excel усієї оцінки — колонки, які людина вибрала в «⚙ Колонки» (bom_columns)."""
         est = self._estimate(request, pk)
-        from openpyxl import Workbook
-        from openpyxl.styles import Font
-        data = bom.plan(est, save=False)
-        wb = Workbook()
-        ws = wb.active
-        ws.title = "BOM"
-        head = ["№", "Позначення", "MPN", "Виробник", "Опис", "На 1 плату", "Mouser №", "На складі Mouser", "Min",
-                "Mult", "Строк", "Життєвий цикл", "Наш склад"]
-        for b in data["boards"]:
-            head += [f"{b} шт: купити", f"{b} шт: ціна", f"{b} шт: сума"]
-        head += ["Посилання"]
-        ws.append(head)
-        for c in ws[1]:
-            c.font = Font(bold=True)
-        for r in data["rows"]:
-            ln, p = r["line"], r["part"]
-            row = [ln.position, ln.refs, ln.mpn, ln.manufacturer, ln.description, float(ln.qty_per),
-                   ln.mouser_pn, p.get("stock"), p.get("min"), p.get("mult"), p.get("lead_time"), p.get("lifecycle"),
-                   float(r["have"]) if r["have"] is not None else None]
-            for c in r["cells"]:
-                row += [c.get("qty"), float(c["unit"]) if c.get("unit") is not None else None,
-                        float(c["total"]) if c.get("total") is not None else None]
-            row += [p.get("url")]
-            ws.append(row)
-        ws.append([])
-        for v in data["variants"]:
-            ws.append([f"Тираж {v['boards']}", "", "", "", "Разом", "", "", "", "", "", "", "", "",
-                       float(v["total"]), data["currency"], float(v["per_board"])])
-        resp = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        buf = io.BytesIO()
-        wb.save(buf)
-        resp.write(buf.getvalue())
+        data = bom_columns.estimate_xlsx(est, bom_columns.prefs(request.user)["estimate"])
+        resp = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(est, "Mouser_prices", "xlsx"))
         return resp
 
@@ -641,7 +613,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
         from suppliers.services import mouser_cart
         try:
             boards = int(request.GET.get("boards") or 0)
-            text = mouser_cart.csv_text(est, boards)
+            text = mouser_cart.csv_text(est, boards, bom_columns.prefs(request.user)["upload"])
         except (ValueError, bom.BomError) as e:
             raise Http404(str(e))
         resp = HttpResponse("﻿" + text, content_type="text/csv; charset=utf-8")
@@ -654,12 +626,36 @@ class BomEstimateAdmin(admin.ModelAdmin):
         from suppliers.services import mouser_cart
         try:
             boards = int(request.GET.get("boards") or 0)
-            data = mouser_cart.xlsx_bytes(est, boards)
+            data = mouser_cart.xlsx_bytes(est, boards, bom_columns.prefs(request.user)["upload"])
         except (ValueError, bom.BomError) as e:
             raise Http404(str(e))
         resp = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(est, f"Mouser_{boards}pcs", "xlsx"))
         return resp
+
+    def columns_view(self, request):
+        """⚙ Колонки Excel — вибір людини (лише для неї): POST up / est_col + sections, reset — усі колонки."""
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        if not self.has_view_permission(request):
+            raise Http404
+        pk = request.POST.get("est") or ""
+        back = (reverse("admin:suppliers_bomestimate_work", args=[int(pk)]) if pk.isdigit()
+                else reverse("admin:suppliers_bomestimate_changelist"))
+        sections = set(request.POST.getlist("sections"))
+        try:
+            if request.POST.get("reset"):
+                bom_columns.save(request.user, reset=True)
+                self.message_user(request, "⚙ Колонки Excel: знову всі.", messages.SUCCESS)
+            else:
+                bom_columns.save(request.user,
+                                 upload=request.POST.getlist("up") if "upload" in sections else None,
+                                 estimate=request.POST.getlist("est_col") if "estimate" in sections else None)
+                self.message_user(request, "⚙ Колонки Excel збережено — лише для вас; діють у «📗 Excel», CSV "
+                                           "і «⬇ Excel» усіх оцінок.", messages.SUCCESS)
+        except bom_columns.ColumnsError as e:
+            self.message_user(request, str(e), messages.ERROR)
+        return redirect(back)
 
     # ── 📜 Замовлення Mouser ──
     def orders_view(self, request):

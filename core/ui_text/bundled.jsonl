@@ -1671,7 +1671,9 @@
 {"uk": "Excel (план по тижнях)", "en": "Excel (plan by weeks)", "de": "Excel (Plan nach Wochen)"}
 {"uk": "Excel / CSV з Altium, KiCad, Eagle, від розробника — будь-які колонки: MPN (Manufacturer Part Number), виробник, кількість, позначення, опис, Mouser №, DNP. Або BOM товару Minerva («Ключові компоненти» / «Збирається заздалегідь»).", "en": "Excel / CSV from Altium, KiCad, Eagle, from the developer — any columns: MPN (Manufacturer Part Number), manufacturer, quantity, designators, description, Mouser no., DNP. Or the BOM of a Minerva product («Key components» / «Assembled in advance»).", "de": "Excel / CSV aus Altium, KiCad, Eagle, vom Entwickler — beliebige Spalten: MPN (Manufacturer Part Number), Hersteller, Menge, Bezeichner, Beschreibung, Mouser-Nr., DNP. Oder die BOM eines Minerva-Artikels («Schlüsselkomponenten» / «Wird vorab montiert»)."}
 {"uk": "Excel {0} шт", "en": "Excel {0} pcs", "de": "Excel {0} Stk."}
+{"uk": "Excel усієї оцінки", "en": "Excel of the whole estimate", "de": "Excel der gesamten Kalkulation"}
 {"uk": "Excel файл", "en": "Excel file", "de": "Excel-Datei"}
+{"uk": "Excel і CSV для mouser.de", "en": "Excel and CSV for mouser.de", "de": "Excel und CSV für mouser.de"}
 {"uk": "Excel → Замовлення, Товари", "en": "Excel → Orders, Products", "de": "Excel → Aufträge, Artikel"}
 {"uk": "Export License — експортна ліцензія", "en": "Export License", "de": "Export License — Ausfuhrgenehmigung"}
 {"uk": "FAQ та підтримка", "en": "FAQ and support", "de": "FAQ und Support"}
@@ -4048,6 +4050,7 @@
 {"uk": "«Критичні» — строк відправки через стільки днів або раніше", "en": "“Critical” — shipping deadline in this many days or sooner", "de": "„Kritisch“ – Versandfrist in so vielen Tagen oder früher"}
 {"uk": "«Курс для цін DigiKey» → онлайн ЄЦБ і одразу свіжий курс", "en": "«Rate for DigiKey prices» → online ECB and a fresh rate right away", "de": "«Kurs für DigiKey-Preise» → online EZB und sofort ein aktueller Kurs"}
 {"uk": "«Курси валют» Minerva", "en": "“Exchange rates” of Minerva", "de": "„Wechselkurse“ von Minerva"}
+{"uk": "«Кількість» — завжди; потрібен хоча б «Mouser №» або «MPN». Без «MPN» позиції, не знайдені на Mouser, у файл не потраплять.", "en": "«Quantity» is always in; at least «Mouser №» or «MPN» is needed. Without «MPN», lines not found on Mouser will not be in the file.", "de": "«Menge» ist immer dabei; mindestens «Mouser №» oder «MPN» wird gebraucht. Ohne «MPN» kommen Positionen, die bei Mouser nicht gefunden wurden, nicht in die Datei."}
 {"uk": "«Ласкаво просимо»", "en": "«Welcome»", "de": "«Willkommen»"}
 {"uk": "«Лише ця» або категорію прибрали з гілки: правила не додають гілці інших категорій", "en": "“Only this one” or a category was removed from the thread: rules do not add other categories to the thread", "de": "„Nur diese“ oder eine Kategorie wurde aus dem Verlauf entfernt: Regeln fügen dem Verlauf keine weiteren Kategorien hinzu"}
 {"uk": "«Лише ці поля» діють і тут", "en": "“Only these fields” applies here too", "de": "„Nur diese Felder“ gilt auch hier"}
@@ -4906,6 +4909,7 @@
 {"uk": "Артикул (Supplier SKU)", "en": "SKU (Supplier SKU)", "de": "Artikelnummer (Supplier SKU)"}
 {"uk": "Артикул / SKU товару", "en": "Product part no. / SKU", "de": "Artikelnummer / SKU des Artikels"}
 {"uk": "Артикул Minerva", "en": "Minerva SKU", "de": "Minerva-Artikelnummer"}
+{"uk": "Артикул Minerva або номер оцінки й позиції (B12-3) — Mouser друкує його на пакетиках", "en": "Minerva SKU or the estimate and line number (B12-3) — Mouser prints it on the bags", "de": "Minerva-Artikelnummer oder Kalkulations- und Positionsnummer (B12-3) — Mouser druckt sie auf die Beutel"}
 {"uk": "Артикул Minerva, якщо позиція — наш товар", "en": "Minerva SKU, if the line is our product", "de": "Minerva-Artikelnummer, falls die Position unser Artikel ist"}
 {"uk": "Артикул «{0}» довший за {1} символів (Part Number DigiKey)", "en": "SKU “{0}” is longer than {1} characters (DigiKey Part Number)", "de": "Artikelnummer „{0}“ ist länger als {1} Zeichen (DigiKey Part Number)"}
 {"uk": "Артикул або назва", "en": "SKU or name", "de": "Artikelnr. oder Name"}
@@ -5146,6 +5150,7 @@
 {"uk": "Без ціни (за запитом)", "en": "No price (on request)", "de": "Ohne Preis (auf Anfrage)"}
 {"uk": "Без ціни для вашого акаунта DHL (не входить у договір, оформити не можна):", "en": "No price for your DHL account (not in your contract, cannot be booked):", "de": "Kein Preis für Ihr DHL-Konto (nicht im Vertrag, nicht buchbar):"}
 {"uk": "Без ціни за 1 шт. (пропущено)", "en": "Without a price per 1 pc. (skipped)", "de": "Ohne Preis pro 1 Stk. (übersprungen)"}
+{"uk": "Без цієї колонки позиції, не знайдені на Mouser, у файл не потраплять", "en": "Without this column, lines not found on Mouser will not be in the file", "de": "Ohne diese Spalte kommen Positionen, die bei Mouser nicht gefunden wurden, nicht in die Datei"}
 {"uk": "Без часу", "en": "No time", "de": "Ohne Uhrzeit"}
 {"uk": "Безкоштовна доставка", "en": "Free shipping", "de": "Kostenloser Versand"}
 {"uk": "Безкоштовно від (нетто)", "en": "Free from (net)", "de": "Kostenlos ab (netto)"}
@@ -5472,6 +5477,7 @@
 {"uk": "Ваш Telegram ID: `{0}", "en": "Your Telegram ID: `{0}", "de": "Ihre Telegram-ID: `{0}"}
 {"uk": "Ваш акаунт активовано. Пробний період: до {0}.", "en": "Your account has been activated. Trial period: until {0}.", "de": "Ihr Konto wurde aktiviert. Testzeitraum: bis {0}."}
 {"uk": "Ваш аналіз пошти ({0})", "en": "Your e-mail analysis ({0})", "de": "Ihre E-Mail-Analyse ({0})"}
+{"uk": "Ваш вибір — лише для вас і діє для всіх оцінок BOM.", "en": "Your choice is just for you and applies to every BOM estimate.", "de": "Ihre Auswahl gilt nur für Sie und für alle BOM-Kalkulationen."}
 {"uk": "Ваш денний ліміт AI вичерпано — спробуйте завтра.", "en": "Your daily AI limit has been reached — try again tomorrow.", "de": "Ihr tägliches KI-Limit ist erschöpft — versuchen Sie es morgen erneut."}
 {"uk": "Ваш денний ліміт AI вичерпано — файли до запиту AI зараз не можна", "en": "Your daily AI limit is used up — files for the AI request are not possible right now", "de": "Ihr tägliches KI-Limit ist aufgebraucht — Dateien zur KI-Anfrage sind gerade nicht möglich"}
 {"uk": "Ваш збережений лист «Написати кожному» (ще не надіслано) — перевірте й надішліть.", "en": "Your saved «Написати кожному» letter (not sent yet) — check it and send.", "de": "Ihr gespeicherter Brief «Написати кожному» (noch nicht gesendet) — prüfen und senden."}
@@ -5650,6 +5656,7 @@
 {"uk": "Виберіть файли або папку — назва джерела підставиться сама (назва папки). Поле «Папка» лишіть порожнім: Minerva створить свою. Після «Зберегти» Minerva створить джерело й завантажить вибране. Типи: {0} · до {1} МБ на файл.", "en": "Choose files or a folder — the source name will be filled in automatically (the folder name). Leave the “Folder” field empty: Minerva will create its own. After “Save” Minerva will create the source and upload the selection. Types: {0} · up to {1} MB per file.", "de": "Wählen Sie Dateien oder einen Ordner – der Name der Quelle wird automatisch eingesetzt (Ordnername). Lassen Sie das Feld „Ordner“ leer: Minerva erstellt einen eigenen. Nach „Speichern“ erstellt Minerva die Quelle und lädt die Auswahl hoch. Typen: {0} · bis zu {1} MB pro Datei."}
 {"uk": "Виберіть фото.", "en": "Choose photos.", "de": "Fotos auswählen."}
 {"uk": "Виберіть хоча б один файл", "en": "Choose at least one file", "de": "Wählen Sie mindestens eine Datei"}
+{"uk": "Виберіть хоча б одну колонку для «⬇ Excel» оцінки.", "en": "Choose at least one column for the estimate «⬇ Excel».", "de": "Wählen Sie mindestens eine Spalte für «⬇ Excel» der Kalkulation."}
 {"uk": "Виберіть хоча б одну людину.", "en": "Select at least one person.", "de": "Wählen Sie mindestens eine Person aus."}
 {"uk": "Виберіть шаблон", "en": "Choose a template", "de": "Wählen Sie eine Vorlage"}
 {"uk": "Виберіть, з якого складу й на який.", "en": "Choose the location to move from and to.", "de": "Wählen Sie Quell- und Ziellager."}
@@ -8174,6 +8181,7 @@
 {"uk": "ЗМІСТ ГІДА", "en": "GUIDE CONTENTS", "de": "INHALT DES LEITFADENS"}
 {"uk": "ЗНАЙДЕНО В БАЗІ ЗНАНЬ (інші листування — для контексту, можуть бути старішими за листи проєкту)", "en": "FOUND IN THE KNOWLEDGE BASE (other correspondence — for context, may be older than the project e-mails)", "de": "IN DER WISSENSDATENBANK GEFUNDEN (andere Korrespondenz — als Kontext, kann älter sein als die Projekt-E-Mails)"}
 {"uk": "За", "en": "Over", "de": "In"}
+{"uk": "За 1 шт", "en": "Per unit", "de": "Pro Stück"}
 {"uk": "За 1 шт., з разовими", "en": "Per piece, with one-time costs", "de": "Pro Stück, mit Einmalkosten"}
 {"uk": "За {0}", "en": "By {0}", "de": "Nach {0}"}
 {"uk": "За {0} год DigiKey так і не показав нових цін", "en": "In {0} h DigiKey never showed the new prices", "de": "Innerhalb von {0} Std. hat DigiKey die neuen Preise nie angezeigt"}
@@ -8554,6 +8562,7 @@
 {"uk": "Залишок оновлено: {0} → {1} шт.", "en": "Stock level updated: {0} → {1} pcs", "de": "Bestand aktualisiert: {0} → {1} Stk."}
 {"uk": "Залишок після", "en": "Stock after", "de": "Bestand danach"}
 {"uk": "Залишок, шт", "en": "Stock, pcs", "de": "Bestand, Stk."}
+{"uk": "Залиште хоча б одну колонку з номером деталі — «Mouser №» або «MPN»: інакше Mouser не знатиме, що класти в кошик.", "en": "Keep at least one part number column — «Mouser №» or «MPN»: otherwise Mouser will not know what to put in the cart.", "de": "Behalten Sie mindestens eine Spalte mit Teilenummer — «Mouser №» oder «MPN»: sonst weiß Mouser nicht, was in den Warenkorb soll."}
 {"uk": "Зам.", "en": "Ord.", "de": "Auftr."}
 {"uk": "Замбія", "en": "Zambia", "de": "Sambia"}
 {"uk": "Замовити", "en": "Order", "de": "Bestellen"}
@@ -10541,6 +10550,9 @@
 {"uk": "Колонка у файлі", "en": "Column in file", "de": "Spalte in der Datei"}
 {"uk": "Колонка — поточна фаза проєкту (однакові назви фаз — разом). Червона риска — фаза мала вже закінчитись.", "en": "A column is the project's current phase (phases with the same name are together). A red bar — the phase should have ended already.", "de": "Eine Spalte ist die aktuelle Projektphase (gleichnamige Phasen zusammen). Roter Strich — die Phase hätte schon enden sollen."}
 {"uk": "Колонки", "en": "Columns", "de": "Spalten"}
+{"uk": "Колонки Excel збережено — лише для вас; діють у «📗 Excel», CSV і «⬇ Excel» усіх оцінок.", "en": "Excel columns saved — just for you; they apply to «📗 Excel», CSV and «⬇ Excel» of every estimate.", "de": "Excel-Spalten gespeichert — nur für Sie; sie gelten für «📗 Excel», CSV und «⬇ Excel» aller Kalkulationen."}
+{"uk": "Колонки Excel: знову всі.", "en": "Excel columns: all again.", "de": "Excel-Spalten: wieder alle."}
+{"uk": "Колонки в Excel", "en": "Columns in Excel", "de": "Spalten in Excel"}
 {"uk": "Колонки з позначкою", "en": "Columns marked with", "de": "Spalten mit der Markierung"}
 {"uk": "Колонки з форматом «Name (код)» парсяться автоматично.", "en": "Columns in the “Name (code)” format are parsed automatically.", "de": "Spalten im Format „Name (Code)“ werden automatisch ausgewertet."}
 {"uk": "Колонки з числовим кодом в дужках", "en": "Columns with a numeric code in parentheses", "de": "Spalten mit einem numerischen Code in Klammern"}
@@ -10954,6 +10966,7 @@
 {"uk": "Куди потрапляють імпортовані рахунки", "en": "Where imported invoices go", "de": "Wohin importierte Rechnungen gelangen"}
 {"uk": "Куди приходять відповіді на листи магазину (Reply-To). Порожньо — на адресу відправника.", "en": "Where replies to the shop's e-mails go (Reply-To). Empty — to the sender's address.", "de": "Wohin die Antworten auf die E-Mails des Shops gehen (Reply-To). Leer – an die Adresse des Absenders."}
 {"uk": "Куди піде звіт", "en": "Where the report goes", "de": "Wohin der Bericht geht"}
+{"uk": "Купити, шт — для кожного тиражу", "en": "To buy, pcs — for each run", "de": "Zu kaufen, Stk. — für jede Auflage"}
 {"uk": "Купували", "en": "Bought before", "de": "Bereits gekauft"}
 {"uk": "Купувати", "en": "Buy", "de": "Kaufen"}
 {"uk": "Кур'єр", "en": "Courier", "de": "Kurier"}
@@ -12658,6 +12671,7 @@
 {"uk": "Наш лист без відповіді {0}: «{1}» — нагадати?", "en": "Our e-mail unanswered for {0}: “{1}” — send a reminder?", "de": "Unsere E-Mail ist seit {0} unbeantwortet: „{1}“ — erinnern?"}
 {"uk": "Наш лист без відповіді {0}: лист з іншої скриньки", "en": "Our email unanswered for {0}: email from another mailbox", "de": "Unsere E-Mail seit {0} unbeantwortet: E-Mail aus einem anderen Postfach"}
 {"uk": "Наш номер", "en": "Our reference", "de": "Unsere Referenz"}
+{"uk": "Наш номер позиції", "en": "Our line number", "de": "Unsere Positionsnummer"}
 {"uk": "Наш склад", "en": "Our stock", "de": "Unser Lager"}
 {"uk": "Наш телефон", "en": "Our phone", "de": "Unsere Telefonnummer"}
 {"uk": "Наша адреса (вулиця)", "en": "Our address (street)", "de": "Unsere Adresse (Straße)"}
@@ -13519,6 +13533,7 @@
 {"uk": "Номер від сайту", "en": "Number from the site", "de": "Nummer von der Website"}
 {"uk": "Номер відстеження", "en": "Tracking number", "de": "Sendungsnummer"}
 {"uk": "Номер відстеження не вказано", "en": "Tracking number not specified", "de": "Sendungsnummer nicht angegeben"}
+{"uk": "Номер деталі на Mouser — знайдені позиції", "en": "Mouser part number — found lines", "de": "Mouser-Teilenummer — gefundene Positionen"}
 {"uk": "Номер замовлення", "en": "Order number", "de": "Auftragsnummer"}
 {"uk": "Номер замовлення (наприклад: 98537843)", "en": "Order number (for example: 98537843)", "de": "Auftragsnummer (zum Beispiel: 98537843)"}
 {"uk": "Номер замовлення * (ключ)", "en": "Order number * (key)", "de": "Auftragsnummer * (Schlüssel)"}
@@ -15286,6 +15301,7 @@
 {"uk": "Позначення", "en": "Designators", "de": "Bezeichner"}
 {"uk": "Позначення (R1, C2…)", "en": "Designators (R1, C2…)", "de": "Bezeichner (R1, C2…)"}
 {"uk": "Позначення (R1, C3, X2) — підказка виду деталі", "en": "Designators (R1, C3, X2) — a hint for the part type", "de": "Bezeichner (R1, C3, X2) — Hinweis auf die Bauteilart"}
+{"uk": "Позначення (R1, C3…)", "en": "Reference designator (R1, C3…)", "de": "Bauteilbezeichner (R1, C3…)"}
 {"uk": "Позначення: R1, R2…", "en": "Designators: R1, R2…", "de": "Bauteilbezeichner: R1, R2…"}
 {"uk": "Позначено", "en": "Marked", "de": "Markiert"}
 {"uk": "Позначено «Клієнт» — внесіть у CRM: «👤 Створити клієнта CRM» або «➕ Додати до клієнта».", "en": "Marked «Customer» — add to CRM: «👤 Create CRM customer» or «➕ Add to customer».", "de": "Als «Kunde» markiert — ins CRM eintragen: «👤 CRM-Kunden anlegen» oder «➕ Zum Kunden hinzufügen»."}
@@ -15877,6 +15893,7 @@
 {"uk": "Посилання на Customer.external_key", "en": "Link to Customer.external_key", "de": "Verweis auf Customer.external_key"}
 {"uk": "Посилання на Datasheet", "en": "Link to the datasheet", "de": "Link zum Datenblatt"}
 {"uk": "Посилання на Datasheet (URL)", "en": "Link to Datasheet (URL)", "de": "Link zum Datenblatt (URL)"}
+{"uk": "Посилання на Mouser", "en": "Link to Mouser", "de": "Link zu Mouser"}
 {"uk": "Посилання на PDF даташіту — відображається кнопкою «📄 Датасіт» прямо в картці товару", "en": "Link to the datasheet PDF — shown as the “📄 Datasheet” button right in the product card", "de": "Link zum PDF-Datenblatt — wird als Schaltfläche „📄 Datenblatt“ direkt in der Artikelkarte angezeigt"}
 {"uk": "Посилання на вікно запису діє, секунд", "en": "Recording window link is valid, seconds", "de": "Link zum Aufnahmefenster gültig, Sekunden"}
 {"uk": "Посилання на вікно запису застаріло — натисніть «🎙 Відкрити вікно запису» в Minerva ще раз.", "en": "The recording window link has expired — click “🎙 Open recording window” in Minerva again.", "de": "Der Link zum Aufnahmefenster ist abgelaufen — klicken Sie in Minerva erneut auf „🎙 Aufnahmefenster öffnen“."}
@@ -16925,6 +16942,7 @@
 {"uk": "Підстановки", "en": "Placeholders", "de": "Platzhalter"}
 {"uk": "Підсумки (subtotal/VAT/total) розраховуються автоматично.", "en": "Totals (subtotal/VAT/total) are calculated automatically.", "de": "Summen (subtotal/VAT/total) werden automatisch berechnet."}
 {"uk": "Підсумки та дії", "en": "Totals and actions", "de": "Summen und Aktionen"}
+{"uk": "Підсумки тиражів (разом і за 1 шт) — завжди під таблицею.", "en": "Run totals (total and per unit) are always below the table.", "de": "Summen der Auflagen (gesamt und pro Stück) stehen immer unter der Tabelle."}
 {"uk": "Підсумку не вийшло — у розшифровці замало змісту.", "en": "No summary — the transcript has too little content.", "de": "Keine Zusammenfassung — das Transkript enthält zu wenig Inhalt."}
 {"uk": "Підсумку ще немає — спершу «📝 Скласти підсумок і звірити з агендою»", "en": "There is no summary yet — first “📝 Write the summary and check the agenda”", "de": "Noch keine Zusammenfassung — zuerst „📝 Zusammenfassung erstellen und mit der Agenda abgleichen“"}
 {"uk": "Підсумок", "en": "Summary", "de": "Zusammenfassung"}
@@ -18115,6 +18133,7 @@
 {"uk": "Скільки коштує", "en": "What it costs", "de": "Kosten für"}
 {"uk": "Скільки коштує вся ця кількість: кількість × ціна за 1 шт. Можна вписати суму — ціна за 1 шт. порахується сама", "en": "What the whole quantity costs: quantity × price per 1 pc. You can enter the total — the price per 1 pc is calculated", "de": "Was die ganze Menge kostet: Menge × Stückpreis. Sie können die Summe eintragen — der Stückpreis wird berechnet"}
 {"uk": "Скільки коштує вся ця кількість: кількість × ціна за шт.", "en": "What the whole quantity costs: quantity × price per pc", "de": "Was die ganze Menge kostet: Menge × Stückpreis"}
+{"uk": "Скільки купити на цей тираж — завжди у файлі", "en": "How many to buy for this run — always in the file", "de": "Wie viele für diese Auflage zu kaufen sind — immer in der Datei"}
 {"uk": "Скільки листів максимум завантажувати на одну папку за раз.", "en": "The maximum number of emails to download per folder at a time.", "de": "Maximale Anzahl E-Mails, die pro Ordner auf einmal geladen werden."}
 {"uk": "Скільки місяців вистачить", "en": "How many months it will last", "de": "Für wie viele Monate es reicht"}
 {"uk": "Скільки одиниць товару вміщується в одну коробку", "en": "How many units of the product fit in one box", "de": "Wie viele Einheiten des Artikels in einen Karton passen"}
@@ -18768,6 +18787,7 @@
 {"uk": "Сума рядка. Якщо порожньо і є unit_price — system рахує qty × unit_price.", "en": "Line total. If empty and unit_price is present — the system calculates qty × unit_price.", "de": "Zeilensumme. Wenn leer und unit_price vorhanden ist — berechnet das System qty × unit_price."}
 {"uk": "Сума рядка. Якщо порожньо — qty × unit_price", "en": "Line amount. If empty — qty × unit_price", "de": "Positionsbetrag. Wenn leer — qty × unit_price"}
 {"uk": "Сума товарів", "en": "Products total", "de": "Summe der Artikel"}
+{"uk": "Сума — для кожного тиражу", "en": "Total — for each run", "de": "Summe — für jede Auflage"}
 {"uk": "Сума, {0}", "en": "Total, {0}", "de": "Summe, {0}"}
 {"uk": "Сума: {0}", "en": "Total: {0}", "de": "Summe: {0}"}
 {"uk": "Сума: {0} {1}", "en": "Total: {0} {1}", "de": "Summe: {0} {1}"}
@@ -19989,6 +20009,7 @@
 {"uk": "Усі категорії", "en": "All categories", "de": "Alle Kategorien"}
 {"uk": "Усі категорії Minerva", "en": "All Minerva categories", "de": "Alle Minerva-Kategorien"}
 {"uk": "Усі ключі", "en": "All keys", "de": "Alle Schlüssel"}
+{"uk": "Усі колонки", "en": "All columns", "de": "Alle Spalten"}
 {"uk": "Усі коробки групи в архіві — злити нікуди: спершу поверніть одну з архіву.", "en": "All boxes in the group are archived — nothing to merge into: restore one from the archive first.", "de": "Alle Kartons der Gruppe sind archiviert — kein Ziel: holen Sie zuerst einen aus dem Archiv zurück."}
 {"uk": "Усі коробки, яких мало", "en": "All boxes that are low", "de": "Alle knappen Kartons"}
 {"uk": "Усі коробки, які використовуєте (без архіву).", "en": "All boxes in use (without the archive).", "de": "Alle verwendeten Kartons (ohne Archiv)."}
@@ -20630,6 +20651,7 @@
 {"uk": "Ціна за шт. (у валюті товару)", "en": "Price per pc. (in the product’s currency)", "de": "Preis pro Stk. (in der Artikelwährung)"}
 {"uk": "Ціна за шт. (якщо без ступенів)", "en": "Price per pc (if without tiers)", "de": "Preis pro Stk (falls ohne Staffel)"}
 {"uk": "Ціна за шт. на найбільшу кількість", "en": "Price per pc for the largest quantity", "de": "Stückpreis für die größte Menge"}
+{"uk": "Ціна за шт. — для кожного тиражу", "en": "Unit price — for each run", "de": "Stückpreis — für jede Auflage"}
 {"uk": "Ціна задана в цій позиції вручну.", "en": "The price is set manually in this item.", "de": "Der Preis ist in dieser Position manuell festgelegt."}
 {"uk": "Ціна закупки", "en": "Purchase price", "de": "Einkaufspreis"}
 {"uk": "Ціна закупівлі", "en": "Purchase price", "de": "Einkaufspreis"}
@@ -21644,6 +21666,8 @@
 {"uk": "Які замовлення ще не відправлені й у яких минув строк?", "en": "Which orders have not been shipped yet and are past their deadline?", "de": "Welche Aufträge sind noch nicht versendet und haben ihre Frist überschritten?"}
 {"uk": "Які записи отримано", "en": "Which records were received", "de": "Welche Datensätze abgerufen wurden"}
 {"uk": "Які злити", "en": "Which to merge", "de": "Welche zusammenführen"}
+{"uk": "Які колонки класти у файл для mouser.de — ваш вибір, для всіх оцінок", "en": "Which columns go into the file for mouser.de — your choice, for every estimate", "de": "Welche Spalten in die Datei für mouser.de kommen — Ihre Wahl, für alle Kalkulationen"}
+{"uk": "Які колонки класти у файли Excel і CSV — ваш вибір, для всіх оцінок", "en": "Which columns go into the Excel and CSV files — your choice, for every estimate", "de": "Welche Spalten in die Excel- und CSV-Dateien kommen — Ihre Wahl, für alle Kalkulationen"}
 {"uk": "Які колонки показувати (запам’ятовується в цьому браузері); свої колонки — «Сума з ENIG», «Покриття»…", "en": "Which columns to show (remembered in this browser); own columns — «Total with ENIG», «Finish»…", "de": "Welche Spalten angezeigt werden (in diesem Browser gespeichert); eigene Spalten — «Summe mit ENIG», «Oberfläche»…"}
 {"uk": "Які листи сюди йдуть", "en": "Which emails go here", "de": "Welche E-Mails hier landen"}
 {"uk": "Які листи — усі задані умови разом", "en": "Which e-mails — all specified conditions together", "de": "Welche E-Mails – alle angegebenen Bedingungen zusammen"}

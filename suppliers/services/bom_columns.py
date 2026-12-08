@@ -1,0 +1,207 @@
+"""⚙ Колонки Excel оцінки BOM — які колонки людина хоче бачити у файлах.
+
+Два файли:
+- «📗 Excel / CSV для mouser.de» (`mouser_cart.upload_table`): колонки `mouser_cart.UPLOAD_COLUMNS`;
+  «Кількість» — завжди, хоча б одна з «Mouser №» / «MPN» — інакше Mouser не знатиме, що класти в кошик;
+  без «MPN» позиції, не знайдені на Mouser, у файл не потрапляють (номера деталі в них немає);
+- «⬇ Excel» усієї оцінки (`estimate_xlsx`): колонки `ESTIMATE`; «купити / ціна / сума» — для кожного тиражу.
+
+Вибір — для кожної людини свій: `UserProfile.ui_prefs["bom_export"]` {upload: [ключі], estimate: [ключі]},
+немає — усі колонки (як було). `save` перечитує рядок профілю під `select_for_update` і змінює лише цей ключ.
+"""
+from __future__ import annotations
+
+import io
+
+from suppliers.services import bom
+from suppliers.services.mouser_cart import UPLOAD_COLUMNS
+
+PREF_KEY = "bom_export"
+UPLOAD_ALWAYS = ("qty",)
+UPLOAD_PART = ("mouser_pn", "mpn")          # хоча б одна
+
+# Назви для вікна «⚙ Колонки» (у файлі — назви, які розуміє Mouser, `UPLOAD_COLUMNS`)
+UPLOAD_LABELS = {
+    "mouser_pn": ("Mouser №", "Номер деталі на Mouser — знайдені позиції"),
+    "qty": ("Кількість", "Скільки купити на цей тираж — завжди у файлі"),
+    "customer_pn": ("Наш номер позиції",
+                    "Артикул Minerva або номер оцінки й позиції (B12-3) — Mouser друкує його на пакетиках"),
+    "mpn": ("MPN (артикул виробника)", "Без цієї колонки позиції, не знайдені на Mouser, у файл не потраплять"),
+    "manufacturer": ("Виробник", ""),
+    "description": ("Опис", ""),
+    "refs": ("Позначення (R1, C3…)", ""),
+}
+
+# (ключ, назва колонки у файлі); v_… — для кожного тиражу «{b} шт: …»
+ESTIMATE = (
+    ("position", "№"),
+    ("refs", "Позначення"),
+    ("mpn", "MPN"),
+    ("manufacturer", "Виробник"),
+    ("description", "Опис"),
+    ("qty_per", "На 1 плату"),
+    ("mouser_pn", "Mouser №"),
+    ("stock", "На складі Mouser"),
+    ("min", "Min"),
+    ("mult", "Mult"),
+    ("lead", "Строк"),
+    ("lifecycle", "Життєвий цикл"),
+    ("have", "Наш склад"),
+    ("v_qty", "{b} шт: купити"),
+    ("v_unit", "{b} шт: ціна"),
+    ("v_total", "{b} шт: сума"),
+    ("url", "Посилання"),
+)
+VARIANT_KEYS = ("v_qty", "v_unit", "v_total")
+ESTIMATE_LABELS = {"v_qty": "Купити, шт — для кожного тиражу", "v_unit": "Ціна за шт. — для кожного тиражу",
+                   "v_total": "Сума — для кожного тиражу", "url": "Посилання на Mouser"}
+
+UPLOAD_KEYS = tuple(k for k, *_ in UPLOAD_COLUMNS)
+ESTIMATE_KEYS = tuple(k for k, _ in ESTIMATE)
+
+
+class ColumnsError(Exception):
+    """Вибір колонок, з яким файл не матиме сенсу — текст для людини."""
+
+
+def clean_upload(keys) -> list:
+    got = {k for k in (keys or ()) if isinstance(k, str)} | set(UPLOAD_ALWAYS)
+    if not got & set(UPLOAD_PART):
+        raise ColumnsError("Залиште хоча б одну колонку з номером деталі — «Mouser №» або «MPN»: "
+                           "інакше Mouser не знатиме, що класти в кошик.")
+    return [k for k in UPLOAD_KEYS if k in got]
+
+
+def clean_estimate(keys) -> list:
+    got = {k for k in (keys or ()) if isinstance(k, str)}
+    out = [k for k in ESTIMATE_KEYS if k in got]
+    if not out:
+        raise ColumnsError("Виберіть хоча б одну колонку для «⬇ Excel» оцінки.")
+    return out
+
+
+def _profile(user):
+    try:
+        return user.profile
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def prefs(user) -> dict:
+    """{upload: [...], estimate: [...], custom: {upload: bool, estimate: bool}} — збережене людиною або всі."""
+    p = _profile(user)
+    raw = (getattr(p, "ui_prefs", None) or {}).get(PREF_KEY) if p is not None else None
+    raw = raw if isinstance(raw, dict) else {}
+    out = {"upload": list(UPLOAD_KEYS), "estimate": list(ESTIMATE_KEYS), "custom": {"upload": False, "estimate": False}}
+    for name, clean in (("upload", clean_upload), ("estimate", clean_estimate)):
+        if isinstance(raw.get(name), list):
+            try:
+                out[name] = clean(raw[name])
+                out["custom"][name] = True
+            except ColumnsError:
+                pass
+    return out
+
+
+def save(user, *, upload=None, estimate=None, reset=False) -> dict:
+    """Записати вибір людини: `upload` / `estimate` — списки ключів (None — не змінювати), `reset` — усі колонки.
+    Неможливий вибір — ColumnsError (нічого не записано)."""
+    from django.db import transaction
+
+    new_up = clean_upload(upload) if upload is not None and not reset else None
+    new_est = clean_estimate(estimate) if estimate is not None and not reset else None
+    p = _profile(user)
+    if p is None:
+        return prefs(user)
+    with transaction.atomic():
+        row = None
+        if p.pk is not None:
+            row = type(p)._default_manager.select_for_update().filter(pk=p.pk).first()
+        if row is not None:
+            p.ui_prefs = row.ui_prefs
+        ui = dict(p.ui_prefs) if isinstance(p.ui_prefs, dict) else {}
+        if reset:
+            ui.pop(PREF_KEY, None)
+        else:
+            cur = dict(ui.get(PREF_KEY) or {}) if isinstance(ui.get(PREF_KEY), dict) else {}
+            if new_up is not None:
+                cur["upload"] = new_up
+            if new_est is not None:
+                cur["estimate"] = new_est
+            ui[PREF_KEY] = cur
+        target = row if row is not None else p
+        target.ui_prefs = ui
+        target.save(update_fields=["ui_prefs"])
+        p.ui_prefs = ui                                 # профіль, уже завантажений у user, — теж свіжий
+    return prefs(user)
+
+
+def ui(user) -> dict:
+    """Для вікна «⚙ Колонки»: галочки обох файлів і скільки вибрано."""
+    pr = prefs(user)
+    up = [{"key": k, "label": UPLOAD_LABELS[k][0], "hint": UPLOAD_LABELS[k][1], "header": h,
+           "on": k in pr["upload"], "locked": k in UPLOAD_ALWAYS} for k, h, _ in UPLOAD_COLUMNS]
+    est = [{"key": k, "label": ESTIMATE_LABELS.get(k, h), "on": k in pr["estimate"]} for k, h in ESTIMATE]
+    return {"upload": up, "estimate": est, "custom": pr["custom"],
+            "upload_n": len(pr["upload"]), "upload_all": len(UPLOAD_KEYS),
+            "estimate_n": len(pr["estimate"]), "estimate_all": len(ESTIMATE_KEYS)}
+
+
+# ── ⬇ Excel усієї оцінки ──
+def _num(v):
+    return float(v) if v is not None else None
+
+
+def _value(key, row, i):
+    ln, p = row["line"], row["part"]
+    if key in VARIANT_KEYS:
+        c = row["cells"][i]
+        return c.get("qty") if key == "v_qty" else _num(c.get("unit" if key == "v_unit" else "total"))
+    return {
+        "position": ln.position, "refs": ln.refs, "mpn": ln.mpn, "manufacturer": ln.manufacturer,
+        "description": ln.description, "qty_per": _num(ln.qty_per), "mouser_pn": ln.mouser_pn,
+        "stock": p.get("stock"), "min": p.get("min"), "mult": p.get("mult"), "lead": p.get("lead_time"),
+        "lifecycle": p.get("lifecycle"), "have": _num(row["have"]), "url": p.get("url"),
+    }[key]
+
+
+def estimate_columns(keys, boards) -> list:
+    """[(назва у файлі, ключ, індекс тиражу | None)] — колонки тиражів ідуть групою на місці першої з них."""
+    heads = dict(ESTIMATE)
+    vkeys = [k for k in keys if k in VARIANT_KEYS]
+    out, placed = [], False
+    for k in keys:
+        if k in VARIANT_KEYS:
+            if not placed:
+                out += [(heads[vk].format(b=b), vk, i) for i, b in enumerate(boards) for vk in vkeys]
+                placed = True
+            continue
+        out.append((heads[k], k, None))
+    return out
+
+
+def estimate_xlsx(estimate, keys=None) -> bytes:
+    """«⬇ Excel» оцінки: вибрані колонки (None — усі), під таблицею — підсумки тиражів."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+    keys = clean_estimate(keys) if keys is not None else list(ESTIMATE_KEYS)
+    data = bom.plan(estimate, save=False)
+    cols = estimate_columns(keys, data["boards"])
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "BOM"
+    ws.append([h for h, _, _ in cols])
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    for r in data["rows"]:
+        ws.append([_value(k, r, i) for _, k, i in cols])
+    ws.freeze_panes = "A2"
+    ws.append([])
+    ws.append(["Тираж", "Разом", "Валюта", "За 1 шт"])
+    for c in ws[ws.max_row]:
+        c.font = Font(bold=True)
+    for v in data["variants"]:
+        ws.append([f"{v['boards']} шт", _num(v["total"]), data["currency"], _num(v["per_board"])])
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()

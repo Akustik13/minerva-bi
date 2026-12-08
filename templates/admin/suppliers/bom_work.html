@@ -52,6 +52,11 @@
   .bw-upload { align-items: center; gap: 10px; margin-top: 8px; }
   .bw-up { white-space: nowrap; }
   .bw-up a.button { font-size: 12px; padding: 3px 10px; }
+  .bw-cols { border: 1px solid var(--border-color, #ddd); border-radius: 8px; padding: 6px 10px 8px; margin: 8px 0; }
+  .bw-cols legend { font-weight: 600; padding: 0 4px; }
+  .bw-cols label { display: inline-flex; align-items: center; gap: 4px; margin: 3px 14px 3px 0; white-space: nowrap; }
+  .bw-cols .bw-small { color: var(--text-muted, #888); font-size: 11px; }
+  .bw-cols-open { font-size: 12px; padding: 1px 8px; }
 </style>
 <div class="spp bw">
   {% if job %}<div class="spf-card bw-job" id="bw-job" data-url="{% url 'admin:suppliers_bomestimate_job' est.pk job %}">⏳ Шукаю деталі на Mouser… <span id="bw-job-t"></span></div>{% endif %}
@@ -101,6 +106,7 @@
       {% endif %}
       {% endif %}
       <a class="button" href="{% url 'admin:suppliers_bomestimate_export' est.pk %}">⬇ Excel</a>
+      <button type="button" class="bw-cols-open" title="Які колонки класти у файли Excel і CSV — ваш вибір, для всіх оцінок">⚙ Колонки{% if cols.custom.estimate %} {{ cols.estimate_n }}/{{ cols.estimate_all }}{% endif %}</button>
       <a href="{{ orders_url }}">📜 Замовлення Mouser</a>
     </div>
   </div>
@@ -205,6 +211,7 @@
       <span title="Файл для mouser.de → BOM Tool / Price &amp; Availability Assistant: перший рядок — назви колонок (Mouser Part Number, Quantity, Customer Part Number, Manufacturer Part Number…), далі — що купити на тираж; не знайдені на Mouser — з MPN і виробником, сайт спробує знайти їх сам">⬇ Для сайту Mouser:</span>
       {% for b in boards %}<span class="bw-up"><a class="button" href="{% url 'admin:suppliers_bomestimate_mouser_xlsx' est.pk %}?boards={{ b }}">📗 Excel {{ b }} шт</a>
         <a href="{% url 'admin:suppliers_bomestimate_csv' est.pk %}?boards={{ b }}" class="spf-muted">CSV</a></span>{% endfor %}
+      <button type="button" class="bw-cols-open" title="Які колонки класти у файл для mouser.de — ваш вибір, для всіх оцінок">⚙ Колонки{% if cols.custom.upload %} {{ cols.upload_n }}/{{ cols.upload_all }}{% endif %}</button>
     </div>
     <div class="spf-muted">На mouser.de: «Konto &amp; Bestellungen» → <b>BOM Tool</b> (або Price &amp; Availability Assistant) → завантажте файл → «Zeilenpositionen beginnen in Reihe» = <b>2</b> (у рядку 1 — назви колонок) → над колонками виберіть, що в них: Mouser-Teile-Nr., Menge, Kunden-Teile-Nr., Herst.-Teile-Nr. → у кошик. Customer Part Number (до 21 знака) Mouser друкує на пакетиках.</div>
     {% if not has_order_key %}<div class="spf-muted">Кошик через API потребує ключа Cart / Order API. Без нього — «📗 Excel» для тиражу і завантажте його на mouser.de (BOM Tool).</div>{% endif %}
@@ -231,6 +238,27 @@
 </div>
 
 {% if can_change %}
+<dialog class="bw-dlg" id="bw-cols">
+  <form method="dialog" style="float:right"><button>✕</button></form>
+  <div class="spf-h">⚙ Колонки в Excel</div>
+  <div class="spf-muted">Ваш вибір — лише для вас і діє для всіх оцінок BOM.</div>
+  <form method="post" action="{% url 'admin:suppliers_bomestimate_columns' %}">{% csrf_token %}
+    <input type="hidden" name="est" value="{{ est.pk }}">
+    {% if can_change %}<fieldset class="bw-cols"><legend>📗 Excel і CSV для mouser.de</legend>
+      <input type="hidden" name="sections" value="upload">
+      {% for c in cols.upload %}<label{% if c.hint %} title="{{ c.hint }}"{% endif %}><input type="checkbox" name="up" value="{{ c.key }}" {% if c.on or c.locked %}checked{% endif %} {% if c.locked %}disabled{% endif %}> {{ c.label }} <span class="bw-small" translate="no">{{ c.header }}</span></label>{% endfor %}
+      <div class="spf-muted">«Кількість» — завжди; потрібен хоча б «Mouser №» або «MPN». Без «MPN» позиції, не знайдені на Mouser, у файл не потраплять.</div>
+    </fieldset>{% endif %}
+    <fieldset class="bw-cols"><legend>⬇ Excel усієї оцінки</legend>
+      <input type="hidden" name="sections" value="estimate">
+      {% for c in cols.estimate %}<label><input type="checkbox" name="est_col" value="{{ c.key }}" {% if c.on %}checked{% endif %}> {{ c.label }}</label>{% endfor %}
+      <div class="spf-muted">Підсумки тиражів (разом і за 1 шт) — завжди під таблицею.</div>
+    </fieldset>
+    <div class="spf-row"><button type="submit" class="default">💾 Зберегти</button>
+      <button type="submit" name="reset" value="1">↺ Усі колонки</button>
+      <button type="button" onclick="this.closest('dialog').close()">Скасувати</button></div>
+  </form>
+</dialog>
 <dialog class="bw-dlg" id="bw-search">
   <form method="dialog" style="float:right"><button>✕</button></form>
   <div class="spf-h">🔎 Деталь на Mouser</div>
@@ -276,6 +304,9 @@
   <input type="hidden" name="do" value="delete"><input type="hidden" name="line"></form>
 {% endif %}
 <script>
+document.querySelectorAll('.bw-cols-open').forEach(function(b){
+  b.addEventListener('click', function(){ document.getElementById('bw-cols').showModal(); });
+});
 (function(){
   var job = document.getElementById('bw-job');
   if (job) {

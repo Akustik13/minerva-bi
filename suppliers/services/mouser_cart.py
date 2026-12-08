@@ -141,8 +141,17 @@ def draft_po(estimate, snap, user=None):
     return po
 
 
-UPLOAD_HEADERS = ("Mouser Part Number", "Quantity", "Customer Part Number", "Manufacturer Part Number", "Manufacturer",
-                  "Description", "Reference Designator")
+# (ключ рядка upload_rows, назва колонки, як її розуміє Mouser, ширина в Excel); вибір людини — bom_columns
+UPLOAD_COLUMNS = (
+    ("mouser_pn", "Mouser Part Number", 24),
+    ("qty", "Quantity", 10),
+    ("customer_pn", "Customer Part Number", 22),
+    ("mpn", "Manufacturer Part Number", 26),
+    ("manufacturer", "Manufacturer", 22),
+    ("description", "Description", 50),
+    ("refs", "Reference Designator", 30),
+)
+UPLOAD_HEADERS = tuple(h for _, h, _ in UPLOAD_COLUMNS)
 
 
 def upload_rows(estimate, boards) -> list:
@@ -168,35 +177,42 @@ def upload_rows(estimate, boards) -> list:
     return out
 
 
-def _cells(r) -> list:
-    return [r["mouser_pn"], r["qty"], r["customer_pn"], r["mpn"], r["manufacturer"], r["description"], r["refs"]]
+def upload_table(estimate, boards, columns=None) -> tuple:
+    """(колонки [(ключ, назва, ширина)], рядки) — лише вибрані колонки (None — усі, порядок — UPLOAD_COLUMNS).
+    Рядок без номера деталі у вибраних колонках (не знайдено на Mouser, а колонки MPN немає) — не потрапляє."""
+    cols = [c for c in UPLOAD_COLUMNS if columns is None or c[0] in columns]
+    part_keys = [k for k, _, _ in cols if k in ("mouser_pn", "mpn")]
+    rows = [[r[k] for k, _, _ in cols] for r in upload_rows(estimate, boards) if any(r[k] for k in part_keys)]
+    return cols, rows
 
 
-def xlsx_bytes(estimate, boards) -> bytes:
+def xlsx_bytes(estimate, boards, columns=None) -> bytes:
     from openpyxl import Workbook
     from openpyxl.styles import Font
+    from openpyxl.utils import get_column_letter
+    cols, rows = upload_table(estimate, boards, columns)
     wb = Workbook()
     ws = wb.active
     ws.title = "Mouser BOM"
-    ws.append(list(UPLOAD_HEADERS))
+    ws.append([h for _, h, _ in cols])
     for c in ws[1]:
         c.font = Font(bold=True)
-    for r in upload_rows(estimate, boards):
-        ws.append(_cells(r))
-    for col, width in zip("ABCDEFG", (24, 10, 22, 26, 22, 50, 30)):
-        ws.column_dimensions[col].width = width
+    for row in rows:
+        ws.append(row)
+    for i, (_, _, width) in enumerate(cols, start=1):
+        ws.column_dimensions[get_column_letter(i)].width = width
     ws.freeze_panes = "A2"
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
 
 
-def csv_text(estimate, boards) -> str:
+def csv_text(estimate, boards, columns=None) -> str:
+    cols, rows = upload_table(estimate, boards, columns)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(UPLOAD_HEADERS)
-    for r in upload_rows(estimate, boards):
-        w.writerow(_cells(r))
+    w.writerow([h for _, h, _ in cols])
+    w.writerows(rows)
     return buf.getvalue()
 
 
