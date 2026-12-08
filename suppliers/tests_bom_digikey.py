@@ -389,3 +389,97 @@ class AgentToolTests(_DK):
         self.assertEqual(est.lines.get().mouser_pn, "296-1014-1-ND")
         out = self.call("find_bom_estimates")
         self.assertIn("DigiKey", out)
+
+
+class CopyToPlatformTests(_DK):
+    """Наявна оцінка Mouser → та сама на DigiKey: bom.copy_to, дія списку, «＋ Ще на DigiKey», MCP."""
+
+    def mouser_est(self):
+        m = self.estimate([dict(x) for x in A_LINES])
+        m.boards, m.spare_pct = "5, 50", 10
+        m.save(update_fields=["boards", "spare_pct"])
+        return m
+
+    def test_copy_keeps_bom_and_searches_anew(self):
+        m = self.mouser_est()
+        ln = m.lines.get(mpn="TPS7A2033PDBVR")
+        ln.note = "DNP — не ставиться · 🔁 заміна для TPS7A2033PDBVR: X (TI) · Mouser не відповідає: Timeout"
+        ln.position = 9
+        ln.save(update_fields=["note", "position"])
+        d, created = bom.copy_to(m, "digikey", self.user)
+        m.refresh_from_db()
+        self.assertTrue(created)
+        self.assertTrue(m.batch)
+        self.assertEqual((d.platform, d.batch, d.name, d.boards, d.spare_pct), ("digikey", m.batch, m.name, "5, 50", 10))
+        self.assertEqual(d.currency, "EUR")
+        got = {x.mpn: x for x in d.lines.all()}
+        self.assertEqual(len(got), m.lines.count())
+        self.assertEqual(got["TPS7A2033PDBVR"].position, 9)
+        self.assertEqual(got["TPS7A2033PDBVR"].note, "DNP — не ставиться")
+        self.assertEqual(got["CRCW060310K0FKEA"].qty_per, Decimal("2"))
+        self.assertTrue(all(not x.part and not x.mouser_pn for x in got.values()))
+        self.assertEqual([e.pk for e in bom.siblings(m)], [d.pk])
+        again, created = bom.copy_to(m, "digikey", self.user)              # уже є — та сама, без дубля
+        self.assertEqual((again.pk, created), (d.pk, False))
+        self.assertEqual(BomEstimate.objects.filter(batch=m.batch).count(), 2)
+        with self.assertRaises(bom.BomError):
+            bom.copy_to(m, "mouser", self.user)
+        with self.assertRaises(bom.BomError):
+            bom.copy_to(m, "ebay", self.user)
+
+    def test_list_action_and_compare(self):
+        self.client.force_login(self.user)
+        m = self.mouser_est()
+        r = self.client.post(reverse("admin:suppliers_bomestimate_changelist"),
+                             {"action": "copy_platforms", "_selected_action": [m.pk]})
+        d = BomEstimate.objects.get(platform="digikey")
+        self.assertTrue(r["Location"].startswith(reverse("admin:suppliers_bomestimate_work", args=[d.pk])))
+        self.assertEqual(d.status, BomEstimate.PRICED)                     # пошук пройшов (у тестах — одразу)
+        self.assertEqual(d.lines.get(mpn="LM358DR").mouser_pn, "296-1014-1-ND")
+        r = self.client.get(reverse("admin:suppliers_bomestimate_work", args=[m.pk]))
+        self.assertContains(r, "⚖️ Порівняти платформи")
+        self.assertNotContains(r, "Ще на DigiKey")
+        res = bom_compare.compare(m, d, [5])
+        self.assertTrue(res["cross"])
+        # ще раз — нової оцінки немає
+        self.client.post(reverse("admin:suppliers_bomestimate_changelist"),
+                         {"action": "copy_platforms", "_selected_action": [m.pk, d.pk]})
+        self.assertEqual(BomEstimate.objects.count(), 2)
+
+    def test_work_page_button(self):
+        self.client.force_login(self.user)
+        m = self.mouser_est()
+        url = reverse("admin:suppliers_bomestimate_work", args=[m.pk])
+        r = self.client.get(url)
+        self.assertContains(r, "Ще на DigiKey")
+        self.assertContains(r, 'name="platform" value="digikey"')
+        act = reverse("admin:suppliers_bomestimate_action", args=[m.pk])
+        self.assertEqual(self.client.get(act, {"do": "platform", "platform": "digikey"}).status_code, 405)
+        r = self.client.post(act, {"do": "platform", "platform": "digikey"})
+        d = BomEstimate.objects.get(platform="digikey")
+        self.assertTrue(r["Location"].startswith(reverse("admin:suppliers_bomestimate_work", args=[d.pk])))
+        r = self.client.post(act, {"do": "platform", "platform": "digikey"})
+        self.assertEqual(r["Location"], reverse("admin:suppliers_bomestimate_work", args=[d.pk]))
+        self.assertEqual(BomEstimate.objects.count(), 2)
+
+    def test_mcp(self):
+        from agent import tools
+        from agent.models import AgentProposal, AgentTask
+        from agent.tools_mouser import apply
+        m = self.mouser_est()
+        ctx = tools.Context(AgentTask.objects.create(owner=self.user, title="t", instruction="t"))
+        out, err = tools.run(ctx, "estimate_bom", {"estimate": m.pk})
+        self.assertFalse(err, out)
+        self.assertIn("DigiKey", out)
+        self.assertIn(f"з оцінкою #{m.pk}", out)
+        self.assertEqual(BomEstimate.objects.count(), 1)                    # без збереження
+        out, err = tools.run(ctx, "propose_bom_estimate", {"estimate": m.pk, "evidence": "порівняти з DigiKey"})
+        self.assertFalse(err, out)
+        p = AgentProposal.objects.latest("pk")
+        self.assertEqual(p.data, {"action": "copy", "estimate": m.pk, "platforms": ["digikey"]})
+        self.assertEqual(apply(p, self.user), "")
+        d = BomEstimate.objects.get(platform="digikey")
+        self.assertEqual(d.batch, BomEstimate.objects.get(pk=m.pk).batch)
+        out, err = tools.run(ctx, "propose_bom_estimate", {"estimate": m.pk, "evidence": "ще раз"})
+        self.assertTrue(err)
+        self.assertIn("уже є", out)

@@ -356,6 +356,62 @@ def siblings(estimate) -> list:
     return sorted(rows, key=lambda e: (order.get(e.platform, 9), e.pk))
 
 
+_SEARCH_NOTES = ("🔁", "немає MPN —")
+COPY_MAX = 10
+
+
+def _own_note(note) -> str:
+    """Примітка позиції без того, що дописав пошук на платформі (заміна, помилка, «немає MPN»)."""
+    keep = [x for x in str(note or "").split(" · ")
+            if x and not x.startswith(_SEARCH_NOTES) and "Mouser" not in x and "DigiKey" not in x]
+    return " · ".join(keep)[:300]
+
+
+def lines_of(estimate) -> list:
+    """Позиції оцінки як рядки для create() — те, що було в BOM, без знайдених деталей."""
+    return [{"position": ln.position, "refs": ln.refs, "mpn": ln.mpn, "manufacturer": ln.manufacturer,
+             "description": ln.description, "qty_per": ln.qty_per, "mouser_hint": ln.mouser_hint,
+             "dk_hint": ln.dk_hint, "product": ln.product, "skip": ln.skip, "note": _own_note(ln.note)}
+            for ln in estimate.lines.select_related("product").order_by("position", "pk")]
+
+
+def copy_to(estimate, platform, user=None) -> tuple:
+    """Той самий BOM ще на іншій платформі (дія списку, «＋ Ще на …» на сторінці оцінки, агент) → (оцінка, створено).
+
+    Нова оцінка: ті самі позиції (№, позначення, MPN, виробник, опис, кількість, номери з BOM, товар Minerva,
+    «не купувати»), назва, тиражі, запас, склад, проєкт; деталі й ціни шукаються заново (bom.start). Спільний
+    batch — у оцінки без нього з'являється новий. На цій платформі вже є оцінка того самого BOM — вона, (…, False)."""
+    import secrets as _secrets
+    from suppliers.models import BomEstimate, BomLine, MouserSettings
+    from suppliers.services import platforms
+    if platform not in platforms.KEYS:
+        raise BomError(f"Невідома платформа: {platform}.")
+    if platforms.clean(estimate.platform) == platform:
+        raise BomError(f"Ця оцінка вже на {platforms.name(platform)}.")
+    with transaction.atomic():
+        src = BomEstimate.objects.select_for_update().get(pk=estimate.pk)
+        if not src.batch:
+            src.batch = _secrets.token_hex(6)
+            BomEstimate.objects.filter(pk=src.pk).update(batch=src.batch)
+        estimate.batch = src.batch
+        have = BomEstimate.objects.filter(batch=src.batch, platform=platform).order_by("pk").first()
+        if have is not None:
+            return have, False
+        new = BomEstimate.objects.create(
+            name=src.name, owner=user if getattr(user, "pk", None) else src.owner, source=src.source,
+            source_name=src.source_name, product=src.product, project=src.project, boards=src.boards,
+            spare_pct=src.spare_pct, use_stock=src.use_stock, optimize_breaks=src.optimize_breaks,
+            currency=platforms.currency(platform) or MouserSettings.get().currency_code, platform=platform,
+            batch=src.batch)
+        BomLine.objects.bulk_create([
+            BomLine(estimate=new, position=ln["position"], refs=ln["refs"], mpn=ln["mpn"],
+                    manufacturer=ln["manufacturer"], description=ln["description"], qty_per=ln["qty_per"],
+                    mouser_hint=ln["mouser_hint"], dk_hint=ln["dk_hint"], product=ln["product"], skip=ln["skip"],
+                    note=ln["note"])
+            for ln in lines_of(src)])
+    return new, True
+
+
 # ── Підбір деталей ────────────────────────────────────────────────────────────
 
 _UNSAFE_NAME_RE = re.compile(r"[^\w.()+&,-]+", re.U)

@@ -97,10 +97,11 @@
       {% if est.project %} · проєкт <a href="{% url 'admin:projects_project_change' est.project.pk %}" translate="no">{{ est.project }}</a>{% endif %}
       · {{ P.icon }} {{ P.name }} · позицій {{ counts.lines }} · {% if est.priced_at %}ціни {{ P.name }} від {{ est.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}
       {% if est.owner %} · <span translate="no">{{ est.owner.get_full_name|default:est.owner.username }}</span>{% endif %}</div>
-    {% if siblings %}<div class="bw-plats" title="Той самий BOM — окрема оцінка на кожній платформі">
+    {% if siblings or more_plats %}<div class="bw-plats" title="Той самий BOM — окрема оцінка на кожній платформі">
       <span class="spf-muted">Той самий BOM:</span> <span class="bw-plat on">{{ P.icon }} {{ P.name }}</span>
       {% for s in siblings %}<a class="bw-plat" href="{{ s.url }}">{{ s.icon }} {{ s.name }}{% if s.pricing %} ⏳{% endif %}</a>{% endfor %}
       {% for s in siblings %}<a class="button" href="{{ s.compare }}" title="Де дешевше кожна позиція й увесь тираж: {{ P.name }} проти {{ s.name }}">⚖️ Порівняти платформи</a>{% endfor %}
+      {% for m in more_plats %}<form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="do" value="platform"><button type="submit" class="button" name="platform" value="{{ m.key }}" title="{% if m.missing %}{{ m.missing }} — BOM збережеться, ціни порахуються, коли буде доступ{% else %}Окрема оцінка з тими самими позиціями й тиражами; деталі й ціни — з {{ m.name }}, потім «⚖️ Порівняти платформи»{% endif %}">＋ {{ m.icon }} Ще на {{ m.name }}</button></form>{% endfor %}
     </div>{% endif %}
     <div class="bw-tiles" style="margin-top:10px">
       {% for v in variants %}

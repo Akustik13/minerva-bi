@@ -68,14 +68,16 @@ ESTIMATE = {'name': 'estimate_bom',
                            'кожного тиражу — скільки купити (запас %, min і кратність Mouser, вигідніший ступінь ціни, '
                            'наш склад для товарів Minerva), ціна, сума, чого немає / мало на складі Mouser, строк, '
                            'застарілі. platforms ["mouser", "digikey"] — на обох і порівняння: де дешевше кожна '
-                           'позиція й «кожну там, де дешевше» для тиражу. Зберегти як оцінку в Minerva — '
-                           'propose_bom_estimate.',
+                           'позиція й «кожну там, де дешевше» для тиражу. estimate замість lines — позиції наявної '
+                           'оцінки (напр. уже порахованої на Mouser): за замовчуванням шукає на іншій платформі й '
+                           'порівнює з нею. Зберегти як оцінку в Minerva — propose_bom_estimate.',
             'input_schema': {'type': 'object', 'properties': {
                 'lines': {'type': 'array', 'items': _LINE, 'maxItems': ESTIMATE_MAX}, 'boards': _BOARDS,
+                'estimate': {'type': 'integer', 'description': 'Замість lines — позиції оцінки BOM #id '
+                                                               '(find_bom_estimates); тиражі й запас — як у ній'},
                 'platforms': _PLATFORMS,
                 'spare_pct': {'type': 'integer', 'minimum': 0, 'maximum': 200},
-                'use_stock': {'type': 'boolean', 'description': 'Враховувати склад Minerva (за замовчуванням так)'}},
-                'required': ['lines']}}
+                'use_stock': {'type': 'boolean', 'description': 'Враховувати склад Minerva (за замовчуванням так)'}}}}
 ALT = {'name': 'mouser_alternatives',
        'description': 'Заміна / аналоги на Mouser (наживо) для деталі, якої немає на Mouser, застарілої або якої мало: '
                       'Minerva бере параметри з опису (вид, номінал, допуск, напруга, потужність, струм, корпус, '
@@ -135,9 +137,13 @@ ORDER = {'name': 'get_mouser_order',
 P_EST = {'name': 'propose_bom_estimate',
          'description': 'Запропонувати зберегти BOM як оцінку в Minerva (людина підтвердить ✓; тоді Minerva сама '
                         'знайде деталі у фоні — на кожній вибраній платформі окрема оцінка). Позиції — як в '
-                        'estimate_bom.',
+                        'estimate_bom; estimate — той самий BOM, що в наявній оцінці, ще на іншій платформі (потім '
+                        '«⚖️ Порівняти платформи» / compare_bom_estimates).',
          'input_schema': {'type': 'object', 'properties': {
              'name': {'type': 'string'}, 'lines': {'type': 'array', 'items': _LINE, 'maxItems': 500}, 'boards': _BOARDS,
+             'estimate': {'type': 'integer', 'description': 'Замість lines — оцінка BOM #id: та сама на кожній з '
+                                                            'platforms, де її ще немає (за замовчуванням — на іншій '
+                                                            'платформі)'},
              'platforms': _PLATFORMS,
              'project': {'type': 'string', 'description': 'Код проєкту P-… або #id'},
              'product_sku': {'type': 'string', 'description': 'Замість lines — BOM цього товару Minerva'},
@@ -421,9 +427,20 @@ def estimate_bom(ctx, args) -> str:
     from suppliers.services import bom
     from suppliers.services.mouser import MouserError
     from suppliers.services import bom_compare, platforms
-    lines = _lines_from(args, ESTIMATE_MAX)
+    base = _estimate(ctx, args['estimate']) if args.get('estimate') not in (None, '') else None
+    if base is not None:
+        from agent.tools import ToolError
+        lines = bom.lines_of(base)
+        if not lines:
+            raise ToolError(f'в оцінці BOM #{base.pk} немає позицій')
+        if len(lines) > ESTIMATE_MAX:
+            raise ToolError(f'в оцінці BOM #{base.pk} {len(lines)} позицій — за раз до {ESTIMATE_MAX}; '
+                            f'propose_bom_estimate з estimate порахує її на іншій платформі у фоні')
+    else:
+        lines = _lines_from(args, ESTIMATE_MAX)
     cfg = MouserSettings.get()
-    plats = _platforms(args.get('platforms'))
+    plats = _platforms(args.get('platforms')) if args.get('platforms') or base is None else \
+        _other_platforms(base)
     missing = [f'{platforms.name(p)}: {platforms.missing(p)}' for p in plats if platforms.missing(p)]
     if missing:
         from agent.tools import ToolError
@@ -431,9 +448,13 @@ def estimate_bom(ctx, args) -> str:
     text = ''
     try:
         with transaction.atomic():
-            ests = bom.create_many(owner, 'MCP: оцінка', lines, plats, source='agent', boards=_boards(args), cfg=cfg)
+            boards = _boards(args) if args.get('boards') or base is None else base.boards
+            ests = bom.create_many(owner, 'MCP: оцінка', lines, plats, source='agent', boards=boards, cfg=cfg)
             parts = []
             for est in ests:
+                if base is not None:
+                    est.spare_pct, est.use_stock = base.spare_pct, base.use_stock
+                    est.optimize_breaks = base.optimize_breaks
                 if 'spare_pct' in args:
                     est.spare_pct = clamp(args.get('spare_pct'), 0, 0, 200)
                 if args.get('use_stock') is False:
@@ -446,6 +467,10 @@ def estimate_bom(ctx, args) -> str:
             if len(ests) == 2:
                 parts.append('── ⚖️ Де дешевше ──\n' + bom_compare.text(bom_compare.compare(ests[0], ests[1]),
                                                                         limit=30))
+            elif base is not None and platforms.clean(ests[0].platform) != platforms.clean(base.platform):
+                a, b = sorted([base, ests[0]], key=lambda e: platforms.KEYS.index(platforms.clean(e.platform)))
+                parts.append(f'── ⚖️ Де дешевше (з оцінкою #{base.pk}, ціни {_pname(base)} — як збережено) ──\n'
+                             + bom_compare.text(bom_compare.compare(a, b, bom.parse_boards(boards)), limit=30))
             text = '\n'.join(parts)
             raise _Rollback
     except _Rollback:
@@ -464,6 +489,11 @@ def _platforms(values) -> list:
     from suppliers.services import platforms
     got = {v for v in (values or []) if v in platforms.KEYS} if isinstance(values, (list, tuple)) else set()
     return [p for p in platforms.KEYS if p in got] or [platforms.MOUSER]
+
+
+def _other_platforms(est) -> list:
+    from suppliers.services import platforms
+    return [p for p in platforms.KEYS if p != platforms.clean(est.platform)] or [platforms.MOUSER]
 
 
 def _estimate(ctx, value):
@@ -604,6 +634,21 @@ def propose_bom_estimate(ctx, args) -> str:
     require(owner, ADD)
     from agent.tools import ToolError
     sku = str(args.get('product_sku') or '').strip()
+    if args.get('estimate') not in (None, ''):
+        require(owner, CHANGE)
+        from suppliers.services import bom, platforms
+        base = _estimate(ctx, args['estimate'])
+        have = {platforms.clean(base.platform)} | {platforms.clean(s.platform) for s in bom.siblings(base)}
+        wanted = _platforms(args.get('platforms')) if args.get('platforms') else _other_platforms(base)
+        todo = [x for x in wanted if x not in have]
+        if not todo:
+            raise ToolError(f'оцінка BOM #{base.pk} уже є на: {", ".join(platforms.name(x) for x in sorted(have))}')
+        where = ', '.join(platforms.name(x) for x in todo)
+        p = propose(ctx, AgentProposal.MOUSER, field='🧮 Той самий BOM на іншій платформі',
+                    new=f'#{base.pk} «{base.name}» ({_pname(base)}) → {where}', evidence=args.get('evidence'),
+                    source='agent', data={'action': 'copy', 'estimate': base.pk, 'platforms': todo})
+        return (f'Записано на перевірку (#{p.pk}): оцінка BOM #{base.pk} ще на {where} — людина підтвердить ✓, '
+                f'потім compare_bom_estimates')
     data = {'action': 'estimate', 'name': str(args.get('name') or '').strip()[:200], 'boards': _boards(args),
             'project': str(args.get('project') or '').strip()[:40], 'platforms': _platforms(args.get('platforms'))}
     if sku:
@@ -716,6 +761,24 @@ def apply(p, user) -> str:
                 if platforms.ready(est.platform):
                     bom.start(est, user)
             p.result_url = reverse('admin:suppliers_bomestimate_work', args=[ests[0].pk])
+        elif action == 'copy':
+            if not (user.has_perm(ADD) and user.has_perm(CHANGE)):
+                return 'немає права створювати й змінювати оцінки BOM'
+            from suppliers.services import platforms
+            est = BomEstimate.objects.filter(pk=d.get('estimate')).first()
+            if est is None:
+                return 'оцінки BOM вже немає'
+            made = []
+            for plat in d.get('platforms') or []:
+                if plat not in platforms.KEYS or plat == platforms.clean(est.platform):
+                    continue
+                new, created = bom.copy_to(est, plat, user)
+                made.append(new)
+                if created and platforms.ready(plat):
+                    bom.start(new, user)
+            if not made:
+                return 'немає на яку платформу'
+            p.result_url = reverse('admin:suppliers_bomestimate_work', args=[made[0].pk])
         elif action == 'choice':
             if not user.has_perm(CHANGE):
                 return 'немає права змінювати оцінки BOM'
@@ -758,7 +821,7 @@ def apply(p, user) -> str:
 
 def describe(p) -> tuple:
     what = {'estimate': '🧮 Нова оцінка BOM', 'choice': '🧮 Деталь позиції BOM', 'cart': '🛒 Кошик Mouser',
-            'import': '📜 Mouser → закупівлі'}.get((p.data or {}).get('action'), '🧮 Mouser')
+            'import': '📜 Mouser → закупівлі', 'copy': '🧮 Той самий BOM на іншій платформі'}.get((p.data or {}).get('action'), '🧮 Mouser')
     return what, p.old_value, p.new_value
 
 

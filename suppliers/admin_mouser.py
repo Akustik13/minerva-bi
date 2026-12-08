@@ -329,7 +329,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
     list_filter = ("platform", "status", "source")
     search_fields = ("name", "source_name", "lines__mpn", "lines__mouser_pn")
     list_per_page = 50
-    actions = ["compare_selected"]
+    actions = ["compare_selected", "copy_platforms"]
 
     @admin.action(description="⚖️ Порівняти дві оцінки BOM", permissions=["view"])
     def compare_selected(self, request, queryset):
@@ -338,6 +338,48 @@ class BomEstimateAdmin(admin.ModelAdmin):
             self.message_user(request, "Виберіть рівно дві оцінки BOM — «було» і «стало».", messages.WARNING)
             return None
         return redirect(reverse("admin:suppliers_bomestimate_compare") + f"?a={ests[0]}&b={ests[1]}")
+
+    @admin.action(description="🟦🟥 Той самий BOM ще на іншій платформі (Mouser ↔ DigiKey)", permissions=["add"])
+    def copy_platforms(self, request, queryset):
+        """Кожна вибрана оцінка → така сама на інших платформах (bom.copy_to) + пошук у фоні; одна — її сторінка."""
+        from suppliers.services import platforms
+        ests = list(queryset.order_by("created_at", "pk")[:bom.COPY_MAX + 1])
+        if len(ests) > bom.COPY_MAX:
+            self.message_user(request, f"За раз — до {bom.COPY_MAX} оцінок BOM. Виберіть менше.", messages.WARNING)
+            return None
+        made, had, refused, started = [], [], 0, {}
+        for est in ests:
+            if not self.has_change_permission(request, est):
+                refused += 1
+                continue
+            for p in platforms.KEYS:
+                if p == platforms.clean(est.platform):
+                    continue
+                try:
+                    new, created = bom.copy_to(est, p, request.user)
+                except bom.BomError as e:
+                    self.message_user(request, f"«{est.name}»: {e}", messages.WARNING)
+                    continue
+                (made if created else had).append(new)
+                if created and platforms.ready(p):
+                    started[new.pk] = bom.start(new, request.user)
+        if refused:
+            self.message_user(request, f"Без права змінювати — пропущено оцінок: {refused}.", messages.WARNING)
+        for p in {platforms.clean(e.platform) for e in made if not platforms.ready(e.platform)}:
+            self.message_user(request, f"{platforms.name(p)}: BOM збережено, але {platforms.missing(p)} — після "
+                                       f"цього натисніть «🔄 Перерахувати».", messages.WARNING)
+        if had:
+            self.message_user(request, "Уже є на іншій платформі: " + ", ".join(
+                f"{e.name} ({platforms.ICONS[platforms.clean(e.platform)]} {platforms.name(e.platform)})" for e in had))
+        if made:
+            self.message_user(request, f"🧮 Той самий BOM ще на іншій платформі — окремих оцінок: {len(made)}, "
+                                       f"шукаю деталі. Перемикач і «⚖️ Порівняти платформи» — угорі сторінки оцінки.")
+        one = (made + had)[:1] if len(ests) == 1 else []
+        if one:
+            url = reverse("admin:suppliers_bomestimate_work", args=[one[0].pk])
+            job = started.get(one[0].pk)
+            return redirect(f"{url}?job={job}" if job else url)
+        return None
 
     def get_queryset(self, request):
         from django.db.models import Count
@@ -549,7 +591,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
             can_change=self.has_change_permission(request, est), job=request.GET.get("job") or "",
             has_search_key=platforms.ready(est.platform), search_missing=platforms.missing(est.platform),
             has_order_key=plat["cart"] and bool(MouserSettings.get().order_key), P=plat,
-            siblings=self._siblings(request, est), file_tag=platforms.file_tag(est.platform),
+            siblings=self._siblings(request, est), more_plats=self._more_plats(request, est),
+            file_tag=platforms.file_tag(est.platform),
             can_po=request.user.has_perm("inventory.add_purchaseorder"), ai_ready=mouser_alt.ai_ready(),
             alt_targets=len(mouser_alt.targets(est)), alt_max=mouser_alt.LINES_MAX,
             cols=bom_columns.ui(request.user, est.platform), marks=mark_counts,
@@ -583,6 +626,15 @@ class BomEstimateAdmin(admin.ModelAdmin):
                         "compare": reverse("admin:suppliers_bomestimate_compare") + f"?a={first.pk}&b={last.pk}"
                                    + "&keep=1"})
         return out
+
+    def _more_plats(self, request, est):
+        """Платформи, де цього BOM ще немає — кнопки «＋ Ще на …» (право додавати оцінки й змінювати цю)."""
+        from suppliers.services import platforms
+        if not (self.has_add_permission(request) and self.has_change_permission(request, est)):
+            return []
+        have = {platforms.clean(est.platform)} | {platforms.clean(s.platform) for s in bom.siblings(est)}
+        return [{"key": p, "icon": platforms.ICONS[p], "name": platforms.name(p), "missing": platforms.missing(p)}
+                for p in platforms.KEYS if p not in have]
 
     # ── ⚖️ порівняння двох оцінок ──
     def compare_view(self, request):
@@ -745,6 +797,18 @@ class BomEstimateAdmin(admin.ModelAdmin):
         if request.POST.get("line", "").isdigit():
             line = est.lines.filter(pk=int(request.POST["line"])).first()
         try:
+            if do == "platform":
+                from suppliers.services import platforms
+                if not self.has_add_permission(request):
+                    raise bom.BomError("Немає права створювати оцінки BOM.")
+                new, created = bom.copy_to(est, request.POST.get("platform") or "", request.user)
+                if not created:
+                    self.message_user(request, f"Цей BOM уже є на {platforms.name(new.platform)} — ось його оцінка.")
+                    return redirect(reverse("admin:suppliers_bomestimate_work", args=[new.pk]))
+                self.message_user(request, f"🧮 Той самий BOM ще на {platforms.name(new.platform)} — окрема оцінка, "
+                                           f"шукаю деталі. «⚖️ Порівняти платформи» — угорі сторінки, коли пошук "
+                                           f"закінчиться.")
+                return self._start_many(request, [new])
             if do == "price":
                 _need_search(est)
                 return redirect(f"{url}?job={bom.start(est, request.user)}")

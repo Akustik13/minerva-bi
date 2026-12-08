@@ -3511,6 +3511,7 @@
 {"uk": "{0} Статус: {1}, Файлів: {2}", "en": "{0} Status: {1}, Files: {2}", "de": "{0} Status: {1}, Dateien: {2}"}
 {"uk": "{0} Трекінг", "en": "{0} Tracking", "de": "{0} Tracking"}
 {"uk": "{0} У Telegram — коротко, листом — повний текст, попередні повідомлення й посилання на відповідь у Minerva. Відповідати — у «💬 Messages Hub»; там і в картці замовлення «✉️ Чат на пошту» — переслати весь чат листом.", "en": "{0} To Telegram — briefly, by e-mail — the full text, earlier messages and a link to reply in Minerva. Reply in \"💬 Messages Hub\"; there and in the order card, \"✉️ Chat by e-mail\" forwards the whole chat.", "de": "{0} An Telegram — kurz, per E-Mail — voller Text, frühere Nachrichten und Link zum Antworten in Minerva. Antworten im „💬 Messages Hub“; dort und in der Auftragskarte leitet „✉️ Chat per E-Mail“ den ganzen Chat weiter."}
+{"uk": "{0} Ще на {1}", "en": "{0} Also on {1}", "de": "{0} Auch auf {1}"}
 {"uk": "{0} Що зробити", "en": "{0} What to do", "de": "{0} Was zu tun ist"}
 {"uk": "{0} активна: {1}", "en": "{0} active: {1}", "de": "{0} aktiv: {1}"}
 {"uk": "{0} активних замовлень — канали сповіщень не налаштовано.", "en": "{0} active orders — notification channels are not configured.", "de": "{0} aktive Bestellungen — Benachrichtigungskanäle sind nicht konfiguriert."}
@@ -3736,6 +3737,7 @@
 {"uk": "{0} є і в «{1}», і в «{2}».", "en": "{0} is in both “{1}” and “{2}”.", "de": "{0} ist sowohl in „{1}“ als auch in „{2}“ enthalten."}
 {"uk": "{0} – {1} ({2} дн.). Хто й що робив через API", "en": "{0} – {1} ({2} days). Who did what via the API", "de": "{0} – {1} ({2} Tage). Wer was über die API getan hat"}
 {"uk": "{0} – {1} ({2} дн.). Хто й що робив через API, скільки даних отримав, які саме товари й замовлення, що змінював і де отримав відмову. Записи журналу зберігаються 60 днів.", "en": "{0} – {1} ({2} days). Who did what via the API, how much data was received, which products and orders exactly, what was changed and where access was denied. Log entries are kept for 60 days.", "de": "{0} – {1} ({2} Tage). Wer was über die API getan hat, wie viele Daten abgerufen wurden, welche Artikel und Aufträge genau, was geändert wurde und wo der Zugriff verweigert wurde. Protokolleinträge werden 60 Tage aufbewahrt."}
+{"uk": "{0} — BOM збережеться, ціни порахуються, коли буде доступ", "en": "{0} — the BOM is saved, prices are calculated once there is access", "de": "{0} — die Stückliste wird gespeichert, Preise werden berechnet, sobald Zugang besteht"}
 {"uk": "{0} — Datasheet (📁 файл)", "en": "{0} — Datasheet (📁 file)", "de": "{0} — Datenblatt (📁 Datei)"}
 {"uk": "{0} — Minerva сама надсилає їм події (те, на що в ключа є право).", "en": "{0} — Minerva sends them events itself (whatever the key has permission for).", "de": "{0} — Minerva sendet ihnen selbst Ereignisse (alles, wofür der Schlüssel eine Berechtigung hat)."}
 {"uk": "{0} — Minerva такі файли не показує; завантажте й відкрийте на ПК.", "en": "{0} — Minerva does not show such files; download it and open it on your PC.", "de": "{0} — Minerva zeigt solche Dateien nicht an; laden Sie sie herunter und öffnen Sie sie am PC."}
@@ -5328,6 +5330,7 @@
 {"uk": "Без позначки — лист як від вас", "en": "No mark — the email as if from you", "de": "Ohne Hinweis — E-Mail wie von Ihnen"}
 {"uk": "Без порівняння", "en": "No comparison", "de": "Ohne Vergleich"}
 {"uk": "Без пошуку — лише те, що лежить на цьому складі; пошук за артикулом — на всіх складах, спершу цей.", "en": "Without a search — only what lies in this warehouse; searching by SKU covers all warehouses, this one first.", "de": "Ohne Suche — nur, was in diesem Lager liegt; die Suche nach Artikelnummer umfasst alle Lager, dieses zuerst."}
+{"uk": "Без права змінювати — пропущено оцінок: {0}.", "en": "No permission to change — estimates skipped: {0}.", "de": "Keine Änderungsberechtigung — übersprungene Kalkulationen: {0}."}
 {"uk": "Без пресету за замовчуванням", "en": "No default preset", "de": "Keine Standardvorlage"}
 {"uk": "Без прив'язки (поле «Магазин» порожнє), тому працюють з магазином за замовчуванням: {0}", "en": "Not linked (the “Shop” field is empty), so they work with the default shop: {0}", "de": "Ohne Zuordnung (das Feld „Shop“ ist leer), daher arbeiten sie mit dem Standard-Shop: {0}"}
 {"uk": "Без проєкту Minerva", "en": "Without Minerva project", "de": "Ohne Minerva-Projekt"}
@@ -7484,6 +7487,7 @@
 {"uk": "Де використовується", "en": "Where it is used", "de": "Wo es verwendet wird"}
 {"uk": "Де вирішили", "en": "Decided in", "de": "Entschieden in"}
 {"uk": "Де дешевше", "en": "Where it is cheaper", "de": "Wo günstiger"}
+{"uk": "Де дешевше (з оцінкою #{0}, ціни {1} — як збережено)", "en": "Where it is cheaper (against estimate #{0}, {1} prices — as saved)", "de": "Wo es günstiger ist (gegenüber Kalkulation #{0}, Preise von {1} — wie gespeichert)"}
 {"uk": "Де дешевше кожна позиція й увесь тираж: {0} проти {1}", "en": "Where each line and the whole run is cheaper: {0} vs {1}", "de": "Wo jede Position und die ganze Losgröße günstiger ist: {0} ggü. {1}"}
 {"uk": "Де змінити", "en": "Where to change", "de": "Wo ändern"}
 {"uk": "Де знаходиться", "en": "Where to find it", "de": "Wo zu finden"}
@@ -8492,6 +8496,7 @@
 {"uk": "За пріоритетом", "en": "By priority", "de": "Nach Priorität"}
 {"uk": "За раз записується до {0}; ще {1} — натисніть «Записати» ще раз.", "en": "Up to {0} are recorded at a time; {1} more — click “Record” again.", "de": "Pro Durchgang werden bis zu {0} eingetragen; noch {1} – klicken Sie erneut auf „Eintragen“."}
 {"uk": "За раз — до {0} листів; ще {1} надішліть наступним натисканням або вони підуть у свій час.", "en": "Up to {0} emails at a time; send the other {1} with the next click, or they will go at their time.", "de": "Bis zu {0} E-Mails auf einmal; die übrigen {1} senden Sie mit dem nächsten Klick, sonst gehen sie zu ihrer Zeit raus."}
+{"uk": "За раз — до {0} оцінок BOM. Виберіть менше.", "en": "Up to {0} BOM estimates at a time. Select fewer.", "de": "Bis zu {0} BOM-Kalkulationen auf einmal. Wählen Sie weniger aus."}
 {"uk": "За роллю", "en": "By role", "de": "Nach Rolle"}
 {"uk": "За рік", "en": "Last year", "de": "Letztes Jahr"}
 {"uk": "За рік — жодного відправлення й запису «упаковано».", "en": "No shipment or «packed» record in the last year.", "de": "Im letzten Jahr keine Sendung und kein «Verpackt»-Eintrag."}
@@ -9067,6 +9072,8 @@
 {"uk": "Замінити тему й текст листа на текст цією мовою?", "en": "Replace the subject and text with the text in this language?", "de": "Betreff und Text durch den Text in dieser Sprache ersetzen?"}
 {"uk": "Замінити файл", "en": "Replace file", "de": "Datei ersetzen"}
 {"uk": "Замість lines — BOM цього товару Minerva", "en": "Instead of lines — the BOM of this Minerva product", "de": "Statt lines — die BOM dieses Minerva-Artikels"}
+{"uk": "Замість lines — оцінка BOM #id: та сама на кожній з platforms, де її ще немає (за замовчуванням — на іншій платформі)", "en": "Instead of lines — BOM estimate #id: the same one on each of the platforms where it does not exist yet (by default — on the other platform)", "de": "Statt lines — BOM-Kalkulation #id: dieselbe auf jeder der platforms, wo es sie noch nicht gibt (standardmäßig — auf der anderen Plattform)"}
+{"uk": "Замість lines — позиції оцінки BOM #id (find_bom_estimates); тиражі й запас — як у ній", "en": "Instead of lines — the lines of BOM estimate #id (find_bom_estimates); runs and spare — as in it", "de": "Statt lines — die Positionen der BOM-Kalkulation #id (find_bom_estimates); Auflagen und Reserve — wie dort"}
 {"uk": "Занадто рано: наступне сповіщення через {0} год. (інтервал: {1} год.)", "en": "Too early: next notification in {0} h (interval: {1} h)", "de": "Zu früh: nächste Benachrichtigung in {0} Std. (Intervall: {1} Std.)"}
 {"uk": "Занесено в «{0}»: {1}.", "en": "Added to “{0}”: {1}.", "de": "In „{0}“ eingetragen: {1}."}
 {"uk": "Занесено в календар", "en": "Added to the calendar", "de": "Im Kalender eingetragen"}
@@ -9115,6 +9122,7 @@
 {"uk": "Записано лише звук наради («Нарада»).", "en": "Only the meeting audio was recorded (“Meeting”).", "de": "Nur der Besprechungston wurde aufgenommen („Besprechung“)."}
 {"uk": "Записано мікрофоном у кімнаті — мовців не розділено («У кімнаті (мікрофон)»).", "en": "Recorded with a microphone in the room — speakers are not separated (“In the room (microphone)”).", "de": "Mit einem Mikrofon im Raum aufgenommen — Sprecher nicht getrennt („Im Raum (Mikrofon)“)."}
 {"uk": "Записано на перевірку", "en": "Saved for review", "de": "Zur Prüfung gespeichert"}
+{"uk": "Записано на перевірку (#{0}): оцінка BOM #{1} ще на {2} — людина підтвердить ✓, потім compare_bom_estimates", "en": "Saved for review (#{0}): BOM estimate #{1} also on {2} — a person confirms ✓, then compare_bom_estimates", "de": "Zur Prüfung gespeichert (#{0}): BOM-Kalkulation #{1} auch auf {2} — eine Person bestätigt ✓, danach compare_bom_estimates"}
 {"uk": "Записано на перевірку (#{0}): оцінка BOM «{1}», {2} позицій — людина підтвердить", "en": "Saved for review (#{0}): BOM estimate «{1}», {2} lines — a person will confirm", "de": "Zur Prüfung gespeichert (#{0}): BOM-Kalkulation «{1}», {2} Positionen — eine Person bestätigt"}
 {"uk": "Записано на перевірку (#{0}): чернетка JLCPCB «{1}» — людина підтвердить", "en": "Recorded for review (#{0}): JLCPCB draft «{1}» — a person will confirm", "de": "Zur Prüfung erfasst (#{0}): JLCPCB-Entwurf «{1}» — ein Mensch bestätigt"}
 {"uk": "Записано на перевірку людині: {0} · {1}: «{2}» → «{3}»", "en": "Queued for a person's review: {0} · {1}: “{2}” → “{3}”", "de": "Zur Prüfung durch eine Person vorgemerkt: {0} · {1}: „{2}“ → „{3}“"}
@@ -9391,6 +9399,7 @@
 {"uk": "Запропонувати запис часу на проєкт у ваш askDANTE (ви підтвердите ✓; askDANTE записів не дає виправити чи видалити — пропонуйте лише певне). date — YYYY-MM-DD (не майбутній); project — #id або точна назва з worktime_projects; minutes (5…720) АБО start + stop (HH:MM); activity — вид роботи (необов'язково); comment — опис для askDANTE; evidence — підстава (лист, зустріч, завдання), source — звідки.", "en": "Propose a time entry on a project in your askDANTE (you will confirm ✓; askDANTE does not allow entries to be corrected or deleted — propose only what is certain). date — YYYY-MM-DD (not in the future); project — #id or exact name from worktime_projects; minutes (5…720) OR start + stop (HH:MM); activity — work type (optional); comment — description for askDANTE; evidence — basis (e-mail, meeting, task), source — where from.", "de": "Einen Zeiteintrag auf ein Projekt in Ihrem askDANTE vorschlagen (Sie bestätigen ✓; askDANTE erlaubt nicht, Einträge zu korrigieren oder zu löschen — schlagen Sie nur Sicheres vor). date — YYYY-MM-DD (nicht in der Zukunft); project — #id oder genauer Name aus worktime_projects; minutes (5…720) ODER start + stop (HH:MM); activity — Tätigkeitsart (optional); comment — Beschreibung für askDANTE; evidence — Grundlage (E-Mail, Besprechung, Aufgabe), source — woher."}
 {"uk": "Запропонувати зберегти BOM як оцінку в Minerva (людина підтвердить ✓; тоді Minerva сама знайде деталі на Mouser у фоні). Позиції — як в estimate_bom.", "en": "Propose saving a BOM as an estimate in Minerva (a person confirms ✓; then Minerva finds the parts on Mouser in the background). Lines — as in estimate_bom.", "de": "Vorschlagen, eine BOM als Kalkulation in Minerva zu speichern (eine Person bestätigt ✓; dann sucht Minerva die Teile im Hintergrund bei Mouser). Positionen — wie in estimate_bom."}
 {"uk": "Запропонувати зберегти BOM як оцінку в Minerva (людина підтвердить ✓; тоді Minerva сама знайде деталі у фоні — на кожній вибраній платформі окрема оцінка). Позиції — як в estimate_bom.", "en": "Propose saving a BOM as an estimate in Minerva (a person confirms ✓; then Minerva finds the parts in the background — a separate estimate on each chosen platform). Lines — as in estimate_bom.", "de": "Vorschlagen, eine BOM als Kalkulation in Minerva zu speichern (ein Mensch bestätigt ✓; dann sucht Minerva die Teile im Hintergrund – je gewählter Plattform eine eigene Kalkulation). Positionen – wie bei estimate_bom."}
+{"uk": "Запропонувати зберегти BOM як оцінку в Minerva (людина підтвердить ✓; тоді Minerva сама знайде деталі у фоні — на кожній вибраній платформі окрема оцінка). Позиції — як в estimate_bom; estimate — той самий BOM, що в наявній оцінці, ще на іншій платформі (потім «⚖️ Порівняти платформи» / compare_bom_estimates).", "en": "Propose saving a BOM as an estimate in Minerva (a person confirms ✓; then Minerva finds the parts in the background — a separate estimate on each chosen platform). Lines — as in estimate_bom; estimate — the same BOM as in an existing estimate, also on another platform (then “⚖️ Compare platforms” / compare_bom_estimates).", "de": "Vorschlagen, eine Stückliste als Kalkulation in Minerva zu speichern (eine Person bestätigt ✓; dann sucht Minerva die Teile im Hintergrund — eine eigene Kalkulation auf jeder gewählten Plattform). Positionen — wie in estimate_bom; estimate — dieselbe Stückliste wie in einer vorhandenen Kalkulation, zusätzlich auf einer anderen Plattform (danach „⚖️ Plattformen vergleichen“ / compare_bom_estimates)."}
 {"uk": "Запропонувати зміну в інтернет-магазині (людина підтвердить): visible — показати / сховати (товару немає в магазині й visible=true — додати), price — ціна нетто за 1 шт у валюті магазину. Хоча б одне з двох.", "en": "Propose a change in the web shop (a person will confirm): visible — show / hide (if the product is not in the shop and visible=true — add it), price — net price per 1 pc in the shop currency. At least one of the two.", "de": "Änderung im Webshop vorschlagen (ein Mensch bestätigt): visible – anzeigen / ausblenden (ist der Artikel nicht im Shop und visible=true – hinzufügen), price – Nettopreis pro Stück in der Shop-Währung. Mindestens eines von beiden."}
 {"uk": "Запропонувати зміну замовлення (людина підтвердить ✓): tracking — трек-номер, courier — перевізник / служба, status — received / processing / shipped / delivered / cancelled, deadline — строк відправки YYYY-MM-DD. Підстава — цитата з листа чи завдання.", "en": "Propose an order change (a person will confirm ✓): tracking — tracking number, courier — carrier / service, status — received / processing / shipped / delivered / cancelled, deadline — shipping deadline YYYY-MM-DD. Basis — a quote from an e-mail or task.", "de": "Eine Auftragsänderung vorschlagen (eine Person bestätigt ✓): tracking – Sendungsnummer, courier – Versanddienstleister / Service, status – received / processing / shipped / delivered / cancelled, deadline – Versandfrist YYYY-MM-DD. Begründung – Zitat aus einer E-Mail oder Aufgabe."}
 {"uk": "Запропонувати кошик Mouser для тиражу оцінки BOM (людина ✓): Minerva створить / оновить кошик через Cart API з кількостями, як у get_bom_estimate, і (draft_po, за замовчуванням так) чернетку закупівлі. Оформлює й оплачує замовлення людина на сайті Mouser.", "en": "Propose a Mouser cart for a build quantity of a BOM estimate (a person ✓): Minerva creates / updates the cart via the Cart API with the quantities from get_bom_estimate and (draft_po, yes by default) a draft purchase order. A person places and pays the order on the Mouser site.", "de": "Einen Mouser-Warenkorb für eine Losgröße einer BOM-Kalkulation vorschlagen (eine Person ✓): Minerva erstellt / aktualisiert den Warenkorb über die Cart API mit den Mengen aus get_bom_estimate und (draft_po, standardmäßig ja) einen Bestellentwurf. Bestellen und bezahlen tut eine Person auf der Mouser-Website."}
@@ -13385,6 +13394,7 @@
 {"uk": "Невідома категорія.", "en": "Unknown category.", "de": "Unbekannte Kategorie."}
 {"uk": "Невідома кількість паяних точок: {0} поз.", "en": "Unknown number of solder joints: {0} lines.", "de": "Unbekannte Anzahl Lötstellen: {0} Pos."}
 {"uk": "Невідома мова перекладу", "en": "Unknown translation language", "de": "Unbekannte Übersetzungssprache"}
+{"uk": "Невідома платформа: {0}.", "en": "Unknown platform: {0}.", "de": "Unbekannte Plattform: {0}."}
 {"uk": "Невідома помилка", "en": "Unknown error", "de": "Unbekannter Fehler"}
 {"uk": "Невідома програма — підключіть її в програмі знову.", "en": "Unknown app — connect it again in the app.", "de": "Unbekannte App – verbinden Sie sie in der App erneut."}
 {"uk": "Невідоме джерело.", "en": "Unknown source.", "de": "Unbekannte Quelle."}
@@ -13668,6 +13678,7 @@
 {"uk": "Немає права створювати ключі API", "en": "No permission to create API keys", "de": "Keine Berechtigung, API-Schlüssel zu erstellen"}
 {"uk": "Немає права створювати клієнтів CRM", "en": "No permission to create CRM customers", "de": "Keine Berechtigung zum Anlegen von CRM-Kunden"}
 {"uk": "Немає права створювати оцінки BOM (Mouser).", "en": "No permission to create BOM estimates (Mouser).", "de": "Keine Berechtigung, BOM-Kalkulationen (Mouser) anzulegen."}
+{"uk": "Немає права створювати оцінки BOM.", "en": "No permission to create BOM estimates.", "de": "Keine Berechtigung, BOM-Kalkulationen anzulegen."}
 {"uk": "Немає права створювати рахунки.", "en": "No permission to create invoices.", "de": "Keine Berechtigung, Rechnungen zu erstellen."}
 {"uk": "Немає права створювати товари — лише прив'язка до наявних.", "en": "No right to create products — only linking to existing ones.", "de": "Keine Berechtigung, Artikel anzulegen — nur Verknüpfen mit vorhandenen."}
 {"uk": "Немає права читати візитки AI.", "en": "No permission to read business cards with AI.", "de": "Keine Berechtigung, Visitenkarten mit KI zu lesen."}
@@ -14307,6 +14318,7 @@
 {"uk": "Одразу, щойно створено етикетку (UPS, DHL, FedEx, Jumingo або трек-номер вручну)", "en": "Right away, as soon as the label is created (UPS, DHL, FedEx, Jumingo or tracking number by hand)", "de": "Sofort, sobald das Etikett erstellt ist (UPS, DHL, FedEx, Jumingo oder Sendungsnummer von Hand)"}
 {"uk": "Ознака", "en": "Criterion", "de": "Merkmal"}
 {"uk": "Окрема нумерація: замовлення TEST-PO-0001, документи TEST-OC / CI / PI / PL-0001, акаунти TEST-1 — справжні номери й Kundennummern не витрачаються (shop/numbering.py).", "en": "Separate numbering: orders TEST-PO-0001, documents TEST-OC / CI / PI / PL-0001, accounts TEST-1 — real numbers and Kundennummern are not used up (shop/numbering.py).", "de": "Separate Nummerierung: Aufträge TEST-PO-0001, Dokumente TEST-OC / CI / PI / PL-0001, Konten TEST-1 – echte Nummern und Kundennummern werden nicht verbraucht (shop/numbering.py)."}
+{"uk": "Окрема оцінка з тими самими позиціями й тиражами; деталі й ціни — з {0}, потім «⚖️ Порівняти платформи»", "en": "A separate estimate with the same lines and runs; parts and prices — from {0}, then “⚖️ Compare platforms”", "de": "Eine eigene Kalkulation mit denselben Positionen und Auflagen; Teile und Preise — von {0}, danach „⚖️ Plattformen vergleichen“"}
 {"uk": "Окремий Bearer-ключ RAG для /v2/* (не ключ магазину). Лише на сервері Minerva.", "en": "A separate RAG Bearer key for /v2/* (not the shop key). Only on the Minerva server.", "de": "Separater RAG-Bearer-Schlüssel für /v2/* (nicht der Shop-Schlüssel). Nur auf dem Minerva-Server."}
 {"uk": "Окремий лист", "en": "Single e-mail", "de": "Einzelne E-Mail"}
 {"uk": "Окремий прапор від «Нові замовлення» — щоб уникнути дублювання. Рекомендація: увімкніть одне з двох. Нижче — живий приклад на основі реального замовлення з БД.", "en": "A flag separate from “New orders” — to avoid duplication. Recommendation: enable one of the two. Below is a live example based on a real order from the database.", "de": "Eine von „Neue Aufträge“ getrennte Option — um Doppelungen zu vermeiden. Empfehlung: Aktivieren Sie nur eine der beiden. Unten ein Live-Beispiel auf Basis eines echten Auftrags aus der Datenbank."}
@@ -20035,6 +20047,10 @@
 {"uk": "Того", "en": "Togo", "de": "Togo"}
 {"uk": "Той самий BOM", "en": "Same BOM", "de": "Gleiche BOM"}
 {"uk": "Той самий BOM на інших платформах", "en": "Same BOM on other platforms", "de": "Gleiche BOM auf anderen Plattformen"}
+{"uk": "Той самий BOM на іншій платформі", "en": "The same BOM on another platform", "de": "Dieselbe Stückliste auf einer anderen Plattform"}
+{"uk": "Той самий BOM ще на {0} — окрема оцінка, шукаю деталі. «⚖️ Порівняти платформи» — угорі сторінки, коли пошук закінчиться.", "en": "The same BOM also on {0} — a separate estimate, searching for parts. “⚖️ Compare platforms” is at the top of the page once the search is done.", "de": "Dieselbe Stückliste auch auf {0} — eine eigene Kalkulation, suche Teile. „⚖️ Plattformen vergleichen“ — oben auf der Seite, sobald die Suche fertig ist."}
+{"uk": "Той самий BOM ще на іншій платформі (Mouser ↔ DigiKey)", "en": "The same BOM also on another platform (Mouser ↔ DigiKey)", "de": "Dieselbe Stückliste auch auf einer anderen Plattform (Mouser ↔ DigiKey)"}
+{"uk": "Той самий BOM ще на іншій платформі — окремих оцінок: {0}, шукаю деталі. Перемикач і «⚖️ Порівняти платформи» — угорі сторінки оцінки.", "en": "The same BOM also on another platform — separate estimates: {0}, searching for parts. The switch and “⚖️ Compare platforms” are at the top of the estimate page.", "de": "Dieselbe Stückliste auch auf einer anderen Plattform — eigene Kalkulationen: {0}, suche Teile. Umschalter und „⚖️ Plattformen vergleichen“ — oben auf der Kalkulationsseite."}
 {"uk": "Той самий BOM — окрема оцінка на кожній платформі", "en": "The same BOM — a separate estimate on each platform", "de": "Gleiche BOM – je Plattform eine eigene Kalkulation"}
 {"uk": "Той самий BOM — окремою оцінкою на кожній платформі: {0}. Перемикач — угорі сторінки, «⚖️ Порівняти платформи» — коли пошук закінчиться.", "en": "The same BOM — a separate estimate on each platform: {0}. Switch at the top of the page, “⚖️ Compare platforms” — once the search is finished.", "de": "Gleiche BOM – je Plattform eine eigene Kalkulation: {0}. Umschalter oben auf der Seite, „⚖️ Plattformen vergleichen“ – wenn die Suche fertig ist."}
 {"uk": "Той самий MPN, але інша деталь Mouser (котушка / стрічка, інший номер)", "en": "Same MPN but another Mouser part (reel / cut tape, another number)", "de": "Gleiche MPN, aber anderes Mouser-Teil (Rolle / Gurtabschnitt, andere Nummer)"}
@@ -20488,6 +20504,7 @@
 {"uk": "Уже прийнято або закрито.", "en": "Already accepted or closed.", "de": "Bereits angenommen oder abgeschlossen."}
 {"uk": "Уже прийнято на склад — товар позиції не змінюється (плати на складі переносять «🔀 Перемістити» або коригуванням).", "en": "Already booked into stock — the line's product is not changed (boards in stock are moved with “🔀 Move” or an adjustment).", "de": "Bereits eingebucht — der Artikel der Position wird nicht geändert (Leiterplatten im Lager werden mit „🔀 Umlagern“ oder einer Korrektur umgebucht)."}
 {"uk": "Уже так само", "en": "Already the same", "de": "Bereits gleich"}
+{"uk": "Уже є на іншій платформі", "en": "Already on another platform", "de": "Schon auf einer anderen Plattform"}
 {"uk": "Узбекистан", "en": "Uzbekistan", "de": "Usbekistan"}
 {"uk": "Україна", "en": "Ukraine", "de": "Ukraine"}
 {"uk": "Українська", "en": "Ukrainian", "de": "Ukrainisch"}
@@ -21130,6 +21147,7 @@
 {"uk": "Це фото іншої людини, а права змінювати постачальників у вас немає.", "en": "This is another person's photo, and you have no permission to change suppliers.", "de": "Das ist das Foto einer anderen Person, und Sie dürfen Lieferanten nicht ändern."}
 {"uk": "Це єдина сторона — щоб прибрати її, видаліть фото повністю.", "en": "This is the only side — to remove it, delete the photo completely.", "de": "Das ist die einzige Seite — um sie zu entfernen, löschen Sie das Foto vollständig."}
 {"uk": "Це — доручення агентові в пошті", "en": "This is a rule for the agent in the mail", "de": "Das ist eine Regel für den Agenten im Postfach"}
+{"uk": "Цей BOM уже є на {0} — ось його оцінка.", "en": "This BOM already exists on {0} — here is its estimate.", "de": "Diese Stückliste gibt es schon auf {0} — hier ist ihre Kalkulation."}
 {"uk": "Цей Telegram уже прив'язаний до акаунту Minerva.", "en": "This Telegram is already linked to a Minerva account.", "de": "Dieses Telegram ist bereits mit einem Minerva-Konto verknüpft."}
 {"uk": "Цей Telegram ще не прив'язаний до акаунту Minerva.", "en": "This Telegram is not yet linked to a Minerva account.", "de": "Dieses Telegram ist noch nicht mit einem Minerva-Konto verknüpft."}
 {"uk": "Цей акаунт Minerva вимкнено або він не має доступу до пошти.", "en": "This Minerva account is disabled or has no access to mail.", "de": "Dieses Minerva-Konto ist deaktiviert oder hat keinen Zugriff auf die E-Mail."}
@@ -21191,6 +21209,7 @@
 {"uk": "Ця гілка", "en": "This thread", "de": "Dieser Verlauf"}
 {"uk": "Ця дія", "en": "This action", "de": "Diese Aktion"}
 {"uk": "Ця операція незворотна. Дані не можна відновити без backup.", "en": "This operation is irreversible. The data cannot be restored without a backup.", "de": "Dieser Vorgang ist unumkehrbar. Die Daten lassen sich ohne Backup nicht wiederherstellen."}
+{"uk": "Ця оцінка вже на {0}.", "en": "This estimate is already on {0}.", "de": "Diese Kalkulation ist schon auf {0}."}
 {"uk": "Ця сама коробка", "en": "The same box", "de": "Derselbe Karton"}
 {"uk": "Ця функція працює для відправок, створених після оновлення системи.", "en": "This function works for shipments created after the system update.", "de": "Diese Funktion funktioniert für Sendungen, die nach dem Systemupdate erstellt wurden."}
 {"uk": "Ця частина — про проєкт {0} · {1}.", "en": "This part is about project {0} · {1}.", "de": "Dieser Teil betrifft das Projekt {0} · {1}."}
@@ -22677,6 +22696,8 @@
 {"uk": "в обраний період фільтра.", "en": "within the selected filter period.", "de": "in den gewählten Filterzeitraum fällt."}
 {"uk": "в обраному діапазоні {0}–{1}", "en": "in the selected range {0}–{1}", "de": "im gewählten Zeitraum {0}–{1}"}
 {"uk": "в обробці / відправлено / доставлено / скасовано", "en": "processing / shipped / delivered / cancelled", "de": "in Bearbeitung / versandt / zugestellt / storniert"}
+{"uk": "в оцінці BOM #{0} {1} позицій — за раз до {2}; propose_bom_estimate з estimate порахує її на іншій платформі у фоні", "en": "BOM estimate #{0} has {1} lines — up to {2} at a time; propose_bom_estimate with estimate prices it on the other platform in the background", "de": "BOM-Kalkulation #{0} hat {1} Positionen — bis zu {2} auf einmal; propose_bom_estimate mit estimate kalkuliert sie im Hintergrund auf der anderen Plattform"}
+{"uk": "в оцінці BOM #{0} немає позицій", "en": "BOM estimate #{0} has no lines", "de": "BOM-Kalkulation #{0} hat keine Positionen"}
 {"uk": "в процесі, є поточний крок", "en": "in progress, there is a current step", "de": "in Bearbeitung, es gibt einen aktuellen Schritt"}
 {"uk": "в рахунку → завантаження A4-документу з реквізитами компанії, адресами, таблицею позицій, VAT та банківськими деталями (IBAN/SWIFT).", "en": "in the invoice → download of an A4 document with company details, addresses, a table of line items, VAT and bank details (IBAN/SWIFT).", "de": "in der Rechnung → Herunterladen eines A4-Dokuments mit Firmendaten, Adressen, Positionstabelle, MwSt. und Bankdaten (IBAN/SWIFT)."}
 {"uk": "в роботі", "en": "in progress", "de": "in Arbeit"}
@@ -25264,6 +25285,7 @@
 {"uk": "немає на DigiKey", "en": "not on DigiKey", "de": "nicht auf DigiKey vorhanden"}
 {"uk": "немає на складі", "en": "not in stock", "de": "nicht auf Lager"}
 {"uk": "немає на складі — JLCPCB докупить (до {0} шт)", "en": "not in stock — JLCPCB will buy (up to {0} pcs)", "de": "nicht auf Lager — JLCPCB beschafft (bis {0} Stk.)"}
+{"uk": "немає на яку платформу", "en": "no platform to copy to", "de": "keine Plattform zum Kopieren"}
 {"uk": "немає назви сервера", "en": "no server name", "de": "kein Servername"}
 {"uk": "немає ні підтвердження прочитання, ні відповіді", "en": "neither a read receipt nor a reply", "de": "weder Lesebestätigung noch Antwort"}
 {"uk": "немає опублікованого офера на DigiKey", "en": "no published offer on DigiKey", "de": "kein veröffentlichtes Offer auf DigiKey"}
@@ -25303,6 +25325,7 @@
 {"uk": "немає права створювати доручення агенту", "en": "no permission to create agent rules", "de": "keine Berechtigung, Agentenregeln zu erstellen"}
 {"uk": "немає права створювати закупівлі", "en": "no permission to create purchase orders", "de": "keine Berechtigung, Bestellungen anzulegen"}
 {"uk": "немає права створювати запити постачальникам", "en": "no right to create supplier requests", "de": "kein Recht, Lieferantenanfragen anzulegen"}
+{"uk": "немає права створювати й змінювати оцінки BOM", "en": "no permission to create and change BOM estimates", "de": "keine Berechtigung, BOM-Kalkulationen anzulegen und zu ändern"}
 {"uk": "немає права створювати оцінки BOM", "en": "no permission to create BOM estimates", "de": "keine Berechtigung, BOM-Kalkulationen anzulegen"}
 {"uk": "немає права створювати регулярні завдання", "en": "no permission to create regular tasks", "de": "keine Berechtigung, regelmäßige Aufgaben zu erstellen"}
 {"uk": "немає права створювати чернетки JLCPCB", "en": "no right to create JLCPCB drafts", "de": "keine Berechtigung, JLCPCB-Entwürfe anzulegen"}
@@ -25667,6 +25690,7 @@
 {"uk": "оформити замовлення через Jumingo API автоматично (потрібен метод оплати на Jumingo: Zahlungsmethoden). Після оплати трекінг-номер з'явиться автоматично (або натисніть «🔄 Оновити трекінг»).", "en": "place the order automatically via the Jumingo API (a payment method on Jumingo is required: Zahlungsmethoden). After payment the tracking number will appear automatically (or click “🔄 Refresh tracking”).", "de": "Bestellung automatisch über die Jumingo API aufgeben (ein Zahlungsmittel bei Jumingo ist erforderlich: Zahlungsmethoden). Nach der Zahlung erscheint die Sendungsnummer automatisch (oder klicken Sie auf „🔄 Tracking aktualisieren“)."}
 {"uk": "оцінка #{0}, позиція {1}", "en": "estimate #{0}, line {1}", "de": "Schätzung #{0}, Position {1}"}
 {"uk": "оцінка BOM #{0}", "en": "BOM estimate #{0}", "de": "BOM-Kalkulation #{0}"}
+{"uk": "оцінка BOM #{0} уже є на: {1}", "en": "BOM estimate #{0} already exists on: {1}", "de": "BOM-Kalkulation #{0} gibt es schon auf: {1}"}
 {"uk": "оцінка Minerva", "en": "Minerva rating", "de": "Minerva-Bewertung"}
 {"uk": "оцінка {0}/100", "en": "score {0}/100", "de": "Bewertung {0}/100"}
 {"uk": "оцінка {0}/5", "en": "rating {0}/5", "de": "Bewertung {0}/5"}
