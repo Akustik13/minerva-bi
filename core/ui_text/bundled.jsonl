@@ -1253,6 +1253,7 @@
 {"uk": "BOM товару", "en": "Product BOM", "de": "Artikel-BOM"}
 {"uk": "BOM товару {0}", "en": "BOM of product {0}", "de": "BOM des Artikels {0}"}
 {"uk": "BOM файл", "en": "BOM file", "de": "BOM-Datei"}
+{"uk": "BOM і розрахунок Mouser у вкладеннях: перегляд листа, чернетка або одразу зі своєї скриньки", "en": "BOM and Mouser estimate as attachments: preview the letter, save a draft or send right away from your mailbox", "de": "BOM und Mouser-Kalkulation als Anhang: Vorschau, Entwurf oder sofort aus Ihrem Postfach senden"}
 {"uk": "BOM: {0} компонент(ів)", "en": "BOM: {0} component(s)", "de": "BOM: {0} Komponente(n)"}
 {"uk": "BOM: компоненти, кількість на виріб, 🔁 заміни", "en": "BOM: components, quantity per product, 🔁 replacements", "de": "BOM: Komponenten, Menge pro Produkt, 🔁 Ersatzteile"}
 {"uk": "BOM: можна зібрати {0}", "en": "BOM: can build {0}", "de": "BOM: {0} herstellbar"}
@@ -3974,6 +3975,7 @@
 {"uk": "«{0}» — колонки", "en": "“{0}” — columns", "de": "„{0}“ – Spalten"}
 {"uk": "«{0}» — кількість ≥ 1 і ціна > 0", "en": "“{0}” — quantity ≥ 1 and price > 0", "de": "„{0}“ — Menge ≥ 1 und Preis > 0"}
 {"uk": "«{0}» — не IP-адреса і не мережа (приклад: 203.0.113.5 або 10.0.0.0/24).", "en": "“{0}” is neither an IP address nor a network (example: 203.0.113.5 or 10.0.0.0/24).", "de": "„{0}“ ist weder eine IP-Adresse noch ein Netzwerk (Beispiel: 203.0.113.5 oder 10.0.0.0/24)."}
+{"uk": "«{0}» — не адреса email.", "en": "«{0}» is not an email address.", "de": "«{0}» ist keine E-Mail-Adresse."}
 {"uk": "«{0}» — не ціле число штук. Пишіть через «;», напр. «1000; 5000; 10000».", "en": "“{0}” is not a whole number of pieces. Separate with “;”, e.g. “1000; 5000; 10000”.", "de": "„{0}“ ist keine ganze Stückzahl. Mit „;“ trennen, z. B. „1000; 5000; 10000“."}
 {"uk": "«{0}» — немає такого варіанта", "en": "«{0}» — no such option", "de": "«{0}» — keine solche Option"}
 {"uk": "«{0}» — останній лист {1} від {2}", "en": "“{0}” — last email {1} from {2}", "de": "„{0}“ — letzte E-Mail {1} von {2}"}
@@ -6218,6 +6220,7 @@
 {"uk": "Впиши його в «Мої налаштування» → «Telegram ID» або попроси адміністратора додати цей ID до твого профілю. /myid — показати ID ще раз.", "en": "Enter it in “My settings” → “Telegram ID” or ask the administrator to add this ID to your profile. /myid — show the ID again.", "de": "Trage sie unter „Meine Einstellungen“ → „Telegram-ID“ ein oder bitte den Administrator, diese ID zu deinem Profil hinzuzufügen. /myid – zeigt die ID noch einmal an."}
 {"uk": "Впишіть ID у «Мої налаштування» → «Telegram ID» або передайте його адміністратору.", "en": "Enter the ID in “My settings” → “Telegram ID” or pass it on to the administrator.", "de": "Tragen Sie die ID unter „Meine Einstellungen“ → „Telegram-ID“ ein oder geben Sie sie an den Administrator weiter."}
 {"uk": "Впишіть адресу колеги.", "en": "Enter your colleague's address.", "de": "Adresse des Kollegen eingeben."}
+{"uk": "Впишіть тему листа.", "en": "Enter the subject.", "de": "Geben Sie den Betreff ein."}
 {"uk": "Вплив", "en": "Impact", "de": "Auswirkung"}
 {"uk": "Вплив на строк і гроші", "en": "Impact on deadline and money", "de": "Auswirkung auf Termin und Geld"}
 {"uk": "Впливає на склад", "en": "Affects stock", "de": "Wirkt sich auf das Lager aus"}
@@ -8240,6 +8243,7 @@
 {"uk": "За часом Берліна. Розклад сервера сам надсилає брифінг у цей час (раз на день).", "en": "In Berlin time. The server schedule sends the briefing itself at this time (once a day).", "de": "In Berliner Zeit. Der Serverzeitplan sendet das Briefing zu dieser Zeit selbst (einmal täglich)."}
 {"uk": "За шаблоном ступенів магазину (знижки від ціни 1 шт.)", "en": "By the shop price break template (discounts from the 1 pc price)", "de": "Nach der Staffelpreis-Vorlage des Shops (Rabatte auf den Preis für 1 Stk.)"}
 {"uk": "За який час перечитати пошту — більший період нічого не коштує, лише довше читається", "en": "Which period of mail to re-read — a longer period costs nothing, it just takes longer", "de": "Welcher Zeitraum der Post neu gelesen wird — ein längerer kostet nichts, dauert nur länger"}
+{"uk": "Забагато адрес — до {0}.", "en": "Too many addresses — up to {0}.", "de": "Zu viele Adressen — höchstens {0}."}
 {"uk": "Забагато адрес — не більше {0} в одному листі", "en": "Too many addresses — no more than {0} in one e-mail", "de": "Zu viele Adressen — höchstens {0} in einer E-Mail"}
 {"uk": "Забагато адрес — не більше {0}.", "en": "Too many addresses — no more than {0}.", "de": "Zu viele Adressen — höchstens {0}."}
 {"uk": "Забагато висот.", "en": "Too many heights.", "de": "Zu viele Höhen."}
@@ -8317,6 +8321,7 @@
 {"uk": "Завантажити з бази", "en": "Download from the database", "de": "Aus der Datenbank herunterladen"}
 {"uk": "Завантажити за N днів (default: 30)", "en": "Download for N days (default: 30)", "de": "Für N Tage herunterladen (Standard: 30)"}
 {"uk": "Завантажити за останні N днів", "en": "Download for the last N days", "de": "Für die letzten N Tage herunterladen"}
+{"uk": "Завантажити й переглянути цей файл", "en": "Download and view this file", "de": "Diese Datei herunterladen und ansehen"}
 {"uk": "Завантажити листи (.zip)", "en": "Download emails (.zip)", "de": "E-Mails herunterladen (.zip)"}
 {"uk": "Завантажити листи з IMAP і додати в хронологію клієнтів (per-user)", "en": "Download e-mails from IMAP and add them to the customer timeline (per-user)", "de": "E-Mails per IMAP herunterladen und zum Kundenverlauf hinzufügen (per-user)"}
 {"uk": "Завантажити на ПК", "en": "Download to PC", "de": "Auf PC herunterladen"}
@@ -8768,6 +8773,7 @@
 {"uk": "Замінити поточний план (кроків", "en": "Replace the current plan (steps", "de": "Aktuellen Plan ersetzen (Schritte"}
 {"uk": "Замінити ступені в таблиці (", "en": "Replace the tiers in the table (", "de": "Staffeln in der Tabelle ersetzen ("}
 {"uk": "Замінити текст листа прикладом?", "en": "Replace the letter text with the example?", "de": "Brieftext durch das Beispiel ersetzen?"}
+{"uk": "Замінити тему й текст листа на текст цією мовою?", "en": "Replace the subject and text with the text in this language?", "de": "Betreff und Text durch den Text in dieser Sprache ersetzen?"}
 {"uk": "Замінити файл", "en": "Replace file", "de": "Datei ersetzen"}
 {"uk": "Замість lines — BOM цього товару Minerva", "en": "Instead of lines — the BOM of this Minerva product", "de": "Statt lines — die BOM dieses Minerva-Artikels"}
 {"uk": "Занадто рано: наступне сповіщення через {0} год. (інтервал: {1} год.)", "en": "Too early: next notification in {0} h (interval: {1} h)", "de": "Zu früh: nächste Benachrichtigung in {0} Std. (Intervall: {1} Std.)"}
@@ -10649,6 +10655,7 @@
 {"uk": "Кому надсилати? Впишіть адресу або виберіть Telegram.", "en": "Who should it be sent to? Enter an address or choose Telegram.", "de": "An wen soll gesendet werden? Geben Sie eine Adresse ein oder wählen Sie Telegram."}
 {"uk": "Кому надіслано", "en": "Sent to", "de": "Gesendet an"}
 {"uk": "Кому надіслати? Адреси через кому", "en": "Send to whom? Addresses separated by commas", "de": "An wen senden? Adressen durch Komma getrennt"}
+{"uk": "Кому надіслати? Впишіть адресу.", "en": "Who should it go to? Enter an address.", "de": "An wen senden? Geben Sie eine Adresse ein."}
 {"uk": "Кому передати прийняте замовлення (відправка)", "en": "Who receives accepted orders (shipping)", "de": "An wen geht die angenommene Bestellung (Versand)"}
 {"uk": "Кому переслати", "en": "Forward to", "de": "Weiterleiten an"}
 {"uk": "Кому переслати весь чат цієї теми? Адреси через кому", "en": "Forward the whole chat of this topic to whom? Addresses separated by commas", "de": "An wen den ganzen Chat dieses Themas weiterleiten? Adressen durch Komma getrennt"}
@@ -12159,6 +12166,7 @@
 {"uk": "Надіслано — перевіряємо DigiKey", "en": "Sent — checking DigiKey", "de": "Gesendet — DigiKey wird geprüft"}
 {"uk": "Надіслано, чекаємо", "en": "Sent, waiting", "de": "Gesendet, wartend"}
 {"uk": "Надіслано: {0}", "en": "Sent: {0}", "de": "Gesendet: {0}"}
+{"uk": "Надіслано: {0} · вкладень {1} · з {2}", "en": "Sent: {0} · attachments {1} · from {2}", "de": "Gesendet: {0} · Anhänge {1} · von {2}"}
 {"uk": "Надіслано: {0}, пропущено (немає Telegram): {1}", "en": "Sent: {0}, skipped (no Telegram): {1}", "de": "Gesendet: {0}, übersprungen (kein Telegram): {1}"}
 {"uk": "Надіслану пропозицію не змінюють — створіть нову версію.", "en": "A sent quotation is not changed — create a new version.", "de": "Ein gesendetes Angebot wird nicht geändert — erstellen Sie eine neue Version."}
 {"uk": "Надіслану пропозицію не повертають у роботу — для змін «♻ Нова версія»; «Прийнято» — кнопкою «🤝 Прийнято → замовлення».", "en": "A sent quotation is not returned to work — use “♻ New version” for changes; “Accepted” — via the “🤝 Accepted → order” button.", "de": "Ein gesendetes Angebot wird nicht in Bearbeitung zurückgesetzt — für Änderungen „♻ Neue Version“; „Angenommen“ — über die Schaltfläche „🤝 Angenommen → Auftrag“."}
@@ -12170,6 +12178,7 @@
 {"uk": "Надіслати / нагадати", "en": "Send / remind", "de": "Senden / erinnern"}
 {"uk": "Надіслати Angebot", "en": "Send the Angebot", "de": "Angebot senden"}
 {"uk": "Надіслати Angebot на розробку й зразки", "en": "Send the Angebot for development and samples", "de": "Angebot für Entwicklung und Muster senden"}
+{"uk": "Надіслати BOM і розрахунок листом", "en": "Send BOM and estimate by email", "de": "BOM und Kalkulation per E-Mail senden"}
 {"uk": "Надіслати FAQ, корисні посилання, відповіді на часті запитання.", "en": "Send the FAQ, useful links, answers to frequently asked questions.", "de": "FAQ, nützliche Links und Antworten auf häufige Fragen senden."}
 {"uk": "Надіслати Telegram-повідомлення коли DigiKey затвердить лістинг (staged → published)", "en": "Send a Telegram message when DigiKey approves the listing (staged → published)", "de": "Telegram-Nachricht senden, wenn DigiKey das Listing freigibt (staged → published)"}
 {"uk": "Надіслати Telegram-сповіщення коли покупець надсилає нове повідомлення", "en": "Send a Telegram notification when a buyer sends a new message", "de": "Telegram-Benachrichtigung senden, wenn ein Käufer eine neue Nachricht sendet"}
@@ -12203,6 +12212,7 @@
 {"uk": "Надіслати зміни товару на перевірку DigiKey", "en": "Send product changes to DigiKey for review", "de": "Artikeländerungen zur Prüfung an DigiKey senden"}
 {"uk": "Надіслати лист", "en": "Send e-mail", "de": "E-Mail senden"}
 {"uk": "Надіслати лист «Скасовано»", "en": "Send the “Cancelled” email", "de": "„Abgesagt“-E-Mail senden"}
+{"uk": "Надіслати лист зараз на {0}? Вкладень: {1}", "en": "Send the letter to {0} now? Attachments: {1}", "de": "E-Mail jetzt an {0} senden? Anhänge: {1}"}
 {"uk": "Надіслати лист — лише після вашого «так» у чаті", "en": "Send an e-mail — only after your “yes” in the chat", "de": "E-Mail senden – nur nach Ihrem „Ja“ im Chat"}
 {"uk": "Надіслати листом", "en": "Send by e-mail", "de": "Per E-Mail senden"}
 {"uk": "Надіслати листом…", "en": "Send by e-mail…", "de": "Per E-Mail senden…"}
@@ -12774,6 +12784,7 @@
 {"uk": "Не вдалося прочитати офери з DigiKey: {0}", "en": "Could not read the offers from DigiKey: {0}", "de": "Die Offers konnten nicht von DigiKey gelesen werden: {0}"}
 {"uk": "Не вдалося прочитати файл — можливо, він пошкоджений або в старому форматі. Завантажте його.", "en": "Could not read the file — it may be damaged or in an old format. Download it.", "de": "Die Datei konnte nicht gelesen werden — sie ist möglicherweise beschädigt oder in einem alten Format. Laden Sie sie herunter."}
 {"uk": "Не вдалося прочитати: {0}", "en": "Could not read: {0}", "de": "Lesen fehlgeschlagen: {0}"}
+{"uk": "Не вдалося підготувати лист — оновіть сторінку.", "en": "Could not prepare the letter — reload the page.", "de": "E-Mail konnte nicht vorbereitet werden — laden Sie die Seite neu."}
 {"uk": "Не вдалося підключити програму", "en": "Could not connect the app", "de": "Die App konnte nicht verbunden werden"}
 {"uk": "Не вдалося розібрати файл: {0}", "en": "Could not parse the file: {0}", "de": "Die Datei konnte nicht verarbeitet werden: {0}"}
 {"uk": "Не вдалося скласти лист — спробуйте ще раз.", "en": "Could not build the e-mail — try again.", "de": "Die E-Mail konnte nicht erstellt werden — bitte erneut versuchen."}
@@ -12784,6 +12795,7 @@
 {"uk": "Не вдалося створити папку — змініть назву", "en": "Could not create the folder — change the name", "de": "Ordner konnte nicht erstellt werden – ändern Sie den Namen"}
 {"uk": "Не вдалося створити папку: {0}", "en": "Could not create the folder: {0}", "de": "Ordner konnte nicht erstellt werden: {0}"}
 {"uk": "Не вдалося — спробуйте ще раз.", "en": "Failed — try again.", "de": "Fehlgeschlagen — bitte erneut versuchen."}
+{"uk": "Не вдалося.", "en": "That did not work.", "de": "Das hat nicht geklappt."}
 {"uk": "Не вдалося: {0}", "en": "Failed: {0}", "de": "Fehlgeschlagen: {0}"}
 {"uk": "Не вибрано «Відправник листів покупцям» (активний акаунт пошти з SMTP) — сайт лишається на своїх налаштуваннях.", "en": "“Sender of customer e-mails” is not selected (an active mail account with SMTP) — the site stays on its own settings.", "de": "„Absender der Kunden-E-Mails“ ist nicht ausgewählt (ein aktives E-Mail-Konto mit SMTP) – die Website bleibt bei ihren eigenen Einstellungen."}
 {"uk": "Не вибрано жодного дня.", "en": "No day selected.", "de": "Kein Tag ausgewählt."}
@@ -13140,6 +13152,7 @@
 {"uk": "Немає зв'язку з помічником.", "en": "No connection to the assistant.", "de": "Keine Verbindung zum Assistenten."}
 {"uk": "Немає зв'язку з сервером", "en": "No connection to the server", "de": "Keine Verbindung zum Server"}
 {"uk": "Немає зв’язку", "en": "No connection", "de": "Keine Verbindung"}
+{"uk": "Немає зв’язку з Minerva — спробуйте ще раз.", "en": "No connection to Minerva — try again.", "de": "Keine Verbindung zu Minerva — versuchen Sie es erneut."}
 {"uk": "Немає зв’язку з Minerva — спробую ще.", "en": "No connection to Minerva — will try again.", "de": "Keine Verbindung zu Minerva — neuer Versuch folgt."}
 {"uk": "Немає зв’язку з сервером", "en": "No connection to the server", "de": "Keine Verbindung zum Server"}
 {"uk": "Немає зв’язку із сервісом розпізнавання браузера — перевірте інтернет.", "en": "No connection to the browser's recognition service — check the internet.", "de": "Keine Verbindung zum Erkennungsdienst des Browsers — prüfen Sie das Internet."}
@@ -13858,6 +13871,7 @@
 {"uk": "Одноразово: після збереження обробка йде у фоні, а поле повертається на «—». Нова пошта перевіряється автоматично; листи з уже прийнятим рішенням не змінюються.", "en": "One-time: after saving, processing runs in the background and the field returns to “—”. New mail is checked automatically; e-mails with a decision already made are not changed.", "de": "Einmalig: Nach dem Speichern läuft die Verarbeitung im Hintergrund, und das Feld springt auf „—“ zurück. Neue E-Mails werden automatisch geprüft; E-Mails mit bereits getroffener Entscheidung bleiben unverändert."}
 {"uk": "Одразу відкриється вікно запису", "en": "The recording window opens right away", "de": "Das Aufnahmefenster öffnet sich sofort"}
 {"uk": "Одразу заповнити з листів — AI ще раз прочитає відповіді ({0}); вписане вручну не змінює", "en": "Fill from the e-mails right away — AI reads the replies again ({0}); does not change what was entered by hand", "de": "Sofort aus den E-Mails ausfüllen — die AI liest die Antworten erneut ({0}); manuell Eingetragenes bleibt"}
+{"uk": "Одразу зі своєї скриньки; копія — у «Надіслані»", "en": "Right away from your mailbox; a copy goes to «Sent»", "de": "Sofort aus Ihrem Postfach; eine Kopie landet in «Gesendet»"}
 {"uk": "Одразу лист і Telegram вам.", "en": "An email and Telegram to you right away.", "de": "Sofort E-Mail und Telegram an Sie."}
 {"uk": "Одразу на принтер, 1 копія", "en": "Straight to the printer, 1 copy", "de": "Direkt zum Drucker, 1 Kopie"}
 {"uk": "Одразу на принтер, без перегляду", "en": "Straight to the printer, without preview", "de": "Direkt zum Drucker, ohne Vorschau"}
@@ -15287,6 +15301,7 @@
 {"uk": "Позиції замовлення ({0})", "en": "Order lines ({0})", "de": "Bestellpositionen ({0})"}
 {"uk": "Позиції замовлень JLCPCB", "en": "JLCPCB order lines", "de": "JLCPCB-Bestellpositionen"}
 {"uk": "Позиції й склад", "en": "Items and stock", "de": "Positionen und Lager"}
+{"uk": "Позиції оцінки: №, позначення, кількість на 1, MPN, виробник, опис, Mouser", "en": "Estimate lines: No., designators, qty per unit, MPN, manufacturer, description, Mouser", "de": "Positionen der Kalkulation: Nr., Bezeichner, Menge pro Stück, MPN, Hersteller, Beschreibung, Mouser"}
 {"uk": "Позиції посилки", "en": "Parcel lines", "de": "Paketpositionen"}
 {"uk": "Позиції, яких немає ні в каталозі Minerva, ні на DigiKey, — виробництво / розробка.", "en": "Lines that exist neither in the Minerva catalog nor on DigiKey are production / development.", "de": "Positionen, die weder im Minerva-Katalog noch auf DigiKey vorhanden sind, gelten als Fertigung / Entwicklung."}
 {"uk": "Позиції: {0}", "en": "Items: {0}", "de": "Positionen: {0}"}
@@ -15823,6 +15838,7 @@
 {"uk": "Порожній запит", "en": "Empty query", "de": "Leere Anfrage"}
 {"uk": "Порожній запит.", "en": "Empty query.", "de": "Leere Anfrage."}
 {"uk": "Порожній лист або «Кому»", "en": "Empty letter or «To»", "de": "Leerer Brief oder «An»"}
+{"uk": "Порожній лист — впишіть тему або текст.", "en": "Empty letter — enter a subject or text.", "de": "Leere E-Mail — geben Sie einen Betreff oder Text ein."}
 {"uk": "Порожній лист — нічого зберігати", "en": "Empty email — nothing to save", "de": "Leere E-Mail — nichts zu speichern"}
 {"uk": "Порожній лист.", "en": "Empty e-mail.", "de": "Leere E-Mail."}
 {"uk": "Порожній текст листа", "en": "The e-mail text is empty", "de": "Der E-Mail-Text ist leer"}
@@ -17444,6 +17460,7 @@
 {"uk": "Розраховано з базових цін товару", "en": "Calculated from the product’s base prices", "de": "Aus den Basispreisen des Artikels berechnet"}
 {"uk": "Розрахункова відправка", "en": "Estimated shipping", "de": "Voraussichtlicher Versand"}
 {"uk": "Розрахункова відправка: {0}", "en": "Estimated shipping: {0}", "de": "Voraussichtlicher Versand: {0}"}
+{"uk": "Розрахунок Mouser", "en": "Mouser estimate", "de": "Mouser-Kalkulation"}
 {"uk": "Розробка антени під клієнта", "en": "Custom antenna development", "de": "Antennenentwicklung für den Kunden"}
 {"uk": "Розробка й симуляція", "en": "Design and simulation", "de": "Entwicklung und Simulation"}
 {"uk": "Розсилка", "en": "Newsletter", "de": "Newsletter"}
@@ -19698,6 +19715,8 @@
 {"uk": "У вас немає поштової скриньки в Minerva — підключіть її в «Пошта → Акаунти».", "en": "You have no mailbox in Minerva — connect it in «Mail → Accounts».", "de": "Sie haben kein Postfach in Minerva — verbinden Sie es unter «Post → Konten»."}
 {"uk": "У вас немає прав для перегляду цієї сторінки.", "en": "You do not have permission to view this page.", "de": "Sie haben keine Berechtigung, diese Seite anzuzeigen."}
 {"uk": "У вас немає права на завдання агенту — попросіть адміністратора Minerva.", "en": "You have no right to agent tasks — ask the Minerva administrator.", "de": "Sie haben kein Recht auf Agentenaufgaben – fragen Sie den Minerva-Administrator."}
+{"uk": "У вас немає скриньки в Minerva — додайте її в «Email → Акаунти», тоді лист піде з неї.", "en": "You have no mailbox in Minerva — add one in «Email → Accounts» and the letter will go from it.", "de": "Sie haben kein Postfach in Minerva — fügen Sie eines unter «Email → Konten» hinzu, dann geht die E-Mail von dort."}
+{"uk": "У вас немає скриньки в Minerva — додайте її в «Email → Акаунти».", "en": "You have no mailbox in Minerva — add one in «Email → Accounts».", "de": "Sie haben kein Postfach in Minerva — fügen Sie eines unter «Email → Konten» hinzu."}
 {"uk": "У ваших скриньках листів з цим клієнтом немає.", "en": "There are no emails with this customer in your mailboxes.", "de": "In Ihren Postfächern gibt es keine E-Mails mit diesem Kunden."}
 {"uk": "У вашого користувача Minerva не задано email.", "en": "Your Minerva user has no email set.", "de": "Für Ihren Minerva-Benutzer ist keine E-Mail-Adresse hinterlegt."}
 {"uk": "У вашому акаунті Minerva немає активної скриньки пошти.", "en": "Your Minerva account has no active mailbox.", "de": "Ihr Minerva-Konto hat kein aktives Postfach."}
@@ -20171,7 +20190,10 @@
 {"uk": "Файл в архіві стиснуто підозріло сильно — Minerva його не розпаковує; завантажте архів.", "en": "The file in the archive is suspiciously highly compressed — Minerva does not unpack it; download the archive.", "de": "Die Datei im Archiv ist verdächtig stark komprimiert — Minerva entpackt sie nicht; laden Sie das Archiv herunter."}
 {"uk": "Файл від агента", "en": "File from the agent", "de": "Datei vom Agenten"}
 {"uk": "Файл даташита в картці товару — прив'язаний до товару (посилання на сайт виробника не завантажуються).", "en": "The datasheet file on the product card — linked to the product (links to the manufacturer's website are not downloaded).", "de": "Datenblatt-Datei in der Artikelkarte – dem Artikel zugeordnet (Links zur Website des Herstellers werden nicht heruntergeladen)."}
+{"uk": "Файл для mouser.de (BOM Tool) — колонки як у «⚙ Колонки»", "en": "File for mouser.de (BOM Tool) — columns as in «⚙ Columns»", "de": "Datei für mouser.de (BOM Tool) — Spalten wie in «⚙ Spalten»"}
+{"uk": "Файл для mouser.de на", "en": "File for mouser.de for", "de": "Datei für mouser.de für"}
 {"uk": "Файл для mouser.de → BOM Tool / Price & Availability Assistant: перший рядок — назви колонок (Mouser Part Number, Quantity, Customer Part Number, Manufacturer Part Number…), далі — що купити на тираж; не знайдені на Mouser — з MPN і виробником, сайт спробує знайти їх сам", "en": "File for mouser.de → BOM Tool / Price & Availability Assistant: the first row holds the column names (Mouser Part Number, Quantity, Customer Part Number, Manufacturer Part Number…), then what to buy for the run; parts not found at Mouser come with MPN and manufacturer, the site tries to find them itself", "de": "Datei für mouser.de → BOM Tool / Price & Availability Assistant: in der ersten Zeile die Spaltennamen (Mouser Part Number, Quantity, Customer Part Number, Manufacturer Part Number…), dann was für die Auflage zu kaufen ist; bei Mouser nicht gefundene Teile mit MPN und Hersteller, die Website sucht sie selbst"}
+{"uk": "Файл для mouser.de: {0}", "en": "File for mouser.de: {0}", "de": "Datei für mouser.de: {0}"}
 {"uk": "Файл до запиту AI", "en": "File for an AI request", "de": "Datei zur KI-Anfrage"}
 {"uk": "Файл етикетки не знайдено — зніміть галочку «Етикетка»", "en": "Label file not found — untick «Label»", "de": "Etikettendatei nicht gefunden — Haken bei «Etikett» entfernen"}
 {"uk": "Файл з ПК", "en": "File from PC", "de": "Datei vom PC"}
@@ -20691,6 +20713,7 @@
 {"uk": "Ціни Minerva", "en": "Minerva prices", "de": "Minerva-Preise"}
 {"uk": "Ціни Minerva (EUR) → валюта DigiKey. «Свій» — поле нижче; «Онлайн» — довідковий курс Європейського центрального банку, Minerva бере його сама (не вдалось — останній збережений).", "en": "Minerva prices (EUR) → DigiKey currency. “Own” — the field below; “Online” — the reference rate of the European Central Bank, which Minerva fetches itself (if that fails, the last saved one).", "de": "Minerva-Preise (EUR) → DigiKey-Währung. „Eigener“ — das Feld unten; „Online“ — der Referenzkurs der Europäischen Zentralbank, den Minerva selbst abruft (falls das nicht gelingt, der zuletzt gespeicherte)."}
 {"uk": "Ціни Minerva — у {0}, на DigiKey — у", "en": "Minerva prices are in {0}, on DigiKey in", "de": "Minerva-Preise sind in {0}, auf DigiKey in"}
+{"uk": "Ціни Mouser за ступенями для кожного тиражу — колонки як у «⚙ Колонки», назви колонок мовою листа", "en": "Mouser price breaks for each run — columns as in «⚙ Columns», column names in the letter language", "de": "Mouser-Staffelpreise für jede Auflage — Spalten wie in «⚙ Spalten», Spaltennamen in der Sprache der E-Mail"}
 {"uk": "Ціни {0} на DigiKey уже як за правилами Minerva", "en": "The prices of {0} on DigiKey already follow the Minerva rules", "de": "Die Preise von {0} bei DigiKey entsprechen bereits den Minerva-Regeln"}
 {"uk": "Ціни {0}{1}%{2} застосовано до {3} лістингів", "en": "Prices {0}{1}%{2} applied to {3} listings", "de": "Preise {0}{1}%{2} auf {3} Listings angewendet"}
 {"uk": "Ціни × курс, до 4 знаків (округлити — «Округлити»); курс запишеться в історію", "en": "Prices × rate, to 4 decimals (to round — «Round»); the rate is saved in the history", "de": "Preise × Kurs, auf 4 Stellen (runden — «Runden»); der Kurs wird in der Historie gespeichert"}
@@ -20896,6 +20919,7 @@
 {"uk": "Чернетка Angebot", "en": "Draft Angebot", "de": "Angebotsentwurf"}
 {"uk": "Чернетка Angebot клієнту (ціни й строки — з Minerva) — застосовує людина (✓)", "en": "Draft Angebot to the customer (prices and lead times — from Minerva) — applied by a person (✓)", "de": "Angebotsentwurf an den Kunden (Preise und Lieferzeiten — aus Minerva) — wendet ein Mensch an (✓)"}
 {"uk": "Чернетка PO {0} днів: {1}", "en": "PO draft for {0} days: {1}", "de": "Bestellentwurf seit {0} Tagen: {1}"}
+{"uk": "Чернетка в пошті Minerva — відкриється «✏️ Написати», там перевірите й надішлете", "en": "Draft in Minerva mail — «✏️ Compose» opens, check it and send from there", "de": "Entwurf in der Minerva-Post — «✏️ Verfassen» öffnet sich, dort prüfen und senden"}
 {"uk": "Чернетка від", "en": "Draft from", "de": "Entwurf vom"}
 {"uk": "Чернетка відправлення", "en": "Shipment draft", "de": "Sendungsentwurf"}
 {"uk": "Чернетка відправлення з замовлення — застосовує людина (✓)", "en": "A shipment draft from an order — applied by a person (✓)", "de": "Sendungsentwurf aus einem Auftrag – wird von einer Person übernommen (✓)"}
@@ -20913,6 +20937,7 @@
 {"uk": "Чернетка листа з фото, даними й vCard — кому, впишете самі", "en": "E-mail draft with photos, the data and a vCard — you add the recipient", "de": "E-Mail-Entwurf mit Fotos, den Daten und einer vCard — den Empfänger tragen Sie selbst ein"}
 {"uk": "Чернетка плану з листування", "en": "Plan draft from the correspondence", "de": "Planentwurf aus der Korrespondenz"}
 {"uk": "Чернетка у відповідь", "en": "Draft into the reply", "de": "Entwurf in die Antwort"}
+{"uk": "Чернетка — відкрити в пошті", "en": "Draft — open in mail", "de": "Entwurf — in der Post öffnen"}
 {"uk": "Чернетки", "en": "Drafts", "de": "Entwürfe"}
 {"uk": "Чернетки немає — натисніть «🧠 Скласти план з листування»", "en": "There is no draft — click «🧠 Draft a plan from the correspondence»", "de": "Kein Entwurf vorhanden — klicken Sie auf «🧠 Plan aus der Korrespondenz erstellen»"}
 {"uk": "Чернетки — ті самі, що на комп'ютері", "en": "Drafts — the same as on the computer", "de": "Entwürfe — dieselben wie am Computer"}
@@ -21908,6 +21933,7 @@
 {"uk": "без валюти", "en": "no currency", "de": "keine Währung"}
 {"uk": "без виконавця", "en": "no assignee", "de": "ohne Bearbeiter"}
 {"uk": "без винятку", "en": "no exception", "de": "keine Ausnahme"}
+{"uk": "без вкладень", "en": "no attachments", "de": "ohne Anhänge"}
 {"uk": "без власника", "en": "no owner", "de": "ohne Besitzer"}
 {"uk": "без групування", "en": "no grouping", "de": "ohne Gruppierung"}
 {"uk": "без дати", "en": "no date", "de": "ohne Datum"}

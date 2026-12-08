@@ -37,7 +37,7 @@ from django.utils.http import content_disposition_header
 from django.utils.html import format_html
 
 from suppliers.models import BomEstimate, BomLine, MouserChoice, MouserSettings
-from suppliers.services import bom, bom_columns, mouser_alt
+from suppliers.services import bom, bom_columns, bom_mail, mouser_alt
 from suppliers.services.mouser import MouserError, norm, to_decimal
 
 TABLE_TTL = 3600
@@ -319,6 +319,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
             path("<int:pk>/csv/", view(self.csv_view), name="suppliers_bomestimate_csv"),
             path("<int:pk>/mouser-xlsx/", view(self.mouser_xlsx_view), name="suppliers_bomestimate_mouser_xlsx"),
             path("export-columns/", view(self.columns_view), name="suppliers_bomestimate_columns"),
+            path("<int:pk>/mail/", view(self.mail_view), name="suppliers_bomestimate_mail"),
+            path("<int:pk>/bom-xlsx/", view(self.bom_xlsx_view), name="suppliers_bomestimate_bom_xlsx"),
         ] + super().get_urls()
 
     def _ctx(self, request, title, **kw):
@@ -445,7 +447,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
             has_search_key=bool(MouserSettings.get().search_key), has_order_key=bool(MouserSettings.get().order_key),
             can_po=request.user.has_perm("inventory.add_purchaseorder"), ai_ready=mouser_alt.ai_ready(),
             alt_targets=len(mouser_alt.targets(est)), alt_max=mouser_alt.LINES_MAX,
-            cols=bom_columns.ui(request.user)))
+            cols=bom_columns.ui(request.user),
+            mail_langs=[(c, bom_mail.LANG_NAMES[c]) for c in bom_mail.LANGS]))
 
     def job_view(self, request, pk, job_id):
         from suppliers.services import jobs
@@ -603,7 +606,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
     def export_view(self, request, pk):
         """⬇ Excel усієї оцінки — колонки, які людина вибрала в «⚙ Колонки» (bom_columns)."""
         est = self._estimate(request, pk)
-        data = bom_columns.estimate_xlsx(est, bom_columns.prefs(request.user)["estimate"])
+        lang = request.GET.get("lang") if request.GET.get("lang") in bom_mail.LANGS else "uk"
+        data = bom_columns.estimate_xlsx(est, bom_columns.prefs(request.user)["estimate"], lang)
         resp = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(est, "Mouser_prices", "xlsx"))
         return resp
@@ -632,6 +636,36 @@ class BomEstimateAdmin(admin.ModelAdmin):
         resp = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(est, f"Mouser_{boards}pcs", "xlsx"))
         return resp
+
+    def bom_xlsx_view(self, request, pk):
+        """📋 BOM для листа (bom_mail.bom_xlsx) — щоб переглянути вкладення перед надсиланням."""
+        est = self._estimate(request, pk)
+        data = bom_mail.bom_xlsx(est, bom_mail.clean_lang(request.GET.get("lang")))
+        resp = HttpResponse(data, content_type=bom_mail.XLSX)
+        resp["Content-Disposition"] = content_disposition_header(True, bom.file_name(est, "", "xlsx"))
+        return resp
+
+    def mail_view(self, request, pk):
+        """✉️ Надіслати листом: GET — перегляд листа (bom_mail.preview), POST mode=draft — чернетка → «✏️ Написати»,
+        mode=send — одразу зі скриньки людини. Право — як на «⬇ Excel» (перегляд оцінки)."""
+        est = self._estimate(request, pk)
+        src = request.POST if request.method == "POST" else request.GET
+        args = {"lang": src.get("lang"), "attach": src.getlist("att"), "boards": src.get("boards") or None}
+        try:
+            if request.method == "GET":
+                return JsonResponse(bom_mail.preview(est, request, **args))
+            if request.method != "POST":
+                return HttpResponseNotAllowed(["GET", "POST"])
+            mail = {"to": src.get("to", ""), "cc": src.get("cc", ""), "subject": src.get("subject", ""),
+                    "body": src.get("body", ""), **args}
+            if src.get("mode") == "send":
+                out = bom_mail.send(est, request, **mail)
+                return JsonResponse({"ok": True, "text": f"✉️ Надіслано: {', '.join(out['to'] + out['cc'])} · "
+                                                         f"вкладень {len(out['files'])} · з {out['from']}"})
+            d = bom_mail.draft(est, request, **mail)
+            return JsonResponse({"ok": True, "url": f"/email/compose/?draft={d.pk}"})
+        except bom_mail.BomMailError as e:
+            return JsonResponse({"ok": False, "error": str(e)}, status=400)
 
     def columns_view(self, request):
         """⚙ Колонки Excel — вибір людини (лише для неї): POST up / est_col + sections, reset — усі колонки."""

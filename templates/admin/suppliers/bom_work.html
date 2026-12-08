@@ -57,6 +57,16 @@
   .bw-cols label { display: inline-flex; align-items: center; gap: 4px; margin: 3px 14px 3px 0; white-space: nowrap; }
   .bw-cols .bw-small { color: var(--text-muted, #888); font-size: 11px; }
   .bw-cols-open { font-size: 12px; padding: 1px 8px; }
+  dialog.bw-mail-dlg { max-width: 1100px; }
+  .bw-mail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 8px; }
+  .bw-mail-grid label { display: block; margin: 0 0 6px; }
+  .bw-mail-grid input:not([type=checkbox]), .bw-mail-grid textarea { width: 100%; box-sizing: border-box; }
+  .bw-mail-att { margin: 4px 0 8px; } .bw-mail-att label { display: inline-flex; gap: 4px; align-items: center; margin-right: 12px; }
+  .bw-mail-pv { border: 1px solid var(--border-color, #ddd); border-radius: 8px; padding: 8px 12px; background: var(--darkened-bg, #f8f8f8); }
+  .bw-mail-head > div { margin: 2px 0; overflow-wrap: anywhere; }
+  .bw-mail-text { white-space: pre-wrap; border-top: 1px solid var(--border-color, #ddd); margin-top: 8px; padding-top: 8px; max-height: 46vh; overflow: auto; font-size: 13px; }
+  .bw-mail-files { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  @media (max-width: 900px) { .bw-mail-grid { grid-template-columns: 1fr; } }
 </style>
 <div class="spp bw">
   {% if job %}<div class="spf-card bw-job" id="bw-job" data-url="{% url 'admin:suppliers_bomestimate_job' est.pk job %}">⏳ Шукаю деталі на Mouser… <span id="bw-job-t"></span></div>{% endif %}
@@ -106,6 +116,7 @@
       {% endif %}
       {% endif %}
       <a class="button" href="{% url 'admin:suppliers_bomestimate_export' est.pk %}">⬇ Excel</a>
+      <button type="button" class="bw-mail-open" title="BOM і розрахунок Mouser у вкладеннях: перегляд листа, чернетка або одразу зі своєї скриньки">✉️ Надіслати листом</button>
       <button type="button" class="bw-cols-open" title="Які колонки класти у файли Excel і CSV — ваш вибір, для всіх оцінок">⚙ Колонки{% if cols.custom.estimate %} {{ cols.estimate_n }}/{{ cols.estimate_all }}{% endif %}</button>
       <a href="{{ orders_url }}">📜 Замовлення Mouser</a>
     </div>
@@ -238,6 +249,48 @@
 </div>
 
 {% if can_change %}
+<dialog class="bw-dlg bw-mail-dlg" id="bw-mail" data-url="{% url 'admin:suppliers_bomestimate_mail' est.pk %}"
+        data-bom="{% url 'admin:suppliers_bomestimate_bom_xlsx' est.pk %}" data-est="{% url 'admin:suppliers_bomestimate_export' est.pk %}"
+        data-up="{% url 'admin:suppliers_bomestimate_mouser_xlsx' est.pk %}">
+  <form method="dialog" style="float:right"><button>✕</button></form>
+  <div class="spf-h">✉️ Надіслати BOM і розрахунок листом</div>
+  <div class="bw-mail-grid">
+    <div>
+      <div class="bw-warn" id="bw-mail-noacc" hidden>У вас немає скриньки в Minerva — додайте її в «Email → Акаунти», тоді лист піде з неї.</div>
+      <label>Кому <input id="bw-mail-to" placeholder="name@firma.de, …" autocomplete="email"></label>
+      <label>Копія <input id="bw-mail-cc" autocomplete="email"></label>
+      <div class="spf-row">
+        <label>Мова листа <select id="bw-mail-lang">{% for code, label in mail_langs %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+      </div>
+      <div class="bw-mail-att">
+        <b>Вкладення:</b>
+        <label title="Позиції оцінки: №, позначення, кількість на 1, MPN, виробник, опис, Mouser №"><input type="checkbox" name="att" value="bom" checked> 📋 BOM</label>
+        <label title="Ціни Mouser за ступенями для кожного тиражу — колонки як у «⚙ Колонки», назви колонок мовою листа"><input type="checkbox" name="att" value="estimate" checked> 📊 Розрахунок Mouser</label>
+        <label title="Файл для mouser.de (BOM Tool) — колонки як у «⚙ Колонки»"><input type="checkbox" name="att" value="upload"> 📗 Файл для mouser.de на
+          <select id="bw-mail-boards">{% for b in boards %}<option value="{{ b }}">{{ b }}</option>{% endfor %}</select> шт</label>
+      </div>
+      <label>Тема <input id="bw-mail-subject" maxlength="500"></label>
+      <label>Текст <textarea id="bw-mail-body" rows="11"></textarea></label>
+    </div>
+    <div class="bw-mail-pv">
+      <div class="spf-h">👁 Як виглядатиме лист</div>
+      <div class="bw-mail-head" translate="no">
+        <div><span class="spf-muted">Від:</span> <span id="bw-pv-from"></span></div>
+        <div><span class="spf-muted">Кому:</span> <span id="bw-pv-to"></span></div>
+        <div id="bw-pv-ccrow"><span class="spf-muted">Копія:</span> <span id="bw-pv-cc"></span></div>
+        <div><span class="spf-muted">Тема:</span> <b id="bw-pv-subject"></b></div>
+      </div>
+      <div class="bw-mail-text" id="bw-pv-body" translate="no"></div>
+      <div class="bw-mail-files" id="bw-pv-files"></div>
+    </div>
+  </div>
+  <div class="bw-bad" id="bw-mail-err" hidden></div>
+  <div class="spf-row">
+    <button type="button" class="default" id="bw-mail-draft" title="Чернетка в пошті Minerva — відкриється «✏️ Написати», там перевірите й надішлете">📝 Чернетка — відкрити в пошті</button>
+    <button type="button" id="bw-mail-send" title="Одразу зі своєї скриньки; копія — у «Надіслані»">✉️ Надіслати зараз</button>
+    <button type="button" onclick="this.closest('dialog').close()">Скасувати</button>
+  </div>
+</dialog>
 <dialog class="bw-dlg" id="bw-cols">
   <form method="dialog" style="float:right"><button>✕</button></form>
   <div class="spf-h">⚙ Колонки в Excel</div>
@@ -304,6 +357,106 @@
   <input type="hidden" name="do" value="delete"><input type="hidden" name="line"></form>
 {% endif %}
 <script>
+(function(){
+  var d = document.getElementById('bw-mail');
+  if (!d) return;
+  var $ = function(id){ return document.getElementById(id); };
+  var csrf = (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
+  var edited = false, loaded = false, sig = '', seq = 0;
+  var LKEY = 'bw-mail-lang';
+  try { var l = localStorage.getItem(LKEY); if (l) $('bw-mail-lang').value = l; } catch (e) {}
+  function size(n){ return n >= 1048576 ? (n / 1048576).toFixed(1) + ' МБ' : Math.max(1, Math.round(n / 1024)) + ' КБ'; }
+  function att(){ return Array.prototype.map.call(d.querySelectorAll('input[name=att]:checked'), function(x){ return x.value; }); }
+  function params(){
+    var p = new URLSearchParams();
+    p.set('lang', $('bw-mail-lang').value); p.set('boards', $('bw-mail-boards').value);
+    att().forEach(function(a){ p.append('att', a); });
+    return p;
+  }
+  function fileUrl(f){
+    var lang = encodeURIComponent($('bw-mail-lang').value);
+    if (f.key === 'bom') return d.dataset.bom + '?lang=' + lang;
+    if (f.key === 'estimate') return d.dataset.est + '?lang=' + lang;
+    return d.dataset.up + '?boards=' + encodeURIComponent($('bw-mail-boards').value);
+  }
+  var files = [];
+  function render(){
+    $('bw-pv-to').textContent = $('bw-mail-to').value.trim() || '—';
+    $('bw-pv-cc').textContent = $('bw-mail-cc').value.trim();
+    $('bw-pv-ccrow').hidden = !$('bw-mail-cc').value.trim();
+    $('bw-pv-subject').textContent = $('bw-mail-subject').value;
+    $('bw-pv-body').textContent = $('bw-mail-body').value + (sig ? '\n\n--\n' + sig : '');
+    var box = $('bw-pv-files');
+    box.textContent = '';
+    files.forEach(function(f){
+      var a = document.createElement('a');
+      a.className = 'bw-pill'; a.href = fileUrl(f); a.title = 'Завантажити й переглянути цей файл';
+      a.setAttribute('translate', 'no');
+      a.textContent = '📎 ' + f.name + ' · ' + size(f.size);
+      box.appendChild(a);
+    });
+    if (!files.length) { var s = document.createElement('span'); s.className = 'spf-muted'; s.textContent = 'без вкладень'; box.appendChild(s); }
+  }
+  function load(withText){
+    var my = ++seq;
+    $('bw-mail-err').hidden = true;
+    fetch(d.dataset.url + '?' + params().toString(), {credentials: 'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (my !== seq) return;
+        if (j.error) { $('bw-mail-err').textContent = j.error; $('bw-mail-err').hidden = false; return; }
+        $('bw-pv-from').textContent = j.from || '—';
+        $('bw-mail-noacc').hidden = j.has_account;
+        $('bw-mail-draft').disabled = $('bw-mail-send').disabled = !j.has_account;
+        sig = j.signature || ''; files = j.files || [];
+        if (withText) { $('bw-mail-subject').value = j.subject; $('bw-mail-body').value = j.body; edited = false; }
+        loaded = true; render();
+      })
+      .catch(function(){ $('bw-mail-err').textContent = 'Не вдалося підготувати лист — оновіть сторінку.'; $('bw-mail-err').hidden = false; });
+  }
+  document.querySelectorAll('.bw-mail-open').forEach(function(b){
+    b.addEventListener('click', function(){ d.showModal(); if (!loaded) load(true); else render(); });
+  });
+  ['bw-mail-to', 'bw-mail-cc', 'bw-mail-subject', 'bw-mail-body'].forEach(function(id){
+    $(id).addEventListener('input', function(){ if (id === 'bw-mail-subject' || id === 'bw-mail-body') edited = true; render(); });
+  });
+  $('bw-mail-lang').addEventListener('change', function(){
+    try { localStorage.setItem(LKEY, this.value); } catch (e) {}
+    load(!edited || confirm('Замінити тему й текст листа на текст цією мовою?'));
+  });
+  d.querySelectorAll('input[name=att]').forEach(function(x){
+    x.addEventListener('change', function(){ load(!edited); });
+  });
+  $('bw-mail-boards').addEventListener('change', function(){ load(!edited); });
+  function post(mode){
+    var p = params();
+    p.set('mode', mode); p.set('to', $('bw-mail-to').value); p.set('cc', $('bw-mail-cc').value);
+    p.set('subject', $('bw-mail-subject').value); p.set('body', $('bw-mail-body').value);
+    var btns = [$('bw-mail-draft'), $('bw-mail-send')];
+    btns.forEach(function(b){ b.disabled = true; });
+    $('bw-mail-err').hidden = true;
+    return fetch(d.dataset.url, {method: 'POST', credentials: 'same-origin',
+      headers: {'X-CSRFToken': csrf, 'Content-Type': 'application/x-www-form-urlencoded'}, body: p.toString()})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        btns.forEach(function(b){ b.disabled = false; });
+        if (!j.ok) { $('bw-mail-err').textContent = j.error || 'Не вдалося.'; $('bw-mail-err').hidden = false; return; }
+        if (j.url) { window.location.href = j.url; return; }
+        d.close();
+        var m = document.getElementById('bw-msg');
+        if (m) { m.textContent = j.text; m.hidden = false; m.scrollIntoView({block: 'nearest'}); }
+      })
+      .catch(function(){ btns.forEach(function(b){ b.disabled = false; }); $('bw-mail-err').textContent = 'Немає зв’язку з Minerva — спробуйте ще раз.'; $('bw-mail-err').hidden = false; });
+  }
+  $('bw-mail-draft').addEventListener('click', function(){ post('draft'); });
+  $('bw-mail-send').addEventListener('click', function(){
+    var to = $('bw-mail-to').value.trim();
+    if (!to) { $('bw-mail-err').textContent = 'Кому надіслати? Впишіть адресу.'; $('bw-mail-err').hidden = false; return; }
+    var who = [to, $('bw-mail-cc').value.trim()].filter(Boolean).join(', ');
+    if (!confirm('Надіслати лист зараз на {0}? Вкладень: {1}'.replace('{0}', who).replace('{1}', files.length))) return;
+    post('send');
+  });
+})();
 document.querySelectorAll('.bw-cols-open').forEach(function(b){
   b.addEventListener('click', function(){ document.getElementById('bw-cols').showModal(); });
 });

@@ -56,6 +56,23 @@ VARIANT_KEYS = ("v_qty", "v_unit", "v_total")
 ESTIMATE_LABELS = {"v_qty": "Купити, шт — для кожного тиражу", "v_unit": "Ціна за шт. — для кожного тиражу",
                    "v_total": "Сума — для кожного тиражу", "url": "Посилання на Mouser"}
 
+# Назви колонок «⬇ Excel» іншими мовами — для файлу, що йде листом («✉️ Надіслати листом», bom_mail)
+ESTIMATE_LANG = {
+    "en": {"position": "No.", "refs": "Designators", "mpn": "MPN", "manufacturer": "Manufacturer",
+           "description": "Description", "qty_per": "Qty per board", "mouser_pn": "Mouser No.",
+           "stock": "Mouser stock", "min": "Min", "mult": "Mult", "lead": "Lead time", "lifecycle": "Lifecycle",
+           "have": "Our stock", "v_qty": "{b} pcs: buy", "v_unit": "{b} pcs: unit price", "v_total": "{b} pcs: total",
+           "url": "Link"},
+    "de": {"position": "Pos.", "refs": "Bezeichner", "mpn": "MPN", "manufacturer": "Hersteller",
+           "description": "Beschreibung", "qty_per": "Menge pro Platine", "mouser_pn": "Mouser-Nr.",
+           "stock": "Mouser-Lagerbestand", "min": "Min", "mult": "Mult", "lead": "Lieferzeit",
+           "lifecycle": "Lebenszyklus", "have": "Eigenes Lager", "v_qty": "{b} Stk: kaufen",
+           "v_unit": "{b} Stk: Stückpreis", "v_total": "{b} Stk: Summe", "url": "Link"},
+}
+TOTALS_HEAD = {"uk": ("Тираж", "Разом", "Валюта", "За 1 шт", "{b} шт"),
+               "en": ("Run", "Total", "Currency", "Per unit", "{b} pcs"),
+               "de": ("Auflage", "Gesamt", "Währung", "Pro Stück", "{b} Stk")}
+
 UPLOAD_KEYS = tuple(k for k, *_ in UPLOAD_COLUMNS)
 ESTIMATE_KEYS = tuple(k for k, _ in ESTIMATE)
 
@@ -165,9 +182,9 @@ def _value(key, row, i):
     }[key]
 
 
-def estimate_columns(keys, boards) -> list:
+def estimate_columns(keys, boards, lang="uk") -> list:
     """[(назва у файлі, ключ, індекс тиражу | None)] — колонки тиражів ідуть групою на місці першої з них."""
-    heads = dict(ESTIMATE)
+    heads = {**dict(ESTIMATE), **ESTIMATE_LANG.get(lang, {})}
     vkeys = [k for k in keys if k in VARIANT_KEYS]
     out, placed = [], False
     for k in keys:
@@ -180,13 +197,14 @@ def estimate_columns(keys, boards) -> list:
     return out
 
 
-def estimate_xlsx(estimate, keys=None) -> bytes:
-    """«⬇ Excel» оцінки: вибрані колонки (None — усі), під таблицею — підсумки тиражів."""
+def estimate_xlsx(estimate, keys=None, lang="uk") -> bytes:
+    """«⬇ Excel» оцінки: вибрані колонки (None — усі), під таблицею — підсумки тиражів; lang — мова назв колонок."""
     from openpyxl import Workbook
     from openpyxl.styles import Font
     keys = clean_estimate(keys) if keys is not None else list(ESTIMATE_KEYS)
     data = bom.plan(estimate, save=False)
-    cols = estimate_columns(keys, data["boards"])
+    cols = estimate_columns(keys, data["boards"], lang)
+    tot = TOTALS_HEAD.get(lang) or TOTALS_HEAD["uk"]
     wb = Workbook()
     ws = wb.active
     ws.title = "BOM"
@@ -197,11 +215,11 @@ def estimate_xlsx(estimate, keys=None) -> bytes:
         ws.append([_value(k, r, i) for _, k, i in cols])
     ws.freeze_panes = "A2"
     ws.append([])
-    ws.append(["Тираж", "Разом", "Валюта", "За 1 шт"])
+    ws.append(list(tot[:4]))
     for c in ws[ws.max_row]:
         c.font = Font(bold=True)
     for v in data["variants"]:
-        ws.append([f"{v['boards']} шт", _num(v["total"]), data["currency"], _num(v["per_board"])])
+        ws.append([tot[4].format(b=v["boards"]), _num(v["total"]), data["currency"], _num(v["per_board"])])
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
