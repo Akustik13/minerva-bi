@@ -2022,6 +2022,7 @@
 {"uk": "MOQ — ціле число від 1", "en": "MOQ — a whole number from 1", "de": "MOQ — ganze Zahl ab 1"}
 {"uk": "MPN (артикул виробника)", "en": "MPN (manufacturer part number)", "de": "MPN (Herstellerteilenummer)"}
 {"uk": "MPN (нормалізовано)", "en": "MPN (normalized)", "de": "MPN (normalisiert)"}
+{"uk": "MPN А → Я", "en": "MPN A → Z", "de": "MPN A → Z"}
 {"uk": "MPN, C-номер або «10k 0402»", "en": "MPN, C number or «10k 0402»", "de": "MPN, C-Nummer oder «10k 0402»"}
 {"uk": "MPN, Mouser № або слова (напр. 10k 0603 1%)", "en": "MPN, Mouser no. or words (e.g. 10k 0603 1%)", "de": "MPN, Mouser-Nr. oder Wörter (z. B. 10k 0603 1%)"}
 {"uk": "MPN, {0} № або слова (напр. 10k 0603 1%)", "en": "MPN, {0} No. or words (e.g. 10k 0603 1%)", "de": "MPN, {0}-Nr. oder Wörter (z. B. 10k 0603 1%)"}
@@ -10751,11 +10752,14 @@
 {"uk": "Клік по рядку відкриває подробиці праворуч. Натисніть, щоб вимкнути.", "en": "Clicking a row opens its details on the right. Click to turn off.", "de": "Ein Klick auf eine Zeile öffnet die Details rechts. Zum Ausschalten klicken."}
 {"uk": "Клік — вписати або виправити", "en": "Click to enter or correct", "de": "Klick — eintragen oder korrigieren"}
 {"uk": "Клік — відкрити лист", "en": "Click — open the e-mail", "de": "Klick — E-Mail öffnen"}
+{"uk": "Клік — за наявністю на складі {0}; ціна за 1 шт і строк — у «↕ Сортувати»", "en": "Click — by stock at {0}; price per unit and lead time — in «↕ Sort»", "de": "Klick — nach Lagerbestand bei {0}; Stückpreis und Lieferzeit — unter «↕ Sortieren»"}
 {"uk": "Клік — згорнути чи розгорнути кроки фази", "en": "Click — collapse or expand the steps of the phase", "de": "Klick — Schritte der Phase ein- oder ausklappen"}
 {"uk": "Клік — лист із запрошенням; ✅ / ❔ / ✕ — у блоці «📨 Запрошення на зустрічі» нижче", "en": "Click — the invitation e-mail; ✅ / ❔ / ✕ — in the «📨 Meeting invitations» block below", "de": "Klick — die Einladungs-E-Mail; ✅ / ❔ / ✕ — im Block «📨 Termineinladungen» unten"}
+{"uk": "Клік — найдорожчі позиції на {0} шт першими, ще раз — найдешевші", "en": "Click — the most expensive lines for {0} pcs first, again — the cheapest", "de": "Klick — die teuersten Positionen für {0} Stk. zuerst, noch einmal — die günstigsten"}
 {"uk": "Клік — одразу сформувати рахунок із даних замовлення · правий клік — форма", "en": "Click — generate the invoice from the order data right away · right-click — form", "de": "Klick — Rechnung sofort aus den Auftragsdaten erstellen · Rechtsklick — Formular"}
 {"uk": "Клік — показати цю сторінку", "en": "Click — show this page", "de": "Klick — diese Seite anzeigen"}
 {"uk": "Клік — розгорнути / згорнути коментар", "en": "Click to expand / collapse the comment", "de": "Klick — Kommentar auf- / zuklappen"}
+{"uk": "Клік — сортувати, ще раз — у зворотний бік, утретє — як у BOM", "en": "Click — sort, again — reverse order, a third time — as in the BOM", "de": "Klick — sortieren, noch einmal — umgekehrt, beim dritten Mal — wie in der Stückliste"}
 {"uk": "Клік — увесь лист праворуч · Ctrl + клік — у пошті", "en": "Click — the whole e-mail on the right · Ctrl + click — in mail", "de": "Klick — die ganze E-Mail rechts · Strg + Klick — in der Post"}
 {"uk": "Клік — усе про цю пропозицію праворуч: ціни, вкладення, листи", "en": "Click — everything about this offer on the right: prices, attachments, e-mails", "de": "Klick — alles zu diesem Angebot rechts: Preise, Anhänge, E-Mails"}
 {"uk": "Клік — форма рахунку · правий клік — сформувати одразу", "en": "Click — invoice form · right-click — generate right away", "de": "Klick — Rechnungsformular · Rechtsklick — sofort erstellen"}
@@ -12438,6 +12442,7 @@
 {"uk": "На 1 A", "en": "Per 1 A", "de": "Pro 1 A"}
 {"uk": "На 1 B", "en": "Per 1 B", "de": "Pro 1 B"}
 {"uk": "На 1 плату", "en": "Per board", "de": "Pro Platine"}
+{"uk": "На 1 плату — найбільше", "en": "Per board — most", "de": "Pro Platine — am meisten"}
 {"uk": "На 1 шт.", "en": "Per 1 pc.", "de": "Pro 1 Stk."}
 {"uk": "На DigiKey", "en": "On DigiKey", "de": "Bei DigiKey"}
 {"uk": "На DigiKey буде передано", "en": "The following will be sent to DigiKey", "de": "An DigiKey wird übermittelt"}
@@ -12871,7 +12876,9 @@
 {"uk": "Найдешевше для {0} шт серед повних пропозицій", "en": "Cheapest for {0} pcs among complete offers", "de": "Am günstigsten für {0} Stk. unter vollständigen Angeboten"}
 {"uk": "Найдешевший", "en": "Cheapest", "de": "Günstigster"}
 {"uk": "Найдешевший варіант", "en": "Cheapest option", "de": "Günstigste Option"}
+{"uk": "Найдешевші — сума на {0} шт", "en": "Cheapest — total for {0} pcs", "de": "Günstigste — Summe für {0} Stk."}
 {"uk": "Найдовші запити", "en": "Longest requests", "de": "Längste Anfragen"}
+{"uk": "Найдорожчі — сума на {0} шт", "en": "Most expensive — total for {0} pcs", "de": "Teuerste — Summe für {0} Stk."}
 {"uk": "Найкраща ціна", "en": "Best price", "de": "Bester Preis"}
 {"uk": "Найменша кількість, яку можна замовити (лот); 1 — без обмежень", "en": "The smallest quantity that can be ordered (lot); 1 — no restriction", "de": "Kleinste bestellbare Menge (Los); 1 — ohne Einschränkung"}
 {"uk": "Найнижча", "en": "Lowest", "de": "Niedrigster"}
@@ -13182,6 +13189,7 @@
 {"uk": "Наш номер", "en": "Our reference", "de": "Unsere Referenz"}
 {"uk": "Наш номер позиції", "en": "Our line number", "de": "Unsere Positionsnummer"}
 {"uk": "Наш склад", "en": "Our stock", "de": "Unser Lager"}
+{"uk": "Наш склад — найбільше", "en": "Our stock — most", "de": "Unser Lager — am meisten"}
 {"uk": "Наш телефон", "en": "Our phone", "de": "Unsere Telefonnummer"}
 {"uk": "Наша адреса (вулиця)", "en": "Our address (street)", "de": "Unsere Adresse (Straße)"}
 {"uk": "Наша країна", "en": "Our country", "de": "Unser Land"}
@@ -13200,6 +13208,8 @@
 {"uk": "Наші файли запиту ({0})", "en": "Our request files ({0})", "de": "Unsere Dateien der Anfrage ({0})"}
 {"uk": "Наявну вагу не перезаписує; рядки з позначкою «⚠️ авто» (брутто ÷ к-сть) не записуються — тільки вага, введена вручну.", "en": "Existing weight is not overwritten; rows marked “⚠️ auto” (gross ÷ qty) are not saved — only manually entered weight.", "de": "Vorhandenes Gewicht wird nicht überschrieben; Zeilen mit der Markierung „⚠️ auto“ (Brutto ÷ Menge) werden nicht gespeichert — nur manuell eingegebenes Gewicht."}
 {"uk": "Наявність", "en": "Availability", "de": "Verfügbarkeit"}
+{"uk": "Наявність на {0} — найбільше", "en": "Stock at {0} — most", "de": "Lagerbestand bei {0} — am meisten"}
+{"uk": "Наявність на {0} — найменше", "en": "Stock at {0} — least", "de": "Lagerbestand bei {0} — am wenigsten"}
 {"uk": "Наявність на складі → картка товару → 🔷 DigiKey", "en": "Stock availability → product card → 🔷 DigiKey", "de": "Lagerverfügbarkeit → Artikelkarte → 🔷 DigiKey"}
 {"uk": "Нд", "en": "Sun", "de": "So"}
 {"uk": "Не авторизовано", "en": "Not authorized", "de": "Nicht autorisiert"}
@@ -15881,6 +15891,7 @@
 {"uk": "Позиція {0} збережена", "en": "Line {0} saved", "de": "Position {0} gespeichert"}
 {"uk": "Позиція {0}: {1}", "en": "Line {0}: {1}", "de": "Position {0}: {1}"}
 {"uk": "Позиція {0}: кількість і ціна не можуть бути від'ємними.", "en": "Item {0}: quantity and price cannot be negative.", "de": "Position {0}: Menge und Preis dürfen nicht negativ sein."}
+{"uk": "Позиція вже не підходить під фільтр — показано, бо ви щойно її змінили", "en": "The line no longer matches the filter — shown because you just changed it", "de": "Die Position passt nicht mehr zum Filter — angezeigt, weil Sie sie gerade geändert haben"}
 {"uk": "Позиція замовлення", "en": "Order line", "de": "Auftragsposition"}
 {"uk": "Позиція замовлення JLCPCB", "en": "JLCPCB order line", "de": "JLCPCB-Bestellposition"}
 {"uk": "Позиція магазину", "en": "Shop item", "de": "Shop-Position"}
@@ -15928,6 +15939,7 @@
 {"uk": "Позначення B", "en": "Designators B", "de": "Bezeichner B"}
 {"uk": "Позначення {0} у координатах двічі.", "en": "Designator {0} appears twice in the coordinates.", "de": "Bezeichner {0} doppelt in den Koordinaten."}
 {"uk": "Позначення {0} — у двох позиціях BOM.", "en": "Designator {0} is in two BOM lines.", "de": "Bezeichner {0} in zwei BOM-Positionen."}
+{"uk": "Позначення А → Я", "en": "Designators A → Z", "de": "Bestückungskennzeichen A → Z"}
 {"uk": "Позначення: R1, R2…", "en": "Designators: R1, R2…", "de": "Bauteilbezeichner: R1, R2…"}
 {"uk": "Позначення: {0}", "en": "Designators: {0}", "de": "Bezeichner: {0}"}
 {"uk": "Позначено", "en": "Marked", "de": "Markiert"}
@@ -16483,6 +16495,7 @@
 {"uk": "Порядок груп як був", "en": "Group order as it was", "de": "Gruppenreihenfolge wie zuvor"}
 {"uk": "Порядок за кількістю — автоматично при збереженні", "en": "Order by quantity — automatically on save", "de": "Sortierung nach Menge — automatisch beim Speichern"}
 {"uk": "Порядок лівої колонки", "en": "Left column order", "de": "Reihenfolge der linken Spalte"}
+{"uk": "Порядок рядків таблиці. Так само — клік по заголовку колонки: ще раз — у зворотний бік, утретє — знову як у BOM. Фільтр і порядок лишаються після змін у позиціях", "en": "Order of the table rows. The same — click a column header: again — reverse order, a third time — back as in the BOM. The filter and order stay after changes to lines", "de": "Reihenfolge der Tabellenzeilen. Ebenso — Klick auf eine Spaltenüberschrift: noch einmal — umgekehrt, beim dritten Mal — wieder wie in der Stückliste. Filter und Reihenfolge bleiben nach Änderungen an Positionen erhalten"}
 {"uk": "Порядок сортування", "en": "Sort order", "de": "Sortierreihenfolge"}
 {"uk": "Порядок як був (за ціною)", "en": "Order as it was (by price)", "de": "Reihenfolge wie vorher (nach Preis)"}
 {"uk": "Порядок — ⠿ або ⬆ ⬇; ☑ — показувати; «згорнутий» — відкривається заголовком.", "en": "Order — ⠿ or ⬆ ⬇; ☑ — show; “collapsed” — opens by its heading.", "de": "Reihenfolge — ⠿ oder ⬆ ⬇; ☑ — anzeigen; „eingeklappt“ — öffnet sich über die Überschrift."}
@@ -18878,6 +18891,7 @@
 {"uk": "Смуга пропускання", "en": "Passband", "de": "Durchlassbereich"}
 {"uk": "Соломонові Острови", "en": "Solomon Islands", "de": "Salomonen"}
 {"uk": "Сомалі", "en": "Somalia", "de": "Somalia"}
+{"uk": "Сортувати", "en": "Sort", "de": "Sortieren"}
 {"uk": "Спалах", "en": "Flash", "de": "Blitz"}
 {"uk": "Спам", "en": "Spam", "de": "Spam"}
 {"uk": "Спам: у пошті — у Спам, з календаря — прибрати", "en": "Spam: in mail — to Spam, from the calendar — remove", "de": "Spam: in der E-Mail — in den Spam-Ordner, aus dem Kalender — entfernen"}
@@ -19404,6 +19418,7 @@
 {"uk": "Строк оплати й так є в тексті оплати («bis zum …»).", "en": "The due date is already in the payment text (“bis zum …”).", "de": "Das Zahlungsziel steht bereits im Zahlungstext („bis zum …“)."}
 {"uk": "Строк поставки", "en": "Delivery time", "de": "Lieferzeit"}
 {"uk": "Строк поставки позиції", "en": "Line delivery time", "de": "Lieferzeit der Position"}
+{"uk": "Строк поставки — найдовший", "en": "Lead time — longest", "de": "Lieferzeit — am längsten"}
 {"uk": "Строк проєкту минув {0} ({1} тому)", "en": "Project deadline passed {0} ({1} ago)", "de": "Projektfrist am {0} abgelaufen (vor {1})"}
 {"uk": "Строк проєкту — {0}, лишилось {1}", "en": "Project deadline — {0}, {1} left", "de": "Projektfrist — {0}, noch {1}"}
 {"uk": "Строк проєкту: {0}", "en": "Project deadline: {0}", "de": "Projektfrist: {0}"}
@@ -21083,10 +21098,14 @@
 {"uk": "Фото Mouser — відкрити деталь на Mouser", "en": "Mouser photo — open the part on Mouser", "de": "Mouser-Foto — Teil bei Mouser öffnen"}
 {"uk": "Фото URL", "en": "Photo URL", "de": "Foto-URL"}
 {"uk": "Фото {0}", "en": "Photo {0}", "de": "Foto {0}"}
+{"uk": "Фото {0} — відкрити деталь на {1}", "en": "{0} photo — open the part on {1}", "de": "Foto {0} — Teil auf {1} öffnen"}
 {"uk": "Фото артикулів", "en": "Product photos", "de": "Artikelfotos"}
 {"uk": "Фото артикулів на етикетці замовлення", "en": "SKU photos on the order label", "de": "Artikelfotos auf dem Auftragsetikett"}
 {"uk": "Фото в групі", "en": "Photos in the group", "de": "Fotos in der Gruppe"}
 {"uk": "Фото видалено", "en": "Photo deleted", "de": "Foto gelöscht"}
+{"uk": "Фото деталей JLCPCB: {0}", "en": "JLCPCB part photos: {0}", "de": "Fotos der JLCPCB-Teile: {0}"}
+{"uk": "Фото деталей JLCPCB: {0} / {1}", "en": "JLCPCB part photos: {0} / {1}", "de": "Fotos der JLCPCB-Teile: {0} / {1}"}
+{"uk": "Фото деталі JLCPCB (наведіть — більше)", "en": "JLCPCB part photo (hover — larger)", "de": "Foto des JLCPCB-Teils (darüberfahren — größer)"}
 {"uk": "Фото деталі Mouser (наведіть — більше), інакше фото товару Minerva", "en": "Mouser part photo (hover to enlarge), otherwise the Minerva product photo", "de": "Foto des Mouser-Teils (Maus darüber — größer), sonst Foto des Minerva-Artikels"}
 {"uk": "Фото деталі {0} (наведіть — більше), інакше фото товару Minerva", "en": "{0} part photo (hover to enlarge), otherwise the Minerva product photo", "de": "{0}-Teilefoto (darüberfahren – größer), sonst Foto des Minerva-Artikels"}
 {"uk": "Фото деталі — відкрити на сайті платформи", "en": "Part photo — open on the platform website", "de": "Teilefoto – auf der Website der Plattform öffnen"}
@@ -21426,6 +21445,8 @@
 {"uk": "Ціна за", "en": "Price for", "de": "Preis für"}
 {"uk": "Ціна за 1 готову штуку цієї кількості, у {0}: ціна постачальника за шт. + разові витрати (трафарет, оснастка, NRE), поділені на кількість; без доставки. «У ціні» — що входить, за даними постачальника: 🟩 плата · 🔧 монтаж · 🔩 компоненти.", "en": "Price per 1 finished piece of this quantity, in {0}: the supplier's unit price + one-time costs (stencil, tooling, NRE) divided by the quantity; without shipping. «In the price» — what is included according to the supplier: 🟩 board · 🔧 assembly · 🔩 components.", "de": "Preis pro 1 fertiges Stück dieser Menge, in {0}: Stückpreis des Lieferanten + Einmalkosten (Schablone, Werkzeug, NRE) geteilt durch die Menge; ohne Versand. «Im Preis» — was laut Lieferant enthalten ist: 🟩 Platine · 🔧 Bestückung · 🔩 Bauteile."}
 {"uk": "Ціна за 1 шт у часі", "en": "Price per 1 pc over time", "de": "Preis pro 1 Stk. im Zeitverlauf"}
+{"uk": "Ціна за 1 шт — найдешевші", "en": "Price per unit — cheapest", "de": "Stückpreis — günstigste"}
+{"uk": "Ціна за 1 шт — найдорожчі", "en": "Price per unit — most expensive", "de": "Stückpreis — teuerste"}
 {"uk": "Ціна за 1 шт, {0}", "en": "Price per 1 pc, {0}", "de": "Preis pro 1 Stk., {0}"}
 {"uk": "Ціна за 1 шт.", "en": "Price per 1 pc.", "de": "Preis pro 1 Stk."}
 {"uk": "Ціна за 1 шт. = закупівельна × (1 + націнка); знижки ступенів зберігаються", "en": "Price per 1 pc. = purchase price × (1 + markup); tier discounts are kept", "de": "Preis pro 1 Stk. = Einkaufspreis × (1 + Aufschlag); Staffelrabatte bleiben erhalten"}
@@ -23800,6 +23821,7 @@
 {"uk": "за замовчуванням — ні", "en": "by default — no", "de": "standardmäßig — nein"}
 {"uk": "за замовчуванням, як на сайті JLCPCB", "en": "by default, as on the JLCPCB website", "de": "standardmäßig wie auf der JLCPCB-Website"}
 {"uk": "за запитом", "en": "on request", "de": "auf Anfrage"}
+{"uk": "за колонкою", "en": "by column", "de": "nach Spalte"}
 {"uk": "за курсом 1", "en": "at the rate 1", "de": "zum Kurs 1"}
 {"uk": "за курсом\">💱 Перевести з іншої валюти…", "en": "at the rate\">💱 Convert from another currency…", "de": "zum Kurs\">💱 Aus anderer Währung umrechnen…"}
 {"uk": "за кількістю замовлень · {0} днів", "en": "by number of orders · {0} days", "de": "nach Anzahl der Aufträge · {0} Tage"}

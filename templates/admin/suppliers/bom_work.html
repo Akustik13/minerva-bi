@@ -25,6 +25,13 @@
   .bw-t th { position: sticky; top: 0; background: var(--body-bg, #fff); z-index: 1; text-align: left; font-weight: 600; border-bottom: 2px solid var(--border-strong, #ccc); padding: 5px 6px; }
   .bw-t td { border-bottom: 1px solid var(--hairline-color, #e5e5e5); padding: 5px 6px; vertical-align: top; }
   .bw-t tr.bw-skip td { opacity: .55; }
+  .bw-t th[data-sort] { cursor: pointer; user-select: none; }
+  .bw-t th[data-sort]:hover { color: var(--link-fg, #447e9b); }
+  .bw-t th .bw-sarr { margin-left: 3px; font-size: 10px; opacity: .35; }
+  .bw-t th.bw-sorted .bw-sarr { opacity: 1; color: var(--primary, #79aec8); }
+  .bw-t tr.bw-kept td { box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--warning-fg, #b06d00) 10%, transparent); }
+  .bw-sort { margin-left: auto; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+  .bw-sort select { font-size: 12px; padding: 1px 4px; }
   .bw-t tr:target td { background: color-mix(in srgb, var(--primary, #79aec8) 14%, transparent); }
   .bw-mpn { font-weight: 600; font-family: ui-monospace, monospace; }
   .bw-swap { min-width: 150px; } .bw-swap .bw-mpn { color: var(--warning-fg, #b06d00); }
@@ -129,6 +136,22 @@
       {% if marks.break %}<button type="button" class="bw-chip" data-f="break" title="Купуємо більше, бо за наступним ступенем ціни це дешевше або так само">💡 Ступінь ціни {{ marks.break }}</button>{% endif %}
       {% if marks.stock %}<button type="button" class="bw-chip" data-f="stock" title="Частину або все беремо з нашого складу Minerva">📦 З нашого складу {{ marks.stock }}</button>{% endif %}
       {% if marks.alt %}<button type="button" class="bw-chip" data-f="alt" title="Купуємо не ту деталь, що в BOM: аналог, інший варіант MPN або підібрано за описом — колонка «🔁 Взято замість оригіналу»">🔁 Взято інше {{ marks.alt }}</button>{% endif %}
+      <label class="bw-sort" title="Порядок рядків таблиці. Так само — клік по заголовку колонки: ще раз — у зворотний бік, утретє — знову як у BOM. Фільтр і порядок лишаються після змін у позиціях">↕ Сортувати
+        <select id="bw-sort">
+          <option value="">№ — як у BOM</option>
+          {% for b in boards %}<option value="t{{ forloop.counter0 }}:-1">💶 Найдорожчі — сума на {{ b }} шт</option>
+          <option value="t{{ forloop.counter0 }}:1">💶 Найдешевші — сума на {{ b }} шт</option>{% endfor %}
+          <option value="unit:-1">🏷 Ціна за 1 шт — найдорожчі</option>
+          <option value="unit:1">🏷 Ціна за 1 шт — найдешевші</option>
+          <option value="stock:1">📦 Наявність на {{ P.name }} — найменше</option>
+          <option value="stock:-1">📦 Наявність на {{ P.name }} — найбільше</option>
+          <option value="lead:-1">⏱ Строк поставки — найдовший</option>
+          <option value="have:-1">🏠 Наш склад — найбільше</option>
+          <option value="qty:-1">🔢 На 1 плату — найбільше</option>
+          <option value="refs:1">🔤 Позначення А → Я</option>
+          <option value="mpn:1">🔤 MPN А → Я</option>
+          <option value="custom" hidden>↕ за колонкою</option>
+        </select></label>
     </div>
     <details class="bw-legend" id="bw-legend">
       <summary>ℹ️ Що означають значки</summary>
@@ -207,13 +230,13 @@
   <div class="spf-card" style="overflow:auto">
     <table class="bw-t" id="bw-table">
       <thead><tr>
-        <th>№</th><th class="bw-picc" title="Фото деталі {{ P.name }} (наведіть — більше), інакше фото товару Minerva">Фото</th><th>Позначення</th><th>{% if marks.alt %}Оригінал з BOM{% else %}Що{% endif %} (MPN · виробник · опис)</th>{% if marks.alt %}<th title="Що купуємо замість деталі з BOM, якщо її немає або її замінили: аналог, інший варіант MPN або підібрано за описом">🔁 Взято замість оригіналу</th>{% endif %}<th>На 1</th><th>Деталь {{ P.name }}</th><th>Наш склад</th>
-        {% for b in boards %}<th class="bw-cell">{{ b }} шт: купити · сума, {{ currency }}</th>{% endfor %}
+        <th data-sort="pos">№<span class="bw-sarr">↕</span></th><th class="bw-picc" title="Фото деталі {{ P.name }} (наведіть — більше), інакше фото товару Minerva">Фото</th><th data-sort="refs">Позначення<span class="bw-sarr">↕</span></th><th data-sort="mpn">{% if marks.alt %}Оригінал з BOM{% else %}Що{% endif %} (MPN · виробник · опис)<span class="bw-sarr">↕</span></th>{% if marks.alt %}<th title="Що купуємо замість деталі з BOM, якщо її немає або її замінили: аналог, інший варіант MPN або підібрано за описом">🔁 Взято замість оригіналу</th>{% endif %}<th data-sort="qty">На 1<span class="bw-sarr">↕</span></th><th data-sort="stock" title="Клік — за наявністю на складі {{ P.name }}; ціна за 1 шт і строк — у «↕ Сортувати»">Деталь {{ P.name }}<span class="bw-sarr">↕</span></th><th data-sort="have">Наш склад<span class="bw-sarr">↕</span></th>
+        {% for b in boards %}<th class="bw-cell" data-sort="t{{ forloop.counter0 }}" title="Клік — найдорожчі позиції на {{ b }} шт першими, ще раз — найдешевші">{{ b }} шт: купити · сума, {{ currency }}<span class="bw-sarr">↕</span></th>{% endfor %}
         <th>📜 Купували</th>{% if can_change %}<th></th>{% endif %}
       </tr></thead>
       <tbody>
       {% for r in rows %}{% with ln=r.line p=r.part %}
-      <tr id="l{{ ln.pk }}" class="{% if ln.skip %}bw-skip{% endif %}" data-label="{{ ln.position }}{% if ln.refs %} · {{ ln.refs|truncatechars:40 }}{% endif %}" data-what="{{ ln.mpn }}{% if ln.manufacturer %} · {{ ln.manufacturer }}{% endif %}{% if ln.description %} · {{ ln.description|truncatechars:90 }}{% endif %}" data-f="{% if ln.skip %}skip{% elif ln.match == 'exact' or ln.match == 'chosen' %}ok{% elif ln.match == 'several' %}several{% else %}none{% endif %}{% if p.obsolete %} obsolete{% endif %}{% if r.marks %} {{ r.marks }}{% endif %}">
+      <tr id="l{{ ln.pk }}" class="{% if ln.skip %}bw-skip{% endif %}" data-i="{{ forloop.counter0 }}" data-sv="{{ r.sort }}" data-label="{{ ln.position }}{% if ln.refs %} · {{ ln.refs|truncatechars:40 }}{% endif %}" data-what="{{ ln.mpn }}{% if ln.manufacturer %} · {{ ln.manufacturer }}{% endif %}{% if ln.description %} · {{ ln.description|truncatechars:90 }}{% endif %}" data-f="{% if ln.skip %}skip{% elif ln.match == 'exact' or ln.match == 'chosen' %}ok{% elif ln.match == 'several' %}several{% else %}none{% endif %}{% if p.obsolete %} obsolete{% endif %}{% if r.marks %} {{ r.marks }}{% endif %}">
         <td>{{ ln.position }}</td>
         <td class="bw-picc">{% if r.pic %}<a class="bw-pic" href="{{ r.pic.href }}" target="_blank" rel="noopener noreferrer" title="{{ r.pic.title }}"><img class="bw-im" src="{{ r.pic.src }}" alt="" loading="lazy"{% if r.pic.ext %} referrerpolicy="no-referrer"{% endif %}><img class="bw-big" src="{{ r.pic.src }}" alt="" loading="lazy"{% if r.pic.ext %} referrerpolicy="no-referrer"{% endif %}></a>{% else %}<span class="bw-pic-none" title="Немає фото"></span>{% endif %}</td>
         <td><span class="bw-refs" title="{{ ln.refs }}" translate="no">{{ ln.refs|default:"—" }}</span></td>
@@ -556,15 +579,81 @@ document.querySelectorAll('.bw-cols-open').forEach(function(b){
     if (msg && !job) { var box = document.getElementById('bw-msg'); box.textContent = msg; box.hidden = false; }
     sessionStorage.removeItem('bw-msg');
   } catch (e) {}
+  // ── фільтр і порядок рядків: лишаються після «🚫 Не купувати», ✋, ✏️… (sessionStorage на оцінку) ──
+  var VKEY = 'bw-view-{{ est.pk }}';
+  var view = {f: '', s: '', d: 1};
+  try { var saved = JSON.parse(sessionStorage.getItem(VKEY) || 'null'); if (saved) view = {f: saved.f || '', s: saved.s || '', d: saved.d === -1 ? -1 : 1}; } catch (e) {}
+  var kept = /^#l\d+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
+  function saveView(){ try { sessionStorage.setItem(VKEY, JSON.stringify(view)); } catch (e) {} }
+  function isNum(k){ return /^(pos|qty|stock|unit|lead|have|t\d+)$/.test(k); }
+  function sv(tr){ if (!tr._sv) { try { tr._sv = JSON.parse(tr.dataset.sv || '{}'); } catch (e) { tr._sv = {}; } } return tr._sv; }
+  function applyFilter(){
+    var chips = document.querySelectorAll('#bw-filter .bw-chip');
+    if (view.f && !document.querySelector('#bw-filter .bw-chip[data-f="' + view.f + '"]')) view.f = '';
+    chips.forEach(function(x){ x.classList.toggle('on', (x.dataset.f || '') === view.f); });
+    document.querySelectorAll('#bw-table tbody tr').forEach(function(tr){
+      var out = !!view.f && (' ' + tr.dataset.f + ' ').indexOf(' ' + view.f + ' ') < 0;
+      var keep = out && tr === kept;
+      tr.hidden = out && !keep;
+      tr.classList.toggle('bw-kept', keep);
+      if (keep) tr.title = 'Позиція вже не підходить під фільтр — показано, бо ви щойно її змінили';
+      else if (tr.classList.contains('bw-kept')) tr.removeAttribute('title');
+    });
+  }
+  function applySort(){
+    var tb = document.querySelector('#bw-table tbody'); if (!tb) return;
+    var k = view.s, d = view.d, num = isNum(k);
+    var rows = Array.prototype.slice.call(tb.querySelectorAll(':scope > tr'));
+    rows.sort(function(a, b){
+      var ia = +a.dataset.i, ib = +b.dataset.i;
+      if (!k) return ia - ib;
+      var x = sv(a)[k], y = sv(b)[k];
+      var ex = x === undefined || x === null || x === '', ey = y === undefined || y === null || y === '';
+      if (ex || ey) return ex === ey ? ia - ib : (ex ? 1 : -1);      // без значення — завжди в кінці
+      var c = num ? (parseFloat(x) - parseFloat(y)) : String(x).localeCompare(String(y), 'uk', {numeric: true, sensitivity: 'base'});
+      return (c * d) || (ia - ib);
+    });
+    rows.forEach(function(r){ tb.appendChild(r); });
+    document.querySelectorAll('#bw-table thead th[data-sort]').forEach(function(th){
+      var on = th.dataset.sort === k;
+      th.classList.toggle('bw-sorted', on);
+      th.setAttribute('aria-sort', on ? (d > 0 ? 'ascending' : 'descending') : 'none');
+      var a = th.querySelector('.bw-sarr'); if (a) a.textContent = on ? (d > 0 ? '▲' : '▼') : '↕';
+    });
+    var sel = document.getElementById('bw-sort');
+    if (sel) {
+      var want = k ? k + ':' + d : '';
+      sel.value = want;
+      if (sel.value !== want) sel.value = 'custom';
+    }
+  }
   document.querySelectorAll('#bw-filter .bw-chip').forEach(function(b){
-    b.addEventListener('click', function(){
-      document.querySelectorAll('#bw-filter .bw-chip').forEach(function(x){ x.classList.toggle('on', x === b); });
-      var f = b.dataset.f;
-      document.querySelectorAll('#bw-table tbody tr').forEach(function(tr){
-        tr.hidden = !!f && (' ' + tr.dataset.f + ' ').indexOf(' ' + f + ' ') < 0;
-      });
+    b.addEventListener('click', function(){ view.f = b.dataset.f || ''; kept = null; applyFilter(); saveView(); });
+  });
+  document.querySelectorAll('#bw-table thead th[data-sort]').forEach(function(th){
+    th.title = (th.title ? th.title + '. ' : '') + 'Клік — сортувати, ще раз — у зворотний бік, утретє — як у BOM';
+    th.addEventListener('click', function(){
+      var k = th.dataset.sort;
+      if (k === 'pos') { var back = view.s === 'pos'; view.s = back ? '' : 'pos'; view.d = back ? 1 : -1; }
+      else {
+        var first = isNum(k) ? -1 : 1;                // числа — спершу найбільші (найдорожчі)
+        if (view.s !== k) { view.s = k; view.d = first; }
+        else if (view.d === first) view.d = -first;
+        else { view.s = ''; view.d = 1; }
+      }
+      applySort(); saveView();
     });
   });
+  var sortSel = document.getElementById('bw-sort');
+  if (sortSel) sortSel.addEventListener('change', function(){
+    if (sortSel.value === 'custom') return;
+    var v = sortSel.value.split(':');
+    view.s = v[0] || ''; view.d = v[1] === '-1' ? -1 : 1;
+    applySort(); saveView();
+  });
+  applySort();
+  applyFilter();
+  if (kept && (view.f || view.s)) setTimeout(function(){ kept.scrollIntoView({block: 'center'}); }, 0);
   function noPic(t){
     var box = t.closest && t.closest('.bw-pic');
     if (box) { box.classList.add('bw-nopic'); box.title = 'Фото недоступне'; }

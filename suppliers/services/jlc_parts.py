@@ -24,6 +24,7 @@ jlcpcb.com; для них — оцінки Mouser / DigiKey і «⚖️ Порі
 """
 from __future__ import annotations
 
+from jlcpcb.services import part_images
 from suppliers.services.mouser import MouserError, norm
 
 LIB_LABELS = {"basic": "Basic", "extended": "Extended", "preferred": "Preferred"}
@@ -63,7 +64,8 @@ def part(p: dict) -> dict:
         "lead_time": "", "lead_days": None,
         "lifecycle": str(p.get("no_buy") or "").strip()[:120], "obsolete": not buyable and not stock,
         "replacement": str(p.get("alternative") or "").strip().upper(),
-        "url": _https(p.get("url")), "datasheet": _https(p.get("datasheet")), "image": "",
+        "url": _https(p.get("url")), "datasheet": _https(p.get("datasheet")), "image": part_images.existing(code),
+        "image_src": p.get("image_src") or "", "image_at": p.get("image_at"),     # 🖼 → part_images.fill
         "rohs": "", "reel": False, "package": " · ".join(x for x in (LIB_LABELS.get(lib, ""), pkg) if x),
         "library": lib, "prefer": 0 if lib in ("basic", "preferred") else 1,
         "presale": not stock and buyable, "marketplace": False, "seller": "",
@@ -71,6 +73,23 @@ def part(p: dict) -> dict:
         "breaks": [[int(q), str(price)] for q, price in (p.get("breaks") or [])],
         "currency": str(p.get("currency") or "USD").upper()[:3], "hts": {}, "params": params,
     }
+
+
+def fill_images(parts: list) -> list:
+    """🖼 Фото для деталей, які показуємо / зберігаємо (🔁 заміни, 🔎 пошук) — part_images.fill."""
+    return part_images.fill(parts)
+
+
+def backfill_estimate(estimate, report=None) -> int:
+    """🖼 Фото деталям оцінки, у яких його немає (знайдені за C-номером через Open API JLCPCB) — після пошуку."""
+    lines = [ln for ln in estimate.lines.all() if (ln.part or {}).get("mouser_pn")]
+    before = {ln.pk: ((ln.part or {}).get("image"), [c.get("image") for c in ln.candidates or []]) for ln in lines}
+    got = part_images.backfill([ln.part for ln in lines] + [c for ln in lines for c in ln.candidates or []
+                                                            if isinstance(c, dict)], report=report)
+    for ln in lines:
+        if before[ln.pk] != ((ln.part or {}).get("image"), [c.get("image") for c in ln.candidates or []]):
+            ln.save(update_fields=["part", "candidates"])
+    return got
 
 
 def _alive(parts: list) -> list:
@@ -135,7 +154,7 @@ class Client:
             if p["mouser_pn"] and p["mouser_pn"] not in keys:
                 keys.add(p["mouser_pn"])
                 uniq.append(p)
-        return uniq
+        return part_images.fill(uniq)                     # 🖼 за номерами — кілька деталей: фото одразу
 
     def _mpn(self, n, k, exact, presale) -> list:
         found = [part(p) for p in self._call(self.api.search, n, size=SEARCH_SIZE, presale=presale)]

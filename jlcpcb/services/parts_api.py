@@ -119,6 +119,9 @@ def normalize(raw: dict, source: str = "jlc") -> dict:
             "joints": None, "attributes": attrs, "buyable": str(raw.get("isBuyComponent") or "1") == "1",
             "no_buy": str(raw.get("noBuyReason") or "").strip()[:200],
             "presale": _int(raw.get("canPresaleNumber")),
+            # 🖼 підписане посилання сховища JLCPCB діє 30 хв — копія в Minerva: part_images.fill
+            "image_src": str(raw.get("productBigImageAccessIdUrl") or raw.get("minImageAccessIdUrl") or "").strip(),
+            "image_at": int(time.time()),
         }
     else:
         attrs = {str(a.get("parameterName") or ""): str(a.get("parameterValue") or "")
@@ -169,6 +172,15 @@ class Client:
         found = [p for p in found if p.get("code")]
         cache.set(key, found, SEARCH_TTL)
         return found
+
+    def site_part(self, code) -> list:
+        """Деталь за C-номером саме з пошуку сайту, без кешу (свіже посилання на фото — part_images.backfill)."""
+        code = str(code or "").strip().upper()
+        if not CODE_RE.match(code) or not self.site_enabled:
+            return []
+        data = self._site({"keyword": code, "currentPage": 1, "pageSize": 5, "searchType": 2})
+        rows = ((data or {}).get("componentPageInfo") or {}).get("list") or []
+        return [p for p in (normalize(r) for r in rows if isinstance(r, dict)) if p.get("code") == code]
 
     def search(self, q: str, size: int = 30, presale: str = "") -> list:
         q = " ".join(str(q or "").split())[:120]

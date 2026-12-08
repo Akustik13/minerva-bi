@@ -478,8 +478,13 @@ def _score(p, need=1):
 
 
 def image_url(p) -> str:
-    """Фото деталі зі знімка Mouser — лише https:// (http → https), інакше ''."""
+    """Фото деталі зі знімка — https:// (http → https) або копія в Minerva /media/thumbs/ (фото JLCPCB —
+    jlcpcb.services.part_images), інакше ''."""
+    from django.conf import settings
     u = str((p or {}).get("image") or "").strip()
+    own = f"{settings.MEDIA_URL}thumbs/"
+    if u.startswith(own) and ".." not in u and len(u) <= 300 and not any(c in u for c in ' "<>\\'):
+        return u
     if u.startswith("//"):
         u = "https:" + u
     if u[:7].lower() == "http://":
@@ -666,6 +671,12 @@ def start(estimate, user, alt_ai=False) -> str:
                 alt = mouser_alt.find_many(estimate, user=user, ai=bool(alt_ai) and mouser_alt.ai_ready(),
                                            propose=True, replace_obsolete=True, report=report)
                 text += " · " + mouser_alt.summary_text(alt)
+        if platforms.clean(estimate.platform) == platforms.JLCPCB:
+            from suppliers.services import jlc_parts
+            try:
+                jlc_parts.backfill_estimate(estimate, report)    # 🖼 фото деталям, знайденим за C-номером
+            except Exception:  # noqa: BLE001 — фото лише прикраса
+                logger.warning("jlc images", exc_info=True)
         return {"message": text}
     return jobs.start(user, f"BOM {estimate.pk}", run, progress=True)
 

@@ -64,6 +64,10 @@
   .jw-t tr[hidden] { display: none; }
   .jw-num { text-align: right; white-space: nowrap; }
   .jw-mono { font-family: ui-monospace, monospace; font-weight: 600; }
+  .jw-pic { position: relative; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .jw-pic img.jw-im { width: 36px; height: 36px; object-fit: contain; background: #fff; border-radius: 4px; }
+  .jw-pic img.jw-big { display: none; position: absolute; z-index: 30; left: 40px; top: -40px; width: 220px; height: 220px; object-fit: contain; background: #fff; border: 1px solid var(--border-strong, #ccc); border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .jw-pic:hover img.jw-big { display: block; }
   .jw-refs { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; font-size: 11px; color: var(--text-muted, #888); }
   .jw-lib { display: inline-block; border: 1px solid var(--border-strong, #ccc); border-radius: 8px; padding: 0 6px; font-size: 10.5px; }
   .jw-lib.basic, .jw-lib.preferred { border-color: var(--success-fg, #2e7d32); }
@@ -299,7 +303,7 @@
         </td>
         <td>
           {% if r.p %}
-          <a class="jw-mono" href="{{ r.p.url }}" target="_blank" rel="noopener noreferrer" translate="no">{{ r.p.code }}</a>
+          {% if r.p.image %}<span class="jw-pic" title="Фото деталі JLCPCB (наведіть — більше)"><img class="jw-im" src="{{ r.p.image }}" alt="" loading="lazy"><img class="jw-big" src="{{ r.p.image }}" alt="" loading="lazy"></span>{% endif %}<a class="jw-mono" href="{{ r.p.url }}" target="_blank" rel="noopener noreferrer" translate="no">{{ r.p.code }}</a>
           {% if r.lib %}<span class="jw-lib {{ r.p.library }}">{{ r.lib }}</span>{% endif %}
           <br><span translate="no">{{ r.p.mpn }} <span class="jw-muted">{{ r.p.manufacturer }}{% if r.p.package %} · {{ r.p.package }}{% endif %}</span></span>
           <br><span class="{% if r.short %}jw-warn{% else %}jw-muted{% endif %}">на складі JLCPCB: {{ r.p.stock|default:0 }}</span>
@@ -326,7 +330,7 @@
             <table class="jw-t">
               {% for c in r.candidates %}
               <tr><td><span class="jw-v {{ c.verdict }}">{{ c.verdict_text }}</span></td>
-                <td translate="no"><a class="jw-mono" href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.code }}</a> {{ c.mpn }}<br><span class="jw-muted">{{ c.manufacturer }} {{ c.package }}</span></td>
+                <td translate="no">{% if c.image %}<span class="jw-pic"><img class="jw-im" src="{{ c.image }}" alt="" loading="lazy"><img class="jw-big" src="{{ c.image }}" alt="" loading="lazy"></span>{% endif %}<a class="jw-mono" href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.code }}</a> {{ c.mpn }}<br><span class="jw-muted">{{ c.manufacturer }} {{ c.package }}</span></td>
                 <td class="jw-num">{{ c.stock }} шт{% if c.unit %}<br>${{ c.unit }}{% endif %}{% if c.lib %}<br><span class="jw-lib {{ c.library }}">{{ c.lib }}</span>{% endif %}
                   {% if 'buy' in c.origin %}<br><span class="jw-muted">🌍 JLCPCB докупить</span>{% endif %}
                   {% if 'ai' in c.origin %}<br><span class="jw-muted" title="Відомий аналог, який назвав AI; Minerva знайшла його в JLCPCB і порівняла параметри">🧠 аналог від AI</span>{% endif %}</td>
@@ -746,6 +750,11 @@
         var tr = document.createElement('tr');
         var v = cell(tr, p.verdict_text || ''); v.className = 'jw-v ' + (p.verdict || '');
         var c = cell(tr, ''); c.setAttribute('translate', 'no');
+        if (p.image && /^\/[^\s"<>]*$/.test(p.image)) {
+          var pic = document.createElement('span'); pic.className = 'jw-pic';
+          ['jw-im', 'jw-big'].forEach(function(k){ var im = document.createElement('img'); im.className = k; im.src = p.image; im.alt = ''; im.loading = 'lazy'; pic.appendChild(im); });
+          c.appendChild(pic);
+        }
         var a = document.createElement('a'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'jw-mono'; a.textContent = p.code; c.appendChild(a);
         c.appendChild(document.createTextNode(' ' + p.mpn));
         var sm = document.createElement('div'); sm.className = 'jw-muted'; sm.textContent = [p.manufacturer, p.package, p.lib].filter(Boolean).join(' · '); c.appendChild(sm);

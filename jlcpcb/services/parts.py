@@ -33,6 +33,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.utils import timezone
 
+from jlcpcb.services import part_images
 from suppliers.services import mouser_alt
 from suppliers.services.mouser import norm
 
@@ -88,7 +89,9 @@ def compact(p: dict, n: int = 1) -> dict:
             "library": p.get("library", ""), "lib": LIBRARIES.get(p.get("library"), ""),
             "stock": p.get("stock") or 0, "unit": str(unit) if unit is not None else "", "buy_qty": q,
             "url": p.get("url", ""), "datasheet": p.get("datasheet", ""), "alternative": p.get("alternative", ""),
-            "buyable": p.get("buyable", True), "no_buy": p.get("no_buy", "")}
+            "buyable": p.get("buyable", True), "no_buy": p.get("no_buy", ""),
+            "image": p.get("image") or part_images.existing(p.get("code")),
+            **({"image_src": p["image_src"], "image_at": p.get("image_at")} if p.get("image_src") else {})}
 
 
 # ── Позиція ───────────────────────────────────────────────────────────────────
@@ -214,6 +217,7 @@ def match(draft, client=None, report=None) -> dict:
             p, others = select(ln, found, n, check_params=not ln.mpn)
             if p:
                 how = "MPN" if ln.mpn else "номінал і корпус"
+        part_images.fill(([p] if p else []) + others)     # 🖼 фото — копія в Minerva, поки посилання свіже
         ln.part, ln.part_code = p or {}, (p or {}).get("code", "")
         ln.candidates = others
         n = need(ln, draft)
@@ -236,11 +240,27 @@ def match(draft, client=None, report=None) -> dict:
     return out
 
 
+def backfill_images(draft, report=None) -> int:
+    """🖼 Фото позиціям майстра без нього (Open API JLCPCB за C-номером фото не віддає) — part_images.backfill."""
+    lines = [ln for ln in draft.lines.all() if (ln.part or {}).get("code")]
+    before = {ln.pk: ((ln.part or {}).get("image"), [c.get("image") for c in ln.candidates or []]) for ln in lines}
+    got = part_images.backfill([ln.part for ln in lines] + [c for ln in lines for c in ln.candidates or []
+                                                            if isinstance(c, dict)], report=report)
+    for ln in lines:
+        if before[ln.pk] != ((ln.part or {}).get("image"), [c.get("image") for c in ln.candidates or []]):
+            ln.save(update_fields=["part", "candidates"])
+    return got
+
+
 def start_match(draft, user) -> str:
     from suppliers.services import jobs
 
     def run(report):
         res = match(draft, report=report)
+        try:
+            backfill_images(draft, report)                   # 🖼 фото деталям, знайденим за C-номером
+        except Exception:  # noqa: BLE001 — фото лише прикраса
+            logger.warning("jlc wizard images", exc_info=True)
         msg = f"✓ Є в JLCPCB: {res['found']} · мало на складі: {res['low']} · немає: {res['missing']}."
         if res["missing"] or res["low"]:
             msg += " Для них — «🔁 Заміни для відсутніх і нестачі»."
@@ -297,6 +317,7 @@ def search(q: str, line=None, client=None, presale: str = "") -> dict:
     if line is not None:
         rows.sort(key=lambda r: ({"same": 0, "close": 1, "differs": 2}[r["verdict"]], 0 if r["stock"] >= n else 1))
         _remember(line, found)
+    part_images.fill(rows)                                 # 🖼 фото — копія в Minerva
     return {"q": q, "need": n, "parts": rows, "presale": presale}
 
 
@@ -405,6 +426,7 @@ def alternatives(line, client=None, external=False, report=None, propose=True, a
     good = [r for r in rows if r["verdict"] != "differs"]
     bad = [r for r in rows if r["verdict"] == "differs"]
     shown = good[:SHOW_MAX] + bad[:DIFFERS_MAX if len(good) < SHOW_MAX else 0]
+    part_images.fill(shown)                                # 🖼 фото — копія в Minerva
     _remember(line, [pool[r["code"].upper()][0] for r in shown])
     ext = None
     if external:
@@ -428,6 +450,7 @@ def alternatives(line, client=None, external=False, report=None, propose=True, a
         best = next((r for r in shown if r["verdict"] == "same" and r["stock"] >= n), None)
         if best:
             p = pool[best["code"].upper()][0]
+            part_images.fill([p])
             line.part, line.part_code, line.match = p, p["code"], L.CHECK
             line.source = L.SRC_JLC
             line.note = _note(line.note, f"🔁 заміна: {p['code']} {p.get('mpn', '')} — перевірте")
@@ -546,6 +569,7 @@ def choose(line, code: str, user=None, remember=True, client=None) -> dict:
         p = found[0] if found else None
     if p is None:
         raise PartsError(f"{code}: такої деталі в JLCPCB немає.")
+    part_images.fill([p])
     line.part, line.part_code = p, p["code"]
     n = need(line)
     line.match = L.CHOSEN if (p.get("stock") or 0) >= n else L.LOW

@@ -818,6 +818,11 @@ def find(line, *, client=None, ai=False, user=None, hint=None, boards=None, repo
                        "description": line_text(line)[:200], "refs": (getattr(line, "refs", "") or "")[:80],
                        "position": getattr(line, "position", None)}}
     full = {norm(c["mouser_pn"]): pool[norm(c["mouser_pn"])][0] for c in shown}
+    if platform == "jlcpcb":                              # 🖼 фото JLCPCB — копія в Minerva (part_images)
+        from suppliers.services import bom, jlc_parts
+        jlc_parts.fill_images(list(full.values()))
+        for c in shown:
+            c["image"] = bom.image_url(full[norm(c["mouser_pn"])])
     cache.set(_key(line), {"result": result, "parts": full}, ALT_TTL)
     return result
 

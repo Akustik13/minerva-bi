@@ -68,12 +68,37 @@ def row_marks(line, cells, swap=None) -> list:
 PERIODS = [(30, "30 днів"), (60, "60 днів"), (90, "90 днів"), (180, "пів року"), (365, "рік"), (730, "2 роки")]
 
 
-def picture(line, part) -> dict:
-    """🖼 Фото позиції: деталь Mouser, інакше фото товару Minerva → {src, href, title} або {}."""
+def sort_values(line, part, row) -> dict:
+    """↕ Значення рядка оцінки для сортування таблиці (клік по заголовку колонки, «↕ Сортувати»): pos, refs, mpn,
+    qty (на 1 плату), stock (на складі платформи), unit (ціна за 1 шт першого ступеня), lead (строк, дн.), have
+    (наш склад), t0… (сума на кожен тираж). Чого немає (деталь не знайдена, без ціни, «не купувати») — без ключа:
+    такі рядки в кінці за будь-якого напрямку."""
+    part = part or {}
+    out = {"pos": line.position or 0, "refs": (line.refs or "")[:60],
+           "mpn": (line.mpn or line.description or "")[:60], "qty": str(line.qty_per or 0)}
+    if part.get("mouser_pn") and not line.skip:
+        out["stock"] = int(part.get("stock") or 0)
+        first = (part.get("breaks") or [None])[0]
+        unit = to_decimal(first[1]) if first else None
+        if unit is not None:
+            out["unit"] = str(unit)
+        if part.get("lead_days"):
+            out["lead"] = int(part["lead_days"])
+    if row.get("have") is not None:
+        out["have"] = str(row["have"])
+    for i, c in enumerate(row.get("cells") or []):
+        if c.get("total") is not None and c.get("state") != "skip":
+            out[f"t{i}"] = str(c["total"])
+    return out
+
+
+def picture(line, part, pname="Mouser") -> dict:
+    """🖼 Фото позиції: деталь платформи (Mouser / DigiKey; JLCPCB — копія в Minerva), інакше фото товару Minerva →
+    {src, href, title, ext} або {}."""
     src = bom.image_url(part)
     if src:
-        return {"src": src, "href": (part or {}).get("url") or src, "title": "Фото Mouser — відкрити деталь на Mouser",
-                "ext": True}
+        return {"src": src, "href": (part or {}).get("url") or src,
+                "title": f"Фото {pname} — відкрити деталь на {pname}", "ext": src.startswith("https://")}
     if line.product_id:
         from inventory import thumbs
         src = thumbs.thumb_url(line.product)
@@ -615,6 +640,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
         cur = data["currency"]
         rows = []
         mark_counts = dict.fromkeys(MARKS, 0)
+        from suppliers.services import platforms as _plats
+        pname = _plats.name(est.platform)
         for r in data["rows"]:
             ln, p = r["line"], r["part"]
             cells = []
@@ -628,11 +655,12 @@ class BomEstimateAdmin(admin.ModelAdmin):
             for m in marks:
                 mark_counts[m] += 1
             rows.append({"line": ln, "part": p, "cells": cells, "qty_per": qty_text(ln.qty_per), "swap": swap,
-                         "marks": " ".join(marks), "pic": picture(ln, p),
+                         "marks": " ".join(marks), "pic": picture(ln, p, pname),
                          "have": qty_text(r["have"]) if r["have"] is not None else None,
                          "breaks": [(b[0], unit_text(to_decimal(b[1]))) for b in (p.get("breaks") or [])[:8]],
                          "before": [{**b, "qty_t": qty_text(b["qty"]), "unit_t": unit_text(b["unit"])
                                      if b["unit"] is not None else ""} for b in before.get(ln.pk, [])],
+                         "sort": json.dumps(sort_values(ln, p, r), ensure_ascii=False),
                          "edit": json.dumps({"id": ln.pk, "mpn": ln.mpn, "manufacturer": ln.manufacturer,
                                              "description": ln.description, "qty_per": qty_text(ln.qty_per),
                                              "refs": ln.refs[:500]}, ensure_ascii=False)})
@@ -1182,6 +1210,9 @@ class BomEstimateAdmin(admin.ModelAdmin):
                 parts = client.search_keyword(q, limit=20)
         except MouserError as e:
             return JsonResponse({"error": str(e)}, status=502)
+        if platforms.clean(est.platform) == platforms.JLCPCB:     # 🖼 фото JLCPCB — копія в Minerva
+            from suppliers.services import jlc_parts
+            jlc_parts.fill_images(parts[:20])
         return JsonResponse({"parts": [{**bom._compact(p), "min": p["min"], "mult": p["mult"],
                                         "lead_time": p["lead_time"], "lead_days": p["lead_days"], "price_t": unit_text(to_decimal(
                                             p["breaks"][0][1])) if p["breaks"] else ""} for p in parts[:20]]})
