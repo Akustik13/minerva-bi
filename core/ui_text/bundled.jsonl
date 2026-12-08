@@ -435,6 +435,7 @@
 {"uk": "(переглянуто {0} листів Вхідних)", "en": "({0} Inbox emails checked)", "de": "({0} E-Mails im Posteingang geprüft)"}
 {"uk": "(перемикач, localStorage dv-mode): «🛒 Як бачить покупець» (v.buyer — картка, як на digikey.com) і «🔧 Усі поля»", "en": "(switch, localStorage dv-mode): “🛒 As the buyer sees it” (v.buyer — a card, like on digikey.com) and “🔧 All fields”", "de": "(Umschalter, localStorage dv-mode): „🛒 So sieht es der Käufer“ (v.buyer — eine Karte wie auf digikey.com) und „🔧 Alle Felder“"}
 {"uk": "(переносити нічого)", "en": "(nothing to move)", "de": "(nichts umzulagern)"}
+{"uk": "(перші {0} з {1})", "en": "(first {0} of {1})", "de": "(erste {0} von {1})"}
 {"uk": "(перші {0})", "en": "(first {0})", "de": "(erste {0})"}
 {"uk": "(повністю — get_order з номером і джерелом)", "en": "(in full — get_order with number and source)", "de": "(vollständig — get_order mit Nummer und Quelle)"}
 {"uk": "(повідомлень немає)", "en": "(no messages)", "de": "(keine Nachrichten)"}
@@ -662,6 +663,7 @@
 {"uk": ". Перевірте поля перед оформленням.", "en": ". Check the fields before booking.", "de": ". Felder vor der Buchung prüfen."}
 {"uk": ". Передбачає потреби складу", "en": ". Anticipates stock needs", "de": ". Sieht den Lagerbedarf voraus"}
 {"uk": ". Повторне натискання «Передати» оновлює те саме замовлення, повторне «Доставлено» з тією самою накладною", "en": ". Pressing “Transfer” again updates the same order; pressing “Delivered” again with the same delivery note", "de": ". Erneutes Klicken auf „Übergeben“ aktualisiert denselben Auftrag, erneutes „Geliefert“ mit demselben Lieferschein"}
+{"uk": ". Показано всі рядки", "en": ". All rows are shown", "de": ". Alle Zeilen werden angezeigt"}
 {"uk": ". Поля в Minerva вже є.", "en": ". The fields already exist in Minerva.", "de": ". Die Felder sind in Minerva bereits vorhanden."}
 {"uk": ". Порожні надбавка й добавка — як у «💲 Налаштуваннях цін DigiKey».", "en": ". If the percentage markup and the fixed add-on are empty, the “💲 DigiKey price settings” apply.", "de": ". Sind Aufschlag und Zuschlag leer, gelten die „💲 DigiKey-Preiseinstellungen“."}
 {"uk": ". Приклад", "en": ". Example", "de": ". Beispiel"}
@@ -3295,6 +3297,7 @@
 {"uk": "{0} · листів з інших гілок: {1}", "en": "{0} · emails from other threads: {1}", "de": "{0} · E-Mails aus anderen Verläufen: {1}"}
 {"uk": "{0} · надіслано {1} · {2}", "en": "{0} · sent {1} · {2}", "de": "{0} · gesendet {1} · {2}"}
 {"uk": "{0} · напр. {1}", "en": "{0} · e.g. {1}", "de": "{0} · z. B. {1}"}
+{"uk": "{0} · не купувати", "en": "{0} · do not buy", "de": "{0} · nicht kaufen"}
 {"uk": "{0} · незавершених: {1}", "en": "{0} · unfinished: {1}", "de": "{0} · nicht abgeschlossen: {1}"}
 {"uk": "{0} · непрочитаних {1}", "en": "{0} · {1} unread", "de": "{0} · {1} ungelesen"}
 {"uk": "{0} · нових {1}", "en": "{0} · {1} new", "de": "{0} · {1} neu"}
@@ -8195,6 +8198,7 @@
 {"uk": "За цей період ціни за 1 шт не змінювались (або історії змін ще немає).", "en": "In this period the price per 1 pc did not change (or there is no change history yet).", "de": "In diesem Zeitraum hat sich der Preis pro 1 Stk nicht geändert (oder es gibt noch keinen Änderungsverlauf)."}
 {"uk": "За цей період — жодного.", "en": "None in this period.", "de": "Keine in diesem Zeitraum."}
 {"uk": "За цим номером API знаходить позицію при оновленні й доставці (інакше — за артикулом).", "en": "The API uses this number to find the line when updating and on delivery (otherwise — by SKU).", "de": "Anhand dieser Nummer findet die API die Position bei Aktualisierung und Lieferung (sonst — anhand der Artikelnummer)."}
+{"uk": "За цими колонками буде", "en": "With these columns there will be", "de": "Mit diesen Spalten ergeben sich"}
 {"uk": "За часом Берліна.", "en": "Berlin time.", "de": "Berliner Zeit."}
 {"uk": "За часом Берліна. Розклад сервера сам надсилає брифінг у цей час (раз на день).", "en": "In Berlin time. The server schedule sends the briefing itself at this time (once a day).", "de": "In Berliner Zeit. Der Serverzeitplan sendet das Briefing zu dieser Zeit selbst (einmal täglich)."}
 {"uk": "За шаблоном ступенів магазину (знижки від ціни 1 шт.)", "en": "By the shop price break template (discounts from the 1 pc price)", "de": "Nach der Staffelpreis-Vorlage des Shops (Rabatte auf den Preis für 1 Stk.)"}
@@ -10503,6 +10507,7 @@
 {"uk": "Колонки з позначкою", "en": "Columns marked with", "de": "Spalten mit der Markierung"}
 {"uk": "Колонки з форматом «Name (код)» парсяться автоматично.", "en": "Columns in the “Name (code)” format are parsed automatically.", "de": "Spalten im Format „Name (Code)“ werden automatisch ausgewertet."}
 {"uk": "Колонки з числовим кодом в дужках", "en": "Columns with a numeric code in parentheses", "de": "Spalten mit einem numerischen Code in Klammern"}
+{"uk": "Колонки змінено — позиції порахуються за вибраними колонками, коли натиснете «Створити оцінку»; колонка «Буде» показує ще вгадане.", "en": "Columns changed — lines will be counted with the selected columns when you press «Create estimate»; the «Will be» column still shows the guess.", "de": "Spalten geändert — die Positionen werden mit den gewählten Spalten berechnet, wenn Sie «Kalkulation anlegen» klicken; die Spalte «Wird sein» zeigt noch die Vermutung."}
 {"uk": "Колонки списку", "en": "List columns", "de": "Listenspalten"}
 {"uk": "Колонки списку, поки панель відкрита", "en": "List columns while the panel is open", "de": "Listenspalten, solange das Panel geöffnet ist"}
 {"uk": "Колонки файлу (16 полів)", "en": "File columns (16 fields)", "de": "Spalten der Datei (16 Felder)"}
@@ -15309,6 +15314,7 @@
 {"uk": "Покажи прострочені дедлайни DigiKey", "en": "Show overdue DigiKey deadlines", "de": "Zeige überfällige DigiKey-Fristen"}
 {"uk": "Показано", "en": "Shown", "de": "Angezeigt"}
 {"uk": "Показано {0} з {1}", "en": "Showing {0} of {1}", "de": "{0} von {1} angezeigt"}
+{"uk": "Показано всі рядки", "en": "All rows are shown", "de": "Alle Zeilen werden angezeigt"}
 {"uk": "Показано для магазину", "en": "Shown for shop", "de": "Angezeigt für Shop"}
 {"uk": "Показано зі змінами на сторінці, які ще не збережено (кнопка «Зберегти» внизу).", "en": "Shown with changes on the page that are not saved yet (the «Save» button at the bottom).", "de": "Angezeigt mit noch nicht gespeicherten Änderungen auf der Seite (Schaltfläche „Speichern“ unten)."}
 {"uk": "Показано лише", "en": "Showing only", "de": "Nur angezeigt:"}
@@ -22553,6 +22559,7 @@
 {"uk": "до профілю", "en": "to profile", "de": "zum Profil"}
 {"uk": "до центів", "en": "to the cent", "de": "auf Cent"}
 {"uk": "до якого постачальника", "en": "to which supplier", "de": "zu welchem Lieferanten"}
+{"uk": "до № {0}", "en": "to no. {0}", "de": "zu Nr. {0}"}
 {"uk": "добавка", "en": "add-on", "de": "Zuschlag"}
 {"uk": "добре", "en": "fine", "de": "gut"}
 {"uk": "добу». Перегляд не рахується в ліміти й лічильники, не змінює «Останнє використання» й не пишеться в журнал API", "en": "day”. The preview does not count towards limits and counters, does not change “Last used” and is not written to the API log", "de": "Tag“. Die Vorschau zählt nicht zu Limits und Zählern, ändert „Zuletzt verwendet“ nicht und wird nicht im API-Protokoll gespeichert"}
@@ -23578,6 +23585,7 @@
 {"uk": "купували за {0} міс", "en": "bought over {0} mo", "de": "gekauft in {0} Mon."}
 {"uk": "купували: {0} {1} · {2} шт", "en": "bought: {0} {1} · {2} pcs", "de": "gekauft: {0} {1} · {2} Stk."}
 {"uk": "купувати", "en": "buy", "de": "kaufen"}
+{"uk": "купувати {0}", "en": "to buy {0}", "de": "zu kaufen {0}"}
 {"uk": "кур'єр", "en": "courier", "de": "Kurier"}
 {"uk": "курс", "en": "rate", "de": "Kurs"}
 {"uk": "курс 1 {0} = {1} {2} (", "en": "rate 1 {0} = {1} {2} (", "de": "Kurs 1 {0} = {1} {2} ("}
@@ -24254,6 +24262,7 @@
 {"uk": "не зроблено", "en": "not done", "de": "nicht erledigt"}
 {"uk": "не йде. Натисніть «🔍 Прочитати з DigiKey і перевірити» — Minerva візьме код поля з ваших товарів на DigiKey", "en": "is not sent. Click “🔍 Read from DigiKey and check” — Minerva will take the field code from your products on DigiKey", "de": "wird nicht gesendet. Klicken Sie auf „🔍 Von DigiKey lesen und prüfen“ — Minerva übernimmt den Feldcode aus Ihren Artikeln bei DigiKey"}
 {"uk": "не купувати", "en": "do not buy", "de": "nicht kaufen"}
+{"uk": "не купувати (DNP) {0}", "en": "not buying (DNP) {0}", "de": "nicht kaufen (DNP) {0}"}
 {"uk": "не купуємо", "en": "not buying", "de": "kaufen wir nicht"}
 {"uk": "не може увійти (неактивний або не співробітник)", "en": "cannot sign in (inactive or not an employee)", "de": "kann sich nicht anmelden (inaktiv oder kein Mitarbeiter)"}
 {"uk": "не можна відняти", "en": "cannot subtract", "de": "kann nicht abgezogen werden"}
@@ -25447,6 +25456,7 @@
 {"uk": "пропущено", "en": "skipped", "de": "übersprungen"}
 {"uk": "пропущено (відсутність) {0}", "en": "skipped (absence) {0}", "de": "übersprungen (Abwesenheit) {0}"}
 {"uk": "пропущено (розмір) {0}", "en": "skipped (size) {0}", "de": "übersprungen (Größe) {0}"}
+{"uk": "пропущено рядків: {0} (порожні, «Total», примітки)", "en": "rows skipped: {0} (empty, «Total», notes)", "de": "übersprungene Zeilen: {0} (leer, «Total», Hinweise)"}
 {"uk": "пропущено: {0}", "en": "skipped: {0}", "de": "übersprungen: {0}"}
 {"uk": "просили в ціні: {0}", "en": "asked to be included: {0}", "de": "im Preis angefragt: {0}"}
 {"uk": "просить доступ до Minerva від вашого імені", "en": "asks for access to Minerva on your behalf", "de": "bittet um Zugriff auf Minerva in Ihrem Namen"}
@@ -25730,6 +25740,7 @@
 {"uk": "рядки", "en": "rows", "de": "Zeilen"}
 {"uk": "рядків", "en": "lines", "de": "Positionen"}
 {"uk": "рядків (", "en": "rows (", "de": "Zeilen ("}
+{"uk": "рядків з тим самим MPN додано до позиції: {0}", "en": "rows with the same MPN added to a line: {0}", "de": "Zeilen mit derselben MPN zu einer Position addiert: {0}"}
 {"uk": "рядків замовлення немає", "en": "the order has no lines", "de": "keine Auftragszeilen vorhanden"}
 {"uk": "рядок", "en": "line", "de": "Zeile"}
 {"uk": "рядок {0}: «{1}» — кількість має бути цілою", "en": "line {0}: “{1}” — the quantity must be a whole number", "de": "Zeile {0}: „{1}“ — die Menge muss eine ganze Zahl sein"}

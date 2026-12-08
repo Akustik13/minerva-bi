@@ -47,7 +47,9 @@ related: inventory/purchases, inventory/suppliers, inventory/supplier-requests, 
    (виділіть у Excel і Ctrl+V) або **BOM товару Minerva** — артикул виробу з «Ключовими компонентами» чи
    «Збирається заздалегідь» ([складання](guide:inventory/assembly)). Тиражі — через кому, проєкт — за бажанням.
 2. **Що в якій колонці** — Minerva вгадує колонки за заголовками (Manufacturer Part Number, Mfr. #, MPN,
-   Manufacturer, Quantity, Designator, Description, Value, Mouser №, DNP…) і показує перші рядки. Перевірте
+   Manufacturer, Quantity, Designator, Description, Value, Mouser №, DNP…) і показує всі рядки файлу:
+   колонка «Буде» — що з кожного рядка вийде («№ 5», «↳ до № 2» — той самий MPN, «🚫 не купувати», «— пропущено»),
+   над таблицею — скільки буде позицій. Змінили колонку — порахується за новими при створенні. Перевірте
    головне: **MPN** і **кількість на плату**. Без кількості — рахується за позначеннями (R1, R2 → 2; C1-C4 → 4).
    Однакові MPN зводяться в одну позицію, рядки з **DNP** — «не купувати».
    Колонка **Fit / Fitted / Populate** (Yes / No / DNP) — так само: «No» чи «DNP» — не купувати.

@@ -191,9 +191,13 @@ def _refs_count(refs: str) -> int:
     return n
 
 
-def rows_to_lines(headers, rows, mapping: dict) -> list:
-    """→ [{mpn, manufacturer, qty_per, refs, description, mouser_hint, sku, skip, note}] (однакові MPN — разом)."""
+def rows_to_lines(headers, rows, mapping: dict, states: list | None = None) -> list:
+    """→ [{mpn, manufacturer, qty_per, refs, description, mouser_hint, sku, skip, note}] (однакові MPN — разом).
+    `states` (список) — для перегляду: на кожен рядок таблиці (вид, номер позиції): `line` — нова позиція, `merged` —
+    додано до позиції з тим самим MPN, `skip` — позиція «не купувати» (DNP / 0 шт), `ignored` — не позиція
+    (порожній, «Total», примітка)."""
     col = {f: int(i) for i, f in mapping.items() if f}
+    mark = states.append if states is not None else (lambda _x: None)
     dnp_inverted = "dnp" in col and any(w in _h(headers[col["dnp"]]) for w in (" populate", " fitted", " fit ",
                                                                                 " bestück", " bestueck"))
 
@@ -210,11 +214,14 @@ def rows_to_lines(headers, rows, mapping: dict) -> list:
             desc = f"{desc} {value}".strip()
         refs = get(row, "refs")
         if not (mpn or mouser or sku or desc or refs):
+            mark(("ignored", None))
             continue
         if mpn.lower() in ("mpn", "manufacturer part number") or (not mpn and not mouser and not sku and not refs):
             if not desc or desc.lower() in ("description", "comment"):
+                mark(("ignored", None))
                 continue
         if not (mpn or mouser or sku or desc) or (not mpn and not mouser and _TOTAL_RE.match(refs or desc)):
+            mark(("ignored", None))
             continue                                 # рядок «Total» / лише позначення — нічого купувати
         qty = _qty_value(get(row, "qty")) if "qty" in col else None
         if qty is None:
@@ -229,11 +236,13 @@ def rows_to_lines(headers, rows, mapping: dict) -> list:
             m["qty_per"] += qty
             if refs:
                 m["refs"] = f"{m['refs']}, {refs}".strip(", ")
+            mark(("merged", order.index(key) + 1))
             continue
         merged[key] = {"mpn": mpn[:120], "manufacturer": get(row, "manufacturer")[:120], "qty_per": qty,
                        "refs": refs, "description": desc[:300], "mouser_hint": mouser[:80], "sku": sku[:255],
                        "skip": skip or qty == 0, "note": "DNP — не ставиться" if skip else ""}
         order.append(key)
+        mark(("skip" if skip or qty == 0 else "line", len(order)))
     lines = [merged[k] for k in order]
     if len(lines) > MAX_LINES:
         raise BomError(f"У BOM {len(lines)} позицій — більше за {MAX_LINES}. Поділіть файл.")

@@ -459,6 +459,25 @@ class PagesTests(_Base):
         r = self.client.get(reverse("admin:suppliers_bomestimate_search", args=[est.pk]) + "?q=LM358")
         self.assertGreaterEqual(len(r.json()["parts"]), 3)
 
+    def test_preview_shows_every_row_and_what_it_becomes(self):
+        """Крок 2 — усі рядки (не перші 10) і що з кожного вийде; підсумок позицій."""
+        rows = "".join(f"C{i}\t1\tPART-{i:03d}\tYes\n" for i in range(1, 15))
+        text = ("Ref\tQty\tMPN\tFit\n" + rows + "C99\t1\tPART-001\tYes\n" + "R9\t1\tPART-DNP\tDNP\n"
+                + "Total\t16\t\t\n")
+        r = self.client.post(reverse("admin:suppliers_bomestimate_new"), {"name": "Big", "text": text, "boards": "1"})
+        table = r.context["table"]
+        self.assertEqual((table["count"], table["shown"]), (17, 17))
+        states = [x["state"] for x in table["rows"]]
+        self.assertEqual(states[0], ("line", 1))
+        self.assertEqual(states[14], ("merged", 1))                          # той самий MPN, що в рядку 1
+        self.assertEqual(states[15], ("skip", 15))                           # Fit = DNP
+        self.assertEqual(states[16], ("ignored", None))                      # «Total»
+        self.assertEqual(table["summary"], {"lines": 15, "buy": 14, "skip": 1, "merged": 1, "ignored": 1})
+        self.assertContains(r, "PART-014")                                    # 14-й рядок теж на сторінці
+        self.assertContains(r, "позицій: 15")
+        self.assertContains(r, "↳ до № 1")
+        self.assertContains(r, "— пропущено")
+
     def test_action_is_post_only_and_rights(self):
         est = bom.create(self.user, "x", [{"mpn": "LM358DR", "qty_per": 1}])
         url = reverse("admin:suppliers_bomestimate_action", args=[est.pk])

@@ -12,7 +12,16 @@
 <style>
   .bn-map td, .bn-map th { white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
   .bn-map select { font-size: 12px; max-width: 170px; }
-  .bn-map .bn-used { background: color-mix(in srgb, var(--primary, #79aec8) 12%, transparent); }
+  .bn-map th.bn-used { background-image: linear-gradient(color-mix(in srgb, var(--primary, #79aec8) 14%, transparent),
+                                                         color-mix(in srgb, var(--primary, #79aec8) 14%, transparent)); }
+  .bn-scroll { overflow: auto; max-height: 62vh; margin-top: 8px; border: 1px solid var(--hairline-color, #ccc); border-radius: 6px; }
+  .bn-map thead th { position: sticky; top: 0; z-index: 1; background-color: var(--darkened-bg, #f8f8f8); }
+  .bn-map .bn-st { font-size: 12px; }
+  .bn-map tr.bn-ignored td { opacity: .45; }
+  .bn-map tr.bn-skip td { text-decoration: line-through; opacity: .7; }
+  .bn-map tr.bn-skip td.bn-st { text-decoration: none; }
+  .bn-stale .bn-st { opacity: .35; }
+  .bn-sum { margin-top: 6px; }
 </style>
 <div class="spp">
   {% if not cfg.search_key %}
@@ -25,16 +34,36 @@
     <input type="hidden" name="stage" value="create"><input type="hidden" name="token" value="{{ table.token }}">
     <div class="spf-h">Крок 2 · Що в якій колонці <span class="spf-muted">— {{ table.name }} · рядків: {{ table.count }}</span></div>
     <div class="spf-muted">Minerva вгадала колонки за заголовками. Перевірте головне: <b>MPN</b> (артикул виробника) і <b>кількість на плату</b>. Без кількості — рахується за позначеннями (R1, R2 → 2), інакше 1. Однакові MPN зводяться в одну позицію.</div>
-    <div style="overflow:auto; margin-top:8px">
-      <table class="spf-table bn-map">
-        <thead><tr>{% for c in table.cols %}<th class="{% if c.field %}bn-used{% endif %}">
+    {% if table.summary %}
+    <div class="bn-sum" id="bn-sum">📋 За цими колонками буде <b>позицій: {{ table.summary.lines }}</b>
+      — купувати {{ table.summary.buy }}{% if table.summary.skip %} · 🚫 не купувати (DNP) {{ table.summary.skip }}{% endif %}{% if table.summary.merged %} · ↳ рядків з тим самим MPN додано до позиції: {{ table.summary.merged }}{% endif %}{% if table.summary.ignored %} · пропущено рядків: {{ table.summary.ignored }} (порожні, «Total», примітки){% endif %}.
+      Показано всі рядки{% if table.shown < table.count %} (перші {{ table.shown }} з {{ table.count }}){% endif %}.</div>
+    <div class="bn-sum spf-muted" id="bn-stale" hidden>✏️ Колонки змінено — позиції порахуються за вибраними колонками, коли натиснете «Створити оцінку»; колонка «Буде» показує ще вгадане.</div>
+    {% endif %}
+    <div class="bn-scroll">
+      <table class="spf-table bn-map" id="bn-map">
+        <thead><tr><th>Буде</th>{% for c in table.cols %}<th class="{% if c.field %}bn-used{% endif %}">
           <select name="col_{{ c.i }}" aria-label="{{ c.head }}">
             <option value="">— не брати —</option>
             {% for f, label in table.fields %}<option value="{{ f }}" {% if f == c.field %}selected{% endif %}>{{ label }}</option>{% endfor %}
           </select><br><span class="spf-muted" translate="no">{{ c.head|default:"—" }}</span></th>{% endfor %}</tr></thead>
-        <tbody translate="no">{% for r in table.rows %}<tr>{% for v in r %}<td title="{{ v }}">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        <tbody>{% for r in table.rows %}{% with k=r.state.0 n=r.state.1 %}<tr class="{% if k == 'ignored' %}bn-ignored{% elif k == 'skip' %}bn-skip{% endif %}">
+          <td class="bn-st">{% if k == 'line' %}№ {{ n }}{% elif k == 'merged' %}↳ до № {{ n }}{% elif k == 'skip' %}🚫 № {{ n }} · не купувати{% elif k == 'ignored' %}— пропущено{% endif %}</td>
+          {% for v in r.cells %}<td title="{{ v }}" translate="no">{{ v }}</td>{% endfor %}</tr>{% endwith %}{% endfor %}</tbody>
       </table>
     </div>
+    <script>
+      (function () {
+        var t = document.getElementById("bn-map"), stale = document.getElementById("bn-stale");
+        if (!t) return;
+        t.addEventListener("change", function (e) {
+          if (e.target.tagName !== "SELECT") return;
+          t.classList.add("bn-stale");
+          if (stale) stale.hidden = false;
+          e.target.closest("th").classList.toggle("bn-used", !!e.target.value);
+        });
+      })();
+    </script>
     <div class="spf-row">
       <button type="submit" class="default">🧮 Створити оцінку й знайти на Mouser</button>
       <a href="{% url 'admin:suppliers_bomestimate_new' %}">← Інший файл</a>

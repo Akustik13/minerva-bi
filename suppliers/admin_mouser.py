@@ -227,6 +227,32 @@ def _project(value):
     return Project.objects.filter(code__iexact=value).first()
 
 
+PREVIEW_MAX = 500                       # рядків у перегляді кроку 2 (більше позицій BOM і не приймає — bom.MAX_LINES)
+
+
+def _preview(token, name, headers, rows) -> dict:
+    """Крок 2: усі рядки таблиці (до PREVIEW_MAX) і що з кожного вийде за вгаданими колонками — позиція N, додано до
+    позиції N (той самий MPN), «не купувати» (DNP), пропущено (порожній, «Total», примітка); підсумок позицій."""
+    guessed = bom.guess(headers)
+    states = []
+    try:
+        lines = bom.rows_to_lines(headers, rows, guessed, states=states)
+    except bom.BomError:
+        lines, states = None, []
+    shown = rows[:PREVIEW_MAX]
+    out_rows = [{"cells": r, "state": states[i] if i < len(states) else None} for i, r in enumerate(shown)]
+    summary = None
+    if lines is not None:
+        summary = {"lines": len(lines), "buy": sum(1 for x in lines if not x["skip"]),
+                   "skip": sum(1 for x in lines if x["skip"]),
+                   "merged": sum(1 for s in states if s[0] == "merged"),
+                   "ignored": sum(1 for s in states if s[0] == "ignored")}
+    return {"token": token, "name": name, "rows": out_rows, "count": len(rows), "shown": len(shown),
+            "summary": summary,
+            "cols": [{"i": i, "head": h, "field": guessed.get(i, "")} for i, h in enumerate(headers)],
+            "fields": [(f, bom.FIELD_LABELS[f]) for f in bom.FIELDS]}
+
+
 @admin.register(BomEstimate)
 class BomEstimateAdmin(admin.ModelAdmin):
     list_display = ("name_col", "source", "lines_col", "status", "totals_col", "cart_col", "po_col", "owner",
@@ -363,10 +389,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
                     cache.set(f"bom-table:{request.user.pk}:{token}", {
                         "headers": headers, "rows": rows, "name": name, "source": source,
                         "source_name": source_name, "boards": cd["boards"], "project": cd["project"]}, TABLE_TTL)
-                    guessed = bom.guess(headers)
-                    table = {"token": token, "name": name, "rows": rows[:10], "count": len(rows),
-                             "cols": [{"i": i, "head": h, "field": guessed.get(i, "")} for i, h in enumerate(headers)],
-                             "fields": [(f, bom.FIELD_LABELS[f]) for f in bom.FIELDS]}
+                    table = _preview(token, name, headers, rows)
         return TemplateResponse(request, "admin/suppliers/bom_new.html", self._ctx(
             request, "🧮 Нова оцінка BOM", form=form, table=table))
 
