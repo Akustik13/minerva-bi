@@ -42,6 +42,22 @@ from suppliers.services.mouser import MouserError, norm, to_decimal
 
 TABLE_TTL = 3600
 STATE_ICONS = {"ok": "✅", "short": "⚠️", "stock": "📦", "none": "✗", "no_price": "❔", "skip": "—"}
+MARKS = ("short", "chosen", "break", "stock")     # фільтри за значками над таблицею (row_marks)
+
+
+def row_marks(line, cells) -> list:
+    """Значки рядка для фільтрів: ⚠️ short — на якийсь тираж на складі Mouser менше, ніж купити; ✋ chosen —
+    деталь вибрала людина; 💡 break — купуємо більше за вигіднішим ступенем ціни; 📦 stock — частина з нашого складу."""
+    out = []
+    if any(c.get("state") == "short" for c in cells):
+        out.append("short")
+    if line.match == BomLine.CHOSEN:
+        out.append("chosen")
+    if any(c.get("note") and c.get("state") in ("ok", "short") for c in cells):
+        out.append("break")
+    if any(c.get("state") == "stock" or c.get("from_stock") for c in cells):
+        out.append("stock")
+    return out
 PERIODS = [(30, "30 днів"), (60, "60 днів"), (90, "90 днів"), (180, "пів року"), (365, "рік"), (730, "2 роки")]
 
 
@@ -417,6 +433,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
         before = bom.bought_before([r["line"] for r in data["rows"]])
         cur = data["currency"]
         rows = []
+        mark_counts = dict.fromkeys(MARKS, 0)
         for r in data["rows"]:
             ln, p = r["line"], r["part"]
             cells = []
@@ -425,7 +442,11 @@ class BomEstimateAdmin(admin.ModelAdmin):
                               "qty_t": qty_text(c["qty"]) if c.get("qty") else "",
                               "unit_t": unit_text(c.get("unit")) if c.get("unit") is not None else "",
                               "total_t": num(c.get("total")) if c.get("total") is not None else ""})
+            marks = row_marks(ln, r["cells"])
+            for m in marks:
+                mark_counts[m] += 1
             rows.append({"line": ln, "part": p, "cells": cells, "qty_per": qty_text(ln.qty_per),
+                         "marks": " ".join(marks),
                          "have": qty_text(r["have"]) if r["have"] is not None else None,
                          "breaks": [(b[0], unit_text(to_decimal(b[1]))) for b in (p.get("breaks") or [])[:8]],
                          "before": [{**b, "qty_t": qty_text(b["qty"]), "unit_t": unit_text(b["unit"])
@@ -447,7 +468,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
             has_search_key=bool(MouserSettings.get().search_key), has_order_key=bool(MouserSettings.get().order_key),
             can_po=request.user.has_perm("inventory.add_purchaseorder"), ai_ready=mouser_alt.ai_ready(),
             alt_targets=len(mouser_alt.targets(est)), alt_max=mouser_alt.LINES_MAX,
-            cols=bom_columns.ui(request.user),
+            cols=bom_columns.ui(request.user), marks=mark_counts,
             mail_langs=[(c, bom_mail.LANG_NAMES[c]) for c in bom_mail.LANGS]))
 
     def job_view(self, request, pk, job_id):

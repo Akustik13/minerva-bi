@@ -18,6 +18,9 @@
   .bw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
   .bw-chip { border: 1px solid var(--border-strong, #ccc); border-radius: 12px; padding: 1px 9px; font-size: 12px; cursor: pointer; background: transparent; color: inherit; }
   .bw-chip.on { background: var(--primary, #79aec8); color: #fff; border-color: transparent; }
+  .bw-legend { margin: 6px 0 0; font-size: 12px; }
+  .bw-legend summary { cursor: pointer; color: var(--link-fg, #447e9b); }
+  .bw-legend ul { margin: 6px 0; padding-left: 18px; } .bw-legend li { margin: 2px 0; }
   .bw-t { border-collapse: collapse; width: 100%; font-size: 12.5px; }
   .bw-t th { position: sticky; top: 0; background: var(--body-bg, #fff); z-index: 1; text-align: left; font-weight: 600; border-bottom: 2px solid var(--border-strong, #ccc); padding: 5px 6px; }
   .bw-t td { border-bottom: 1px solid var(--hairline-color, #e5e5e5); padding: 5px 6px; vertical-align: top; }
@@ -100,7 +103,30 @@
       {% if counts.none %}<button type="button" class="bw-chip" data-f="none">✗ Не знайдено {{ counts.none }}</button>{% endif %}
       {% if counts.obsolete %}<button type="button" class="bw-chip" data-f="obsolete">⛔ Застарілі {{ counts.obsolete }}</button>{% endif %}
       {% if counts.skipped %}<button type="button" class="bw-chip" data-f="skip">— Не купувати {{ counts.skipped }}</button>{% endif %}
+      {% if marks.short %}<button type="button" class="bw-chip" data-f="short" title="На складі Mouser менше, ніж треба хоча б на один тираж — решта прийде за строком поставки">⚠️ Мало на складі Mouser {{ marks.short }}</button>{% endif %}
+      {% if marks.chosen %}<button type="button" class="bw-chip" data-f="chosen" title="Деталь вибрала людина — Minerva запам’ятала вибір для цього MPN">✋ Вибрано вручну {{ marks.chosen }}</button>{% endif %}
+      {% if marks.break %}<button type="button" class="bw-chip" data-f="break" title="Купуємо більше, бо за наступним ступенем ціни це дешевше або так само">💡 Ступінь ціни {{ marks.break }}</button>{% endif %}
+      {% if marks.stock %}<button type="button" class="bw-chip" data-f="stock" title="Частину або все беремо з нашого складу Minerva">📦 З нашого складу {{ marks.stock }}</button>{% endif %}
     </div>
+    <details class="bw-legend" id="bw-legend">
+      <summary>ℹ️ Що означають значки</summary>
+      <ul>
+        <li><b>✅</b> — на складі Mouser вистачає на цей тираж.</li>
+        <li><b>⚠️</b> — на складі Mouser менше, ніж треба купити на цей тираж: решту Mouser довезе за строком
+          поставки (дн. — біля деталі). У підсумку тиражу — «мало на складі Mouser: N · строк до … дн.».</li>
+        <li><b>✋</b> — деталь вибрала людина (з «інші варіанти», 🔎 або 🔁). Minerva запам’ятала вибір для цього MPN
+          і в наступних оцінках візьме його сама.</li>
+        <li><b>❔</b> — біля деталі: кілька схожих деталей, Minerva не певна — перевірте й виберіть ✋; у колонці тиражу:
+          Mouser не дав ціни.</li>
+        <li><b>💡 ступінь ціни</b> — купуємо більше, ніж треба, бо за наступним ступенем ціни це дешевше або так само
+          (наведіть мишку — скільки й за скільки). Вимкнути — «💡 Брати вигідніший ступінь ціни» в «⚙️ Як рахувати».</li>
+        <li><b>📦</b> — частину або все беремо з нашого складу Minerva (галочка «Враховувати наш склад»).</li>
+        <li><b>⛔</b> — деталь застаріла або знята з виробництва — «🔁 Знайти заміну».</li>
+        <li><b>✗</b> — не знайдено на Mouser — «🔁 Знайти заміну» або 🔎; у суми не входить.</li>
+        <li><b>—</b> — не купуємо (🚫: DNP, не ставиться або є своє).</li>
+      </ul>
+      <div class="spf-muted">Фільтри вгорі показують лише рядки з цим значком; ще раз «Усі» — усі рядки.</div>
+    </details>
     <div class="spf-row">
       {% if can_change %}
       <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline">{% csrf_token %}
@@ -152,7 +178,7 @@
       </tr></thead>
       <tbody>
       {% for r in rows %}{% with ln=r.line p=r.part %}
-      <tr id="l{{ ln.pk }}" class="{% if ln.skip %}bw-skip{% endif %}" data-label="{{ ln.position }}{% if ln.refs %} · {{ ln.refs|truncatechars:40 }}{% endif %}" data-what="{{ ln.mpn }}{% if ln.manufacturer %} · {{ ln.manufacturer }}{% endif %}{% if ln.description %} · {{ ln.description|truncatechars:90 }}{% endif %}" data-f="{% if ln.skip %}skip{% elif ln.match == 'exact' or ln.match == 'chosen' %}ok{% elif ln.match == 'several' %}several{% else %}none{% endif %}{% if p.obsolete %} obsolete{% endif %}">
+      <tr id="l{{ ln.pk }}" class="{% if ln.skip %}bw-skip{% endif %}" data-label="{{ ln.position }}{% if ln.refs %} · {{ ln.refs|truncatechars:40 }}{% endif %}" data-what="{{ ln.mpn }}{% if ln.manufacturer %} · {{ ln.manufacturer }}{% endif %}{% if ln.description %} · {{ ln.description|truncatechars:90 }}{% endif %}" data-f="{% if ln.skip %}skip{% elif ln.match == 'exact' or ln.match == 'chosen' %}ok{% elif ln.match == 'several' %}several{% else %}none{% endif %}{% if p.obsolete %} obsolete{% endif %}{% if r.marks %} {{ r.marks }}{% endif %}">
         <td>{{ ln.position }}</td>
         <td><span class="bw-refs" title="{{ ln.refs }}" translate="no">{{ ln.refs|default:"—" }}</span></td>
         <td><span class="bw-mpn" translate="no">{{ ln.mpn|default:"—" }}</span>{% if ln.manufacturer %} <span class="bw-small" translate="no">{{ ln.manufacturer }}</span>{% endif %}

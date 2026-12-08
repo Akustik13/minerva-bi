@@ -209,7 +209,7 @@ class AltTests(_Base):
     def test_find_all_proposes_and_take_remembers(self):
         self.client.force_login(self.user)
         work = self.client.get(reverse("admin:suppliers_bomestimate_work", args=[self.est.pk]))
-        self.assertContains(work, "🔁 Знайти заміну", count=2)                 # обидві «✗ не знайдено»
+        self.assertContains(work, "🔁 Знайти заміну</button>", count=2)                 # обидві «✗ не знайдено»
         self.assertContains(work, "🔁 Знайти заміни (2)")
         url = reverse("admin:suppliers_bomestimate_action", args=[self.est.pk])
         r = self.client.post(url, {"do": "alt_all", "propose": "on"})
