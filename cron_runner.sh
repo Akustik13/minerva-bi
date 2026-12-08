@@ -127,6 +127,7 @@ while true; do
   python manage.py worktime_reports --if-due 2>&1 || true
   python manage.py worktime_mail_time --if-due 2>&1 || true
   python manage.py calendar_sync --if-due 2>&1 || true
+  python manage.py mouser_orders --if-due 2>&1 || true    # замовлення Mouser -> закупівлі (якщо увімкнено)
 
   # ── Email синхронізація — кожні EMAIL_SYNC_INTERVAL секунд ──
   if [ $((NOW - LAST_EMAIL_SYNC)) -ge "$EMAIL_SYNC_INTERVAL" ]; then

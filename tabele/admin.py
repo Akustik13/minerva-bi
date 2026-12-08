@@ -75,7 +75,7 @@ def _get_app_list(self, request, app_label=None):
         'worktime':        ['workday', 'danteproject', 'workreport', 'danteuser', 'booking', 'dantesettings'],
         'email_assistant': ['emailaccount', 'emailsettings', 'mailcategory', 'emailmessage', 'emailthread'],
         'agent':           ['agenttask', 'agentschedule', 'agentrule', 'agentrun'],
-        'suppliers':       ['supplierrequest', 'suppliercategory'],
+        'suppliers':       ['supplierrequest', 'suppliercategory', 'bomestimate', 'mousersettings'],
         'sales': ['salesorder', 'salesorderline', 'salessource', 'salescategory', 'salessettings',
                   'invoicesettings'],
         'inventory': ['product', 'productcategory', 'productalias', 'location',

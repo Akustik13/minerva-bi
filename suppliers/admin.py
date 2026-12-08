@@ -1095,3 +1095,5 @@ class SupplierRequestAdmin(admin.ModelAdmin):
         except rfq.RFQError as e:
             self.message_user(request, f"⚠️ {e}", messages.ERROR)
         return redirect(back)
+
+from suppliers import admin_mouser  # noqa: E402,F401 — 🧮 оцінка BOM, замовлення й підключення Mouser

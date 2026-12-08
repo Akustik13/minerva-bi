@@ -1,0 +1,91 @@
+{% extends "admin/base_site.html" %}
+{# 📜 Замовлення Mouser → закупівлі — suppliers/admin_mouser.py orders_view, логіка suppliers/services/mouser_orders.py #}
+{% block title %}{{ title }} | Minerva{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Домівка</a> &rsaquo;
+  <a href="{{ list_url }}">Оцінки BOM</a> &rsaquo; {{ title }}
+</div>
+{% endblock %}
+{% block content %}
+{% include "admin/suppliers/_styles.html" %}
+<style>
+  .mo-t td, .mo-t th { white-space: nowrap; }
+  .mo-det td { background: color-mix(in srgb, var(--primary, #79aec8) 6%, transparent); white-space: normal; }
+  .mo-small { font-size: 11px; color: var(--text-muted, #888); }
+</style>
+<div class="spp">
+  <div class="spf-card">
+    <div class="spf-h">📜 Замовлення Mouser</div>
+    <div class="spf-muted">Що ви вже замовляли на Mouser (історія з Cart / Order API). Кожне замовлення стає <b>закупівлею (PO)</b> у Minerva: позиції з цінами, товари Minerva (за Customer PN і MPN), трек-номери → «📥 До нас», далі — як усі закупівлі: «Очікується» на складі, отримання, історія постачальника.
+      {% if cfg.orders_auto %}Автоматично кожні {{ cfg.orders_interval_hours }} год{% if cfg.orders_result %} · {{ cfg.orders_result }}{% endif %}.{% else %}Автоматичний імпорт вимкнено — увімкніть у «🔌 Підключення Mouser».{% endif %}</div>
+    <form method="get" class="spf-row">
+      Період: <select name="days" onchange="this.form.submit()">{% for d, label in periods %}<option value="{{ d }}" {% if d == days %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <a href="?days={{ days }}&fresh=1">🔄 Оновити з Mouser</a>
+      · <a href="{{ po_list }}">🗒️ Усі закупівлі Mouser</a>
+      {% if supplier %} · <a href="{% url 'admin:inventory_supplier_change' supplier.pk %}" translate="no">🏭 {{ supplier.name }}</a>{% endif %}
+    </form>
+  </div>
+  {% if not has_order_key %}
+  <div class="spf-card spf-warn">⚠️ Немає ключа Mouser Cart / Order API — історію замовлень не прочитати. Ключ вписує адміністратор у «🔌 Підключення Mouser».</div>
+  {% elif error %}
+  <div class="spf-card spf-bad">⚠️ {{ error }}</div>
+  {% else %}
+  <form method="post" class="spf-card" style="overflow:auto">{% csrf_token %}
+    <input type="hidden" name="days" value="{{ days }}">
+    <table class="spf-table mo-t" id="mo-t">
+      <thead><tr>{% if can_import %}<th><input type="checkbox" id="mo-all" aria-label="Усі"></th>{% endif %}<th>Дата</th><th>Web №</th><th>Sales Order №</th><th>PO Number</th><th>Хто</th><th>Стан у Mouser</th><th>Закупівля Minerva</th><th></th></tr></thead>
+      <tbody>
+      {% for o in rows %}
+      <tr>
+        {% if can_import %}<td><input type="checkbox" name="order" value="{{ o.web|default:o.sales }}"></td>{% endif %}
+        <td>{{ o.date }}</td><td translate="no">{{ o.web|default:"—" }}</td><td translate="no">{{ o.sales|default:"—" }}</td>
+        <td translate="no">{{ o.po_number|default:"—" }}</td><td translate="no">{{ o.buyer|default:"—" }}</td>
+        <td>{% if o.cancelled %}<span class="spf-bad">{{ o.status }}</span>{% else %}{{ o.status|default:"—" }}{% endif %}</td>
+        <td>{% if o.po %}<a href="{% url 'admin:inventory_purchaseorder_change' o.po.pk %}">{{ o.po }}</a> <span class="mo-small">{{ o.po.get_status_display }}</span>
+          {% elif o.draft %}<span class="mo-small">чернетка</span> <a href="{% url 'admin:inventory_purchaseorder_change' o.draft.pk %}">{{ o.draft }}</a> <span class="mo-small">— прив’яжеться при імпорті</span>
+          {% else %}<span class="mo-small">ще немає</span>{% endif %}</td>
+        <td><button type="button" class="mo-show" data-web="{{ o.web }}" data-sales="{{ o.sales }}">👁 Що в замовленні</button></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="spf-muted">За {{ days }} днів замовлень Mouser немає.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if can_import and rows %}
+    <div class="spf-row">
+      <button type="submit" name="which" value="selected" class="default">📥 Вибрані → закупівлі</button>
+      <button type="submit" name="which" value="all" onclick="return confirm('Імпортувати всі {{ rows|length }} замовлень за період у закупівлі? Наявні оновляться, дублів не буде.')">📥 Усі за період → закупівлі</button>
+      <span class="spf-muted">Повтор нічого не дублює — оновлює ту саму закупівлю.</span>
+    </div>
+    {% endif %}
+  </form>
+  {% endif %}
+</div>
+<script>
+(function(){
+  var all = document.getElementById('mo-all');
+  if (all) all.addEventListener('change', function(){ document.querySelectorAll('#mo-t [name=order]').forEach(function(c){ c.checked = all.checked; }); });
+  function esc(s){ var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  document.querySelectorAll('.mo-show').forEach(function(b){
+    b.addEventListener('click', function(){
+      var tr = b.closest('tr'), next = tr.nextElementSibling;
+      if (next && next.classList.contains('mo-det')) { next.remove(); return; }
+      var det = document.createElement('tr'); det.className = 'mo-det';
+      det.innerHTML = '<td colspan="9">⏳ …</td>'; tr.after(det);
+      fetch('{% url "admin:suppliers_bomestimate_order_detail" %}?web=' + encodeURIComponent(b.dataset.web) + '&sales=' + encodeURIComponent(b.dataset.sales), {credentials: 'same-origin'})
+        .then(function(r){ return r.json(); }).then(function(d){
+          if (d.error) { det.firstChild.textContent = '⚠️ ' + d.error; return; }
+          var h = '<table class="spf-table"><tr><th>Mouser №</th><th>MPN</th><th>Виробник</th><th>Customer PN</th><th>К-сть</th><th>Ціна</th><th>Сума</th><th>Інвойс</th></tr>';
+          (d.lines || []).forEach(function(l){
+            h += '<tr><td translate="no">' + esc(l.mouser_pn) + '</td><td translate="no">' + esc(l.mpn) + '</td><td translate="no">' + esc(l.manufacturer) + '</td><td translate="no">' + esc(l.customer_pn) + '</td><td>' + esc(l.qty) + '</td><td>' + esc(l.unit_t) + '</td><td>' + esc(l.total_t) + '</td><td class="mo-small">' + esc((l.invoiced || []).join(', ')) + '</td></tr>';
+          });
+          h += '</table><div class="mo-small">Разом ' + esc(d.total_t) + ' ' + esc(d.currency) + (d.shipping ? ' · доставка: ' + esc(d.shipping) : '') + '</div>';
+          (d.tracking || []).forEach(function(t){ h += '<div class="mo-small">📦 ' + esc(t.number) + (t.link && /^https?:/.test(t.link) ? ' · <a href="' + esc(t.link) + '" target="_blank" rel="noopener">' + 'трекінг ↗' + '</a>' : '') + '</div>'; });
+          det.firstChild.innerHTML = h;
+        }).catch(function(){ det.firstChild.textContent = '⚠️ Немає відповіді'; });
+    });
+  });
+})();
+</script>
+{% endblock %}

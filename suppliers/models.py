@@ -517,3 +517,154 @@ class SupplierReplyFile(models.Model):
 
     def __str__(self):
         return self.name
+
+
+# ── 🧮 Оцінка BOM і Mouser (suppliers/services/mouser.py — API, bom.py — оцінка, mouser_cart.py — кошик,
+#    mouser_orders.py — замовлення Mouser → закупівлі) ─────────────────────────────────────────────────────────────
+
+class MouserSettings(models.Model):
+    """🔌 Підключення Mouser — синглтон (pk = 1). Ключі Search API і Cart / Order API — різні (My Mouser → APIs)."""
+    search_key = models.CharField("Ключ Search API", max_length=100, blank=True, default="",
+                                  help_text="Пошук деталей, ціни, склад. My Mouser → APIs → Search API.")
+    order_key = models.CharField("Ключ Cart / Order API", max_length=100, blank=True, default="",
+                                 help_text="Кошик і історія замовлень. My Mouser → APIs → Order API.")
+    country_code = models.CharField("Країна (ISO 2)", max_length=2, default="DE",
+                                    help_text="Ціни й наявність — як для цієї країни (DE — mouser.de).")
+    currency_code = models.CharField("Валюта", max_length=3, default="EUR")
+    site = models.CharField("Сайт Mouser", max_length=60, default="www.mouser.de",
+                            help_text="Для посилань на деталі, кошик і замовлення.")
+    cart_url = models.CharField(
+        "Адреса кошика на сайті", max_length=300, default="https://www.mouser.de/Cart/",
+        help_text="Кошик, створений через API, належить акаунту ключа Cart / Order: відкрийте сайт Mouser під цим "
+                  "акаунтом. {cart_key} у адресі — номер кошика, якщо ваш сайт Mouser приймає його в посиланні.")
+    spare_pct = models.PositiveSmallIntegerField(
+        "Запас на втрати, %", default=0, help_text="Додається до потреби кожної позиції нових оцінок BOM.")
+    use_stock = models.BooleanField(
+        "Враховувати наш склад", default=True,
+        help_text="Позиція, що є товаром Minerva: купується лише те, чого бракує (вільне на складі).")
+    optimize_breaks = models.BooleanField(
+        "Брати вигідніший ступінь ціни", default=True,
+        help_text="Якщо більша кількість за ступенем коштує не дорожче — купується вона (90 шт → 100 шт дешевше).")
+    orders_auto = models.BooleanField(
+        "Замовлення Mouser → закупівлі автоматично", default=False,
+        help_text="Cron раз на кілька годин забирає історію замовлень Mouser і створює / оновлює закупівлі (PO).")
+    orders_interval_hours = models.PositiveSmallIntegerField("Як часто, годин", default=6)
+    orders_days = models.PositiveSmallIntegerField(
+        "Історія за днів", default=60, help_text="Скільки днів назад дивитись в історію замовлень Mouser.")
+    orders_synced_at = models.DateTimeField("Востаннє забрано замовлення", null=True, blank=True)
+    orders_result = models.CharField("Результат", max_length=500, blank=True, default="")
+    supplier = models.ForeignKey("inventory.Supplier", null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="+", verbose_name="Картка постачальника Mouser",
+                                 help_text="Порожньо — знайдеться за назвою «Mouser» або створиться сама.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "🔌 Підключення Mouser"
+        verbose_name_plural = "🔌 Підключення Mouser"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def __str__(self):
+        return "Підключення Mouser"
+
+
+class BomEstimate(models.Model):
+    """🧮 Оцінка BOM: позиції (MPN, кількість на плату) → деталі Mouser, ціни для кількох тиражів, кошик Mouser."""
+    SRC_FILE, SRC_PASTE, SRC_PRODUCT, SRC_AGENT = "file", "paste", "product", "agent"
+    SOURCES = [(SRC_FILE, "📄 Файл"), (SRC_PASTE, "📋 Вставлено"), (SRC_PRODUCT, "🔩 BOM товару"),
+               (SRC_AGENT, "🤖 Агент")]
+    NEW, PRICING, PRICED, ERROR = "new", "pricing", "priced", "error"
+    STATUSES = [(NEW, "Нова"), (PRICING, "⏳ Рахується"), (PRICED, "✓ Пораховано"), (ERROR, "⚠️ Помилка")]
+
+    name = models.CharField("Назва", max_length=200)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                              related_name="+", verbose_name="Хто створив")
+    source = models.CharField("Звідки", max_length=10, choices=SOURCES, default=SRC_FILE)
+    source_name = models.CharField("Файл / товар", max_length=255, blank=True, default="")
+    product = models.ForeignKey("inventory.Product", null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="+", verbose_name="Виріб (BOM товару)")
+    project = models.ForeignKey("projects.Project", null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="bom_estimates", verbose_name="Проєкт")
+    boards = models.CharField("Тиражі (плат / виробів)", max_length=100, default="1, 10, 100",
+                              help_text="Через кому: для кожної кількості — своя ціна й сума.")
+    spare_pct = models.PositiveSmallIntegerField("Запас на втрати, %", default=0)
+    use_stock = models.BooleanField("Враховувати наш склад", default=True)
+    optimize_breaks = models.BooleanField("Брати вигідніший ступінь ціни", default=True)
+    currency = models.CharField("Валюта", max_length=3, blank=True, default="")
+    status = models.CharField("Стан", max_length=10, choices=STATUSES, default=NEW)
+    priced_at = models.DateTimeField("Пораховано", null=True, blank=True)
+    summary = models.JSONField("Підсумок", default=dict, blank=True)
+    error = models.CharField("Помилка", max_length=500, blank=True, default="")
+    cart_key = models.CharField("Кошик Mouser", max_length=40, blank=True, default="")
+    cart_boards = models.PositiveIntegerField("Кошик на тираж", null=True, blank=True)
+    cart = models.JSONField("Кошик (як відповів Mouser)", default=dict, blank=True)
+    cart_at = models.DateTimeField("Кошик оновлено", null=True, blank=True)
+    purchase_order = models.ForeignKey("inventory.PurchaseOrder", null=True, blank=True, on_delete=models.SET_NULL,
+                                       related_name="bom_estimates", verbose_name="Закупівля")
+    notes = models.TextField("Примітки", blank=True, default="")
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "🧮 Оцінка BOM"
+        verbose_name_plural = "🧮 Оцінки BOM (Mouser)"
+
+    def __str__(self):
+        return self.name
+
+
+class BomLine(models.Model):
+    """Позиція BOM: що (MPN / виробник / опис), скільки на плату, яка деталь Mouser і що про неї відомо."""
+    PENDING, EXACT, CHOSEN, SEVERAL, NONE, ERROR = "", "exact", "chosen", "several", "none", "error"
+    MATCHES = [(PENDING, "—"), (EXACT, "✓ Знайдено"), (CHOSEN, "✋ Вибрано"), (SEVERAL, "❔ Кілька варіантів"),
+               (NONE, "✗ Не знайдено"), (ERROR, "⚠️ Помилка")]
+
+    estimate = models.ForeignKey(BomEstimate, on_delete=models.CASCADE, related_name="lines")
+    position = models.PositiveIntegerField("№", default=0)
+    refs = models.TextField("Позначення (R1, C2…)", blank=True, default="")
+    mpn = models.CharField("Артикул виробника (MPN)", max_length=120, blank=True, default="")
+    manufacturer = models.CharField("Виробник", max_length=120, blank=True, default="")
+    description = models.CharField("Опис", max_length=300, blank=True, default="")
+    qty_per = models.DecimalField("На 1 плату", max_digits=12, decimal_places=3, default=1)
+    mouser_hint = models.CharField("Mouser № з BOM", max_length=80, blank=True, default="")
+    product = models.ForeignKey("inventory.Product", null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="+", verbose_name="Товар Minerva")
+    skip = models.BooleanField("Не купувати (DNP / є своє)", default=False)
+    match = models.CharField("Підбір", max_length=10, choices=MATCHES, blank=True, default=PENDING)
+    mouser_pn = models.CharField("Деталь Mouser", max_length=80, blank=True, default="")
+    part = models.JSONField("Деталь (знімок Mouser)", default=dict, blank=True)
+    candidates = models.JSONField("Інші варіанти", default=list, blank=True)
+    note = models.CharField("Примітка", max_length=300, blank=True, default="")
+
+    class Meta:
+        ordering = ["position", "pk"]
+        verbose_name = "Позиція BOM"
+        verbose_name_plural = "Позиції BOM"
+
+    def __str__(self):
+        return f"{self.position}. {self.mpn or self.mouser_pn or self.description[:40]}"
+
+
+class MouserChoice(models.Model):
+    """✋ Вибір людини: цей MPN купуємо як цю деталь Mouser — наступні оцінки BOM беруть її одразу."""
+    mpn_key = models.CharField("MPN (нормалізовано)", max_length=120, unique=True)
+    mpn = models.CharField("MPN", max_length=120)
+    mouser_pn = models.CharField("Деталь Mouser", max_length=80)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                             related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Вибір деталі Mouser"
+        verbose_name_plural = "Вибір деталей Mouser"
+
+    def __str__(self):
+        return f"{self.mpn} → {self.mouser_pn}"

@@ -1,0 +1,60 @@
+{% extends "admin/base_site.html" %}
+{# 🧮 Нова оцінка BOM — suppliers/admin_mouser.py BomEstimateAdmin.new_view: файл / вставка / BOM товару → колонки #}
+{% block title %}{{ title }} | Minerva{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Домівка</a> &rsaquo;
+  <a href="{{ list_url }}">Оцінки BOM</a> &rsaquo; {{ title }}
+</div>
+{% endblock %}
+{% block content %}
+{% include "admin/suppliers/_styles.html" %}
+<style>
+  .bn-map td, .bn-map th { white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+  .bn-map select { font-size: 12px; max-width: 170px; }
+  .bn-map .bn-used { background: color-mix(in srgb, var(--primary, #79aec8) 12%, transparent); }
+</style>
+<div class="spp">
+  {% if not cfg.search_key %}
+  <div class="spf-card spf-warn">⚠️ Ключа Mouser Search API ще немає — BOM збережеться, а ціни порахуються після того, як адміністратор впише ключ у
+    {% if is_admin %}<a href="{{ settings_url }}">🔌 Підключення Mouser</a>{% else %}«🔌 Підключення Mouser»{% endif %}.</div>
+  {% endif %}
+
+  {% if table %}
+  <form method="post" class="spf-card">{% csrf_token %}
+    <input type="hidden" name="stage" value="create"><input type="hidden" name="token" value="{{ table.token }}">
+    <div class="spf-h">Крок 2 · Що в якій колонці <span class="spf-muted">— {{ table.name }} · рядків: {{ table.count }}</span></div>
+    <div class="spf-muted">Minerva вгадала колонки за заголовками. Перевірте головне: <b>MPN</b> (артикул виробника) і <b>кількість на плату</b>. Без кількості — рахується за позначеннями (R1, R2 → 2), інакше 1. Однакові MPN зводяться в одну позицію.</div>
+    <div style="overflow:auto; margin-top:8px">
+      <table class="spf-table bn-map">
+        <thead><tr>{% for c in table.cols %}<th class="{% if c.field %}bn-used{% endif %}">
+          <select name="col_{{ c.i }}" aria-label="{{ c.head }}">
+            <option value="">— не брати —</option>
+            {% for f, label in table.fields %}<option value="{{ f }}" {% if f == c.field %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select><br><span class="spf-muted" translate="no">{{ c.head|default:"—" }}</span></th>{% endfor %}</tr></thead>
+        <tbody translate="no">{% for r in table.rows %}<tr>{% for v in r %}<td title="{{ v }}">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <div class="spf-row">
+      <button type="submit" class="default">🧮 Створити оцінку й знайти на Mouser</button>
+      <a href="{% url 'admin:suppliers_bomestimate_new' %}">← Інший файл</a>
+    </div>
+  </form>
+  {% else %}
+  <form method="post" enctype="multipart/form-data" class="spf-card">{% csrf_token %}
+    <div class="spf-h">Крок 1 · Звідки BOM</div>
+    <div class="spf-muted">Excel / CSV з Altium, KiCad, Eagle, від розробника — будь-які колонки: MPN (Manufacturer Part Number), виробник, кількість, позначення, опис, Mouser №, DNP. Або BOM товару Minerva («Ключові компоненти» / «Збирається заздалегідь»).</div>
+    <div class="spf-grid" style="margin-top:8px">
+      <label>{{ form.name.label }} {{ form.name }}</label>
+      <label>{{ form.boards.label }} {{ form.boards }}</label>
+      <label>{{ form.project.label }} {{ form.project }}</label>
+    </div>
+    <div class="spf-wide"><label>{{ form.file.label }}</label> {{ form.file }}</div>
+    <div class="spf-wide"><label>{{ form.text.label }}</label> {{ form.text }}</div>
+    <div class="spf-wide"><label>{{ form.product.label }}</label> {{ form.product }}</div>
+    <div class="spf-row"><button type="submit" class="default">Далі →</button>
+      <a href="{{ list_url }}">← Оцінки BOM</a> · <a href="{{ orders_url }}">📜 Замовлення Mouser</a></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

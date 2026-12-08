@@ -1,0 +1,303 @@
+{% extends "admin/base_site.html" %}
+{# 🧮 Оцінка BOM — suppliers/admin_mouser.py BomEstimateAdmin.work_view; розрахунок — suppliers/services/bom.py #}
+{% block title %}{{ title }} | Minerva{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Домівка</a> &rsaquo;
+  <a href="{{ list_url }}">Оцінки BOM</a> &rsaquo; <span translate="no">{{ est.name }}</span>
+</div>
+{% endblock %}
+{% block content %}
+{% include "admin/suppliers/_styles.html" %}
+<style>
+  .bw { max-width: 1500px; }
+  .bw-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bw-tile { border: 1px solid var(--border-strong, #ccc); border-radius: 8px; padding: 8px 14px; min-width: 190px; }
+  .bw-tile b { display: block; font-size: 20px; }
+  .bw-tile.bw-cart { border-color: var(--primary, #79aec8); }
+  .bw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+  .bw-chip { border: 1px solid var(--border-strong, #ccc); border-radius: 12px; padding: 1px 9px; font-size: 12px; cursor: pointer; background: transparent; color: inherit; }
+  .bw-chip.on { background: var(--primary, #79aec8); color: #fff; border-color: transparent; }
+  .bw-t { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  .bw-t th { position: sticky; top: 0; background: var(--body-bg, #fff); z-index: 1; text-align: left; font-weight: 600; border-bottom: 2px solid var(--border-strong, #ccc); padding: 5px 6px; }
+  .bw-t td { border-bottom: 1px solid var(--hairline-color, #e5e5e5); padding: 5px 6px; vertical-align: top; }
+  .bw-t tr.bw-skip td { opacity: .55; }
+  .bw-t tr:target td { background: color-mix(in srgb, var(--primary, #79aec8) 14%, transparent); }
+  .bw-mpn { font-weight: 600; font-family: ui-monospace, monospace; }
+  .bw-small { font-size: 11px; color: var(--text-muted, #888); }
+  .bw-refs { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  .bw-cell { white-space: nowrap; text-align: right; }
+  .bw-cell .bw-small { display: block; }
+  .bw-cands { margin-top: 4px; }
+  .bw-cands summary { cursor: pointer; font-size: 11px; }
+  .bw-cands button { font-size: 11px; padding: 1px 6px; margin: 2px 0; }
+  .bw-acts button, .bw-acts a { font-size: 12px; padding: 1px 6px; }
+  .bw-brk { font-size: 11px; color: var(--text-muted, #888); }
+  .bw-warn { color: var(--warning-fg, #b06d00); } .bw-bad { color: var(--error-fg, #c62828); } .bw-ok { color: var(--success-fg, #2e7d32); }
+  .bw-job { padding: 8px 12px; border-left: 4px solid var(--primary, #79aec8); margin: 0 0 12px; }
+  dialog.bw-dlg { max-width: 760px; width: 94vw; border: 1px solid var(--border-strong, #ccc); border-radius: 10px; background: var(--body-bg, #fff); color: var(--body-fg, #333); }
+  .bw-res { max-height: 55vh; overflow: auto; margin-top: 8px; }
+</style>
+<div class="spp bw">
+  {% if job %}<div class="spf-card bw-job" id="bw-job" data-url="{% url 'admin:suppliers_bomestimate_job' est.pk job %}">⏳ Шукаю деталі на Mouser… <span id="bw-job-t"></span></div>{% endif %}
+  {% if est.error %}<div class="spf-card spf-bad">⚠️ {{ est.error }}</div>{% endif %}
+
+  <div class="spf-card">
+    <div class="spf-h" translate="no">🧮 {{ est.name }}</div>
+    <div class="spf-muted">{{ est.get_source_display }}{% if est.source_name %} · <span translate="no">{{ est.source_name }}</span>{% endif %}
+      {% if est.product %} · виріб <a href="{% url 'admin:inventory_product_change' est.product.pk %}" translate="no">{{ est.product.sku }}</a>{% endif %}
+      {% if est.project %} · проєкт <a href="{% url 'admin:projects_project_change' est.project.pk %}" translate="no">{{ est.project }}</a>{% endif %}
+      · позицій {{ counts.lines }} · {% if est.priced_at %}ціни Mouser від {{ est.priced_at|date:"d.m.Y H:i" }}{% else %}ціни ще не шукали{% endif %}
+      {% if est.owner %} · <span translate="no">{{ est.owner.get_full_name|default:est.owner.username }}</span>{% endif %}</div>
+    <div class="bw-tiles" style="margin-top:10px">
+      {% for v in variants %}
+      <div class="bw-tile{% if est.cart_boards == v.boards %} bw-cart{% endif %}">
+        <span class="spf-muted">Тираж {{ v.boards }} шт</span>
+        <b>{{ v.total_t }} {{ currency }}</b>
+        <span class="spf-muted">{{ v.per_board_t }} {{ currency }} за 1 шт</span>
+        {% if v.missing %}<div class="bw-bad">✗ без ціни / не знайдено: {{ v.missing }}</div>{% endif %}
+        {% if v.short %}<div class="bw-warn">⚠️ мало на складі Mouser: {{ v.short }}{% if v.lead_days %} · строк до {{ v.lead_days }} дн.{% endif %}</div>{% endif %}
+        {% if v.from_stock %}<div class="spf-muted">📦 з нашого складу: {{ v.from_stock }}</div>{% endif %}
+        {% if est.cart_boards == v.boards %}<div class="spf-muted">🛒 кошик Mouser</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="bw-chips" id="bw-filter">
+      <button type="button" class="bw-chip on" data-f="">Усі {{ counts.lines }}</button>
+      <button type="button" class="bw-chip" data-f="ok">✓ Знайдено {{ counts.found }}</button>
+      {% if counts.several %}<button type="button" class="bw-chip" data-f="several">❔ Вибрати {{ counts.several }}</button>{% endif %}
+      {% if counts.none %}<button type="button" class="bw-chip" data-f="none">✗ Не знайдено {{ counts.none }}</button>{% endif %}
+      {% if counts.obsolete %}<button type="button" class="bw-chip" data-f="obsolete">⛔ Застарілі {{ counts.obsolete }}</button>{% endif %}
+      {% if counts.skipped %}<button type="button" class="bw-chip" data-f="skip">— Не купувати {{ counts.skipped }}</button>{% endif %}
+    </div>
+    <div class="spf-row">
+      {% if can_change %}
+      <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline">{% csrf_token %}
+        <input type="hidden" name="do" value="price"><button type="submit" class="default" {% if not has_search_key %}disabled title="Немає ключа Search API"{% endif %}>🔄 Перерахувати з Mouser</button></form>
+      <button type="button" id="bw-add">＋ Позиція</button>
+      {% endif %}
+      <a class="button" href="{% url 'admin:suppliers_bomestimate_export' est.pk %}">⬇ Excel</a>
+      <a href="{{ orders_url }}">📜 Замовлення Mouser</a>
+    </div>
+  </div>
+
+  {% if can_change %}
+  <details class="spf-card">
+    <summary class="spf-h" style="cursor:pointer">⚙️ Як рахувати — тиражі, запас, наш склад</summary>
+    <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}">{% csrf_token %}
+      <input type="hidden" name="do" value="settings">
+      <div class="spf-grid">
+        <label>Назва <input name="name" value="{{ est.name }}" maxlength="200"></label>
+        <label>Тиражі (через кому, до 6) <input name="boards" value="{{ est.boards }}"></label>
+        <label>Запас на втрати, % <input type="number" name="spare_pct" min="0" max="200" value="{{ est.spare_pct }}"></label>
+        <label>Проєкт (P-… або #id) <input name="project" value="{{ est.project.code|default:'' }}"></label>
+      </div>
+      <div class="spf-row">
+        <label><input type="checkbox" name="use_stock" {% if est.use_stock %}checked{% endif %}> 📦 Враховувати наш склад (купувати лише те, чого бракує)</label>
+        <label><input type="checkbox" name="optimize_breaks" {% if est.optimize_breaks %}checked{% endif %}> 💡 Брати вигідніший ступінь ціни</label>
+      </div>
+      <div class="spf-wide"><label>Примітки <textarea name="notes" rows="2">{{ est.notes }}</textarea></label></div>
+      <div class="spf-row"><button type="submit">💾 Зберегти й порахувати</button><span class="spf-muted">Без запитів до Mouser — з уже знайдених цін.</span></div>
+    </form>
+  </details>
+  {% endif %}
+
+  <div class="spf-card" style="overflow:auto">
+    <table class="bw-t" id="bw-table">
+      <thead><tr>
+        <th>№</th><th>Позначення</th><th>Що (MPN · виробник · опис)</th><th>На 1</th><th>Деталь Mouser</th><th>Наш склад</th>
+        {% for b in boards %}<th class="bw-cell">{{ b }} шт: купити · сума, {{ currency }}</th>{% endfor %}
+        <th>📜 Купували</th>{% if can_change %}<th></th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for r in rows %}{% with ln=r.line p=r.part %}
+      <tr id="l{{ ln.pk }}" class="{% if ln.skip %}bw-skip{% endif %}" data-f="{% if ln.skip %}skip{% elif ln.match == 'exact' or ln.match == 'chosen' %}ok{% elif ln.match == 'several' %}several{% else %}none{% endif %}{% if p.obsolete %} obsolete{% endif %}">
+        <td>{{ ln.position }}</td>
+        <td><span class="bw-refs" title="{{ ln.refs }}" translate="no">{{ ln.refs|default:"—" }}</span></td>
+        <td><span class="bw-mpn" translate="no">{{ ln.mpn|default:"—" }}</span>{% if ln.manufacturer %} <span class="bw-small" translate="no">{{ ln.manufacturer }}</span>{% endif %}
+          <div class="bw-small" translate="no">{{ ln.description|truncatechars:90 }}</div>
+          {% if ln.product %}<div class="bw-small">🔩 <a href="{% url 'admin:inventory_product_change' ln.product.pk %}" translate="no">{{ ln.product.sku }}</a></div>{% endif %}
+          {% if ln.note %}<div class="bw-small">{{ ln.note }}</div>{% endif %}</td>
+        <td>{{ r.qty_per }}</td>
+        <td>
+          {% if p.mouser_pn %}
+            <a href="{{ p.url }}" target="_blank" rel="noopener" class="bw-mpn" translate="no">{{ p.mouser_pn }}</a>
+            {% if ln.match == 'chosen' %}<span title="Вибрано вручну">✋</span>{% elif ln.match == 'several' %}<span class="bw-warn" title="Кілька варіантів — перевірте">❔</span>{% endif %}
+            {% if p.mpn and p.mpn != ln.mpn %}<div class="bw-small" translate="no">MPN {{ p.mpn }} · {{ p.manufacturer }}</div>{% endif %}
+            <div class="bw-small">на складі {{ p.stock }}{% if p.on_order %} · очікується {% for o in p.on_order|slice:":2" %}{{ o.qty }} ({{ o.date }}){% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+              · min {{ p.min }}{% if p.mult > 1 %} · кратно {{ p.mult }}{% endif %}{% if p.lead_days %} · строк {{ p.lead_days }} дн.{% elif p.lead_time %} · строк {{ p.lead_time }}{% endif %}</div>
+            {% if p.obsolete %}<div class="bw-bad">⛔ {{ p.lifecycle|default:"знято з виробництва" }}{% if p.replacement %} · заміна <span translate="no">{{ p.replacement }}</span>{% endif %}</div>
+            {% elif p.lifecycle and p.lifecycle != 'Active' %}<div class="bw-small">{{ p.lifecycle }}</div>{% endif %}
+            {% if r.breaks %}<div class="bw-brk" translate="no">{% for q, pr in r.breaks %}{{ q }}+: {{ pr }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}
+            {% if p.datasheet %}<a class="bw-small" href="{{ p.datasheet }}" target="_blank" rel="noopener">📄 даташит</a>{% endif %}
+          {% elif ln.skip %}<span class="spf-muted">не купуємо</span>
+          {% elif ln.match == 'error' %}<span class="bw-bad">⚠️ помилка пошуку</span>
+          {% elif ln.match == 'none' %}<span class="bw-bad">✗ не знайдено</span>
+          {% else %}<span class="spf-muted">ще не шукали</span>{% endif %}
+          {% if ln.candidates and can_change %}
+          <details class="bw-cands"><summary>інші варіанти ({{ ln.candidates|length }})</summary>
+            {% for c in ln.candidates %}<form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}">{% csrf_token %}
+              <input type="hidden" name="do" value="choose"><input type="hidden" name="line" value="{{ ln.pk }}"><input type="hidden" name="mouser_pn" value="{{ c.mouser_pn }}">
+              <button type="submit" title="{{ c.description }}">✋ <span translate="no">{{ c.mouser_pn }}</span></button>
+              <span class="bw-small"><span translate="no">{{ c.manufacturer }}</span> · на складі {{ c.stock }}{% if c.price %} · від <span translate="no">{{ c.price }}</span> {{ c.currency }}{% endif %}{% if c.reel %} · котушка{% endif %}{% if c.obsolete %} · ⛔{% endif %}</span>
+            </form>{% endfor %}
+          </details>{% endif %}
+        </td>
+        <td>{% if r.have is not None %}{{ r.have }}{% else %}<span class="spf-muted">—</span>{% endif %}</td>
+        {% for c in r.cells %}
+        <td class="bw-cell">{% if c.state == 'skip' %}—{% elif c.state == 'stock' %}📦 зі складу {{ c.from_stock }}
+          {% elif c.state == 'none' %}<span class="bw-bad">✗ {{ c.to_buy }} шт</span>
+          {% elif c.state == 'no_price' %}<span class="bw-warn">❔ {{ c.qty_t }} шт</span>
+          {% else %}{{ c.icon }} {{ c.qty_t }} × {{ c.unit_t }}<span class="bw-small">= <b>{{ c.total_t }}</b>{% if c.from_stock %} · 📦 {{ c.from_stock }} зі складу{% endif %}</span>
+            {% if c.note %}<span class="bw-small" title="{{ c.note }}">💡 ступінь ціни</span>{% endif %}{% endif %}</td>
+        {% endfor %}
+        <td>{% for b in r.before %}<div class="bw-small"><a href="{% url 'admin:inventory_purchaseorder_change' b.po_id %}">{{ b.po }}</a> {{ b.date|date:"m.Y" }} · {{ b.qty_t }} шт{% if b.unit_t %} × {{ b.unit_t }} {{ b.currency }}{% endif %}{% if b.supplier %} · <span translate="no">{{ b.supplier }}</span>{% endif %}</div>{% empty %}<span class="spf-muted">—</span>{% endfor %}</td>
+        {% if can_change %}<td class="bw-acts" style="white-space:nowrap">
+          <button type="button" class="bw-find" data-line="{{ ln.pk }}" data-q="{{ ln.mpn|default:ln.description }}" title="Знайти іншу деталь на Mouser">🔎</button>
+          <button type="button" class="bw-edit" data-edit="{{ r.edit }}" title="Змінити позицію">✏️</button>
+          <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline">{% csrf_token %}
+            <input type="hidden" name="do" value="skip"><input type="hidden" name="line" value="{{ ln.pk }}">
+            <button type="submit" title="{% if ln.skip %}Купувати{% else %}Не купувати (DNP / є своє){% endif %}">{% if ln.skip %}↺{% else %}🚫{% endif %}</button></form>
+        </td>{% endif %}
+      </tr>
+      {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="spf-card" id="cart">
+    <div class="spf-h">🛒 Кошик Mouser і закупівля</div>
+    {% if can_change %}
+    <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" class="spf-row">{% csrf_token %}
+      <input type="hidden" name="do" value="cart">
+      Тираж: <select name="boards">{% for b in boards %}<option value="{{ b }}" {% if est.cart_boards == b %}selected{% endif %}>{{ b }} шт</option>{% endfor %}</select>
+      {% if can_po %}<label><input type="checkbox" name="draft_po" checked> 🗒️ Чернетка закупівлі (PO)</label>{% endif %}
+      <button type="submit" class="default" {% if not has_order_key %}disabled title="Немає ключа Cart / Order API"{% endif %}>{% if est.cart_key %}🔁 Оновити кошик Mouser{% else %}🛒 Створити кошик Mouser{% endif %}</button>
+      {% for b in boards %}<a href="{% url 'admin:suppliers_bomestimate_csv' est.pk %}?boards={{ b }}" class="spf-muted" title="Для Mouser BOM Tool — якщо кошик через API недоступний">⬇ CSV {{ b }} шт</a>{% endfor %}
+    </form>
+    {% if not has_order_key %}<div class="spf-muted">Кошик через API потребує ключа Cart / Order API. Без нього — «⬇ CSV» і завантажте його в Mouser BOM Tool на сайті.</div>{% endif %}
+    {% endif %}
+    {% if est.cart_key %}
+      <div class="spf-muted">Кошик <span translate="no">{{ est.cart_key }}</span> на {{ est.cart_boards }} шт · прочитано {{ est.cart_at|date:"d.m.Y H:i" }}
+        {% if cart_link %} · <a href="{{ cart_link }}" target="_blank" rel="noopener">↗ Відкрити кошик на Mouser</a>{% endif %}
+        {% if can_change %}<form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="do" value="cart_refresh"><button type="submit">🔄 Ціни з кошика</button></form>{% endif %}</div>
+      {% if cart.errors %}<div class="bw-warn">Mouser: {{ cart.errors }}</div>{% endif %}
+      <table class="spf-table" style="margin-top:6px">
+        <tr><th>Mouser №</th><th>MPN</th><th>Customer PN</th><th>К-сть</th><th>Ціна</th><th>Сума</th><th>На складі</th><th></th></tr>
+        {% for it in cart_items %}<tr><td translate="no">{{ it.mouser_pn }}</td><td translate="no">{{ it.mpn }}</td><td translate="no">{{ it.customer_pn }}</td><td>{{ it.qty }}</td><td>{{ it.unit_t }}</td><td>{{ it.total_t }}</td><td>{{ it.stock }}</td>
+          <td class="bw-small">{% if it.errors %}<span class="bw-bad">{{ it.errors }}</span>{% endif %} {{ it.info }}</td></tr>{% endfor %}
+        {% if cart_total_t %}<tr><td colspan="5"><b>Разом товари</b>{% if cart.fees and cart.fees != '0' %} <span class="spf-muted">(+ збори {{ cart.fees }})</span>{% endif %}</td><td><b>{{ cart_total_t }} {{ cart.currency }}</b></td><td colspan="2"></td></tr>{% endif %}
+      </table>
+      <div class="spf-muted" style="margin-top:6px">Кошик належить акаунту Mouser, чий ключ Cart / Order API вписано: увійдіть на сайт Mouser під ним і оформіть замовлення там. Доставку й оплату Mouser порахує при оформленні.</div>
+    {% endif %}
+    {% if est.purchase_order %}
+      <div style="margin-top:8px">🗒️ Закупівля: <a href="{% url 'admin:inventory_purchaseorder_change' est.purchase_order.pk %}">{{ est.purchase_order }}</a> — {{ est.purchase_order.get_status_display }}
+        {% if est.purchase_order.status == 'draft' %}<div class="spf-muted">💡 При оформленні на сайті Mouser впишіть у полі <b>PO Number</b>: <b translate="no">{{ est.purchase_order }}</b> — тоді «📜 Замовлення Mouser» прив’яже замовлення саме до цієї закупівлі (а не створить нову), і вона з’явиться в «Очікується» складу.</div>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if can_change %}
+<dialog class="bw-dlg" id="bw-search">
+  <form method="dialog" style="float:right"><button>✕</button></form>
+  <div class="spf-h">🔎 Деталь на Mouser</div>
+  <div class="spf-row"><input id="bw-q" style="flex:1" placeholder="MPN, Mouser № або слова (напр. 10k 0603 1%)"><button type="button" id="bw-go" class="default">Шукати</button></div>
+  <div class="spf-muted">Кожен пошук — один запит Search API (ліміт Mouser 30 на хвилину, 1000 на день).</div>
+  <div class="bw-res" id="bw-res"></div>
+</dialog>
+<dialog class="bw-dlg" id="bw-editdlg">
+  <form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}">{% csrf_token %}
+    <input type="hidden" name="do" value="edit"><input type="hidden" name="line" value="">
+    <div class="spf-h" id="bw-edit-h">✏️ Позиція</div>
+    <div class="spf-grid">
+      <label>MPN (артикул виробника) <input name="mpn" maxlength="120"></label>
+      <label>Виробник <input name="manufacturer" maxlength="120"></label>
+      <label>На 1 плату <input name="qty_per" inputmode="decimal"></label>
+    </div>
+    <div class="spf-wide"><label>Опис <input name="description" maxlength="300"></label></div>
+    <div class="spf-wide"><label>Позначення <input name="refs"></label></div>
+    <div class="spf-muted">Змінили MPN або виробника — деталь Mouser шукається заново («🔄 Перерахувати»).</div>
+    <div class="spf-row"><button type="submit" class="default">💾 Зберегти</button>
+      <button type="button" class="bw-del" style="margin-left:auto">🗑 Видалити позицію</button>
+      <button type="button" onclick="this.closest('dialog').close()">Скасувати</button></div>
+  </form>
+</dialog>
+<form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" id="bw-choose" hidden>{% csrf_token %}
+  <input type="hidden" name="do" value="choose"><input type="hidden" name="line"><input type="hidden" name="mouser_pn"></form>
+<form method="post" action="{% url 'admin:suppliers_bomestimate_action' est.pk %}" id="bw-delform" hidden>{% csrf_token %}
+  <input type="hidden" name="do" value="delete"><input type="hidden" name="line"></form>
+{% endif %}
+<script>
+(function(){
+  var job = document.getElementById('bw-job');
+  if (job) {
+    var t0 = Date.now();
+    (function poll(){
+      fetch(job.dataset.url, {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(s){
+        var out = document.getElementById('bw-job-t');
+        if (s.status === 'running') { out.textContent = s.progress || ''; if (Date.now() - t0 < 15 * 60000) setTimeout(poll, 2000); return; }
+        if (s.status === 'failed') { out.textContent = '⚠️ ' + (s.error || ''); return; }
+        var u = new URL(location.href); u.searchParams.delete('job'); location.replace(u.toString());
+      }).catch(function(){ setTimeout(poll, 4000); });
+    })();
+  }
+  document.querySelectorAll('#bw-filter .bw-chip').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#bw-filter .bw-chip').forEach(function(x){ x.classList.toggle('on', x === b); });
+      var f = b.dataset.f;
+      document.querySelectorAll('#bw-table tbody tr').forEach(function(tr){
+        tr.hidden = !!f && (' ' + tr.dataset.f + ' ').indexOf(' ' + f + ' ') < 0;
+      });
+    });
+  });
+  var sd = document.getElementById('bw-search'); if (!sd) return;
+  var curLine = null, res = document.getElementById('bw-res'), q = document.getElementById('bw-q');
+  function esc(s){ var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function search(){
+    if (!q.value.trim()) return;
+    res.textContent = '⏳ …';
+    fetch('{% url "admin:suppliers_bomestimate_search" est.pk %}?q=' + encodeURIComponent(q.value.trim()), {credentials: 'same-origin'})
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (j.error) { res.textContent = '⚠️ ' + j.error; return; }
+        if (!j.parts.length) { res.textContent = 'Нічого не знайдено.'; return; }
+        res.innerHTML = '';
+        var t = document.createElement('table'); t.className = 'spf-table';
+        j.parts.forEach(function(p){
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td><b translate="no">' + esc(p.mouser_pn) + '</b><div class="bw-small" translate="no">' + esc(p.mpn) + ' · ' + esc(p.manufacturer) + '</div><div class="bw-small" translate="no">' + esc(p.description) + '</div></td>' +
+            '<td class="bw-small">на складі ' + esc(p.stock) + '<br>min ' + esc(p.min) + (p.mult > 1 ? ' · кратно ' + esc(p.mult) : '') + (p.lead_days ? '<br>строк ' + esc(p.lead_days) + ' дн.' : (p.lead_time ? '<br>строк ' + esc(p.lead_time) : '')) + (p.obsolete ? '<br>⛔ ' + esc(p.lifecycle) : '') + '</td>' +
+            '<td class="bw-small">' + (p.price_t ? 'від ' + esc(p.price_t) + ' ' + esc(p.currency) : '—') + (p.reel ? '<br>котушка' : '') + '</td><td></td>';
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'default'; b.textContent = '✋ Вибрати';
+          b.addEventListener('click', function(){
+            var f = document.getElementById('bw-choose'); f.line.value = curLine; f.mouser_pn.value = p.mouser_pn; f.submit();
+          });
+          tr.lastChild.appendChild(b);
+          t.appendChild(tr);
+        });
+        res.appendChild(t);
+      }).catch(function(){ res.textContent = '⚠️ Немає відповіді'; });
+  }
+  document.getElementById('bw-go').addEventListener('click', search);
+  q.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); search(); } });
+  document.querySelectorAll('.bw-find').forEach(function(b){
+    b.addEventListener('click', function(){ curLine = b.dataset.line; q.value = b.dataset.q || ''; res.innerHTML = ''; sd.showModal(); q.focus(); });
+  });
+  var ed = document.getElementById('bw-editdlg'), ef = ed.querySelector('form');
+  function openEdit(d){
+    ef.querySelector('[name=do]').value = d ? 'edit' : 'add';
+    ef.line.value = d ? d.id : '';
+    ['mpn', 'manufacturer', 'description', 'qty_per', 'refs'].forEach(function(n){ ef[n].value = d ? (d[n] || '') : (n === 'qty_per' ? '1' : ''); });
+    document.getElementById('bw-edit-h').textContent = d ? '✏️ Позиція' : '＋ Нова позиція';
+    ed.querySelector('.bw-del').hidden = !d;
+    ed.showModal();
+  }
+  document.querySelectorAll('.bw-edit').forEach(function(b){ b.addEventListener('click', function(){ openEdit(JSON.parse(b.dataset.edit)); }); });
+  var add = document.getElementById('bw-add'); if (add) add.addEventListener('click', function(){ openEdit(null); });
+  ed.querySelector('.bw-del').addEventListener('click', function(){
+    if (!confirm('Видалити позицію з оцінки?')) return;
+    var f = document.getElementById('bw-delform'); f.line.value = ef.line.value; f.submit();
+  });
+})();
+</script>
+{% endblock %}
