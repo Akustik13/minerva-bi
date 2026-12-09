@@ -615,6 +615,9 @@ class OwnGerberTests(RichBase):
         m = own_gerber.match(self.NAME + "_Y449.zip")
         self.assertEqual([(r["pk"], r["code"], r["how"]) for r in m], [(a.pk, "Y449", "code")])
         self.assertEqual(own_gerber.codes_in(self.NAME + "_Y450(replacefile).zip"), ["Y450"])
+        self.assertEqual(own_gerber.codes_in("AN220201-03C_2L_FR4_1.6x150x262(Reorder)_P6.zip"), ["P6"])
+        self.assertEqual(own_gerber.codes_in("AN110206-01_2L_FR4_1.6x55x22.5_P8(replacefile).zip"), ["P8"])
+        self.assertEqual(own_gerber.codes_in("Board_P1.6x40x30.zip"), [], "товщина — не код")
         m = own_gerber.match(self.NAME + "_Y450(replacefile).zip")       # такого коду немає — за назвою
         self.assertEqual({(r["pk"], r["how"]) for r in m}, {(a.pk, "name"), (b.pk, "name")})
         self.assertEqual({r["pk"] for r in own_gerber.match("an110206 01 2l fr4 1.6x55x22.5.RAR")}, {a.pk, b.pk})

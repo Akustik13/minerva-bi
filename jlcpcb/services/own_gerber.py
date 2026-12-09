@@ -37,7 +37,8 @@ MAX_BYTES = 50 * 1024 * 1024
 FOLDER = "jlcpcb/gerbers"               # MEDIA: розділ jlcpcb (tabele/media.MODULES) — лише з доступом до JLCPCB
 INBOX_HOURS = 24
 EXTS = (".zip", ".rar")
-CODE_RE = re.compile(r"(?:^|[_\-\s(])([YP]\d{2,})(?=$|[_\-\s().])", re.I)
+# Код плати JLCPCB: Y449, P17, а в давніх повторних замовленнях — і однією цифрою (P6); «_P1.6x…» (товщина) — не код
+CODE_RE = re.compile(r"(?:^|[_\-\s(])([YP]\d+)(?=$|[_\-\s()]|\.(?!\d))", re.I)
 NOISE_RE = re.compile(r"\((?:replace\s*file|reorder|re-?order)\)", re.I)
 
 
