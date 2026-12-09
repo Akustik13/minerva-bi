@@ -253,7 +253,7 @@ def sync_folder(client, account, imap_folder, *, full=False, limit=None, persist
     Повертає список нових EmailMessage або None, якщо папку не вдалось відкрити.
     """
     stored = folder_messages(account, imap_folder).exclude(imap_uid=0)
-    after = 0 if full else (stored.aggregate(m=Max('imap_uid'))['m'] or 0)
+    after = 0 if full else last_uid(account, imap_folder)
     uids = client.search_uids_after(imap_folder, after)
     if uids is None:
         return None
@@ -273,6 +273,43 @@ def sync_folder(client, account, imap_folder, *, full=False, limit=None, persist
         if em:
             created.append(em)
     return created
+
+
+def last_uid(account, imap_folder) -> int:
+    """Найбільший UID листа цієї папки сервера, що вже є в Minerva (0 — ще жодного)."""
+    return folder_messages(account, imap_folder).exclude(imap_uid=0).aggregate(m=Max('imap_uid'))['m'] or 0
+
+
+# ── Одна синхронізація скриньки за раз ───────────────────────────────────────────────────────────────────────
+# Кожна відкрита сторінка пошти (вкладка браузера, програма «Пошта Minerva») раз на «Автооновлення кожні N хвилин»
+# просить синхронізацію. Дві вкладки однієї скриньки синхронізували її одночасно й займали обидва процеси web.
+# Тепер автооновлення скриньки — не частіше за SYNC_RECENT_SECONDS і ніколи не поруч з іншою її синхронізацією.
+# Спільний кеш (core.shared_cache) бачать обидва процеси gunicorn; контейнер cron синхронізує окремо, як раніше.
+SYNC_RECENT_SECONDS = 45          # автооновлення від будь-якої вкладки — не частіше
+SYNC_LOCK_SECONDS = 15 * 60       # «синхронізація йде» знімається сама, якщо процес обірвався (gunicorn timeout 900 с)
+_SYNC_RUNNING = 'email-sync-running:%s'
+_SYNC_RECENT = 'email-sync-recent:%s'
+
+
+def claim_sync(account_id, auto=False, force=False) -> str:
+    """Почати синхронізацію скриньки з web. Повертає '' — починайте (наприкінці release_sync),
+    'running' — її вже синхронізує інша вкладка чи процес, 'recent' — автооновлення, а скриньку синхронізували
+    менш ніж SYNC_RECENT_SECONDS тому. force — довга ручна синхронізація («всі папки»): автооновлення чекають її."""
+    from core.shared_cache import cache
+    if force:
+        cache.set(_SYNC_RUNNING % account_id, 1, SYNC_LOCK_SECONDS)
+    else:
+        if auto and not cache.add(_SYNC_RECENT % account_id, 1, SYNC_RECENT_SECONDS):
+            return 'recent'
+        if not cache.add(_SYNC_RUNNING % account_id, 1, SYNC_LOCK_SECONDS):
+            return 'running'
+    cache.set(_SYNC_RECENT % account_id, 1, SYNC_RECENT_SECONDS)
+    return ''
+
+
+def release_sync(account_id):
+    from core.shared_cache import cache
+    cache.delete(_SYNC_RUNNING % account_id)
 
 
 def _refresh_threads(thread_ids):

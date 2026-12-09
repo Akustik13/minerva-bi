@@ -4631,10 +4631,18 @@ window.refreshBadges = async function() {
     }, {once: true});
   }
 
+  // auto=1 — автооновлення: скриньку, яку щойно синхронізувала інша вкладка / програма, сервер пропускає.
+  // Поки попередня синхронізація не відповіла, нову не просимо — інакше запити стають у чергу на сервері.
+  var syncing = false;
   async function tick() {
     try {
-      fetch('/email/sync/', {method:'POST', headers:{'X-CSRFToken':CSRF}, credentials:'same-origin'})
-        .catch(function(){});
+      if (!syncing) {
+        syncing = true;
+        fetch('/email/sync/', {method:'POST', headers:{'X-CSRFToken':CSRF}, credentials:'same-origin',
+                               body: new URLSearchParams({auto: '1'})})
+          .catch(function(){})
+          .finally(function(){ syncing = false; });
+      }
       var n = await window.refreshBadges();
       if (n !== null && n > lastCount && 'Notification' in window && Notification.permission === 'granted') {
         new Notification(_i18n.новийЛист, {

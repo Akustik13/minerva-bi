@@ -179,6 +179,8 @@ def categorize_pending(account=None, limit=1000, ctx=None, force=False) -> int:
         qs = qs.filter(category='')
     if account is not None:
         qs = qs.filter(account=account)
+    if not qs.exists():   # кожна синхронізація питає — довідники (усі адреси клієнтів CRM) вантажимо лише коли є що робити
+        return 0
     qs = qs.order_by('-sent_at')
     if limit:
         qs = qs[:limit]

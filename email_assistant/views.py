@@ -2133,6 +2133,11 @@ def sync_now(request):
         return JsonResponse({'ok': False, 'error': 'Акаунт не знайдено'})
 
     full = request.POST.get('full') == '1'
+    auto = request.POST.get('auto') == '1' and not full   # автооновлення відкритої сторінки пошти, не кнопка
+    from email_assistant.sync import claim_sync, release_sync
+    busy = claim_sync(account.pk, auto=auto, force=full)
+    if busy:   # скриньку щойно синхронізували або синхронізують зараз (інша вкладка / програма «Пошта Minerva»)
+        return JsonResponse({'ok': True, 'skipped': busy, 'output': ''})
     from django.core.management import call_command
     from io import StringIO
     out = StringIO()
@@ -2144,6 +2149,8 @@ def sync_now(request):
         return JsonResponse({'ok': True, 'output': out.getvalue()})
     except Exception as e:
         return JsonResponse({'ok': False, 'error': str(e)})
+    finally:
+        release_sync(account.pk)
 
 
 @staff_member_required
@@ -2245,6 +2252,15 @@ def sync_all_folders_view(request):
     if not account:
         return JsonResponse({'ok': False, 'error': 'Акаунт не знайдено'})
 
+    from email_assistant.sync import claim_sync, release_sync
+    claim_sync(account.pk, force=True)   # довга синхронізація: автооновлення вкладок чекають її, а не йдуть поруч
+    try:
+        return _sync_all_folders(account)
+    finally:
+        release_sync(account.pk)
+
+
+def _sync_all_folders(account):
     from django.core.management import call_command
     from io import StringIO
     out = StringIO()

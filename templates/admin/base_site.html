@@ -2712,17 +2712,26 @@ window.addEventListener('appinstalled', function() {
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
 
+  // Сесія скінчилась (вкладка лишилась відкритою) — сервер відповідає переходом на вхід. redirect: 'manual':
+  // сторінку входу (~200 КБ) щохвилини не завантажуємо, а перестаємо питати до наступного входу.
+  var pushTimer = null;
   function pollPush() {
-    fetch('/calendar/pending-push/', {credentials: 'same-origin'})
-      .then(function(r){ return r.ok ? r.json() : {events:[]}; })
+    fetch('/calendar/pending-push/', {credentials: 'same-origin', redirect: 'manual'})
+      .then(function(r){
+        if (r.type === 'opaqueredirect' || r.status === 401 || r.status === 403) {
+          clearInterval(pushTimer);
+          return {events: []};
+        }
+        return r.ok ? r.json() : {events:[]};
+      })
       .then(function(data){ (data.events || []).forEach(showToast); })
       .catch(function(){});
   }
 
   // First poll after 10 s (let page settle), then every 60 s
   setTimeout(function(){
+    pushTimer = setInterval(pollPush, 60000);
     pollPush();
-    setInterval(pollPush, 60000);
   }, 10000);
 })();
 </script>

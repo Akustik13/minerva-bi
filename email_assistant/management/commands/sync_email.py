@@ -55,7 +55,8 @@ class Command(BaseCommand):
     def _sync_account(self, account, dry_run: bool, sync_all: bool = False, with_folders: bool = False):
         from email_assistant.imap_client import IMAPClient
         from email_assistant.models import EmailMessage, EmailSettings
-        from email_assistant.sync import DOCUMENTS, folders_to_sync, pull_read_flags, save_message, sync_folder
+        from email_assistant.sync import (DOCUMENTS, folders_to_sync, last_uid, pull_read_flags, save_message,
+                                          sync_folder)
 
         created = errors = 0
         days_back = 3650 if sync_all else account.sync_days_back
@@ -71,8 +72,11 @@ class Command(BaseCommand):
                 if not folder:
                     continue
 
+                # «Надіслані» — лише новіші за останній уже збережений лист. Раніше тут був 0: кожна синхронізація
+                # заново завантажувала й розбирала всі надіслані листи за N днів (до 200, з вкладеннями) — ~40 с
+                # роботи процесу web щохвилини, навіть коли нових листів немає
                 since_uid = 0 if sync_all else (
-                    account.last_seen_uid if folder_type == EmailMessage.FOLDER_INBOX else 0
+                    account.last_seen_uid if folder_type == EmailMessage.FOLDER_INBOX else last_uid(account, folder)
                 )
                 messages  = client.fetch_messages(
                     folder=folder,
