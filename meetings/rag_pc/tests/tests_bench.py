@@ -1566,7 +1566,7 @@ class LinkPipelineTests(LinkTestBase):
         self.assertEqual(sync["sessions"][0], {"meeting": 12, "uid": UID, "session": sid,
                                                "token_sha256": __import__("hashlib").sha256(PUSH.encode()).hexdigest(),
                                                "stage": "done", "progress": None, "queue_pos": 0, "audio_on_bench": False})
-        self.assertEqual(sync["bench"], {"version": "0.3.7", "live_busy": False, "queue": 0, "outbox": 0, "failed": 0,
+        self.assertEqual(sync["bench"], {"version": "0.3.8", "live_busy": False, "queue": 0, "outbox": 0, "failed": 0,
                                          "last_error": "", "retention_days": 30, "standalone": False})
 
     async def test_empty_transcript_and_audio_text(self):
@@ -1901,6 +1901,99 @@ class LinkStatusTests(LinkTestBase):
         self.assertTrue(self.link.status()["url_error"])
 
 
+class WorkerMemoryTests(unittest.TestCase):
+    """0.3.8: out of memory → the worker drops the Ollama models and repeats, then one by one (meeting 10, 07.12)."""
+
+    OOM = "CUDA failed with error out of memory"
+
+    def setUp(self):
+        from pathlib import Path
+
+        from bench import worker
+
+        self.worker = worker
+        self.tmp = tempfile.TemporaryDirectory()
+        self.progress = worker.Progress(Path(self.tmp.name))
+        self.unloads = []
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def freer(self, loaded=("qwen3.5:9b",), allow=True):
+        def unload(url):
+            self.unloads.append(url)
+            return list(loaded) if len(self.unloads) == 1 else []
+        return self.worker.Freer({"ollama_url": "http://127.0.0.1:11434", "allow_unload": allow, "unloaded": []},
+                                 unload=unload)
+
+    def run_track(self, effects, freer, pipe="pipe"):
+        from unittest.mock import patch
+
+        with patch.object(self.worker, "transcribe_track", side_effect=effects) as tt:
+            out = self.worker.transcribe_safely("model", pipe, 8, "audio", "uk", {"batch_size": 8}, lambda e: None,
+                                                freer, self.progress)
+        return out, tt
+
+    def test_memory_errors_are_recognised(self):
+        w = self.worker
+        self.assertTrue(w.is_memory_error(RuntimeError(self.OOM)))
+        self.assertTrue(w.is_memory_error(MemoryError("Unable to allocate 87.8 MiB for an array")))
+        self.assertFalse(w.is_memory_error(RuntimeError("cuBLAS not found")))
+        self.assertFalse(w.is_memory_error(ValueError("out of memory")))
+        self.assertIn("оперативної", w.friendly(MemoryError("Unable to allocate 87.8 MiB")))
+        self.assertIn("відеокарти", w.friendly(RuntimeError(self.OOM)))
+
+    def test_ollama_is_dropped_and_the_same_batch_repeats(self):
+        freer = self.freer()
+        ok = ([{"start": 0, "end": 1, "text": "x"}], {"language": "uk"})
+        (found, lang, pipe, batch), tt = self.run_track([RuntimeError(self.OOM), ok], freer)
+        self.assertEqual((found, pipe, batch), (ok[0], "pipe", 8))
+        self.assertEqual(self.unloads, ["http://127.0.0.1:11434"])
+        self.assertEqual(freer.unloaded, ["qwen3.5:9b"])
+        self.assertEqual(tt.call_count, 2)
+        self.assertEqual(tt.call_args.args[4]["batch_size"], 8)
+
+    def test_nothing_to_drop_then_one_by_one(self):
+        freer = self.freer(loaded=())
+        ok = ([], {"language": "uk"})
+        (found, lang, pipe, batch), tt = self.run_track([RuntimeError(self.OOM), ok], freer)
+        self.assertEqual((pipe, batch), (None, 1))
+        self.assertIn("без пакетів (batch 1)", freer.steps)
+
+    def test_gives_up_after_unload_and_one_by_one(self):
+        freer = self.freer()
+        with self.assertRaises(RuntimeError):
+            self.run_track([RuntimeError(self.OOM)] * 5, freer)
+        self.assertEqual(freer.steps, ["вивантажено Ollama: qwen3.5:9b", "без пакетів (batch 1)"])
+
+    def test_other_errors_are_not_retried_and_unload_can_be_off(self):
+        freer = self.freer()
+        with self.assertRaises(RuntimeError):
+            self.run_track([RuntimeError("cuBLAS not found")], freer)
+        self.assertEqual(self.unloads, [])
+        off = self.freer(allow=False)
+        (_, _, pipe, batch), _ = self.run_track([RuntimeError(self.OOM), ([], {})], off)
+        self.assertEqual((self.unloads, pipe, batch), ([], None, 1))
+
+    def test_ram_while_reading_audio(self):
+        freer = self.freer()
+        calls = []
+
+        def read():
+            calls.append(1)
+            if len(calls) == 1:
+                raise MemoryError("Unable to allocate 87.8 MiB for an array with shape (23003648,)")
+            return {"M": "audio"}
+
+        self.assertEqual(self.worker.retry_on_memory(read, freer, self.progress, "decode"), {"M": "audio"})
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(self.progress.state["stage"], "decode")
+        with self.assertRaises(MemoryError):                   # nothing more to drop: the error goes up
+            self.worker.retry_on_memory(lambda: (_ for _ in ()).throw(MemoryError("x")), freer)
+        freer.count = self.worker.MAX_FREES
+        self.assertFalse(freer.free())
+
+
 class JobsMinervaTests(unittest.IsolatedAsyncioTestCase):
     """on_finish, explicit dispatch, cancel, never-cloud and hotwords only through job.json."""
 
@@ -1970,7 +2063,9 @@ class JobsMinervaTests(unittest.IsolatedAsyncioTestCase):
             st = self.jobs.submit(self.sid, "transcribe", {"model": "accurate", "device": "auto", "lang_l": "uk"})
             self.assertNotIn("hotwords", json.dumps(st))
             await self.run_one()
-        self.assertEqual(store.read_json(self.folder / "job.json")["hotwords"], "Secret Customer GmbH")
+        job = store.read_json(self.folder / "job.json")
+        self.assertEqual(job["hotwords"], "Secret Customer GmbH")
+        self.assertEqual((job["ollama_url"], job["allow_unload"]), (self.cfg["ollama_url"], True))
         self.assertNotIn("Secret", json.dumps(self.jobs.status[self.sid]))
         self.assertEqual(self.finished, [(self.sid, "transcribe", "done", "Готово")])
         with self.assertRaises(jobs_mod.JobError):
@@ -2630,7 +2725,7 @@ class QuickStartPageTests(unittest.TestCase):
     def test_assets_carry_the_version(self):
         from bench import VERSION
 
-        self.assertEqual(VERSION, "0.3.7")
+        self.assertEqual(VERSION, "0.3.8")
         self.assertIn(f"/static/bench.js?v={VERSION}", self.html)
         self.assertIn(f"/static/bench.css?v={VERSION}", self.html)
 

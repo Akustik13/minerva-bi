@@ -2,7 +2,13 @@
 
 Reads job.json, writes progress.json while working and transcript.json (or error.json) at the
 end, then exits, so the video memory is free again for Ollama.
+
+Out of memory (video memory or RAM) → the Ollama models are dropped and the same step runs again, then the
+batched pipeline gives way to one-by-one (`Freer`, `retry_on_memory`, `transcribe_safely`). Meeting 10 on
+07.12.2026: the site assistant loaded a model while the transcription ran — «CUDA failed with error out of
+memory», then «Unable to allocate 87.8 MiB» (RAM); the third try went through only after Ollama was unloaded.
 """
+import gc
 import sys
 import time
 import traceback
@@ -16,6 +22,7 @@ from .store import read_json, write_json
 
 SR = 16000
 SILENT_PEAK = 0.003
+MAX_FREES = 3            # Ollama unloads per run: a model loaded again and again must not loop forever
 
 
 class Progress:
@@ -40,7 +47,11 @@ def friendly(exc):
     msg = str(exc)
     low = msg.lower()
     if "out of memory" in low:
-        return "Не вистачило пам'яті відеокарти. Спробуйте «процесор» або звільніть відеокарту."
+        return ("Не вистачило пам'яті відеокарти — навіть після вивантаження моделей Ollama. "
+                "Спробуйте «процесор» або пізніше.")
+    if isinstance(exc, MemoryError) or "unable to allocate" in low:
+        return ("Не вистачило оперативної пам'яті RAG-ПК — навіть після вивантаження моделей Ollama. "
+                "Закрийте зайве на RAG-ПК і спробуйте ще раз.")
     if "cublas" in low or ("cuda" in low and "dll" in low):
         return "Не знайдено бібліотеку CUDA (cuBLAS 12) — перевірте встановлення пакета nvidia-cublas-cu12."
     if "local_files_only" in low or "cannot find the requested files" in low:
@@ -48,6 +59,77 @@ def friendly(exc):
     if "invalid data" in low or "could not find" in low or "error opening" in low:
         return "Не вдалося прочитати аудіо з цього файлу."
     return msg[:300] or exc.__class__.__name__
+
+
+def is_memory_error(exc):
+    """Out of video memory (CTranslate2: «CUDA failed with error out of memory») or of RAM (numpy MemoryError:
+    «Unable to allocate 87.8 MiB for an array …»)."""
+    if isinstance(exc, MemoryError):
+        return True
+    low = str(exc).lower()
+    return isinstance(exc, RuntimeError) and ("out of memory" in low or "unable to allocate" in low)
+
+
+class Freer:
+    """Drops the Ollama models when memory runs out: the site assistant may load one while the transcription
+    runs, and Ollama then takes the video memory or, with the card full, RAM. `steps` — what was done, for
+    the metrics and the page."""
+
+    def __init__(self, job, unload=None):
+        self.url = (job.get("ollama_url") or "") if job.get("allow_unload", True) else ""
+        self.unload = unload or gpu.ollama_unload
+        self.count = 0
+        self.unloaded = list(job.get("unloaded") or [])
+        self.steps = []
+
+    def free(self):
+        """True when some model was dropped — worth repeating the step that ran out of memory."""
+        if not self.url or self.count >= MAX_FREES:
+            return False
+        self.count += 1
+        try:
+            names = list(self.unload(self.url) or [])
+        except Exception:  # noqa: BLE001 - Ollama down: nothing to free
+            names = []
+        gc.collect()
+        self.unloaded += [n for n in names if n not in self.unloaded]
+        if names:
+            self.steps.append("вивантажено Ollama: " + ", ".join(names))
+        return bool(names)
+
+
+def retry_on_memory(fn, freer, progress=None, stage="load"):
+    """fn() again after dropping the Ollama models, while that frees something; other errors go up at once."""
+    while True:
+        try:
+            return fn()
+        except Exception as exc:  # noqa: BLE001 - only memory errors are retried
+            if not is_memory_error(exc) or not freer.free():
+                raise
+            if progress is not None:
+                progress.set(stage, "Не вистачило пам'яті — вивантажив моделі Ollama, пробую ще раз…")
+
+
+def transcribe_safely(model, pipe, batch, audio, language, job, on_segment, freer, progress):
+    """One track; out of memory → drop the Ollama models and repeat, then one by one instead of in batches.
+
+    Returns (segments, language info, pipe, batch) — the pipe and batch that worked go on to the next track.
+    """
+    while True:
+        try:
+            found, lang = transcribe_track(model, pipe, audio, language, {**job, "batch_size": batch}, on_segment)
+            return found, lang, pipe, batch
+        except Exception as exc:  # noqa: BLE001 - only memory errors are retried
+            if not is_memory_error(exc):
+                raise
+            if freer.free():
+                progress.set("transcribe", "Не вистачило пам'яті — вивантажив моделі Ollama, розшифровую ще раз…")
+                continue
+            if pipe is None:
+                raise
+            pipe, batch = None, 1
+            freer.steps.append("без пакетів (batch 1)")
+            progress.set("transcribe", "Не вистачило пам'яті — розшифровую повільніше, без пакетів…")
 
 
 def decode(path, stereo):
@@ -108,8 +190,9 @@ def run(folder):
     job = read_json(folder / "job.json")
     progress = Progress(folder)
     started = time.time()
+    freer = Freer(job)
     progress.set("decode", "Читаю аудіо…")
-    tracks = load_tracks(job)
+    tracks = retry_on_memory(lambda: load_tracks(job), freer, progress, "decode")
     audio_s = max((len(a) for a in tracks.values()), default=0) / SR
     active = {ch: a for ch, a in tracks.items() if a.size and float(np.abs(a).max()) > SILENT_PEAK}
     skipped = sorted(set(tracks) - set(active))
@@ -124,8 +207,11 @@ def run(folder):
         sampler.start()
     progress.set("load", f"Завантажую модель {job['model']}…", total_s=round(total, 1))
     t0 = time.time()
-    model = WhisperModel(job["model"], device=job["device"], compute_type=job["compute_type"],
-                         cpu_threads=int(job["cpu_threads"]), download_root=job["whisper_dir"], local_files_only=True)
+    model = retry_on_memory(
+        lambda: WhisperModel(job["model"], device=job["device"], compute_type=job["compute_type"],
+                             cpu_threads=int(job["cpu_threads"]), download_root=job["whisper_dir"],
+                             local_files_only=True),
+        freer, progress, "load")
     load_s = time.time() - t0
     batch = int(job["batch_size"]) if job["device"] == "cuda" else 1
     pipe = BatchedInferencePipeline(model) if batch > 1 else None
@@ -138,13 +224,8 @@ def run(folder):
         def on_segment(end, offset=offset):
             progress.set("transcribe", "Розшифровую…", force=False, done_s=round(offset + end, 1), total_s=round(total, 1))
 
-        try:
-            found, lang = transcribe_track(model, pipe, audio, job["channels"].get(ch), {**job, "batch_size": batch}, on_segment)
-        except RuntimeError as exc:
-            if pipe is None or "out of memory" not in str(exc).lower():
-                raise
-            pipe, batch = None, 1  # retry this channel without batching
-            found, lang = transcribe_track(model, None, audio, job["channels"].get(ch), {**job, "batch_size": 1}, on_segment)
+        found, lang, pipe, batch = transcribe_safely(model, pipe, batch, audio, job["channels"].get(ch), job,
+                                                      on_segment, freer, progress)
         for seg in found:
             seg["ch"] = ch
         segments.extend(found)
@@ -164,7 +245,8 @@ def run(folder):
         "speed_x": round(total / transcribe_s, 2) if transcribe_s > 0 else None,
         "vram_before_mb": sampler.start_used if sampler else None,
         "vram_peak_mb": sampler.peak if sampler else None,
-        "ollama_unloaded": job.get("unloaded") or [],
+        "ollama_unloaded": freer.unloaded,
+        "memory_steps": freer.steps,
         "fallback": job.get("fallback"),
     }
     return {"model": job["model"], "languages": languages, "segments": segments, "metrics": metrics,

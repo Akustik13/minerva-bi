@@ -186,6 +186,8 @@ class Jobs:
             "batch_size": int(cfg["whisper_batch_size"]), "cpu_threads": int(cfg["cpu_threads"]),
             "hotwords": str(hotwords).strip()[:300], "whisper_dir": str(cfg.whisper_dir),
             "unloaded": unloaded, "fallback": fallback,
+            # out of memory in the worker → it drops the Ollama models itself and repeats (bench/worker.Freer)
+            "ollama_url": cfg["ollama_url"], "allow_unload": bool(params.get("allow_unload", True)),
         }
         write_json(folder / "job.json", job)
         for name in ("progress.json", "error.json"):
