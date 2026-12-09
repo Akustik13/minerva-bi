@@ -932,6 +932,38 @@ class GerberDownloadTests(SimpleTestCase):
             with self.assertRaisesMessage(JLCAPIError, "timed out"):
                 c.download_file("/file/x")
 
+    @staticmethod
+    def api_resp(body, ctype):
+        r = mock.MagicMock()
+        r.read.return_value = body
+        r.headers = {"Content-Type": ctype}
+        r.__enter__.return_value = r
+        r.__exit__.return_value = False
+        return r
+
+    def test_api_download_sends_content_type(self):
+        """Без Content-Type JLCPCB відповідав 400 «The request content-type cannot be empty» на кожен Gerber."""
+        from jlcpcb.services.api import JLCAPIClient
+        c = JLCAPIClient("app", "access", "secret")
+        with mock.patch("urllib.request.urlopen", return_value=self.api_resp(b"PK\x03\x04zip", "application/zip")) as op:
+            data, ctype, name = c.download_file("/file/download?uuid=abc&businessType=x")
+        req = op.call_args.args[0]
+        self.assertEqual(req.get_header("Content-type"), "application/json")
+        self.assertEqual(req.get_method(), "GET")
+        self.assertTrue(req.get_header("Authorization").startswith("JOP "))
+        self.assertEqual((data, ctype), (b"PK\x03\x04zip", "application/zip"))
+        self.assertEqual(name, "jlcpcb_abc.zip")
+
+    def test_api_download_json_refusal_is_an_error_not_a_file(self):
+        from jlcpcb.services.api import JLCAPIClient
+        c = JLCAPIClient("app", "access", "secret")
+        refusal = b'{"code":400,"success":false,"message":"The request content-type cannot be empty."}'
+        with mock.patch("urllib.request.urlopen", return_value=self.api_resp(refusal, "application/json")):
+            with self.assertRaisesMessage(JLCAPIError, "content-type cannot be empty"):
+                c.download_file("/file/x")
+        with mock.patch("urllib.request.urlopen", return_value=self.api_resp(b'{"a": 1}', "application/json")):
+            self.assertEqual(c.download_file("/file/x")[0], b'{"a": 1}', "JSON-файл без коду відмови — файл")
+
     def test_public_https_and_redirect_checked(self):
         with mock.patch.object(previews, "_public", lambda host: host != "10.0.0.5"), \
                 mock.patch("requests.get", side_effect=[self.resp(302, "https://cdn.jlcpcb.com/g.zip"),

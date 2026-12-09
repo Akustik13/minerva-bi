@@ -745,23 +745,45 @@ class JLCAPIClient:
         query    = parsed.query         # e.g. 'uuid=abc&businessType=example'
         full_url = self.BASE_URL + path + (f'?{query}' if query else '')
 
+        # Content-Type обов'язковий для КОЖНОГО запиту JLCPCB, і для GET без тіла: без нього 400
+        # «The request content-type cannot be empty» (так падало «🖼 Картинки плат» і 🔁 повторне замовлення).
         headers = {
             'Authorization': self._authorization('GET', path, query, ''),
-            'Accept': '*/*',
+            'Content-Type':  'application/json',
+            'Accept':        '*/*',
         }
         req = urllib.request.Request(full_url, headers=headers, method='GET')
+        trace = ''
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 content      = resp.read()
                 content_type = resp.headers.get('Content-Type', 'application/octet-stream')
                 disp         = resp.headers.get('Content-Disposition', '')
+                trace        = resp.headers.get('J-Trace-ID', '')
         except urllib.error.HTTPError as e:
             body_err = e.read().decode('utf-8', errors='replace')
-            raise JLCAPIError(f'HTTP {e.code} — {body_err[:300]}', code=e.code) from e
+            trace = e.headers.get('J-Trace-ID', '') if e.headers else ''
+            raise JLCAPIError(f'HTTP {e.code} — {body_err[:300]}', code=e.code, trace=trace) from e
         except urllib.error.URLError as e:
             raise JLCAPIError(f'Connection error: {e.reason}') from e
         except Exception as e:  # noqa: BLE001 — тайм-аут під час читання, обрив з'єднання
             raise JLCAPIError(f'Download failed: {e}') from e
+
+        # Відмова JLCPCB з кодом 200 — JSON {code, success, message} замість файлу: це помилка, не Gerber
+        if 'json' in (content_type or '').lower() or content[:1] == b'{':
+            try:
+                result = json.loads(content.decode('utf-8'))
+            except (UnicodeDecodeError, ValueError):
+                result = None
+            if isinstance(result, dict) and ('code' in result or 'success' in result):
+                code = result.get('code', 200)
+                if result.get('success') is False or code not in (0, 200, '0', '200'):
+                    msg = result.get('message') or result.get('msg') or str(result)[:200]
+                    try:
+                        code = int(code)
+                    except (TypeError, ValueError):
+                        pass
+                    raise JLCAPIError(f'API error {code}: {msg}', code=code, trace=trace)
 
         # Extract filename from Content-Disposition or fallback to uuid
         filename = ''
