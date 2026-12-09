@@ -43,7 +43,7 @@ RETENTIONS = ("text_only", "audio_text")
 MARK_KINDS = ("user", "auto", "consent_ok", "consent_join")
 MARK_LABELS = {"consent_ok": "✅ Згоду підтверджено вголос", "consent_join": "🙋 Новий учасник погодився"}
 
-PATH_RE = re.compile(r"^/api/v1/meetings/(?:redeem/|sync/|ping/|[1-9]\d{0,11}/(?:status|transcript|moments)/)$")
+PATH_RE = re.compile(r"^/api/v1/meetings/(?:redeem/|view/|sync/|ping/|[1-9]\d{0,11}/(?:status|transcript|moments)/)$")
 TICKET_RE = re.compile(r"^[A-Za-z0-9_-]{20,128}$")
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{16,256}$")
 UID_RE = re.compile(r"^[0-9a-fA-F-]{32,36}$")

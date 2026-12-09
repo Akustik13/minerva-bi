@@ -1040,7 +1040,8 @@ class MinervaClientTests(unittest.TestCase):
         c = minerva.Client("https://minerva.test", KEY)
         self.assertNotIn(KEY, repr(c))
         for bad in ("/api/v1/knowledge/changes/", "/api/v1/meetings/12/audio/", "/api/v1/meetings/0/status/",
-                    "/api/v1/meetings/x/status/", "/api/v1/meetings/redeem", "//evil/api/v1/meetings/sync/"):
+                    "/api/v1/meetings/x/status/", "/api/v1/meetings/redeem", "/api/v1/meetings/view",
+                    "//evil/api/v1/meetings/sync/"):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 c.call("POST", bad, {})
         with self.assertRaises(ValueError):
@@ -1143,6 +1144,17 @@ class MinervaHttpTests(unittest.TestCase):
         self.client().ping()
         self.assertEqual((self.requests[1]["method"], self.requests[1]["path"]), ("GET", "/api/v1/meetings/ping/"))
         self.assertNotIn("x-meeting-token", {k.lower() for k in self.requests[1]["headers"]})
+
+    def test_view_goes_through_the_real_client(self):
+        """0.3.7 «🖥 Відкрити на RAG-ПК»: the path is allow-listed (the fake client in the link tests did not check it)."""
+        self.reply = (200, {"Content-Type": "application/json"},
+                      json.dumps({"meeting": {"id": 12, "uid": UID, "session": "s"}}).encode())
+        answer = self.client().view("v" * 43)
+        self.assertEqual(answer["meeting"]["id"], 12)
+        r = self.requests[0]
+        self.assertEqual((r["method"], r["path"]), ("POST", "/api/v1/meetings/view/"))
+        self.assertEqual(json.loads(r["body"]), {"ticket": "v" * 43})
+        self.assertNotIn("x-meeting-token", {k.lower() for k in r["headers"]})
 
     def test_errors(self):
         from bench import minerva
