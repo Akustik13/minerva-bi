@@ -1,0 +1,81 @@
+{% extends "admin/base_site.html" %}
+{% load payments_tags %}
+{% block title %}{{ title }} | Minerva{% endblock %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Домівка</a> &rsaquo; <a href="/admin/accounting/">Бухгалтерія</a> &rsaquo; {{ title }}
+</div>
+{% endblock %}
+{% block content %}
+<style>
+#content-main { max-width: none !important; }
+.pc { padding: 16px 22px 60px; }
+.pc-head { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+.pc-head h1 { margin:0; font-size:21px; font-weight:800; color:var(--text); }
+.pc-tabs { display:flex; gap:6px; flex-wrap:wrap; }
+.pc-tabs a { padding:6px 12px; border-radius:8px; border:1px solid var(--border); color:var(--text);
+  text-decoration:none; font-size:13px; background:var(--bg-card); }
+.pc-tabs a.on { border-color:var(--accent); font-weight:700; }
+.pc-state { margin-left:auto; display:flex; gap:8px; align-items:center; font-size:12px; color:var(--text-muted); }
+.pc-state form { margin:0; }
+.pc-card { background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:14px 16px;
+  margin-bottom:14px; }
+.pc-card h2 { font-size:15px; margin:0 0 10px; color:var(--text); }
+.pc-muted { color:var(--text-muted); font-size:12px; }
+.pc-btn { display:inline-block; padding:6px 12px; border-radius:7px; border:1px solid var(--border-strong);
+  background:var(--bg-card); color:var(--text); cursor:pointer; font-size:13px; text-decoration:none; }
+.pc-btn.main { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+.pc-in { color:var(--ok, #2e7d32); }
+.pc-out { color:var(--err, #c62828); }
+.pc-warn { color:var(--warn, #ef6c00); }
+.pc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
+.pc-tile { background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+.pc-tile b { display:block; font-size:20px; margin-top:4px; }
+.pc-table { width:100%; border-collapse:collapse; font-size:13px; }
+.pc-table th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.04em;
+  color:var(--text-muted); border-bottom:2px solid var(--border); padding:6px 8px; }
+.pc-table td { border-bottom:1px solid var(--border); padding:6px 8px; vertical-align:top; color:var(--text); }
+.pc-table td.num, .pc-table th.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.pc-form { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; }
+.pc-form label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--text-muted); }
+.pc-form input, .pc-form select { padding:5px 7px; }
+.pc-small { font-size:11px; color:var(--text-dim); }
+.pc [hidden] { display:none !important; }
+</style>
+<div class="pc">
+  <div class="pc-head">
+    <h1>💳 {{ title }}</h1>
+    <nav class="pc-tabs">
+      <a href="/accounting/payments/" class="{% if request.path == '/accounting/payments/' %}on{% endif %}">💳 Операції</a>
+      <a href="/accounting/payments/analysis/" class="{% if 'analysis' in request.path %}on{% endif %}">📊 Аналіз</a>
+      <a href="/accounting/payments/rules/" class="{% if 'rules' in request.path %}on{% endif %}">🏷 Категорії й правила</a>
+      {% if st.is_admin %}<a href="/accounting/payments/setup/" class="{% if 'setup' in request.path %}on{% endif %}">⚙️ Налаштування</a>{% endif %}
+    </nav>
+    <div class="pc-state">
+      {% if st.unlocked %}
+        <span title="Без дій розділ закриється сам">🔓 Відкрито · <span id="pc-left" data-until="{{ st.until }}" data-now="{{ now_ts }}"></span></span>
+        <form method="post" action="/accounting/payments/lock/">{% csrf_token %}<button class="pc-btn" type="submit">🔒 Закрити</button></form>
+        <form method="post" action="/accounting/payments/lock/">{% csrf_token %}<input type="hidden" name="all" value="1"><button class="pc-btn" type="submit" title="Закрити й бухгалтерію (знову пароль бухгалтерії)">🔒 Вийти з бухгалтерії</button></form>
+      {% else %}
+        <span>🔒 Дані закриті</span>
+      {% endif %}
+    </div>
+  </div>
+  {% block pc_body %}{% endblock %}
+</div>
+<script>
+(function () {
+  var el = document.getElementById('pc-left');
+  if (!el) return;
+  var until = parseFloat(el.dataset.until), shift = Date.now() / 1000 - parseFloat(el.dataset.now);
+  function tick() {
+    var left = Math.round(until - (Date.now() / 1000 - shift));
+    if (left <= 0) { location.reload(); return; }
+    el.textContent = 'ще ' + Math.ceil(left / 60) + ' хв без дій';
+    setTimeout(tick, 15000);
+  }
+  tick();
+})();
+</script>
+{% endblock %}

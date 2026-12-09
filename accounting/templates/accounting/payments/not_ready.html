@@ -1,0 +1,13 @@
+{% extends "accounting/payments/_base.html" %}
+{% block pc_body %}
+<div class="pc-card" style="max-width:640px">
+  <h2>⚙️ Ще не налаштовано</h2>
+  <ul>
+    <li>{% if st.gate_set %}✓{% else %}✗{% endif %} Пароль бухгалтерії</li>
+    <li>{% if st.v.has_key %}✓{% else %}✗{% endif %} Ключ <b>inbox.key</b> (один раз)</li>
+    <li>{% if st.hook %}✓{% else %}✗{% endif %} Сайт, з якого забирати файли</li>
+  </ul>
+  {% if st.is_admin %}<a class="pc-btn main" href="/accounting/payments/setup/">⚙️ Налаштувати</a>
+  {% else %}<p class="pc-muted">Налаштовує адміністратор Minerva.</p>{% endif %}
+</div>
+{% endblock %}

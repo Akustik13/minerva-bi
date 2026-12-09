@@ -1283,7 +1283,12 @@ window.MV_GROUPS = [
       { href:'/admin/api/webhook/',                            icon:'📡', label:'Вебхуки сайту',      app:'api',  model:'Webhook' },
       { href:'/dashboard/shop/help/',                          icon:'📘', label:'Довідка: як це працює', app:'shop' },
     ], apps:['shop'] },
-  { id:'accounting', icon:'💰', label:'💰 Бухгалтерія', apps:['accounting'] },
+  { id:'accounting', icon:'💰', label:'💰 Бухгалтерія',
+    links:[
+      { href:'/accounting/payments/',          icon:'💳', label:'Підтвердження оплат', app:'accounting' },
+      { href:'/accounting/payments/analysis/', icon:'📊', label:'Аналіз: доходи й витрати', app:'accounting' },
+      { href:'/accounting/payments/rules/',    icon:'🏷', label:'Категорії й правила оплат', app:'accounting' },
+    ], apps:['accounting'] },
   { id:'shipping', icon:'🚚', label:'🚚 Доставка',
     links:[
       { href:'/admin/shipping/shipment/',                  icon:'📦', label:'Відправлення',     app:'shipping', model:'Shipment' },
@@ -1674,6 +1679,7 @@ document.addEventListener('DOMContentLoaded', function(){
     '/admin/worktime/':        'worktime',
     '/admin/sales/':     'sales',
     '/admin/accounting/':'accounting',
+    '/accounting/':      'accounting',
     '/admin/shipping/':  'shipping',
     '/admin/inventory/': 'inventory',
     '/admin/suppliers/': 'suppliers',

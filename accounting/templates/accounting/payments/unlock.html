@@ -1,0 +1,18 @@
+{% extends "accounting/payments/_base.html" %}
+{% block pc_body %}
+<div class="pc-card" style="max-width:560px">
+  <h2>🔑 Відкрити підтвердження оплат</h2>
+  <p class="pc-muted">Дані в базі зашифровані. Введіть пароль ключа <b>inbox.key</b> — той самий, що для decode.bat на ПК.
+    Пароль ніде не зберігається. Розділ буде відкритий {{ st.minutes }} хв без дій.</p>
+  {% if st.files_pending %}<p>📥 Нових файлів з сайту: <b>{{ st.files_pending }}</b> — їх буде розшифровано й занесено одразу після пароля.</p>{% endif %}
+  <form method="post" action="/accounting/payments/unlock/" class="pc-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>Пароль ключа
+      <input type="password" name="password" autocomplete="off" autofocus required style="min-width:260px">
+    </label>
+    <button class="pc-btn main" type="submit">🔓 Відкрити</button>
+  </form>
+</div>
+{% include "accounting/payments/_fetch_state.html" %}
+{% endblock %}

@@ -128,6 +128,7 @@ while true; do
   python manage.py worktime_mail_time --if-due 2>&1 || true
   python manage.py calendar_sync --if-due 2>&1 || true
   python manage.py mouser_orders --if-due 2>&1 || true    # замовлення Mouser -> закупівлі (якщо увімкнено)
+  python manage.py fetch_confirmations --if-due 2>&1 || true   # 💳 підтвердження оплат: зашифровані файли з сайту
 
   # ── Email синхронізація — кожні EMAIL_SYNC_INTERVAL секунд ──
   if [ $((NOW - LAST_EMAIL_SYNC)) -ge "$EMAIL_SYNC_INTERVAL" ]; then

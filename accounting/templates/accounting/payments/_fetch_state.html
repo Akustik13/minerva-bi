@@ -1,0 +1,21 @@
+<div class="pc-card">
+  <h2>📥 Файли з сайту</h2>
+  <p class="pc-muted">
+    {% if st.hook %}Сайт: <span translate="no">{{ st.hook.url|cut:"webhook.php" }}</span>{% else %}<span class="pc-warn">Сайт не вибрано.</span>{% endif %}
+    · у Minerva файлів: {{ st.files_total }}{% if st.files_pending %}, ще не розшифровано: <b>{{ st.files_pending }}</b>{% endif %}
+    · {% if st.v.fetch_enabled %}забирає сама кожні {{ st.v.fetch_minutes }} хв{% else %}автоматичний забір вимкнено{% endif %}
+  </p>
+  <p class="pc-muted">Останній забір:
+    {% if st.v.last_fetch_at %}{{ st.v.last_fetch_at|date:"d.m.Y H:i" }} —
+      {% if st.v.last_fetch_ok %}✓{% else %}<span class="pc-out">⚠</span>{% endif %} {{ st.v.last_fetch_note }}
+    {% else %}ще не було{% endif %}
+    {% if st.v.fetch_enabled and st.cron_stale %}<br><span class="pc-warn">⚠ Розклад (cron) давно не звертався — після оновлення Minerva перезапустіть контейнер cron.</span>{% endif %}
+  </p>
+  {% for name, err in st.files_error %}<p class="pc-small pc-out">⚠ <span translate="no">{{ name }}</span>: {{ err }}</p>{% endfor %}
+  {% if st.can_change and st.hook %}
+  <form method="post" action="/accounting/payments/fetch/">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="pc-btn" type="submit">📥 Забрати зараз</button>
+  </form>
+  {% endif %}
+</div>

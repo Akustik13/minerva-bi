@@ -1,0 +1,48 @@
+{% extends "accounting/payments/_base.html" %}
+{% block pc_body %}
+<div class="pc-card" style="max-width:760px">
+  <h2>🔐 Пароль бухгалтерії</h2>
+  <p class="pc-muted">Пускає в увесь розділ «Бухгалтерія» (рахунки, витрати, реквізити, підтвердження оплат). У базі — лише хеш.
+    Даних не відкриває: їх відкриває пароль ключа. Краще не робити його таким самим, як пароль ключа.</p>
+  <p>{% if st.gate_set %}✓ Задано {{ st.v.gate_set_at|date:"d.m.Y H:i" }}{% else %}<span class="pc-warn">✗ Ще не задано — бухгалтерія поки відкрита без пароля.</span>{% endif %}</p>
+  <form method="post" class="pc-form">{% csrf_token %}
+    <label>Новий пароль бухгалтерії <input type="password" name="new1" autocomplete="new-password" minlength="8" required></label>
+    <label>Ще раз <input type="password" name="new2" autocomplete="new-password" minlength="8" required></label>
+    <button class="pc-btn main" name="action" value="gate">{% if st.gate_set %}Змінити{% else %}Задати{% endif %}</button>
+  </form>
+</div>
+
+<div class="pc-card" style="max-width:760px">
+  <h2>🔑 Ключ inbox.key</h2>
+  <p class="pc-muted">Той самий файл, що на ПК у <span translate="no">C:\Kontoauszug\keys\inbox.key</span>. Він закритий вашим паролем; Minerva зберігає його як є,
+    пароля не зберігає. Першого разу Minerva створить випадковий ключ даних бази й закриє його цим ключем.
+    Якщо замінюєте ключ на новий — введіть ще й пароль поточного ключа.</p>
+  <p>{% if st.v.has_key %}✓ Завантажено {{ st.v.key_set_at|date:"d.m.Y H:i" }} · ID ключа <span translate="no">{{ st.v.key_id }}</span>{% else %}<span class="pc-warn">✗ Ще не завантажено.</span>{% endif %}</p>
+  <form method="post" enctype="multipart/form-data" class="pc-form">{% csrf_token %}
+    <label>Файл inbox.key <input type="file" name="key_file" accept=".key,application/json" required></label>
+    <label>Пароль цього ключа <input type="password" name="key_password" autocomplete="off" required></label>
+    {% if st.v.has_key %}<label>Пароль поточного ключа (лише при заміні) <input type="password" name="old_password" autocomplete="off"></label>{% endif %}
+    <button class="pc-btn main" name="action" value="key">Завантажити</button>
+  </form>
+  <p class="pc-small">⚠ Зберігайте копію inbox.key і пароль поза ПК. Без них не відкриються ні файли, ні дані в базі — відновити не можна.</p>
+</div>
+
+<div class="pc-card" style="max-width:760px">
+  <h2>🌐 Сайт і забір</h2>
+  <p class="pc-muted">Minerva забирає з сайту лише зашифровані файли (<span translate="no">api/shop/confirmations.php</span>), запит підписує секретом вебхука сайту.</p>
+  <form method="post" class="pc-form">{% csrf_token %}
+    <label>Сайт (вебхук сайту)
+      <select name="webhook">
+        <option value="">{% if st.hooks|length == 1 %}автоматично (єдиний){% else %}— вибрати —{% endif %}</option>
+        {% for h in st.hooks %}<option value="{{ h.pk }}" {% if h.pk == st.v.webhook_id %}selected{% endif %} translate="no">{{ h.name }} · {{ h.url }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Забирати сама <select name="fetch_enabled"><option value="1" {% if st.v.fetch_enabled %}selected{% endif %}>так</option><option value="0" {% if not st.v.fetch_enabled %}selected{% endif %}>ні</option></select></label>
+    <label>кожні, хв <input type="number" name="fetch_minutes" value="{{ st.v.fetch_minutes }}" min="5" max="1440" style="width:80px"></label>
+    <label>Відкрито без дій, хв <input type="number" name="unlock_minutes" value="{{ st.v.unlock_minutes }}" min="5" max="480" style="width:80px"></label>
+    <button class="pc-btn main" name="action" value="site">Зберегти</button>
+  </form>
+  {% if endpoint %}<p class="pc-small">Адреса: <span translate="no">{{ endpoint }}</span></p>{% endif %}
+</div>
+{% include "accounting/payments/_fetch_state.html" %}
+{% endblock %}

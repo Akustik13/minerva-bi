@@ -101,6 +101,7 @@ _MIDDLEWARE_BASE = [
     "core.middleware.UserLanguageMiddleware",
     "core.middleware.AuditMiddleware",
     "core.middleware.ModuleAccessMiddleware",
+    "accounting.confirmations.gate.AccountingGateMiddleware",   # пароль бухгалтерії (accounting/confirmations)
     "config.middleware.OnboardingMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

@@ -48,7 +48,8 @@ NEVER_APPS = {"email_assistant", "calendar_app", "rag_assistant", "ai_assistant"
 NEVER_MODELS = {"core.userprofile", "core.auditlog", "core.tenantaccount", "core.uitext", "core.moduleregistry",
                 "shop.shop", "shop.shopcustomer", "shop.shopcustomersession", "shop.shopcustomertoken",
                 "shop.shoppairing", "shop.shoppayment", "bots.digikeyconfig", "worktime.dantesettings",
-                "jlcpcb.jlcconfig", "strategy.aisettings"}
+                "jlcpcb.jlcconfig", "strategy.aisettings", "accounting.paymentvault", "accounting.confirmationfile",
+                "accounting.confirmationentry", "accounting.confirmationcategory"}
 
 MIN_WIDTH, MAX_WIDTH = 320, 960
 PRESETS = (360, 440, 560, 720)

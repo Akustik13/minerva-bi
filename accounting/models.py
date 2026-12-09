@@ -285,3 +285,110 @@ class Expense(models.Model):
 
     def __str__(self):
         return f"{self.date} — {self.description[:40]} ({self.amount} {self.currency})"
+
+
+# ── 💳 Підтвердження оплат (усе про операції — зашифроване, див. accounting/confirmations/) ──────────────
+
+class PaymentVault(models.Model):
+    """Налаштування підтверджень оплат — єдиний запис (pk=1). Ключі тут лише зашифровані."""
+
+    gate_hash = models.CharField("Пароль бухгалтерії (хеш)", max_length=200, blank=True, default="")
+    gate_set_at = models.DateTimeField("Пароль бухгалтерії змінено", null=True, blank=True)
+    unlock_minutes = models.PositiveSmallIntegerField("Відкрито без дій, хв", default=30)
+    key_file = models.TextField("Файл ключа inbox.key (закритий паролем власника)", blank=True, default="")
+    key_id = models.CharField("ID ключа", max_length=16, blank=True, default="")
+    key_set_at = models.DateTimeField("Ключ завантажено", null=True, blank=True)
+    data_key = models.BinaryField("Ключ даних (зашифрований ключем власника)", null=True, blank=True)
+    keyring = models.BinaryField("Приватні ключі (зашифровані ключем даних)", null=True, blank=True)
+    rules = models.BinaryField("Правила категорій (зашифровані ключем даних)", null=True, blank=True)
+    webhook = models.ForeignKey("api.Webhook", on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name="+", verbose_name="Сайт (вебхук, яким підписуємо запит)")
+    fetch_enabled = models.BooleanField("Забирати з сайту автоматично", default=True)
+    fetch_minutes = models.PositiveSmallIntegerField("Як часто, хв", default=30)
+    fetch_started_at = models.DateTimeField(null=True, blank=True)
+    last_fetch_at = models.DateTimeField("Останній забір", null=True, blank=True)
+    last_fetch_ok = models.BooleanField(null=True, blank=True)
+    last_fetch_note = models.CharField(max_length=300, blank=True, default="")
+    cron_seen_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Підтвердження оплат — налаштування"
+        verbose_name_plural = "Підтвердження оплат — налаштування"
+
+    def __str__(self):
+        return "Підтвердження оплат"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get(cls) -> "PaymentVault":
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    @property
+    def has_key(self) -> bool:
+        return bool(self.key_file and self.data_key)
+
+
+class ConfirmationFile(models.Model):
+    """Файл із сайту — як є, зашифрований ключем власника."""
+
+    name = models.CharField("Файл", max_length=40, unique=True)
+    sha256 = models.CharField(max_length=64)
+    size = models.PositiveIntegerField(default=0)
+    data = models.BinaryField()
+    key_id = models.CharField(max_length=16, blank=True, default="")
+    fetched_at = models.DateTimeField(auto_now_add=True)
+    imported_at = models.DateTimeField(null=True, blank=True)
+    error = models.CharField(max_length=200, blank=True, default="")
+
+    class Meta:
+        verbose_name = "Файл підтверджень оплат"
+        verbose_name_plural = "Файли підтверджень оплат"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class ConfirmationEntry(models.Model):
+    """Одна операція — повністю зашифрована ключем даних (дата, сума, хто, призначення, категорія, нотатка)."""
+
+    fp = models.CharField(max_length=32)
+    seq = models.PositiveSmallIntegerField(default=0)
+    data = models.BinaryField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Підтвердження оплати"
+        verbose_name_plural = "Підтвердження оплат"
+        constraints = [models.UniqueConstraint(fields=["fp", "seq"], name="accounting_confirmation_fp_seq")]
+
+    def __str__(self):
+        return f"#{self.pk}"
+
+
+class ConfirmationCategory(models.Model):
+    """Категорія операцій (назва — відкрито; що в ній і правила — зашифровано)."""
+
+    class Kind(models.TextChoices):
+        INCOME = "income", "Надходження"
+        EXPENSE = "expense", "Витрата"
+        TRANSFER = "transfer", "Переказ (не впливає на результат)"
+
+    name = models.CharField("Назва", max_length=80, unique=True)
+    kind = models.CharField("Вид", max_length=10, choices=Kind.choices, default=Kind.EXPENSE)
+    icon = models.CharField("Значок", max_length=8, blank=True, default="")
+    color = models.CharField("Колір", max_length=7, blank=True, default="")
+    order = models.PositiveSmallIntegerField("Порядок", default=100)
+
+    class Meta:
+        verbose_name = "Категорія оплат"
+        verbose_name_plural = "Категорії оплат"
+        ordering = ["order", "name"]
+
+    def __str__(self):
+        return f"{self.icon} {self.name}".strip()

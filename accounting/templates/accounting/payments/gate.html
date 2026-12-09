@@ -1,0 +1,16 @@
+{% extends "accounting/payments/_base.html" %}
+{% block pc_body %}
+<div class="pc-card" style="max-width:460px">
+  <h2>🔐 Бухгалтерія під паролем</h2>
+  <p class="pc-muted">Введіть пароль бухгалтерії. Розділ буде відкритий {{ st.minutes }} хв без дій, потім пароль спитається знову.</p>
+  <form method="post" class="pc-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>Пароль бухгалтерії
+      <input type="password" name="password" autocomplete="current-password" autofocus required style="min-width:260px">
+    </label>
+    <button class="pc-btn main" type="submit">Увійти</button>
+  </form>
+  <p class="pc-small">Після 5 невдалих спроб — пауза 15 хв. Кожен вхід записується в журнал аудиту.</p>
+</div>
+{% endblock %}

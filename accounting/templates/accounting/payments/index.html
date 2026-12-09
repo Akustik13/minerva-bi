@@ -1,0 +1,105 @@
+{% extends "accounting/payments/_base.html" %}
+{% load payments_tags %}
+{% block pc_body %}
+<form method="get" class="pc-card pc-form" id="pc-filter">
+  <label>Період
+    <select name="p" onchange="document.getElementById('pc-custom').hidden = this.value !== 'custom'">
+      {% for key, label in presets %}<option value="{{ key }}" {% if key == flt.preset %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <span id="pc-custom" {% if flt.preset != 'custom' %}hidden{% endif %} style="display:contents">
+    <label>з <input type="date" name="from" value="{{ flt.start|date:'Y-m-d' }}"></label>
+    <label>по <input type="date" name="to" value="{{ flt.end|date:'Y-m-d' }}"></label>
+  </span>
+  <label>Напрям
+    <select name="dir">
+      <option value="">усі</option>
+      <option value="in" {% if flt.dir == 'in' %}selected{% endif %}>надходження (кредит)</option>
+      <option value="out" {% if flt.dir == 'out' %}selected{% endif %}>витрати (дебет)</option>
+    </select>
+  </label>
+  <label>Категорія
+    <select name="cat">
+      <option value="">усі</option>
+      <option value="none" {% if flt.cat == 'none' %}selected{% endif %}>❔ без категорії</option>
+      {% for c in cat_list %}<option value="{{ c.pk }}" {% if flt.cat == c.pk|stringformat:'s' %}selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Пошук <input type="search" name="q" value="{{ flt.q }}" placeholder="хто, призначення, IBAN, PO-…"></label>
+  <button class="pc-btn main" type="submit">Показати</button>
+  <span class="pc-muted">{{ flt.start|date:"d.m.Y" }} — {{ flt.end|date:"d.m.Y" }}</span>
+</form>
+
+<div class="pc-grid" style="margin-bottom:14px">
+  <div class="pc-tile">Надходження (кредит)<b class="pc-in">{{ totals.income|money }} {{ currency }}</b></div>
+  <div class="pc-tile">Витрати (дебет)<b class="pc-out">{{ totals.expense|money }} {{ currency }}</b></div>
+  <div class="pc-tile">Результат<b class="{% if totals.result < 0 %}pc-out{% else %}pc-in{% endif %}">{{ totals.result|money }} {{ currency }}</b></div>
+  <div class="pc-tile">Операцій<b>{{ count }}</b>{% if totals.transfer %}<span class="pc-small">перекази між своїми: {{ totals.transfer|money }}</span>{% endif %}</div>
+</div>
+
+<div class="pc-card" style="padding:0;overflow:auto">
+<table class="pc-table" id="pc-rows">
+  <thead><tr>
+    <th>Дата</th><th>Від кого / кому</th><th>Призначення</th>
+    <th class="num">Кредит</th><th class="num">Дебет</th><th>Категорія</th><th>Замовлення / рахунок</th>
+  </tr></thead>
+  <tbody>
+  {% for e in rows %}
+    <tr data-pk="{{ e.pk }}" translate="no">
+      <td style="white-space:nowrap">{{ e.date|date:"d.m.Y" }}<div class="pc-small">{{ e.kind_label }}</div></td>
+      <td>{{ e.name|default:"—" }}{% if e.iban %}<div class="pc-small">{{ e.iban }}</div>{% endif %}</td>
+      <td style="max-width:420px">{{ e.purpose|default:e.posting }}{% if e.note %}<div class="pc-small">📝 {{ e.note }}</div>{% endif %}</td>
+      <td class="num pc-in">{% if e.amount > 0 %}{{ e.amount|money }}{% if e.currency != currency %} {{ e.currency }}{% endif %}{% endif %}</td>
+      <td class="num pc-out">{% if e.amount < 0 %}{{ e.amount|absval|money }}{% if e.currency != currency %} {{ e.currency }}{% endif %}{% endif %}</td>
+      <td style="white-space:nowrap">
+        {% if st.can_change %}
+        <select class="pc-cat" data-pk="{{ e.pk }}" translate="yes">
+          <option value="">❔ без категорії</option>
+          {% for c in cat_list %}<option value="{{ c.pk }}" {% if c.pk == e.cat %}selected{% endif %}>{{ c }}</option>{% endfor %}
+          {% if e.cat_by == 'manual' %}<option value="auto">↺ за правилами</option>{% endif %}
+        </select>
+        <div class="pc-small" translate="yes"><span class="pc-catnote">{% if e.cat_by == 'manual' %}✋ вибрано вручну{% elif e.cat_by == 'rule' %}за правилом{% endif %}</span>
+          <a href="#" class="pc-remember" data-pk="{{ e.pk }}" data-by="name" {% if not e.cat or not e.name %}hidden{% endif %}>📌 завжди так</a></div>
+        {% else %}{{ cats|get:e.cat|default:"❔" }}{% endif %}
+      </td>
+      <td>{% for r in e.refs %}{% with l=links|get:r %}{% if l %}<a href="{{ l.1 }}">{{ l.0 }}</a>{% else %}<span class="pc-small">{{ r }}</span>{% endif %}{% endwith %}<br>{% endfor %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="pc-muted" style="padding:16px">За цей період операцій немає.{% if not all_count %} Ще нічого не занесено: файли з сайту з'являються кожні ~30 хв.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if more %}<p><a class="pc-btn" href="?{{ request.GET.urlencode }}&amp;all=1">Показати ще {{ more }}</a></p>{% endif %}
+{% include "accounting/payments/_fetch_state.html" %}
+<script>
+(function () {
+  var csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+  function post(pk, data) {
+    var body = new URLSearchParams(data);
+    return fetch('/accounting/payments/entry/' + pk + '/', {method: 'POST', body: body, credentials: 'same-origin',
+      headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'fetch'}}).then(function (r) { return r.json(); });
+  }
+  function toast(text) {
+    if (window.MVMenu && MVMenu.toast) MVMenu.toast(text); else alert(text);
+  }
+  document.querySelectorAll('select.pc-cat').forEach(function (sel) {
+    sel.addEventListener('change', function () {
+      post(sel.dataset.pk, {cat: sel.value}).then(function (r) {
+        if (!r.ok) { toast(r.message || 'Не вдалося'); return; }
+        var note = sel.parentNode.querySelector('.pc-catnote'), pin = sel.parentNode.querySelector('.pc-remember');
+        if (note) note.textContent = r.by === 'manual' ? '✋ вибрано вручну' : (r.by === 'rule' ? 'за правилом' : '');
+        if (pin) pin.hidden = !r.cat;
+      });
+    });
+  });
+  document.querySelectorAll('a.pc-remember').forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      if (!confirm('Створити правило: такі операції від цього платника завжди в цю категорію?')) return;
+      post(a.dataset.pk, {remember: a.dataset.by}).then(function (r) { toast(r.message || (r.ok ? 'Готово' : 'Не вдалося')); if (r.ok) location.reload(); });
+    });
+  });
+})();
+</script>
+{% endblock %}

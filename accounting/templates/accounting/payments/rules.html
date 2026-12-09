@@ -1,0 +1,70 @@
+{% extends "accounting/payments/_base.html" %}
+{% load payments_tags %}
+{% block pc_body %}
+<div class="pc-card">
+  <h2>🏷 Категорії</h2>
+  <p class="pc-muted">Назви категорій у базі відкриті; що саме в кожній категорії і правила — зашифровано. «Переказ» — гроші між своїми рахунками: у результат (прибуток / збиток) не входить.</p>
+  {% for c in cats %}<form id="pc-cat-{{ c.pk }}" method="post">{% csrf_token %}<input type="hidden" name="pk" value="{{ c.pk }}"></form>{% endfor %}
+  <form id="pc-cat-new" method="post">{% csrf_token %}</form>
+  <table class="pc-table">
+    <thead><tr><th>Значок</th><th>Назва</th><th>Вид</th><th>Колір</th><th>Порядок</th><th class="num">Операцій</th><th></th></tr></thead>
+    <tbody>
+    {% for c in cats %}
+      <tr>
+        <td><input form="pc-cat-{{ c.pk }}" name="icon" value="{{ c.icon }}" size="3" maxlength="8"></td>
+        <td><input form="pc-cat-{{ c.pk }}" name="name" value="{{ c.name }}" maxlength="80" required></td>
+        <td><select form="pc-cat-{{ c.pk }}" name="kind">{% for k, label in kinds %}<option value="{{ k }}" {% if k == c.kind %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
+        <td><input form="pc-cat-{{ c.pk }}" type="color" name="color" value="{{ c.color|default:'#999999' }}"></td>
+        <td><input form="pc-cat-{{ c.pk }}" name="order" value="{{ c.order }}" size="4"></td>
+        <td class="num">{{ counts|get:c.pk|default:0 }}</td>
+        <td style="white-space:nowrap">{% if st.can_change %}
+          <button form="pc-cat-{{ c.pk }}" class="pc-btn" name="action" value="save_cat" title="Зберегти">💾</button>
+          <button form="pc-cat-{{ c.pk }}" class="pc-btn" name="action" value="delete_cat" title="Видалити" onclick="return confirm('Видалити категорію? Її операції знову підуть за правилами.')">🗑</button>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    <tr><td colspan="5" class="pc-muted">❔ Без категорії</td><td class="num">{{ none_count }}</td><td></td></tr>
+    {% if st.can_change %}
+    <tr>
+      <td><input form="pc-cat-new" name="icon" size="3" maxlength="8" placeholder="🏷"></td>
+      <td><input form="pc-cat-new" name="name" maxlength="80" placeholder="Нова категорія" required></td>
+      <td><select form="pc-cat-new" name="kind">{% for k, label in kinds %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></td>
+      <td><input form="pc-cat-new" type="color" name="color" value="#607d8b"></td>
+      <td><input form="pc-cat-new" name="order" value="200" size="4"></td>
+      <td></td>
+      <td><button form="pc-cat-new" class="pc-btn main" name="action" value="add_cat">＋ Додати</button></td>
+    </tr>
+    {% endif %}
+    </tbody>
+  </table>
+</div>
+
+<div class="pc-card">
+  <h2>📐 Правила</h2>
+  <p class="pc-muted">Нова операція йде в категорію першого правила, що підходить (згори вниз). Категорія, вибрана вручну, лишається. Великі й малі літери, ä / ö / ü / ß — однаково.</p>
+  <table class="pc-table">
+    <thead><tr><th>#</th><th>Якщо</th><th>містить</th><th>і це</th><th>→ категорія</th><th class="num">Спрацювало</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rules %}
+      <tr translate="no"><td>{{ forloop.counter }}</td>
+        <td translate="yes">{{ fields|get:r.field }}</td><td><b>{{ r.has }}</b></td><td translate="yes">{{ dirs|get:r.dir }}</td>
+        <td>{{ r.cat_obj|default:"(категорію видалено)" }}</td><td class="num">{{ r.hits }}</td>
+        <td style="white-space:nowrap">{% if st.can_change %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="i" value="{{ r.i }}">
+          <button class="pc-btn" name="action" value="up_rule" title="Вище">⬆</button>
+          <button class="pc-btn" name="action" value="down_rule" title="Нижче">⬇</button>
+          <button class="pc-btn" name="action" value="delete_rule" title="Видалити" onclick="return confirm('Видалити правило?')">🗑</button></form>{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="7" class="pc-muted">Правил ще немає.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% if st.can_change %}
+  <form method="post" class="pc-form" style="margin-top:12px">{% csrf_token %}
+    <label>Якщо <select name="field">{% for k, label in fields.items %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>містить <input name="has" maxlength="120" required placeholder="напр. Finanzamt"></label>
+    <label>і це <select name="dir">{% for k, label in dirs.items %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>→ категорія <select name="cat" required>{% for c in cats %}<option value="{{ c.pk }}">{{ c }}</option>{% endfor %}</select></label>
+    <label>Куди <select name="position"><option value="top">першим</option><option value="bottom">останнім</option></select></label>
+    <button class="pc-btn main" name="action" value="add_rule">＋ Додати правило</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

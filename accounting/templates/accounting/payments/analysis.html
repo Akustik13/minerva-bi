@@ -1,0 +1,88 @@
+{% extends "accounting/payments/_base.html" %}
+{% load payments_tags %}
+{% block pc_body %}
+<form method="get" class="pc-card pc-form">
+  <label>Період
+    <select name="p" onchange="document.getElementById('pc-custom').hidden = this.value !== 'custom'; if (this.value !== 'custom') this.form.submit()">
+      {% for key, label in presets %}<option value="{{ key }}" {% if key == preset %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <span id="pc-custom" {% if preset != 'custom' %}hidden{% endif %} style="display:contents">
+    <label>з <input type="date" name="from" value="{{ s.start|date:'Y-m-d' }}"></label>
+    <label>по <input type="date" name="to" value="{{ s.end|date:'Y-m-d' }}"></label>
+    <button class="pc-btn main" type="submit">Показати</button>
+  </span>
+  <span class="pc-muted">{{ s.start|date:"d.m.Y" }} — {{ s.end|date:"d.m.Y" }} · порівняння з {{ s.prev_start|date:"d.m.Y" }} — {{ s.prev_end|date:"d.m.Y" }} · {{ s.currency }}</span>
+</form>
+
+<div class="pc-grid" style="margin-bottom:14px">
+  <div class="pc-tile">💶 Надходження<b class="pc-in">{{ s.totals.income|money }}</b>
+    <span class="pc-small">було {{ s.prev.income|money }}{% if s.delta.income is not None %} · {% if s.delta.income >= 0 %}+{% endif %}{{ s.delta.income }} %{% endif %}</span></div>
+  <div class="pc-tile">💸 Витрати<b class="pc-out">{{ s.totals.expense|absval|money }}</b>
+    <span class="pc-small">було {{ s.prev.expense|absval|money }}{% if s.delta.expense is not None %} · {% if s.delta.expense >= 0 %}+{% endif %}{{ s.delta.expense }} %{% endif %}</span></div>
+  <div class="pc-tile">{% if s.totals.result < 0 %}📉 Збиток{% else %}📈 Прибуток{% endif %}<b class="{% if s.totals.result < 0 %}pc-out{% else %}pc-in{% endif %}">{{ s.totals.result|money }}</b>
+    <span class="pc-small">було {{ s.prev.result|money }}</span></div>
+  <div class="pc-tile">Операцій<b>{{ s.totals.n }}</b>{% if s.totals.transfer %}<span class="pc-small">🔁 перекази між своїми (поза результатом): {{ s.totals.transfer|money }}</span>{% endif %}</div>
+</div>
+
+<div class="pc-card">
+  <h2>{% if s.daily %}По днях{% else %}По місяцях{% endif %}</h2>
+  <div style="position:relative;height:300px"><canvas id="pc-chart"></canvas></div>
+  <div class="pc-small" id="pc-chart-err" hidden>Не вдалося завантажити бібліотеку графіків (Chart.js) — перевірте інтернет.</div>
+</div>
+
+<div class="pc-card" style="padding:0;overflow:auto">
+<table class="pc-table">
+  <thead><tr><th>Категорія</th><th class="num">Надходження</th><th class="num">Витрати</th><th class="num">Разом</th><th class="num">Частка витрат</th><th class="num">Операцій</th><th></th></tr></thead>
+  <tbody>
+  {% for b in s.categories %}
+  <tr>
+    <td>{% if b.cat %}<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{{ b.cat.color|default:'#999' }}"></span> {{ b.cat }}{% if b.transfer %} <span class="pc-small">(поза результатом)</span>{% endif %}{% else %}❔ Без категорії{% endif %}</td>
+    <td class="num pc-in">{% if b.in %}{{ b.in|money }}{% endif %}</td>
+    <td class="num pc-out">{% if b.out %}{{ b.out|absval|money }}{% endif %}</td>
+    <td class="num">{{ b.net|money }}</td>
+    <td class="num">{% if b.out and not b.transfer %}{{ b.share_out }} %{% endif %}</td>
+    <td class="num">{{ b.n }}</td>
+    <td><a href="/accounting/payments/?p=custom&amp;from={{ s.start|date:'Y-m-d' }}&amp;to={{ s.end|date:'Y-m-d' }}&amp;cat={% if b.key %}{{ b.key }}{% else %}none{% endif %}">→</a></td>
+  </tr>
+  {% empty %}<tr><td colspan="7" class="pc-muted" style="padding:14px">За цей період операцій немає.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+
+<div class="pc-grid" style="grid-template-columns:repeat(auto-fill,minmax(360px,1fr))">
+  <div class="pc-card"><h2>Найбільші надходження — від кого</h2>
+    <table class="pc-table">{% for name, sum in s.top_in %}<tr translate="no"><td>{{ name }}</td><td class="num pc-in">{{ sum|money }}</td></tr>{% empty %}<tr><td class="pc-muted">—</td></tr>{% endfor %}</table></div>
+  <div class="pc-card"><h2>Найбільші витрати — кому</h2>
+    <table class="pc-table">{% for name, sum in s.top_out %}<tr translate="no"><td>{{ name }}</td><td class="num pc-out">{{ sum|absval|money }}</td></tr>{% empty %}<tr><td class="pc-muted">—</td></tr>{% endfor %}</table></div>
+</div>
+{% if s.other %}<div class="pc-card"><h2>Інші валюти (не перераховано)</h2>
+  {% for cur, o in s.other.items %}<p>{{ cur }}: надходження <span class="pc-in">{{ o.in|money }}</span>, витрати <span class="pc-out">{{ o.out|absval|money }}</span>, операцій {{ o.n }}</p>{% endfor %}</div>{% endif %}
+
+{{ chart_json|json_script:"pc-chart-data" }}
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('pc-chart-data').textContent);
+  function draw() {
+    var css = getComputedStyle(document.documentElement);
+    var text = (css.getPropertyValue('--text-muted') || '#888').trim();
+    new Chart(document.getElementById('pc-chart'), {
+      data: {labels: data.labels, datasets: [
+        {type: 'bar', label: 'Надходження', data: data.income, backgroundColor: 'rgba(46,125,50,.65)'},
+        {type: 'bar', label: 'Витрати', data: data.expense, backgroundColor: 'rgba(198,40,40,.6)'},
+        {type: 'line', label: 'Результат', data: data.result, borderColor: '#c9a84c', backgroundColor: '#c9a84c', tension: .2}
+      ]},
+      options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
+        plugins: {legend: {labels: {color: text}}},
+        scales: {x: {ticks: {color: text}}, y: {ticks: {color: text}}}}
+    });
+  }
+  if (window.Chart) { draw(); return; }
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+  s.onload = draw;
+  s.onerror = function () { document.getElementById('pc-chart-err').hidden = false; };
+  document.head.appendChild(s);
+})();
+</script>
+{% endblock %}
