@@ -803,6 +803,10 @@
 {"uk": "0,25 мм / 0,35–0,4 мм", "en": "0.25 mm / 0.35–0.4 mm", "de": "0,25 mm / 0,35–0,4 mm"}
 {"uk": "0,3 / 0,4 мм", "en": "0.3 / 0.4 mm", "de": "0,3 / 0,4 mm"}
 {"uk": "0,3 мм / 0,4–0,45 мм", "en": "0.3 mm / 0.4–0.45 mm", "de": "0,3 mm / 0,4–0,45 mm"}
+{"uk": "0,4 мм — дуже тонка: лише з покриттям ENIG і без панелі.", "en": "0.4 mm — very thin: only with ENIG finish and without a panel.", "de": "0,4 mm — sehr dünn: nur mit ENIG-Oberfläche und ohne Nutzen."}
+{"uk": "0,5 oz ≈ 17 мкм міді на внутрішніх шарах — стандарт.", "en": "0.5 oz ≈ 17 µm of copper on inner layers — standard.", "de": "0,5 oz ≈ 17 µm Kupfer auf den Innenlagen — Standard."}
+{"uk": "0,6 мм — тонка, для плат до 100 × 100 мм.", "en": "0.6 mm — thin, for boards up to 100 × 100 mm.", "de": "0,6 mm — dünn, für Platinen bis 100 × 100 mm."}
+{"uk": "0,8 мм — тонка, для плат до 300 × 300 мм.", "en": "0.8 mm — thin, for boards up to 300 × 300 mm.", "de": "0,8 mm — dünn, für Platinen bis 300 × 300 mm."}
 {"uk": "001 (Bestellnummer), OC (Auftragsbestätigung), CI (Rechnung), PI (Proforma), PL (Lieferschein) — окремий лічильник для кожного виду й клієнта. Видані номери — «🔢 Kundennummern».", "en": "001 (Bestellnummer), OC (Auftragsbestätigung), CI (Rechnung), PI (Proforma), PL (Lieferschein) — a separate counter for each type and customer. Issued numbers — “🔢 Kundennummern”.", "de": "001 (Bestellnummer), OC (Auftragsbestätigung), CI (Rechnung), PI (Proforma), PL (Lieferschein) — ein eigener Zähler pro Art und Kunde. Vergebene Nummern — „🔢 Kundennummern“."}
 {"uk": "0с", "en": "0s", "de": "0 s"}
 {"uk": "0–23, після цієї години.", "en": "0–23, after this hour.", "de": "0–23, nach dieser Stunde."}
@@ -811,11 +815,14 @@
 {"uk": "1 / true / yes → активний 0 / false / no → неактивний", "en": "1 / true / yes → active 0 / false / no → inactive", "de": "1 / true / yes → aktiv 0 / false / no → inaktiv"}
 {"uk": "1 : N — один до багатьох", "en": "1 : N — one to many", "de": "1 : N — eins zu viele"}
 {"uk": "1 = ті самі ціни, 1.15 = на 15 % дорожче, 0.9 = на 10 % дешевше", "en": "1 = same prices, 1.15 = 15 % more expensive, 0.9 = 10 % cheaper", "de": "1 = gleiche Preise, 1.15 = 15 % teurer, 0.9 = 10 % günstiger"}
+{"uk": "1 oz ≈ 35 мкм міді на внутрішніх шарах.", "en": "1 oz ≈ 35 µm of copper on inner layers.", "de": "1 oz ≈ 35 µm Kupfer auf den Innenlagen."}
+{"uk": "1 oz ≈ 35 мкм міді — стандарт.", "en": "1 oz ≈ 35 µm of copper — standard.", "de": "1 oz ≈ 35 µm Kupfer — Standard."}
 {"uk": "1 бік", "en": "1 side", "de": "1 Seite"}
 {"uk": "1 год", "en": "1 h", "de": "1 Std."}
 {"uk": "1 день", "en": "1 day", "de": "1 Tag"}
 {"uk": "1 замовлення", "en": "1 order", "de": "1 Auftrag"}
 {"uk": "1 край", "en": "1 edge", "de": "1 Kante"}
+{"uk": "1 мікродюйм золота — звичайне ENIG.", "en": "1 microinch of gold — regular ENIG.", "de": "1 Mikrozoll Gold — normales ENIG."}
 {"uk": "1 міс", "en": "1 mo", "de": "1 Mon."}
 {"uk": "1 одиниця = ?", "en": "1 unit = ?", "de": "1 Einheit = ?"}
 {"uk": "1 ряд", "en": "1 row", "de": "1 Reihe"}
@@ -829,6 +836,9 @@
 {"uk": "1 → «Дія» → «Перезапустити». Або SSH на NAS у теці проєкту: {0} Збудувати scraper-worker: docker-compose up -d --build scraper-worker (на хості) або кнопкою «Оновлення системи» вище.", "en": "1 → “Action” → “Restart”. Or SSH to the NAS in the project folder: {0} Build scraper-worker: docker-compose up -d --build scraper-worker (on the host) or with the “System update” button above.", "de": "1 → „Aktion“ → „Neu starten“. Oder per SSH auf dem NAS im Projektordner: {0} scraper-worker erstellen: docker-compose up -d --build scraper-worker (auf dem Host) oder mit der Schaltfläche „Systemaktualisierung“ oben."}
 {"uk": "1) поле «Магазин» у ключі API → 2) магазин, код якого збігається з «Джерелом замовлень» ключа → 3) магазин за замовчуванням.", "en": "1) the “Shop” field in the API key → 2) the shop whose code matches the key’s “Order source” → 3) the default shop.", "de": "1) das Feld „Shop“ im API-Schlüssel → 2) der Shop, dessen Code mit der „Auftragsquelle“ des Schlüssels übereinstimmt → 3) der Standard-Shop."}
 {"uk": "1) про що мова (клієнт, замовлення, товар)", "en": "1) what it is about (customer, order, product)", "de": "1) worum es geht (Kunde, Auftrag, Artikel)"}
+{"uk": "1,0 мм — для плат до 300 × 300 мм.", "en": "1.0 mm — for boards up to 300 × 300 mm.", "de": "1,0 mm — für Platinen bis 300 × 300 mm."}
+{"uk": "1,2 мм — трохи тонша за стандарт.", "en": "1.2 mm — slightly thinner than standard.", "de": "1,2 mm — etwas dünner als Standard."}
+{"uk": "1,6 мм — стандартна товщина, підходить для більшості роз'ємів.", "en": "1.6 mm — standard thickness, fits most connectors.", "de": "1,6 mm — Standarddicke, passt für die meisten Steckverbinder."}
 {"uk": "1-2 конкретні дії які треба зробити сьогодні", "en": "1-2 specific actions that need to be done today", "de": "1-2 konkrete Aktionen, die heute zu erledigen sind"}
 {"uk": "1-й роз'єм", "en": "1st connector", "de": "1. Steckverbinder"}
 {"uk": "1. **Прогрес** — що виконано, що ні, чи є відхилення від плану", "en": "1. **Progress** — what has been done, what has not, whether there are deviations from the plan", "de": "1. **Fortschritt** — was erledigt ist, was nicht, ob es Abweichungen vom Plan gibt"}
@@ -873,6 +883,8 @@
 {"uk": "1–9 шт.", "en": "1–9 pcs", "de": "1–9 Stk."}
 {"uk": "1️⃣ Встановити додаток (Android)", "en": "1️⃣ Install the app (Android)", "de": "1️⃣ App installieren (Android)"}
 {"uk": "1️⃣ Ручне перевизначення", "en": "1️⃣ Manual override", "de": "1️⃣ Manuelle Überschreibung"}
+{"uk": "2 oz ≈ 70 мкм міді на внутрішніх шарах — для великих струмів.", "en": "2 oz ≈ 70 µm of copper on inner layers — for high currents.", "de": "2 oz ≈ 70 µm Kupfer auf den Innenlagen — für hohe Ströme."}
+{"uk": "2 oz ≈ 70 мкм — доріжки витримують більший струм і краще відводять тепло.", "en": "2 oz ≈ 70 µm — traces carry more current and dissipate heat better.", "de": "2 oz ≈ 70 µm — Leiterbahnen tragen mehr Strom und leiten Wärme besser ab."}
 {"uk": "2 аркуші", "en": "2 sheets", "de": "2 Blätter"}
 {"uk": "2 боки", "en": "2 sides", "de": "2 Seiten"}
 {"uk": "2 год", "en": "2 h", "de": "2 Std."}
@@ -880,11 +892,13 @@
 {"uk": "2 знаки (за замовч.)", "en": "2 decimals (default)", "de": "2 Nachkommastellen (Standard)"}
 {"uk": "2 колонки на телефоні, 1 колонка на дуже маленьких екранах", "en": "2 columns on a phone, 1 column on very small screens", "de": "2 Spalten auf dem Smartphone, 1 Spalte auf sehr kleinen Bildschirmen"}
 {"uk": "2 краї", "en": "2 edges", "de": "2 Kanten"}
+{"uk": "2 мікродюйми — товстіше золото, витримує більше вставлянь; дорожче.", "en": "2 microinches — thicker gold, withstands more insertions; more expensive.", "de": "2 Mikrozoll — dickeres Gold, hält mehr Steckzyklen aus; teurer."}
 {"uk": "2 роки", "en": "2 years", "de": "2 Jahre"}
 {"uk": "2 роки, reel", "en": "2 years, reel", "de": "2 Jahre, Reel"}
 {"uk": "2 — можливо", "en": "2 — possible", "de": "2 — möglich"}
 {"uk": "2 — помітний", "en": "2 — noticeable", "de": "2 — spürbar"}
 {"uk": "2) що вже відбулося (ключові дати й дії)", "en": "2) what has already happened (key dates and actions)", "de": "2) was bereits geschehen ist (wichtige Daten und Aktionen)"}
+{"uk": "2,0 мм — товста й жорстка плата.", "en": "2.0 mm — thick and stiff board.", "de": "2,0 mm — dicke und steife Platine."}
 {"uk": "2-й роз'єм", "en": "2nd connector", "de": "2. Steckverbinder"}
 {"uk": "2. **Що спрацювало** — на основі результатів і нотаток", "en": "2. **What worked** — based on results and notes", "de": "2. **Was funktioniert hat** — auf Basis von Ergebnissen und Notizen"}
 {"uk": "2. BC547 Transistor | 30 шт", "en": "2. BC547 Transistor | 30 pcs", "de": "2. BC547 Transistor | 30 Stk."}
@@ -1981,6 +1995,7 @@
 {"uk": "JLCPCB бере їх зі свого складу під час замовлення монтажу — окремо купувати не треба.", "en": "JLCPCB takes them from its stock when the assembly is ordered — no separate purchase needed.", "de": "JLCPCB nimmt sie bei der Bestückungsbestellung aus dem eigenen Lager — kein separater Einkauf nötig."}
 {"uk": "JLCPCB вже не пам'ятає цей Gerber — завантажте файл ще раз.", "en": "JLCPCB no longer remembers this Gerber — upload the file again.", "de": "JLCPCB kennt diese Gerber-Datei nicht mehr — laden Sie die Datei erneut hoch."}
 {"uk": "JLCPCB виробництво", "en": "JLCPCB manufacturing", "de": "JLCPCB-Fertigung"}
+{"uk": "JLCPCB витримає хвильовий опір доріжок (напр. 50 Ом) з допуском ±10 % за вибраним стекапом.", "en": "JLCPCB keeps the trace impedance (e.g. 50 Ω) within ±10 % according to the chosen stackup.", "de": "JLCPCB hält die Leitungsimpedanz (z. B. 50 Ω) mit ±10 % Toleranz gemäß dem gewählten Lagenaufbau ein."}
 {"uk": "JLCPCB витримає імпеданс за вибраним стекапом. Ширину доріжок порахуйте калькулятором JLCPCB.", "en": "JLCPCB keeps the impedance to the selected stackup. Calculate the trace width with the JLCPCB calculator.", "de": "JLCPCB hält die Impedanz gemäß dem gewählten Lagenaufbau ein. Die Leiterbahnbreite berechnen Sie mit dem JLCPCB-Rechner."}
 {"uk": "JLCPCB віддав не архів Gerber (.zip / .rar).", "en": "JLCPCB returned something other than a Gerber archive (.zip / .rar).", "de": "JLCPCB hat kein Gerber-Archiv (.zip / .rar) geliefert."}
 {"uk": "JLCPCB віддав незрозуміле посилання на файл.", "en": "JLCPCB returned an unclear file link.", "de": "JLCPCB hat einen unverständlichen Dateilink geliefert."}
@@ -1993,6 +2008,7 @@
 {"uk": "JLCPCB знайшов у файлі заборонений вміст.", "en": "JLCPCB found prohibited content in the file.", "de": "JLCPCB hat unzulässige Inhalte in der Datei gefunden."}
 {"uk": "JLCPCB може одразу списати замовлення з балансу; коштів не вистачає — замовлення чекає оплати на сайті.", "en": "JLCPCB may charge the order to the balance right away; if funds are insufficient, the order waits for payment on the website.", "de": "JLCPCB kann die Bestellung sofort vom Guthaben abbuchen; reicht es nicht, wartet die Bestellung auf Zahlung auf der Website."}
 {"uk": "JLCPCB монтує щонайменше 2 плати.", "en": "JLCPCB assembles at least 2 boards.", "de": "JLCPCB bestückt mindestens 2 Platinen."}
+{"uk": "JLCPCB надішле виробничий файл листом — ви перевіряєте й підтверджуєте до виробництва.", "en": "JLCPCB will email the production file — you check and confirm it before production.", "de": "JLCPCB schickt die Fertigungsdatei per E-Mail — Sie prüfen und bestätigen sie vor der Fertigung."}
 {"uk": "JLCPCB не віддав деталі замовлення V2 (без них повторити не можна)", "en": "JLCPCB did not return the V2 order details (a reorder is not possible without them)", "de": "JLCPCB hat die V2-Auftragsdetails nicht geliefert (ohne sie ist keine Wiederholung möglich)"}
 {"uk": "JLCPCB не віддав жодного способу доставки в цю країну — замовлення не вийде", "en": "JLCPCB returned no shipping method to this country — an order will not work", "de": "JLCPCB hat keine Versandart in dieses Land geliefert — eine Bestellung ist nicht möglich"}
 {"uk": "JLCPCB не віддав картинки плати (або їх не вдалося завантажити).", "en": "JLCPCB did not return board images (or they could not be downloaded).", "de": "JLCPCB hat keine Platinenbilder geliefert (oder sie konnten nicht geladen werden)."}
@@ -2023,6 +2039,7 @@
 {"uk": "JLCPCB рахує ціну…", "en": "JLCPCB is calculating the price…", "de": "JLCPCB berechnet den Preis…"}
 {"uk": "JLCPCB робить ті самі плати ще раз — з тими самими файлами й параметрами, нова партія з новим номером.", "en": "JLCPCB makes the same boards again — with the same files and parameters, a new batch with a new number.", "de": "JLCPCB fertigt dieselben Platinen erneut — mit denselben Dateien und Parametern, ein neuer Batch mit neuer Nummer."}
 {"uk": "JLCPCB сам прочитає шари й розмір плати.", "en": "JLCPCB reads the layers and board size itself.", "de": "JLCPCB liest Lagen und Platinengröße selbst aus."}
+{"uk": "JLCPCB сам складе плати в панель з V-різом — зручно для монтажу; лише прямокутні й круглі плати.", "en": "JLCPCB panelizes the boards with V-cuts itself — handy for assembly; rectangular and round boards only.", "de": "JLCPCB setzt die Platinen selbst mit V-Ritzung zu einem Nutzen zusammen — praktisch für die Bestückung; nur rechteckige und runde Platinen."}
 {"uk": "JLCPCB чи Mouser · {0} плат · суми у {1} (деталі + плата JLCPCB за ручну котушку {2} {3} за Extended / свою деталь)", "en": "JLCPCB or Mouser · {0} boards · totals in {1} (parts + JLCPCB fee for manual reel {2} {3} per Extended / own part)", "de": "JLCPCB oder Mouser · {0} Platinen · Summen in {1} (Bauteile + JLCPCB-Gebühr für manuelle Rolle {2} {3} je Extended- / eigenes Bauteil)"}
 {"uk": "JLCPCB чи Mouser — що де дешевше", "en": "JLCPCB or Mouser — what is cheaper where", "de": "JLCPCB oder Mouser — was ist wo günstiger"}
 {"uk": "JLCPCB шукає заміни одразу після пошуку — для деталей без C-номера, без MPN і застарілих. З галочкою AI спершу розбере параметри з MPN і опису та назве відомі аналоги з бібліотеки JLCPCB, а Minerva перевірить кожен на складі. Витрати — з бюджету AI.", "en": "JLCPCB looks for replacements right after the search — for parts without a C number, without an MPN and obsolete ones. With the box ticked, AI first works out the parameters from the MPN and description and names known alternatives from the JLCPCB library, and Minerva checks each one in stock. Costs — from the AI budget.", "de": "JLCPCB sucht Ersatz direkt nach der Suche — für Teile ohne C-Nummer, ohne MPN und abgekündigte. Mit dem Häkchen ermittelt die KI zuerst die Parameter aus MPN und Beschreibung und nennt bekannte Alternativen aus der JLCPCB-Bibliothek, und Minerva prüft jede im Lager. Kosten — aus dem KI-Budget."}
@@ -2376,6 +2393,7 @@
 {"uk": "PO зависло {0} днів: {1}", "en": "PO stuck for {0} days: {1}", "de": "Bestellung hängt seit {0} Tagen: {1}"}
 {"uk": "PO номер", "en": "PO number", "de": "PO-Nummer"}
 {"uk": "PRN не знайдено в нотатках відправлення.", "en": "PRN not found in the shipment notes.", "de": "PRN in den Sendungsnotizen nicht gefunden."}
+{"uk": "PTFE (тефлон) — найменші втрати на високих частотах; дорожчий за Rogers.", "en": "PTFE (Teflon) — lowest losses at high frequencies; more expensive than Rogers.", "de": "PTFE (Teflon) — geringste Verluste bei hohen Frequenzen; teurer als Rogers."}
 {"uk": "Pack List API повернув відповідь без PDF. Поля: {0}", "en": "The Pack List API returned a response without a PDF. Fields: {0}", "de": "Die Pack List API hat eine Antwort ohne PDF geliefert. Felder: {0}"}
 {"uk": "Pack List: файл не знайдено: {0}", "en": "Pack List: file not found: {0}", "de": "Packliste: Datei nicht gefunden: {0}"}
 {"uk": "Package / Case — корпус", "en": "Package / Case — package / case", "de": "Package / Case — Gehäuse"}
@@ -3826,6 +3844,7 @@
 {"uk": "{0} читає дані…", "en": "{0} is reading the data…", "de": "{0} liest die Daten…"}
 {"uk": "{0} шар{1}", "en": "{0} layer{1}", "de": "{0} Lage{1}"}
 {"uk": "{0} шари", "en": "{0} layers", "de": "{0} Lagen"}
+{"uk": "{0} шарів міді: щільний монтаж, швидкі сигнали й окремі шари землі та живлення.", "en": "{0} copper layers: dense routing, fast signals and separate ground and power layers.", "de": "{0} Kupferlagen: dichte Entflechtung, schnelle Signale und eigene Masse- und Versorgungslagen."}
 {"uk": "{0} шт", "en": "{0} pcs", "de": "{0} Stk"}
 {"uk": "{0} шт (MOQ {1})", "en": "{0} pcs (MOQ {1})", "de": "{0} Stk. (MOQ {1})"}
 {"uk": "{0} шт (загальний)", "en": "{0} pcs (general)", "de": "{0} Stk. (allgemein)"}
@@ -5241,6 +5260,7 @@
 {"uk": "Алюміній — лише покриття HASL.", "en": "Aluminum — HASL finish only.", "de": "Aluminium — nur HASL-Oberfläche."}
 {"uk": "Алюміній — мідь лише 1 oz.", "en": "Aluminum — copper 1 oz only.", "de": "Aluminium — Kupfer nur 1 oz."}
 {"uk": "Алюміній — товщина 1,0, 1,2 або 1,6 мм.", "en": "Aluminum — thickness 1.0, 1.2 or 1.6 mm.", "de": "Aluminium — Dicke 1,0, 1,2 oder 1,6 mm."}
+{"uk": "Алюмінієва основа під тонкою ізоляцією швидко відводить тепло — світлодіоди, блоки живлення.", "en": "An aluminium base under a thin insulation layer removes heat quickly — LEDs, power supplies.", "de": "Ein Aluminiumkern unter einer dünnen Isolierschicht leitet Wärme schnell ab — LEDs, Netzteile."}
 {"uk": "Аліас (інший артикул)", "en": "Alias (another SKU)", "de": "Alias (andere Artikelnummer)"}
 {"uk": "Аліас артикула", "en": "SKU alias", "de": "Artikelnummer-Alias"}
 {"uk": "Аліаси", "en": "Aliases", "de": "Aliasse"}
@@ -5508,6 +5528,7 @@
 {"uk": "Без копій: у листі одноразове посилання — його бачить лише покупець.", "en": "No copies: the e-mail has a one-time link — only the buyer sees it.", "de": "Ohne Kopien: die E-Mail enthält einen Einmal-Link – nur der Käufer sieht ihn."}
 {"uk": "Без країни", "en": "No country", "de": "Kein Land"}
 {"uk": "Без курсу — не переведено ({0})", "en": "No exchange rate — not converted ({0})", "de": "Kein Wechselkurs — nicht umgerechnet ({0})"}
+{"uk": "Без ламелей.", "en": "No gold fingers.", "de": "Ohne Goldfinger."}
 {"uk": "Без ліміту", "en": "No limit", "de": "Kein Limit"}
 {"uk": "Без ліміту.", "en": "No limit.", "de": "Kein Limit."}
 {"uk": "Без маркування", "en": "No marking", "de": "Ohne Kennzeichnung"}
@@ -5515,6 +5536,7 @@
 {"uk": "Без монтажу (лише плата).", "en": "No assembly (board only).", "de": "Ohne Bestückung (nur Platine)."}
 {"uk": "Без монтажу компоненти не потрібні.", "en": "Without assembly no components are needed.", "de": "Ohne Bestückung werden keine Bauteile benötigt."}
 {"uk": "Без монтажу — далі ціна й доставка.", "en": "No assembly — next: price and shipping.", "de": "Ohne Bestückung — weiter mit Preis und Versand."}
+{"uk": "Без напівотворів.", "en": "No castellated holes.", "de": "Ohne Halblöcher."}
 {"uk": "Без номера на платі", "en": "No order number on the board", "de": "Ohne Nummer auf der Platine"}
 {"uk": "Без обліку", "en": "Not tracked", "de": "Ohne Bestandsführung"}
 {"uk": "Без обліку: {0}", "en": "Not tracked: {0}", "de": "Ohne Bestandsführung: {0}"}
@@ -5568,6 +5590,7 @@
 {"uk": "Безпека та журнал аудиту", "en": "Security and audit log", "de": "Sicherheit und Audit-Protokoll"}
 {"uk": "Безпека і листи", "en": "Security and emails", "de": "Sicherheit und E-Mails"}
 {"uk": "Безпечно", "en": "Safe", "de": "Sicher"}
+{"uk": "Безсвинцевий припій (RoHS): дешево й надійно, поверхня трохи опукла — гірше для дрібних корпусів.", "en": "Lead-free solder (RoHS): cheap and reliable, the surface is slightly domed — worse for fine-pitch packages.", "de": "Bleifreies Lot (RoHS): günstig und zuverlässig, die Oberfläche ist leicht gewölbt — schlechter für feine Gehäuse."}
 {"uk": "Бейдж без значка — лише назва", "en": "Badge without an icon — name only", "de": "Badge ohne Symbol — nur der Name"}
 {"uk": "Бекапів не знайдено в директорії бекапів.", "en": "No backups found in the backup directory.", "de": "Im Sicherungsverzeichnis wurden keine Sicherungen gefunden."}
 {"uk": "Бекапів ще не було. Зробіть перший бекап!", "en": "There have been no backups yet. Make your first backup!", "de": "Es gab noch keine Sicherungen. Erstellen Sie die erste Sicherung!"}
@@ -5711,6 +5734,7 @@
 {"uk": "Бібліотека контурів не завантажилась — знімайте «📷 Фото з камери».", "en": "The outline library did not load — use «📷 Photo from camera».", "de": "Die Umriss-Bibliothek wurde nicht geladen — nutzen Sie «📷 Foto mit Kamera»."}
 {"uk": "Бібліотека контурів не завантажилась — перевірте інтернет.", "en": "The outline library did not load — check the internet connection.", "de": "Die Umriss-Bibliothek wurde nicht geladen — Internetverbindung prüfen."}
 {"uk": "Біла", "en": "White", "de": "Weiß"}
+{"uk": "Біла маска з чорним маркуванням — добре відбиває світло (світлодіодні плати).", "en": "White mask with black silkscreen — reflects light well (LED boards).", "de": "Weiße Maske mit schwarzem Bestückungsdruck — reflektiert Licht gut (LED-Platinen)."}
 {"uk": "Білий", "en": "White", "de": "Weiß"}
 {"uk": "Білорусь", "en": "Belarus", "de": "Belarus"}
 {"uk": "Більша зміна (вгору чи вниз) чекає підтвердження людини навіть в режимі «Оновлювати самостійно». Рахується для кожної кількості: новий ступінь — від ціни DigiKey, що зараз діє на цю кількість, прибраний — до нової ціни для неї.", "en": "A larger change (up or down) waits for a person’s confirmation even in the “Update automatically” mode. It is calculated for each quantity: a new price break — from the DigiKey price currently in effect for that quantity, a removed one — to the new price for it.", "de": "Eine größere Änderung (nach oben oder unten) wartet auch im Modus „Selbstständig aktualisieren“ auf die Bestätigung durch eine Person. Sie wird für jede Menge berechnet: bei einer neuen Staffel ausgehend vom aktuell gültigen DigiKey-Preis für diese Menge, bei einer entfernten Staffel bis zum neuen Preis für sie."}
@@ -6031,6 +6055,7 @@
 {"uk": "Ви зареєструвались в {0}.", "en": "You have registered with {0}.", "de": "Sie haben sich bei {0} registriert."}
 {"uk": "Ви можете зайти в систему прямо зараз.", "en": "You can sign in right now.", "de": "Sie können sich jetzt sofort anmelden."}
 {"uk": "Ви не можете давати ключам прав: потрібні «🔑 Ключі API» чи «🔌 MCP (AI-агенти)» — їх дає адміністратор на сторінці «👁 Як бачить Minerva».", "en": "You cannot give keys any rights: you need «🔑 API keys» or «🔌 MCP (AI agents)» — the administrator grants them on the «👁 How Minerva sees» page.", "de": "Sie können Schlüsseln keine Rechte geben: Sie brauchen «🔑 API-Schlüssel» oder «🔌 MCP (KI-Agenten)» — der Administrator vergibt sie auf der Seite «👁 Wie Minerva es sieht»."}
+{"uk": "Ви самі склали панель у файлі (з перемичками чи V-різом) — JLCPCB виготовить її як є.", "en": "You built the panel in the file yourself (with tabs or V-cuts) — JLCPCB will make it as is.", "de": "Sie haben den Nutzen selbst in der Datei angelegt (mit Stegen oder V-Ritzung) — JLCPCB fertigt ihn, wie er ist."}
 {"uk": "Ви — «✅ Відправлено» на сторінці відправлення", "en": "You — «✅ Shipped» on the shipment page", "de": "Sie — «✅ Versendet» auf der Sendungsseite"}
 {"uk": "Ви — оформили посилку й «✅ Відправлено» на сторінці відправлення", "en": "You — booked the parcel and «✅ Shipped» on the shipment page", "de": "Sie — Paket gebucht und «✅ Versendet» auf der Sendungsseite"}
 {"uk": "Ви — трекінг не налаштовано", "en": "You — tracking is not set up", "de": "Sie — Sendungsverfolgung nicht eingerichtet"}
@@ -7727,6 +7752,7 @@
 {"uk": "Дашборд — Статистика", "en": "Dashboard — Statistics", "de": "Dashboard — Statistik"}
 {"uk": "Два графіки товару (inventory/services/product_report.py → chart_data): «Ціна за 1 шт» і «Продажі по місяцях».", "en": "Two product charts (inventory/services/product_report.py → chart_data): “Price per 1 pc” and “Sales by month”.", "de": "Zwei Artikeldiagramme (inventory/services/product_report.py → chart_data): „Preis pro 1 Stk.“ und „Verkäufe pro Monat“."}
 {"uk": "Два значення", "en": "Two values", "de": "Zwei Werte"}
+{"uk": "Два зовнішні й два внутрішні шари: зазвичай один внутрішній — суцільна земля, другий — живлення.", "en": "Two outer and two inner layers: usually one inner layer is solid ground, the other is power.", "de": "Zwei Außen- und zwei Innenlagen: meist ist eine Innenlage durchgehende Masse, die andere Versorgung."}
 {"uk": "Два рухи «Коригування» (мінус там, плюс тут) — загальний залишок не змінюється, історія лишається. Перемістили все — броні замовлень переходять разом з товаром.", "en": "Two «Adjustment» movements (minus there, plus here) — the total stock stays the same, the history stays. Moved everything — order reservations move with the product.", "de": "Zwei «Korrektur»-Bewegungen (minus dort, plus hier) — der Gesamtbestand bleibt gleich, die Historie bleibt. Alles umgelagert — Reservierungen der Bestellungen wandern mit."}
 {"uk": "Два різні ключі: Minerva → RAG (пошук) і RAG → Minerva (стрічка листів).", "en": "Two different keys: Minerva → RAG (search) and RAG → Minerva (e-mail feed).", "de": "Zwei verschiedene Schlüssel: Minerva → RAG (Suche) und RAG → Minerva (E-Mail-Feed)."}
 {"uk": "Два утеплюючих email. Реакція є → завершення (клієнт готовий); немає → Пауза 60 дн. і новий цикл.", "en": "Two warm-up emails. Response → finish (customer is ready); none → Pause 60 d and a new cycle.", "de": "Zwei Aufwärm-E-Mails. Reaktion vorhanden → Abschluss (Kunde ist bereit); keine → Pause 60 Tage und neuer Zyklus."}
@@ -7916,6 +7942,7 @@
 {"uk": "Для США/Канади: дволітерний код (CA, NY, TX). Обов'язково для UPS з US-адресою.", "en": "For USA/Canada: two-letter code (CA, NY, TX). Required for UPS with a US address.", "de": "Für USA/Kanada: zweistelliger Code (CA, NY, TX). Für UPS mit US-Adresse erforderlich."}
 {"uk": "Для автозапуску на NAS (раз на хвилину) додайте один системний cron", "en": "For autostart on the NAS (once per minute) add one system cron", "de": "Für den Autostart auf dem NAS (einmal pro Minute) einen System-Cron hinzufügen"}
 {"uk": "Для автоматичних: offer", "en": "For automatic ones: offer", "de": "Für automatische: offer"}
+{"uk": "Для авіації й космосу JLCPCB робить суворіші перевірки (тест Кельвіна, для 4–6 шарів — TG155).", "en": "For aerospace JLCPCB runs stricter checks (Kelvin test, TG155 for 4–6 layers).", "de": "Für Luft- und Raumfahrt prüft JLCPCB strenger (Kelvin-Test, für 4–6 Lagen TG155)."}
 {"uk": "Для авіації й медицини JLCPCB вимагає 4-провідний тест Кельвіна, а для 4 і 6 шарів ще й FR-4 TG155 — Minerva ввімкне їх сама.", "en": "For aerospace and medical JLCPCB requires the 4-wire Kelvin test, and for 4 and 6 layers also FR-4 TG155 — Minerva turns them on itself.", "de": "Für Luftfahrt und Medizin verlangt JLCPCB den 4-Leiter-Kelvin-Test, bei 4 und 6 Lagen zusätzlich FR-4 TG155 — Minerva aktiviert beides selbst."}
 {"uk": "Для алюмінію такий колір маски недоступний.", "en": "This solder mask color is not available for aluminum.", "de": "Diese Lötstopplackfarbe ist für Aluminium nicht verfügbar."}
 {"uk": "Для алюмінію ці опції вищого рівня недоступні.", "en": "These advanced options are not available for aluminum.", "de": "Diese erweiterten Optionen sind für Aluminium nicht verfügbar."}
@@ -7959,6 +7986,7 @@
 {"uk": "Для коробок з обліком, у яких свій «Мінімальний запас» не вписано: залишилось стільки або менше — «⚠️ Мало» у звіті й повідомлення. Порожньо — такі коробки «мало» не бувають.", "en": "For tracked boxes without their own «Minimum stock»: this many or fewer left — «⚠️ Low» in the report and a notification. Empty — such boxes are never «low».", "de": "Für Kartons mit Bestandsführung ohne eigenen «Mindestbestand»: so viele oder weniger übrig — «⚠️ Knapp» im Bericht und eine Meldung. Leer — solche Kartons sind nie «knapp»."}
 {"uk": "Для кількості ≥ min_qty діє ціна ступеня. Діє найбільший ступінь, якого досягла кількість.", "en": "For a quantity ≥ min_qty the break price applies. The highest price break the quantity has reached is used.", "de": "Für eine Menge ≥ min_qty gilt der Staffelpreis. Maßgeblich ist die höchste Staffel, die die Menge erreicht hat."}
 {"uk": "Для малого e-commerce", "en": "For small e-commerce", "de": "Für kleinen E-Commerce"}
+{"uk": "Для медичних приладів — ті самі суворіші перевірки, що й для авіації.", "en": "For medical devices — the same stricter checks as for aerospace.", "de": "Für Medizingeräte — dieselben strengeren Prüfungen wie für die Luftfahrt."}
 {"uk": "Для митниці", "en": "For customs", "de": "Für den Zoll"}
 {"uk": "Для митниці: напр. 'Electronic components'", "en": "For customs: e.g. 'Electronic components'", "de": "Für den Zoll: z. B. 'Electronic components'"}
 {"uk": "Для митної декларації (CN23, commercial invoice).", "en": "For the customs declaration (CN23, commercial invoice).", "de": "Für die Zollerklärung (CN23, Commercial Invoice)."}
@@ -8617,6 +8645,7 @@
 {"uk": "Жов", "en": "Oct", "de": "Okt"}
 {"uk": "Жовт", "en": "Oct", "de": "Okt"}
 {"uk": "Жовта", "en": "Yellow", "de": "Gelb"}
+{"uk": "Жовта маска, біле маркування.", "en": "Yellow mask, white silkscreen.", "de": "Gelbe Maske, weißer Bestückungsdruck."}
 {"uk": "Жовта рамка", "en": "Yellow border", "de": "Gelber Rahmen"}
 {"uk": "Жовтень", "en": "October", "de": "Oktober"}
 {"uk": "Жоден канал не налаштований", "en": "No channel is configured", "de": "Kein Kanal ist konfiguriert"}
@@ -9038,6 +9067,7 @@
 {"uk": "Зазвичай повна email-адреса.", "en": "Usually the full email address.", "de": "Üblicherweise die vollständige E-Mail-Adresse."}
 {"uk": "Зазвичай порт 465. Несумісне з TLS — увімкни лише одне.", "en": "Usually port 465. Incompatible with TLS — enable only one of them.", "de": "Üblicherweise Port 465. Nicht mit TLS kompatibel — aktivieren Sie nur eines von beiden."}
 {"uk": "Зазвичай порт 587. Вимкни якщо використовуєш SSL (порт 465).", "en": "Usually port 587. Turn off if you use SSL (port 465).", "de": "Üblicherweise Port 587. Deaktivieren Sie dies, wenn Sie SSL (Port 465) verwenden."}
+{"uk": "Зайвий «хвіст» металізації висвердлюють — менше відбиттів на швидких сигналах.", "en": "The unused “stub” of the plating is drilled out — fewer reflections on fast signals.", "de": "Der überflüssige „Stub“ der Metallisierung wird ausgebohrt — weniger Reflexionen bei schnellen Signalen."}
 {"uk": "Зайвих", "en": "Surplus", "de": "Überzählig"}
 {"uk": "Зайву частину металізованого отвору висвердлюють — для швидких сигналів. Які отвори — вкажіть у примітці.", "en": "The unused part of a plated hole is drilled out — for fast signals. Name the holes in the remark.", "de": "Der überschüssige Teil einer Durchkontaktierung wird ausgebohrt — für schnelle Signale. Welche Bohrungen — bitte in der Bemerkung angeben."}
 {"uk": "Зайди на Developer Portal → Permission Setting", "en": "Go to Developer Portal → Permission Setting", "de": "Gehen Sie zu Developer Portal → Permission Setting"}
@@ -10090,10 +10120,15 @@
 {"uk": "Звести в один (правила)", "en": "Merge into one (rules)", "de": "In einem zusammenführen (Regeln)"}
 {"uk": "Звичайна", "en": "Regular", "de": "Normal"}
 {"uk": "Звичайна 440", "en": "Normal 440", "de": "Normal 440"}
+{"uk": "Звичайна жорстка плата зі склотекстоліту — підходить майже для всього.", "en": "A regular rigid fibreglass board — suits almost everything.", "de": "Normale starre Glasfaserplatine — passt für fast alles."}
 {"uk": "Звичайний", "en": "Normal", "de": "Normal"}
 {"uk": "Звичайний (12px)", "en": "Normal (12px)", "de": "Normal (12px)"}
+{"uk": "Звичайний FR-4 (TG 135–140) — для звичайних умов.", "en": "Regular FR-4 (TG 135–140) — for normal conditions.", "de": "Normales FR-4 (TG 135–140) — für normale Bedingungen."}
+{"uk": "Звичайний електротест.", "en": "Regular electrical test.", "de": "Normaler elektrischer Test."}
 {"uk": "Звичайний текст без Markdown-заголовків і таблиць.", "en": "Plain text without Markdown headings and tables.", "de": "Normaler Text ohne Markdown-Überschriften und Tabellen."}
 {"uk": "Звичайний текст листа, без Markdown (без #, **, таблиць).", "en": "Plain email text, no Markdown (no #, **, tables).", "de": "Normaler E-Mail-Text ohne Markdown (ohne #, **, Tabellen)."}
+{"uk": "Звичайні вимоги — для більшості електроніки.", "en": "Standard requirements — for most electronics.", "de": "Normale Anforderungen — für die meiste Elektronik."}
+{"uk": "Звичайні отвори — виводи паяються.", "en": "Regular holes — pins are soldered.", "de": "Normale Bohrungen — die Anschlüsse werden gelötet."}
 {"uk": "Зворотне свердління", "en": "Back drilling", "de": "Rückbohren"}
 {"uk": "Зворотний бік", "en": "Back side", "de": "Rückseite"}
 {"uk": "Зворотний бік відскановано.", "en": "Back side scanned.", "de": "Rückseite gescannt."}
@@ -10262,6 +10297,7 @@
 {"uk": "Згорнуто / розгорнуто — запам'ятовується для виду картки (localStorage ehw-open", "en": "Collapsed / expanded — remembered per card type (localStorage ehw-open", "de": "Zugeklappt / aufgeklappt – wird je Kartenart gespeichert (localStorage ehw-open"}
 {"uk": "Зелена", "en": "Green", "de": "Grün"}
 {"uk": "Зелена рамка", "en": "Green border", "de": "Grüner Rahmen"}
+{"uk": "Зелена — класика: найшвидше виготовлення, доріжки під маскою добре видно.", "en": "Green — the classic: fastest production, traces under the mask are easy to see.", "de": "Grün — der Klassiker: schnellste Fertigung, Leiterbahnen unter der Maske gut sichtbar."}
 {"uk": "Зелений запис", "en": "Green record", "de": "Grüner Datensatz"}
 {"uk": "Земля / область", "en": "State / region", "de": "Bundesland / Region"}
 {"uk": "Зенковані отвори", "en": "Countersunk holes", "de": "Senkbohrungen"}
@@ -11214,6 +11250,7 @@
 {"uk": "Кожна надіслана версія Angebot (DOCX / PDF) — документ бази знань, прив'язаний до клієнта й проєкту.", "en": "Every sent version of an Angebot (DOCX / PDF) is a knowledge base document linked to the customer and the project.", "de": "Jede versendete Version eines Angebots (DOCX / PDF) ist ein Dokument der Wissensdatenbank, das dem Kunden und dem Projekt zugeordnet ist."}
 {"uk": "Кожна нарада — своїм кольором, як мітки M1, M2 угорі.", "en": "Each meeting has its own colour, like the M1, M2 labels above.", "de": "Jede Besprechung hat ihre eigene Farbe, wie die Marken M1, M2 oben."}
 {"uk": "Кожна нижча висота — окремим полем, «＋ Ще висота» додає ще одну. Довжина й ширина ті самі; це та сама коробка — один запас на складі, посилка 30×30×16 її теж списує, а рекомендація складає коробку до найменшої висоти, у яку вміщується товар.", "en": "Each lower height in its own field, «＋ Another height» adds one more. Length and width stay the same; it is the same box — one stock, a 30×30×16 parcel also uses it, and the recommendation folds the box down to the lowest height the goods fit into.", "de": "Jede niedrigere Höhe in einem eigenen Feld, «＋ Weitere Höhe» fügt eine hinzu. Länge und Breite bleiben; es ist derselbe Karton — ein Bestand, ein Paket 30×30×16 bucht ihn ebenfalls ab, und die Empfehlung faltet den Karton auf die niedrigste Höhe, in die die Ware passt."}
+{"uk": "Кожна плата приходить окремо, як у файлі.", "en": "Each board arrives separately, as in the file.", "de": "Jede Platine kommt einzeln, wie in der Datei."}
 {"uk": "Кожна позиція BOM має координати.", "en": "Every BOM line has coordinates.", "de": "Jede BOM-Position hat Koordinaten."}
 {"uk": "Кожна позиція — на тій платформі, де вона дешевша для цього тиражу", "en": "Each line on the platform where it is cheaper for this run", "de": "Jede Position auf der Plattform, wo sie für diese Losgröße günstiger ist"}
 {"uk": "Кожна пропозиція чекає перевірки — «✓ Опублікувати» в Minerva або в порталі (адміністратор сайту)", "en": "Every proposal waits for review — «✓ Publish» in Minerva or in the portal (website administrator)", "de": "Jeder Vorschlag wartet auf Prüfung — «✓ Veröffentlichen» in Minerva oder im Portal (Website-Administrator)"}
@@ -11225,6 +11262,7 @@
 {"uk": "Кожному працівнику — його частину", "en": "To each employee — their own part", "de": "An jeden Mitarbeiter – seinen Teil"}
 {"uk": "Кожному — його відкриті проєкти, де клієнт чекає відповіді, Angebot без рішення, минув строк тощо.", "en": "Each person gets their open projects where the customer is waiting for a reply, an Angebot has no decision, a deadline has passed, and so on.", "de": "Jeder erhält seine offenen Projekte, in denen der Kunde auf eine Antwort wartet, ein Angebot ohne Entscheidung ist, eine Frist abgelaufen ist usw."}
 {"uk": "Кожну плату перевіряють на обриви й замикання. Тест-стенд — швидко, для великих серій, за окрему оснастку.", "en": "Every board is tested for opens and shorts. Test fixture — fast, for large runs, with a separate fixture charge.", "de": "Jede Platine wird auf Unterbrechungen und Kurzschlüsse geprüft. Prüfadapter — schnell, für große Serien, gegen separate Adapterkosten."}
+{"uk": "Кожну плату перевіряють рухомі щупи — без оснастки, для будь-якої партії.", "en": "Moving probes test every board — no fixture needed, for any batch size.", "de": "Bewegliche Prüfspitzen testen jede Platine — ohne Adapter, für jede Losgröße."}
 {"uk": "Кожну позицію там, де дешевше", "en": "Each line where cheaper", "de": "Jede Position dort, wo günstiger"}
 {"uk": "Кожну там, де дешевше", "en": "Each where cheaper", "de": "Jede dort, wo günstiger"}
 {"uk": "Кожну там, де дешевше, {0}", "en": "Each where cheaper, {0}", "de": "Jede dort, wo günstiger, {0}"}
@@ -11448,9 +11486,11 @@
 {"uk": "Контроль імпедансу — спершу виберіть стекап.", "en": "Impedance control — choose a stackup first.", "de": "Impedanzkontrolle — wählen Sie zuerst einen Lagenaufbau."}
 {"uk": "Контролює чи автоматично зараховувати товар при зміні qty_received у PO. Закупівлі, які зробила зовнішня CRM, приходять через REST API (/api/v1/purchase-orders/, права purchases:read / purchases:write): повідомлення «доставлено» оприбутковується один раз — повтор не дублює прихід.", "en": "Controls whether stock is automatically received when qty_received changes in a PO. Purchases made by an external CRM come in via the REST API (/api/v1/purchase-orders/, permissions purchases:read / purchases:write): a “delivered” message is booked into stock only once — a repeat does not duplicate the receipt.", "de": "Steuert, ob Ware bei Änderung von qty_received in einer PO automatisch eingebucht wird. Bestellungen, die ein externes CRM angelegt hat, kommen über die REST API (/api/v1/purchase-orders/, Berechtigungen purchases:read / purchases:write): Die Meldung „geliefert“ wird nur einmal eingebucht — eine Wiederholung dupliziert den Wareneingang nicht."}
 {"uk": "Контур", "en": "Outline", "de": "Umriss"}
+{"uk": "Контур з точністю ±0,1 мм — фрезерування у два проходи; для щільних корпусів і роз'ємів по краю.", "en": "Outline accurate to ±0.1 mm — milled in two passes; for tight enclosures and edge connectors.", "de": "Kontur auf ±0,1 mm genau — in zwei Durchgängen gefräst; für enge Gehäuse und Randsteckverbinder."}
 {"uk": "Контур знайдено — за потреби перетягніть кути й натисніть «✓ Вирівняти».", "en": "Outline found — drag the corners if needed and press «✓ Straighten».", "de": "Umriss gefunden — bei Bedarf die Ecken ziehen und «✓ Ausrichten» drücken."}
 {"uk": "Контур не знайдено — збережено все фото; «📄 По контуру» під ним — кути вручну.", "en": "No outline found — the whole photo was saved; «📄 By outline» below it — corners by hand.", "de": "Kein Umriss gefunden — das ganze Foto wurde gespeichert; «📄 Nach Umriss» darunter — Ecken von Hand."}
 {"uk": "Контур не знайдено — перетягніть кути до країв візитки й натисніть «✓ Вирівняти».", "en": "No outline found — drag the corners to the edges of the card and press «✓ Straighten».", "de": "Kein Umriss gefunden — die Ecken an die Kartenränder ziehen und «✓ Ausrichten» drücken."}
+{"uk": "Контур плати з точністю ±0,2 мм — звичайне фрезерування.", "en": "Board outline accurate to ±0.2 mm — regular milling.", "de": "Platinenkontur auf ±0,2 mm genau — normales Fräsen."}
 {"uk": "Контур — лише обриси й деталі, без заливки", "en": "Outline — only contours and details, no fill", "de": "Umriss — nur Konturen und Details, ohne Füllung"}
 {"uk": "Контур: великі темні площі — лише обвідка, тонкі деталі (кабель) і написи — лініями; термопринтер не друкує чорної плями. Сіре — як фото. У вікні перегляду можна змінити для одного друку.", "en": "Outline: large dark areas are only outlined, thin details (cable) and lettering are drawn as lines; the thermal printer does not print a black blot. Gray — like the photo. In the preview window you can change it for one print.", "de": "Umriss: große dunkle Flächen werden nur umrandet, dünne Details (Kabel) und Beschriftungen als Linien; der Thermodrucker druckt keinen schwarzen Fleck. Grau — wie das Foto. Im Vorschaufenster lässt es sich für einen Druck ändern."}
 {"uk": "Конфлікти", "en": "Conflicts", "de": "Konflikte"}
@@ -11584,6 +11624,7 @@
 {"uk": "Кошик, створений через API, належить акаунту ключа Cart / Order: відкрийте сайт Mouser під цим акаунтом. {0} у адресі — номер кошика, якщо ваш сайт Mouser приймає його в посиланні.", "en": "A cart created via the API belongs to the account of the Cart / Order key: open the Mouser site with that account. {0} in the address is the cart number, if your Mouser site accepts it in the link.", "de": "Ein über die API erstellter Warenkorb gehört zum Konto des Cart- / Order-Schlüssels: Öffnen Sie die Mouser-Website mit diesem Konto. {0} in der Adresse ist die Warenkorbnummer, falls Ihre Mouser-Website sie im Link akzeptiert."}
 {"uk": "Кошика Mouser для цієї оцінки ще немає.", "en": "There is no Mouser cart for this estimate yet.", "de": "Für diese Kalkulation gibt es noch keinen Mouser-Warenkorb."}
 {"uk": "Кошику замовлень", "en": "Order cart", "de": "Bestell-Warenkorb"}
+{"uk": "Край плати без міді.", "en": "Board edge without copper.", "de": "Platinenkante ohne Kupfer."}
 {"uk": "Краще за потрібне", "en": "Better than required", "de": "Besser als benötigt"}
 {"uk": "Кращий місяць", "en": "Best month", "de": "Bester Monat"}
 {"uk": "Країна", "en": "Country", "de": "Land"}
@@ -11871,7 +11912,10 @@
 {"uk": "ЛОГІН", "en": "LOGIN", "de": "LOGIN"}
 {"uk": "ЛОГОТИП", "en": "LOGO", "de": "LOGO"}
 {"uk": "Лак / пакування", "en": "Coating / packing", "de": "Schutzlack / Verpackung"}
+{"uk": "Ламелі зі скошеним під 45° краєм — плата легше входить у роз'єм.", "en": "Gold fingers with a 45° bevelled edge — the board slides into the connector more easily.", "de": "Goldfinger mit 45°-Fase — die Platine gleitet leichter in den Steckverbinder."}
 {"uk": "Ламелі на краю плати — тоді покриття ENIG.", "en": "Gold fingers on the board edge — then ENIG finish.", "de": "Goldkontakte am Platinenrand — dann ENIG-Oberfläche."}
+{"uk": "Ламінат вибирає JLCPCB з того, що є.", "en": "JLCPCB chooses the laminate from what is in stock.", "de": "JLCPCB wählt das Laminat aus dem, was vorrätig ist."}
+{"uk": "Ламінат саме цього виробника — коли важлива однаковість партій.", "en": "Laminate from exactly this manufacturer — when consistent batches matter.", "de": "Laminat genau dieses Herstellers — wenn gleichbleibende Chargen wichtig sind."}
 {"uk": "Лаос", "en": "Laos", "de": "Laos"}
 {"uk": "Ласкаво просимо (акаунт підтверджено)", "en": "Welcome (account confirmed)", "de": "Willkommen (Konto bestätigt)"}
 {"uk": "Ласкаво просимо до {0}!", "en": "Welcome to {0}!", "de": "Willkommen bei {0}!"}
@@ -12432,6 +12476,7 @@
 {"uk": "Матеріал", "en": "Material", "de": "Material"}
 {"uk": "Матеріал (TG)", "en": "Material (TG)", "de": "Material (TG)"}
 {"uk": "Матеріал JLCPCB", "en": "JLCPCB material", "de": "JLCPCB-Material"}
+{"uk": "Матеріал Rogers зі стабільними властивостями на високих частотах — антени й радіочастотні тракти.", "en": "Rogers material with stable properties at high frequencies — antennas and RF paths.", "de": "Rogers-Material mit stabilen Eigenschaften bei hohen Frequenzen — Antennen und HF-Strecken."}
 {"uk": "Матеріал основи", "en": "Base material", "de": "Basismaterial"}
 {"uk": "Матеріали (getAvailablePlateBrandAndTg)", "en": "Materials (getAvailablePlateBrandAndTg)", "de": "Materialien (getAvailablePlateBrandAndTg)"}
 {"uk": "Матриця й реєстр", "en": "Matrix and register", "de": "Matrix und Register"}
@@ -12474,7 +12519,9 @@
 {"uk": "Мережева помилка", "en": "Network error", "de": "Netzwerkfehler"}
 {"uk": "Мережева помилка — повтор через {0}с…", "en": "Network error — retrying in {0}s…", "de": "Netzwerkfehler — erneuter Versuch in {0} s…"}
 {"uk": "Мета", "en": "Goal", "de": "Ziel"}
+{"uk": "Металізація на всю глибину отвору; нижня частина — зайвий «хвіст».", "en": "The plating runs the full depth of the hole; the lower part is an unused “stub”.", "de": "Die Metallisierung geht durch die ganze Bohrung; der untere Teil ist ein überflüssiger „Stub“."}
 {"uk": "Металізація торців", "en": "Edge plating", "de": "Kantenmetallisierung"}
+{"uk": "Металізовані напівотвори по одному краю — модуль паяється прямо на іншу плату.", "en": "Plated half-holes along one edge — the module is soldered directly onto another board.", "de": "Metallisierte Halblöcher an einer Kante — das Modul wird direkt auf eine andere Platine gelötet."}
 {"uk": "Металізовані отвори, розрізані по краю плати (модулі, що паяються на іншу плату). Діаметр від 0,5 мм.", "en": "Plated holes cut along the board edge (modules soldered onto another board). Diameter from 0.5 mm.", "de": "Durchkontaktierte Bohrungen, an der Platinenkante angeschnitten (Module, die auf eine andere Platine gelötet werden). Durchmesser ab 0,5 mm."}
 {"uk": "Метод", "en": "Method", "de": "Methode"}
 {"uk": "Метод не дозволено", "en": "Method not allowed", "de": "Methode nicht erlaubt"}
@@ -12649,13 +12696,18 @@
 {"uk": "Мудра і точна — ніколи не вигадуєш дані, завжди викликаєш інструменти", "en": "Wise and precise — you never make up data, you always call the tools", "de": "Weise und präzise – du erfindest nie Daten, du rufst immer die Werkzeuge auf"}
 {"uk": "Міграції застосовано!", "en": "Migrations applied!", "de": "Migrationen angewendet!"}
 {"uk": "Мідна основа", "en": "Copper core", "de": "Kupferkern"}
+{"uk": "Мідна основа відводить тепло ще краще за алюміній — потужні світлодіоди й силові схеми.", "en": "A copper base removes heat even better than aluminium — high-power LEDs and power circuits.", "de": "Ein Kupferkern leitet Wärme noch besser ab als Aluminium — Hochleistungs-LEDs und Leistungsschaltungen."}
 {"uk": "Мідь внутрішніх шарів", "en": "Inner layer copper", "de": "Kupfer Innenlagen"}
 {"uk": "Мідь внутрішніх шарів не відповідає кількості шарів.", "en": "Inner layer copper does not match the number of layers.", "de": "Das Innenlagenkupfer passt nicht zur Lagenanzahl."}
 {"uk": "Мідь внутрішніх шарів — лише для 4 і більше шарів.", "en": "Inner layer copper — only for 4 or more layers.", "de": "Innenlagenkupfer — nur ab 4 Lagen."}
+{"uk": "Мідь заходить на торці плати — краще екранування й заземлення по краю.", "en": "Copper wraps around the board edges — better shielding and grounding along the edge.", "de": "Kupfer zieht sich über die Platinenkanten — bessere Schirmung und Masse am Rand."}
+{"uk": "Мідь зверху й знизу, з'єднана перехідними отворами — найпоширеніший варіант.", "en": "Copper on top and bottom, connected by vias — the most common option.", "de": "Kupfer oben und unten, verbunden über Durchkontaktierungen — die häufigste Variante."}
 {"uk": "Мідь зовн. / внутр.", "en": "Copper outer / inner", "de": "Kupfer außen / innen"}
 {"uk": "Мідь зовнішніх шарів", "en": "Outer layer copper", "de": "Kupfer Außenlagen"}
+{"uk": "Мідь лише з одного боку — найпростіша й найдешевша плата.", "en": "Copper on one side only — the simplest and cheapest board.", "de": "Kupfer nur auf einer Seite — die einfachste und günstigste Platine."}
 {"uk": "Мідь по краю плати: міцніше, краще екранування й заземлення.", "en": "Copper along the board edge: stronger, better shielding and grounding.", "de": "Kupfer an der Platinenkante: stabiler, bessere Abschirmung und Erdung."}
 {"uk": "Між автоматичними попередженнями минає щонайменше стільки годин (0 = 1 год). Невдала спроба (помилка SMTP / Telegram) повторюється не раніше ніж за 30 хв, до 3 разів на день.", "en": "At least this many hours pass between automatic warnings (0 = 1 h). A failed attempt (SMTP / Telegram error) is retried no sooner than 30 min later, up to 3 times a day.", "de": "Zwischen automatischen Warnungen liegen mindestens so viele Stunden (0 = 1 Std.). Ein fehlgeschlagener Versuch (SMTP-/Telegram-Fehler) wird frühestens nach 30 Min. wiederholt, bis zu 3-mal am Tag."}
+{"uk": "Між платами — аркуш паперу, щоб не дряпалися.", "en": "A sheet of paper between the boards so they do not scratch.", "de": "Ein Blatt Papier zwischen den Platinen, damit sie nicht verkratzen."}
 {"uk": "Міжнародні поставки, reverse-charge, звільнені послуги", "en": "International deliveries, reverse charge, exempt services", "de": "Internationale Lieferungen, Reverse-Charge, steuerbefreite Leistungen"}
 {"uk": "Мій дашборд", "en": "My dashboard", "de": "Mein Dashboard"}
 {"uk": "Мій календар", "en": "My calendar", "de": "Mein Kalender"}
@@ -12789,6 +12841,7 @@
 {"uk": "На екранах вужче 768px з'являється кнопка", "en": "On screens narrower than 768px a button appears", "de": "Auf Bildschirmen schmaler als 768px erscheint die Schaltfläche"}
 {"uk": "На зустрічі", "en": "At a meeting", "de": "In einer Besprechung"}
 {"uk": "На його основі", "en": "Based on it", "de": "Auf seiner Grundlage"}
+{"uk": "На кожній платі 2D-код із серійним номером — для простежуваності партій.", "en": "Each board gets a 2D code with a serial number — for batch traceability.", "de": "Jede Platine erhält einen 2D-Code mit Seriennummer — für die Rückverfolgbarkeit der Chargen."}
 {"uk": "На кожній сторінці товару є блок покупки: ціна, ступені, наявність. Блок з'являється, лише коли товар є в магазині.", "en": "Every product page has a purchase block: price, price breaks, availability. The block appears only when the product is in the shop.", "de": "Auf jeder Artikelseite gibt es einen Kaufblock: Preis, Staffeln, Verfügbarkeit. Der Block erscheint nur, wenn der Artikel im Shop ist."}
 {"uk": "На митниці", "en": "In customs", "de": "Beim Zoll"}
 {"uk": "На найбільшу кількість (", "en": "For the largest quantity (", "de": "Für die größte Menge ("}
@@ -12800,6 +12853,7 @@
 {"uk": "На перевірці.", "en": "Under review.", "de": "In Prüfung."}
 {"uk": "На перевірці: {0}", "en": "In review: {0}", "de": "In Prüfung: {0}"}
 {"uk": "На перевірці…", "en": "Under review…", "de": "In Prüfung…"}
+{"uk": "На платі нічого зайвого — без номера й коду.", "en": "Nothing extra on the board — no number and no code.", "de": "Nichts Zusätzliches auf der Platine — ohne Nummer und Code."}
 {"uk": "На проєкти", "en": "On projects", "de": "Auf Projekte"}
 {"uk": "На руках (фізично)", "en": "On hand (physical)", "de": "Physisch vorhanden"}
 {"uk": "На сайті", "en": "On the website", "de": "Auf der Website"}
@@ -13414,7 +13468,10 @@
 {"uk": "Напрямок", "en": "Direction", "de": "Richtung"}
 {"uk": "Напряму з GitHub — якщо телефон не бачить Minerva (інша мережа, VPN). Завжди остання версія.", "en": "Directly from GitHub — if the phone cannot see Minerva (another network, VPN). Always the latest version.", "de": "Direkt von GitHub — wenn das Telefon Minerva nicht erreicht (anderes Netz, VPN). Immer die neueste Version."}
 {"uk": "Напівотвори", "en": "Castellated holes", "de": "Halblöcher"}
+{"uk": "Напівотвори по всіх чотирьох краях плати.", "en": "Half-holes along all four edges of the board.", "de": "Halblöcher an allen vier Kanten der Platine."}
+{"uk": "Напівотвори по двох краях плати.", "en": "Half-holes along two edges of the board.", "de": "Halblöcher an zwei Kanten der Platine."}
 {"uk": "Напівотвори по краю", "en": "Castellated holes", "de": "Halbe Bohrungen am Rand"}
+{"uk": "Напівотвори по трьох краях плати.", "en": "Half-holes along three edges of the board.", "de": "Halblöcher an drei Kanten der Platine."}
 {"uk": "Напівотвори — не для одношарових плат.", "en": "Castellated holes — not for single-layer boards.", "de": "Halblöcher — nicht für einlagige Platinen."}
 {"uk": "Нарад ще немає", "en": "No meetings yet", "de": "Noch keine Besprechungen"}
 {"uk": "Нарада", "en": "Meeting", "de": "Besprechung"}
@@ -14874,6 +14931,7 @@
 {"uk": "Округлити до центів можна галочкою нижче або згодом у редакторі базових цін («Округлення») — тоді ціни на", "en": "You can round to cents with the checkbox below or later in the base price editor (“Rounding”) — then prices on", "de": "Auf Cent runden können Sie mit dem Häkchen unten oder später im Basispreis-Editor („Rundung“) — dann die Preise auf"}
 {"uk": "Округлити ціни (правило з налаштувань)", "en": "Round prices (rule from settings)", "de": "Preise runden (Regel aus den Einstellungen)"}
 {"uk": "Округлювати вгору до, хв", "en": "Round up to, min", "de": "Aufrunden auf, Min."}
+{"uk": "Олов'яно-свинцевий припій, вирівняний гарячим повітрям: легко паяти вручну, поверхня трохи опукла; не відповідає RoHS.", "en": "Tin-lead solder levelled with hot air: easy to solder by hand, the surface is slightly domed; not RoHS compliant.", "de": "Zinn-Blei-Lot, mit Heißluft verebnet: leicht von Hand zu löten, die Oberfläche ist leicht gewölbt; nicht RoHS-konform."}
 {"uk": "Ом", "en": "Ohm", "de": "Ohm"}
 {"uk": "Оман", "en": "Oman", "de": "Oman"}
 {"uk": "Онбординг", "en": "Onboarding", "de": "Onboarding"}
@@ -15078,6 +15136,7 @@
 {"uk": "Опції JLCPCB", "en": "JLCPCB options", "de": "JLCPCB-Optionen"}
 {"uk": "Опції JLCPCB для цих параметрів", "en": "JLCPCB options for these parameters", "de": "JLCPCB-Optionen für diese Parameter"}
 {"uk": "Опції вищого рівня для вашого акаунта JLCPCB не ввімкнено.", "en": "Advanced options are not enabled for your JLCPCB account.", "de": "Erweiterte Optionen sind für Ihr JLCPCB-Konto nicht freigeschaltet."}
+{"uk": "Опір кожного металізованого отвору міряють чотирма щупами — видно навіть тонку тріщину.", "en": "The resistance of every plated hole is measured with four probes — even a fine crack shows up.", "de": "Der Widerstand jeder Durchkontaktierung wird mit vier Prüfspitzen gemessen — selbst ein feiner Riss fällt auf."}
 {"uk": "Організатор", "en": "Organizer", "de": "Organisator"}
 {"uk": "Організатор скасував зустріч ({0})", "en": "The organiser cancelled the meeting ({0})", "de": "Der Organisator hat den Termin abgesagt ({0})"}
 {"uk": "Організатор скасував зустріч — прибрати її з вашого календаря", "en": "The organiser cancelled the meeting — remove it from your calendar", "de": "Der Organisator hat den Termin abgesagt — aus Ihrem Kalender entfernen"}
@@ -15244,6 +15303,17 @@
 {"uk": "Останній трекінг", "en": "Last tracking", "de": "Letztes Tracking"}
 {"uk": "Останній: {0}", "en": "Last: {0}", "de": "Zuletzt: {0}"}
 {"uk": "Отвори з точним допуском під запресовування контактів без пайки.", "en": "Holes with a tight tolerance for pressing in pins without soldering.", "de": "Bohrungen mit enger Toleranz zum Einpressen von Kontakten ohne Löten."}
+{"uk": "Отвори з точністю ±0,05 мм — контакти запресовуються без пайки.", "en": "Holes accurate to ±0.05 mm — pins are pressed in without soldering.", "de": "Bohrungen auf ±0,05 mm genau — Kontakte werden ohne Löten eingepresst."}
+{"uk": "Отвір 0,1 мм, майданчик 0,2–0,25 мм — найменший і найдорожчий.", "en": "0.1 mm hole, 0.2–0.25 mm pad — the smallest and most expensive.", "de": "Bohrung 0,1 mm, Pad 0,2–0,25 mm — die kleinste und teuerste."}
+{"uk": "Отвір 0,15 мм, майданчик 0,25–0,3 мм — дуже щільно, дорожче.", "en": "0.15 mm hole, 0.25–0.3 mm pad — very dense, more expensive.", "de": "Bohrung 0,15 mm, Pad 0,25–0,3 mm — sehr dicht, teurer."}
+{"uk": "Отвір 0,2 мм, майданчик 0,3–0,35 мм — для щільного монтажу, з доплатою.", "en": "0.2 mm hole, 0.3–0.35 mm pad — for dense layouts, extra charge.", "de": "Bohrung 0,2 mm, Pad 0,3–0,35 mm — für dichte Layouts, mit Aufpreis."}
+{"uk": "Отвір 0,25 мм, майданчик 0,35–0,4 мм — трохи щільніше, з доплатою.", "en": "0.25 mm hole, 0.35–0.4 mm pad — a bit denser, extra charge.", "de": "Bohrung 0,25 mm, Pad 0,35–0,4 mm — etwas dichter, mit Aufpreis."}
+{"uk": "Отвір 0,3 мм, майданчик 0,4–0,45 мм — стандарт, без доплати.", "en": "0.3 mm hole, 0.4–0.45 mm pad — standard, no extra charge.", "de": "Bohrung 0,3 mm, Pad 0,4–0,45 mm — Standard, ohne Aufpreis."}
+{"uk": "Отвір заглушений фарбою маски — недорого, але поверхня над ним трохи нерівна.", "en": "The hole is plugged with mask ink — inexpensive, but the surface above it is slightly uneven.", "de": "Die Bohrung ist mit Lötstopplack verschlossen — günstig, aber die Oberfläche darüber ist leicht uneben."}
+{"uk": "Отвір закритий маскою зверху й знизу — звичайний вибір, без покриття.", "en": "The hole is covered by the mask on top and bottom — the usual choice, no finish.", "de": "Die Bohrung ist oben und unten mit Maske abgedeckt — die übliche Wahl, ohne Oberfläche."}
+{"uk": "Отвір заповнений епоксидом і закритий міддю — рівна поверхня, перехід можна ставити в контакт (BGA).", "en": "The hole is filled with epoxy and capped with copper — a flat surface, the via can sit in a pad (BGA).", "de": "Die Bohrung ist mit Epoxid gefüllt und mit Kupfer verschlossen — ebene Oberfläche, die Durchkontaktierung darf im Pad liegen (BGA)."}
+{"uk": "Отвір заповнений мідною пастою й закритий — рівно, краще проводить тепло й струм; найдорожче.", "en": "The hole is filled with copper paste and capped — flat, conducts heat and current better; the most expensive.", "de": "Die Bohrung ist mit Kupferpaste gefüllt und verschlossen — eben, leitet Wärme und Strom besser; am teuersten."}
+{"uk": "Отвір і кільце навколо відкриті й покриті, як контакти — до них можна торкнутися щупом.", "en": "The hole and the ring around it are open and finished like pads — a probe can touch them.", "de": "Bohrung und Restring sind offen und wie Pads beschichtet — eine Prüfspitze kann sie berühren."}
 {"uk": "Отримав запрошення", "en": "Received the invitation", "de": "Einladung erhalten"}
 {"uk": "Отримайте Chat ID", "en": "Get the Chat ID", "de": "Ermitteln Sie die Chat ID"}
 {"uk": "Отримайте на minerva-bi.com після придбання", "en": "Get it at minerva-bi.com after purchase", "de": "Erhalten Sie nach dem Kauf auf minerva-bi.com"}
@@ -15506,6 +15576,7 @@
 {"uk": "Панель", "en": "Panel", "de": "Panel"}
 {"uk": "Панель «{0}»", "en": "“{0}” panel", "de": "Panel „{0}“"}
 {"uk": "Панель «{0}» під себе", "en": "Customize the “{0}” panel", "de": "Panel „{0}“ anpassen"}
+{"uk": "Панель без технологічних полів.", "en": "Panel without rails.", "de": "Nutzen ohne Randstreifen."}
 {"uk": "Панель вимкнено в цьому списку — «📌 Панель» над списком увімкне її знову.", "en": "The panel is turned off in this list — “📌 Panel” above the list turns it back on.", "de": "Das Panel ist in dieser Liste ausgeschaltet — „📌 Panel“ über der Liste schaltet es wieder ein."}
 {"uk": "Панель від JLCPCB", "en": "Panel by JLCPCB", "de": "Nutzen von JLCPCB"}
 {"uk": "Панель від нас", "en": "Panel by us", "de": "Nutzen von uns"}
@@ -16095,6 +16166,7 @@
 {"uk": "Плата завелика.", "en": "The board is too large.", "de": "Die Platine ist zu groß."}
 {"uk": "Плата зверху", "en": "Board top", "de": "Platine oben"}
 {"uk": "Плата знизу", "en": "Board bottom", "de": "Platine unten"}
+{"uk": "Плата йде у виробництво одразу після перевірки JLCPCB.", "en": "The board goes into production right after the JLCPCB check.", "de": "Die Platine geht direkt nach der Prüfung durch JLCPCB in die Fertigung."}
 {"uk": "Плата менша за допустимий розмір.", "en": "The board is smaller than the allowed size.", "de": "Die Platine ist kleiner als zulässig."}
 {"uk": "Плата прив'язана до виробу з тим самим артикулом — створити для неї окремий товар", "en": "The board is linked to the finished item with the same SKU — create a separate product for it", "de": "Die Leiterplatte ist mit dem Erzeugnis gleicher Artikelnummer verknüpft — eigenen Artikel dafür anlegen"}
 {"uk": "Плата — окремий товар (замовлення {0})", "en": "Board is a separate product (order {0})", "de": "Leiterplatte ist ein eigener Artikel (Bestellung {0})"}
@@ -16106,11 +16178,14 @@
 {"uk": "Плати", "en": "Boards", "de": "Leiterplatten"}
 {"uk": "Плати (PCB)", "en": "Boards (PCB)", "de": "Leiterplatten (PCB)"}
 {"uk": "Плати + складання (PCBA під ключ)", "en": "Boards + assembly (turnkey PCBA)", "de": "Leiterplatten + Bestückung (PCBA schlüsselfertig)"}
+{"uk": "Плати в пакеті без індикатора.", "en": "Boards in the bag without an indicator.", "de": "Platinen im Beutel ohne Indikator."}
 {"uk": "Плати вже доставлено — оприбуткувати їх зараз", "en": "The boards are already delivered — book them in now", "de": "Die Leiterplatten sind schon geliefert — jetzt einbuchen"}
+{"uk": "Плати лежать стосом без прокладок.", "en": "Boards lie in a stack without separators.", "de": "Platinen liegen ohne Zwischenlagen im Stapel."}
 {"uk": "Плати приймаються на склад", "en": "Boards are received into the warehouse", "de": "Leiterplatten werden eingebucht in"}
 {"uk": "Плати, яких ще немає на складі. Minerva підказала артикул з назви файлу Gerber, назву, тип і категорію — як у товарів з тим самим початком артикула. Позначте потрібні й натисніть «Створити»: товар з'явиться в «📦 Товари», позиції замовлення й закупівлі прив'яжуться до нього, і плати прийдуть на склад, коли замовлення доставлять.", "en": "Boards that are not in stock yet. Minerva suggested the SKU from the Gerber file name, the name, type and category — as for products whose SKU starts the same way. Tick the ones you need and press “Create”: the product appears in “📦 Products”, the order and purchase lines are linked to it, and the boards reach the warehouse when the order is delivered.", "de": "Leiterplatten, die es im Lager noch nicht gibt. Minerva hat die Artikelnummer aus dem Gerber-Dateinamen, den Namen, Typ und die Kategorie vorgeschlagen — wie bei Artikeln mit gleichem Anfang der Artikelnummer. Markieren Sie die gewünschten und klicken Sie „Anlegen“: Der Artikel erscheint unter „📦 Artikel“, die Bestell- und Einkaufspositionen werden mit ihm verknüpft, und die Leiterplatten kommen ins Lager, sobald die Bestellung geliefert ist."}
 {"uk": "Платники", "en": "Payers", "de": "Zahler"}
 {"uk": "Плату з монтажем JLCPCB через API не приймає — оформіть на сайті («📦 Файли для jlcpcb.com»), потім «🔗 Прив'язати замовлення».", "en": "JLCPCB does not accept boards with assembly via the API — order on the website («📦 Files for jlcpcb.com»), then «🔗 Link order».", "de": "Platinen mit Bestückung nimmt JLCPCB nicht per API an — auf der Website bestellen («📦 Dateien für jlcpcb.com»), dann «🔗 Bestellung verknüpfen»."}
+{"uk": "Плату притискають до стенда з голками — швидко для великих серій, але потрібна оснастка.", "en": "The board is pressed onto a bed of needles — fast for large series, but a fixture is needed.", "de": "Die Platine wird auf einen Nadeladapter gedrückt — schnell bei großen Serien, aber ein Adapter ist nötig."}
 {"uk": "Платформа", "en": "Platform", "de": "Plattform"}
 {"uk": "Платформи", "en": "Platforms", "de": "Plattformen"}
 {"uk": "Платіж", "en": "Payment", "de": "Zahlung"}
@@ -16485,6 +16560,7 @@
 {"uk": "Позначте, з чим працюєте: для цих модулів майстер на наступних кроках підготує", "en": "Select what you work with: for these modules the wizard will prepare in the next steps", "de": "Markieren Sie, womit Sie arbeiten: Für diese Module bereitet der Assistent in den nächsten Schritten"}
 {"uk": "Позначте, з чим працюєте: для цих модулів майстер на наступних кроках підготує перше джерело продажів і товар. Увімкнені лишаються всі модулі — вимкнути модуль для всіх можна пізніше в 🧩 Реєстрі модулів (Система → Безпека).", "en": "Select what you work with: for these modules the wizard will prepare the first sales source and product in the next steps. All modules stay enabled — you can disable a module for everyone later in the 🧩 Module registry (System → Security).", "de": "Markieren Sie, womit Sie arbeiten: Für diese Module bereitet der Assistent in den nächsten Schritten die erste Verkaufsquelle und den ersten Artikel vor. Alle Module bleiben aktiviert — ein Modul für alle zu deaktivieren ist später in der 🧩 Modulregistrierung (System → Sicherheit) möglich."}
 {"uk": "Позолочені контакти по краю плати (роз'єм). Золото — лише з покриттям ENIG, з HASL ламелі будуть HASL.", "en": "Gold-plated contacts along the board edge (connector). Gold only with ENIG finish; with HASL the fingers are HASL.", "de": "Vergoldete Kontakte an der Platinenkante (Steckverbinder). Gold nur mit ENIG-Oberfläche, mit HASL sind die Kontakte HASL."}
+{"uk": "Позолочені контакти по краю плати — щоб вставляти її в роз'єм.", "en": "Gold-plated contacts along the board edge — to plug it into a connector.", "de": "Vergoldete Kontakte an der Platinenkante — zum Einstecken in einen Steckverbinder."}
 {"uk": "Покажи прострочені дедлайни DigiKey", "en": "Show overdue DigiKey deadlines", "de": "Zeige überfällige DigiKey-Fristen"}
 {"uk": "Показано", "en": "Shown", "de": "Angezeigt"}
 {"uk": "Показано {0} з {1}", "en": "Showing {0} of {1}", "de": "{0} von {1} angezeigt"}
@@ -16645,10 +16721,13 @@
 {"uk": "Поля введення", "en": "Input fields", "de": "Eingabefelder"}
 {"uk": "Поля для create / update", "en": "Fields for create / update", "de": "Felder für create / update"}
 {"uk": "Поля для вставки", "en": "Fields to insert", "de": "Felder zum Einfügen"}
+{"uk": "Поля з усіх чотирьох боків панелі.", "en": "Rails on all four sides of the panel.", "de": "Randstreifen an allen vier Seiten des Nutzens."}
 {"uk": "Поля замовлення (вказати раз для кожного order_number)", "en": "Order fields (specify once for each order_number)", "de": "Auftragsfelder (einmal pro order_number angeben)"}
 {"uk": "Поля замовлення можна заповнити", "en": "Order fields can be filled in", "de": "Die Auftragsfelder können ausgefüllt werden"}
 {"uk": "Поля запису", "en": "Record fields", "de": "Datensatzfelder"}
 {"uk": "Поля заповнено з QR-коду, AI не запускали", "en": "Fields filled from the QR code, AI was not run", "de": "Felder aus dem QR-Code gefüllt, KI wurde nicht gestartet"}
+{"uk": "Поля зверху й знизу панелі — за них монтажний автомат тримає панель.", "en": "Rails at the top and bottom of the panel — the assembly machine holds the panel by them.", "de": "Randstreifen oben und unten am Nutzen — daran hält der Bestückungsautomat den Nutzen."}
+{"uk": "Поля зліва й справа панелі.", "en": "Rails on the left and right of the panel.", "de": "Randstreifen links und rechts am Nutzen."}
 {"uk": "Поля не знайдено (порожня відповідь)", "en": "Fields not found (empty response)", "de": "Felder nicht gefunden (leere Antwort)"}
 {"uk": "Поля одержувача автоматично заповнюються з адреси замовлення", "en": "Recipient fields are filled in automatically from the order address", "de": "Die Empfängerfelder werden automatisch aus der Auftragsadresse ausgefüllt"}
 {"uk": "Поля отримувача заповнено автоматично з замовлення. Перевірте та виправте за необхідності перед відправкою.", "en": "Recipient fields were filled in automatically from the order. Check and correct them if necessary before shipping.", "de": "Die Empfängerfelder wurden automatisch aus dem Auftrag befüllt. Prüfen und korrigieren Sie sie bei Bedarf vor dem Versand."}
@@ -19123,6 +19202,7 @@
 {"uk": "Синхронізує замовлення з CRM (створює/оновлює Customer)", "en": "Syncs orders with CRM (creates/updates Customer)", "de": "Synchronisiert Aufträge mit dem CRM (legt Customer an/aktualisiert ihn)"}
 {"uk": "Синхронізує замовлення з DigiKey Marketplace API", "en": "Syncs orders from the DigiKey Marketplace API", "de": "Synchronisiert Aufträge aus der DigiKey-Marketplace-API"}
 {"uk": "Синя", "en": "Blue", "de": "Blau"}
+{"uk": "Синя маска, біле маркування.", "en": "Blue mask, white silkscreen.", "de": "Blaue Maske, weißer Bestückungsdruck."}
 {"uk": "Синя рамка", "en": "Blue border", "de": "Blauer Rahmen"}
 {"uk": "Сирий текст з імпорту", "en": "Raw text from import", "de": "Rohtext aus dem Import"}
 {"uk": "Сировина", "en": "Raw materials", "de": "Rohstoffe"}
@@ -20827,6 +20907,9 @@
 {"uk": "Токени OAuth", "en": "OAuth tokens", "de": "OAuth-Tokens"}
 {"uk": "Токени з правами доступу (scopes)", "en": "Tokens with access rights (scopes)", "de": "Token mit Zugriffsrechten (Scopes)"}
 {"uk": "Тонга", "en": "Tonga", "de": "Tonga"}
+{"uk": "Тонка гнучка плівка (поліімід): гнеться, легка й займає мало місця.", "en": "A thin flexible film (polyimide): it bends, is light and takes little space.", "de": "Dünne flexible Folie (Polyimid): biegsam, leicht und platzsparend."}
+{"uk": "Тонка органічна плівка на міді: рівно й дешево, але недовго зберігається; не для напівотворів, press-fit і ламелей.", "en": "A thin organic film on the copper: flat and cheap, but a short shelf life; not for half-holes, press-fit or gold fingers.", "de": "Dünner organischer Film auf dem Kupfer: eben und günstig, aber kurz lagerfähig; nicht für Halblöcher, Press-Fit und Goldfinger."}
+{"uk": "Тонкий шар золота на нікелі: ідеально рівно — для дрібних корпусів, BGA й ламелей; довго зберігається.", "en": "A thin layer of gold over nickel: perfectly flat — for fine-pitch packages, BGA and gold fingers; long shelf life.", "de": "Dünne Goldschicht auf Nickel: perfekt eben — für feine Gehäuse, BGA und Goldfinger; lange lagerfähig."}
 {"uk": "Топ", "en": "Top", "de": "Top"}
 {"uk": "Топ SKU по виручці", "en": "Top SKUs by revenue", "de": "Top-SKUs nach Umsatz"}
 {"uk": "Топ клієнти", "en": "Top customers", "de": "Top-Kunden"}
@@ -20924,6 +21007,8 @@
 {"uk": "Тригер", "en": "Trigger", "de": "Auslöser"}
 {"uk": "Тригер: {0}", "en": "Trigger: {0}", "de": "Auslöser: {0}"}
 {"uk": "Тригер: нове замовлення", "en": "Trigger: new order", "de": "Auslöser: neuer Auftrag"}
+{"uk": "Тримає форму до 155 °C — для кількох проходів безсвинцевої пайки й теплих умов.", "en": "Keeps its shape up to 155 °C — for several lead-free soldering passes and warm conditions.", "de": "Formstabil bis 155 °C — für mehrere bleifreie Lötdurchgänge und warme Bedingungen."}
+{"uk": "Тримає форму до 170 °C — для гарячих умов і багатошарових плат.", "en": "Keeps its shape up to 170 °C — for hot conditions and multilayer boards.", "de": "Formstabil bis 170 °C — für heiße Bedingungen und Multilayer-Platinen."}
 {"uk": "Тринідад і Тобаго", "en": "Trinidad and Tobago", "de": "Trinidad und Tobago"}
 {"uk": "Трохи театральна — можеш додати пафосну фразу але не переборщуй", "en": "A little theatrical — you may add a pompous phrase but don't overdo it", "de": "Ein wenig theatralisch – du darfst einen pathetischen Satz hinzufügen, übertreibe es aber nicht"}
 {"uk": "Тубус", "en": "Tube", "de": "Versandrolle"}
@@ -21117,6 +21202,7 @@
 {"uk": "У нараді немає учасників з адресою — впишіть адреси нижче (або додасте в листі).", "en": "The meeting has no participants with an address — enter addresses below (or add them in the e-mail).", "de": "Die Besprechung hat keine Teilnehmer mit Adresse — Adressen unten eintragen (oder in der E-Mail ergänzen)."}
 {"uk": "У новій вкладці", "en": "In a new tab", "de": "In neuem Tab"}
 {"uk": "У описі позиції не знайшлося параметрів — порівнювати нема з чим. Допишіть опис (✏️) або увімкніть 🧠 AI.", "en": "No parameters found in the line description — nothing to compare with. Add to the description (✏️) or turn on 🧠 AI.", "de": "In der Positionsbeschreibung wurden keine Parameter gefunden — nichts zum Vergleichen. Beschreibung ergänzen (✏️) oder 🧠 KI einschalten."}
+{"uk": "У пакеті картка-індикатор: змінила колір — плати набрали вологи, перед монтажем їх треба просушити.", "en": "An indicator card in the bag: if it changes colour, the boards have absorbed moisture and must be baked before assembly.", "de": "Eine Indikatorkarte im Beutel: verfärbt sie sich, haben die Platinen Feuchtigkeit aufgenommen und müssen vor der Bestückung getrocknet werden."}
 {"uk": "У панелі", "en": "In the panel", "de": "Im Panel"}
 {"uk": "У плані немає кроків", "en": "The plan has no steps", "de": "Der Plan hat keine Schritte"}
 {"uk": "У позиції немає своєї ціни й «Ціни продажу» — взято базові ціни товару", "en": "The item has no price of its own or “Sale price” — the product’s base prices are used", "de": "Die Position hat weder einen eigenen Preis noch einen „Verkaufspreis“ — die Basispreise des Artikels werden verwendet"}
@@ -21165,8 +21251,12 @@
 {"uk": "У товарів цієї вибірки немає технічних параметрів для фільтра — синхронізуйте з DigiKey («🔄 Синх технічних атрибутів з DigiKey») або додайте їх у картці товару («📡 Технічні атрибути»).", "en": "The products in this selection have no technical parameters for the filter — synchronize with DigiKey (“🔄 Sync technical attributes from DigiKey”) or add them in the product card (“📡 Technical attributes”).", "de": "Die Artikel dieser Auswahl haben keine technischen Parameter für den Filter — mit DigiKey synchronisieren („🔄 Technische Attribute von DigiKey synchronisieren“) oder in der Artikelkarte hinzufügen („📡 Technische Attribute“)."}
 {"uk": "У товарів цієї категорії немає технічних параметрів для фільтра — синхронізуйте з DigiKey або додайте їх у картці товару («📡 Технічні атрибути»).", "en": "Products in this category have no technical parameters for the filter — sync with DigiKey or add them in the product card (“📡 Technical attributes”).", "de": "Die Artikel dieser Kategorie haben keine technischen Parameter für den Filter — synchronisieren Sie mit DigiKey oder fügen Sie sie in der Artikelkarte hinzu („📡 Technische Attribute“)."}
 {"uk": "У фазу", "en": "To phase", "de": "In Phase"}
+{"uk": "У файлі дві різні плати, розділені V-різом, перемичками або фрезеруванням.", "en": "The file has two different boards, separated by V-cuts, tabs or milling.", "de": "Die Datei enthält zwei verschiedene Platinen, getrennt durch V-Ritzung, Stege oder Fräsung."}
 {"uk": "У файлі координат немає жодного рядка з позначенням і X / Y.", "en": "The coordinates file has no row with a designator and X / Y.", "de": "Die Koordinatendatei enthält keine Zeile mit Bezeichner und X / Y."}
 {"uk": "У файлі немає рядків.", "en": "The file has no rows.", "de": "Die Datei enthält keine Zeilen."}
+{"uk": "У файлі одна плата.", "en": "The file has one board.", "de": "Die Datei enthält eine Platine."}
+{"uk": "У файлі три різні плати — JLCPCB рахує кожну окремо.", "en": "The file has three different boards — JLCPCB prices each one separately.", "de": "Die Datei enthält drei verschiedene Platinen — JLCPCB berechnet jede einzeln."}
+{"uk": "У файлі чотири різні плати — JLCPCB рахує кожну окремо.", "en": "The file has four different boards — JLCPCB prices each one separately.", "de": "Die Datei enthält vier verschiedene Platinen — JLCPCB berechnet jede einzeln."}
 {"uk": "У цього акаунта Minerva немає скриньки пошти — додайте її в «Email → Акаунти».", "en": "This Minerva account has no mailbox — add it in «Email → Accounts».", "de": "Dieses Minerva-Konto hat kein Postfach — fügen Sie es unter «E-Mail → Konten» hinzu."}
 {"uk": "У цьому листуванні", "en": "In this conversation", "de": "In diesem Schriftverkehr"}
 {"uk": "У цьому періоді на вибраних доріжках подій немає — віддаліть масштаб чи ввімкніть доріжки.", "en": "No events in this period on the chosen lanes — zoom out or turn lanes on.", "de": "In diesem Zeitraum keine Ereignisse auf den gewählten Spuren — herauszoomen oder Spuren einschalten."}
@@ -21802,6 +21892,7 @@
 {"uk": "Фінансовий підсумок", "en": "Financial summary", "de": "Finanzübersicht"}
 {"uk": "Фінляндія", "en": "Finland", "de": "Finnland"}
 {"uk": "Фіолетова", "en": "Purple", "de": "Lila"}
+{"uk": "Фіолетова маска, біле маркування.", "en": "Purple mask, white silkscreen.", "de": "Violette Maske, weißer Bestückungsdruck."}
 {"uk": "Фіолетову маску зараз замовити не можна.", "en": "Purple solder mask cannot be ordered right now.", "de": "Violetter Lötstopplack kann derzeit nicht bestellt werden."}
 {"uk": "Фірм", "en": "Companies", "de": "Firmen"}
 {"uk": "Фірма", "en": "Company", "de": "Firma"}
@@ -21817,6 +21908,7 @@
 {"uk": "Хв на нашу відповідь (проєкти)", "en": "Min per our reply (projects)", "de": "Min. pro eigener Antwort (Projekte)"}
 {"uk": "Хв на отриманий лист (проєкти)", "en": "Min per received e-mail (projects)", "de": "Min. pro empfangener E-Mail (Projekte)"}
 {"uk": "Хвилин", "en": "Minutes", "de": "Minuten"}
+{"uk": "Хвильовий опір доріжок не контролюється — для більшості плат.", "en": "Trace impedance is not controlled — fine for most boards.", "de": "Die Leitungsimpedanz wird nicht kontrolliert — für die meisten Platinen."}
 {"uk": "Ховати, поки панель відкрита", "en": "Hide while the panel is open", "de": "Ausblenden, solange das Panel geöffnet ist"}
 {"uk": "Хорватія", "en": "Croatia", "de": "Kroatien"}
 {"uk": "Хостинг включено", "en": "Hosting included", "de": "Hosting inklusive"}
@@ -22331,6 +22423,7 @@
 {"uk": "Черв", "en": "Jun", "de": "Jun"}
 {"uk": "Червень", "en": "June", "de": "Juni"}
 {"uk": "Червона", "en": "Red", "de": "Rot"}
+{"uk": "Червона маска, біле маркування.", "en": "Red mask, white silkscreen.", "de": "Rote Maske, weißer Bestückungsdruck."}
 {"uk": "Червона рамка", "en": "Red border", "de": "Roter Rahmen"}
 {"uk": "Черга: дедлайн відправки → дата замовлення. Віддати товар цьому замовленню раніше за інші?", "en": "Queue: shipping deadline → order date. Give stock to this order before the others?", "de": "Warteschlange: Versandfrist → Bestelldatum. Ware dieser Bestellung vor den anderen zuteilen?"}
 {"uk": "Черговість", "en": "Order", "de": "Reihenfolge"}
@@ -22456,6 +22549,7 @@
 {"uk": "Чому: цитата з листа чи документа", "en": "Why: a quote from the email or document", "de": "Warum: Zitat aus der E-Mail oder dem Dokument"}
 {"uk": "Чому: цифри використання, розміри, лист постачальника…", "en": "Why: usage figures, dimensions, supplier e-mail…", "de": "Warum: Verbrauchszahlen, Maße, Lieferanten-E-Mail…"}
 {"uk": "Чорна", "en": "Black", "de": "Schwarz"}
+{"uk": "Чорна маска з білим маркуванням; доріжок під маскою майже не видно.", "en": "Black mask with white silkscreen; traces under the mask are barely visible.", "de": "Schwarze Maske mit weißem Bestückungsdruck; Leiterbahnen unter der Maske sind kaum sichtbar."}
 {"uk": "Чорний", "en": "Black", "de": "Schwarz"}
 {"uk": "Чорний список — поганий досвід", "en": "Blacklist — bad experience", "de": "Schwarze Liste — schlechte Erfahrung"}
 {"uk": "Чорногорія", "en": "Montenegro", "de": "Montenegro"}

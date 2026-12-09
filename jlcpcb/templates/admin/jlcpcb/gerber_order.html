@@ -109,6 +109,17 @@ dialog.pf-dlg::backdrop { background: rgba(0,0,0,.45); }
 .pf-grid label { display: block; font-size: 11.5px; color: var(--text-muted, #6b7785); margin-bottom: 3px; }
 .pf-grid input { width: 100%; box-sizing: border-box; }
 .pf-req::after { content: " *"; color: var(--err, #c62828); }
+.pf-tip { position: fixed; z-index: 60; width: 264px; box-sizing: border-box; padding: 10px 12px 11px; border-radius: 10px;
+  background: var(--bg-card, #fff); color: var(--body-fg, inherit); border: 1px solid var(--border-strong, #ccd3da);
+  box-shadow: 0 10px 28px rgba(0,0,0,.28); pointer-events: none; font-size: 12.5px; line-height: 1.45; }
+.pf-tip[hidden] { display: none; }
+.pf-tip svg, .pf-help-pic svg { display: block; width: 100%; max-width: 240px; height: auto; }
+.pf-tip-pic:empty { display: none; }
+.pf-tip-pic { margin-bottom: 8px; }
+.pf-tip b { display: block; font-size: 13px; margin-bottom: 3px; }
+.pf-tip-text { color: var(--text-muted, #6b7785); }
+.pf-help-pic { margin-top: 8px; }
+.pf-help-cap { margin-top: 5px; }
 @media (max-width: 1000px) { .pf { grid-template-columns: 1fr; } .pf-side { position: static; } }
 @media (max-width: 640px) { .pf-row { grid-template-columns: 1fr; } .pf-help { grid-column: 1; } .pf-grid { grid-template-columns: 1fr; } }
 </style>
@@ -262,6 +273,11 @@ dialog.pf-dlg::backdrop { background: rgba(0,0,0,.45); }
   </div>
 </dialog>
 
+<div class="pf-tip" id="pf-tip" role="tooltip" hidden>
+  <div class="pf-tip-pic" id="pf-tip-pic" aria-hidden="true"></div>
+  <b id="pf-tip-title"></b>
+  <div class="pf-tip-text" id="pf-tip-text"></div>
+</div>
 {{ state|json_script:"pf-state" }}
 <script>
 (function () {
@@ -330,8 +346,88 @@ dialog.pf-dlg::backdrop { background: rgba(0,0,0,.45); }
       if (!h) return;
       h.hidden = !h.hidden;
       b.setAttribute('aria-expanded', String(!h.hidden));
+      hideTip();
+      helpPic(b.closest('.pf-row'));
     });
   });
+
+  // ── 💡 підказка з малюнком (як на jlcpcb.com): наведення на варіант або «?», фокус з клавіатури; на телефоні —
+  // малюнок вибраного варіанта у «?». Малюнки й пояснення — gerber/tips/ (pcb_pictures.py), беруться раз.
+  var tips = null, tipsP = null, tipAt = null, tipEl = $('pf-tip');
+  function loadTips() {
+    if (!tipsP) tipsP = fetch(S.urls.tips, {credentials: 'same-origin'})
+      .then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+      .then(function (d) { tips = d || {}; return tips; });
+    return tipsP;
+  }
+  function rowTip(row) {
+    var info = (tips || {})[row.dataset.key] || {}, on = row.querySelector('.pf-pills input:checked');
+    var c = on ? (info.choices || {})[on.value] : null, lab = on && on.closest('.pf-pill');
+    return {c: c, label: lab ? lab.textContent.trim() : '', pic: (c && c.pic) || info.pic || ''};
+  }
+  function tipFor(el) {
+    if (el.classList.contains('pf-q')) {
+      var row = el.closest('.pf-row'), h = row.querySelector('.pf-help'), r = rowTip(row);
+      if (!h || !h.hidden) return null;                       // пояснення вже відкрите
+      var help = h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent.trim() : '';
+      var lab = row.querySelector('.pf-lab span');
+      return {title: lab ? lab.textContent.trim() : '', text: help, pic: r.pic};
+    }
+    var input = el.querySelector('input'), info = (tips || {})[input ? input.name : ''] || {};
+    var c = input ? (info.choices || {})[input.value] : null;
+    return c && (c.t || c.pic) ? {title: el.textContent.trim(), text: c.t || '', pic: c.pic || ''} : null;
+  }
+  function showTip(el) {
+    tipAt = el;
+    if (!tips) { loadTips().then(function () { if (tipAt === el) showTip(el); }); return; }
+    var t = tipFor(el);
+    if (!t) { tipEl.hidden = true; return; }
+    $('pf-tip-pic').innerHTML = t.pic;                 // власні SVG Minerva (gerber/tips/), не дані людей
+    text($('pf-tip-title'), t.title);
+    text($('pf-tip-text'), t.text);
+    tipEl.hidden = false;
+    var r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight, top = r.bottom + 8;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    tipEl.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8) + 'px';
+    tipEl.style.top = top + 'px';
+  }
+  function hideTip() { tipAt = null; tipEl.hidden = true; }
+  function helpPic(row) {
+    var h = row && row.querySelector('.pf-help');
+    if (!h || h.hidden) return;
+    loadTips().then(function () {
+      var box = h.querySelector('.pf-help-pic'), r = rowTip(row);
+      if (!box) { box = document.createElement('div'); box.className = 'pf-help-pic'; h.appendChild(box); }
+      box.innerHTML = r.pic;                           // власні SVG Minerva
+      if (r.c && r.c.t) {
+        var cap = document.createElement('div'), b = document.createElement('b');
+        cap.className = 'pf-help-cap'; b.textContent = r.label; cap.appendChild(b);
+        cap.appendChild(document.createTextNode(' — ' + r.c.t)); box.appendChild(cap);
+      }
+    });
+  }
+  form.addEventListener('pointerover', function (e) {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    var el = e.target.closest && e.target.closest('.pf-pill, .pf-q');
+    if (el && el !== tipAt) showTip(el);
+  });
+  form.addEventListener('pointerout', function (e) {
+    var el = e.target.closest && e.target.closest('.pf-pill, .pf-q');
+    if (el && el === tipAt && !el.contains(e.relatedTarget)) hideTip();
+  });
+  form.addEventListener('focusin', function (e) {
+    var el = e.target.closest('.pf-pill'), kb = false;
+    try { kb = e.target.matches(':focus-visible'); } catch (err) { kb = false; }
+    if (el && kb) showTip(el);
+  });
+  form.addEventListener('focusout', hideTip);
+  form.addEventListener('change', function (e) {
+    var row = e.target.closest('.pf-row');
+    if (row) helpPic(row);
+    if (tipAt && tipAt.contains(e.target)) showTip(tipAt);
+  });
+  window.addEventListener('scroll', hideTip, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); });
 
   // ── 1. Gerber ──────────────────────────────────────────────────────────
   var drop = $('pf-drop'), file = $('pf-file');

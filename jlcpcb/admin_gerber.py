@@ -13,7 +13,9 @@ wizard.place_order (один раз, оплата — на сайті JLCPCB). �
                             опції JLCPCB для цих параметрів;
   gerber/<pk>/create/     — {values, address, shipping_method, achieve_date, vat, confirm} → замовлення в JLCPCB;
   gerber/materials/       — {values} → матеріали й TG, які JLCPCB пропонує для цих параметрів (кеш на добу);
-  gerber/stackups/        — {values} → стекапи JLCPCB (кеш на добу).
+  gerber/stackups/        — {values} → стекапи JLCPCB (кеш на добу);
+  gerber/tips/            — GET: пояснення й малюнок до кожного варіанта (services/pcb_pictures.py) — для підказки
+                            при наведенні; браузер бере раз (?v= — версія) і кешує.
 """
 from __future__ import annotations
 
@@ -27,7 +29,7 @@ from django.template.response import TemplateResponse
 from django.urls import path, reverse
 
 from .models import JLCConfig, JLCDraft, JLCOrder
-from .services import jlc_errors, pcb_options, previews, wizard
+from .services import jlc_errors, pcb_options, pcb_pictures, previews, wizard
 from .services.api import JLCAPIError
 
 logger = logging.getLogger(__name__)
@@ -107,6 +109,7 @@ class GerberOrderMixin:
             path("gerber/upload/", v(self.gerber_upload_view), name="jlcpcb_gerber_upload"),
             path("gerber/materials/", v(self.gerber_materials_view), name="jlcpcb_gerber_materials"),
             path("gerber/stackups/", v(self.gerber_stackups_view), name="jlcpcb_gerber_stackups"),
+            path("gerber/tips/", v(self.gerber_tips_view, cacheable=True), name="jlcpcb_gerber_tips"),
             path("gerber/<int:draft>/quote/", v(self.gerber_quote_view), name="jlcpcb_gerber_quote"),
             path("gerber/<int:draft>/create/", v(self.gerber_order_view), name="jlcpcb_gerber_order"),
         ]
@@ -170,6 +173,7 @@ class GerberOrderMixin:
             "urls": {"upload": reverse("admin:jlcpcb_gerber_upload"),
                      "materials": reverse("admin:jlcpcb_gerber_materials"),
                      "stackups": reverse("admin:jlcpcb_gerber_stackups"),
+                     "tips": reverse("admin:jlcpcb_gerber_tips") + "?v=" + pcb_pictures.version(),
                      "quote": reverse("admin:jlcpcb_gerber_quote", args=[0]),
                      "create": reverse("admin:jlcpcb_gerber_order", args=[0]),
                      "draft": reverse("admin:jlcpcb_jlcdraft_change", args=[0])},
@@ -301,6 +305,14 @@ class GerberOrderMixin:
 
     def gerber_materials_view(self, request):
         return self._catalog(request, materials_view_data)
+
+    def gerber_tips_view(self, request):
+        """Пояснення й малюнки варіантів — однакові для всіх, без даних замовлень; браузер кешує (?v= — версія)."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        resp = JsonResponse(pcb_pictures.for_form(), json_dumps_params={"ensure_ascii": False})
+        resp["Cache-Control"] = "private, max-age=86400"
+        return resp
 
     def gerber_stackups_view(self, request):
         return self._catalog(request, stackups_view_data)

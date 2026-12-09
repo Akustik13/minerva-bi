@@ -16,7 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from jlcpcb.models import JLCConfig, JLCDraft, JLCOrder
-from jlcpcb.services import calc, jlc_errors, pcb_options, previews, reorder, selftest, tracking, wizard
+from jlcpcb.services import calc, jlc_errors, pcb_options, pcb_pictures, previews, reorder, selftest, tracking, wizard
 from jlcpcb.services.api import KEEP_RAW_KEYS, JLCAPIError, fetch_order_raw, merge_raw
 from jlcpcb.tests_wizard import Base, FakeJLC, gerber
 
@@ -496,6 +496,46 @@ class GerberFormTests(RichBase):
         self.assertEqual(self.post("materials", {"values": {}}).status_code, 403)
         self.assertEqual(self.client.get(reverse("admin:jlcpcb_gerber_quote", args=[pk])).status_code, 403)
         self.assertEqual(self.jlc.orders, [])
+
+
+# ── 💡 Підказки з малюнком ────────────────────────────────────────────────────
+
+class HintTests(RichBase):
+    """Кожен варіант форми — пояснення й власний малюнок (SVG без тексту мовою); браузер бере їх раз."""
+
+    def test_every_choice_has_text_and_picture(self):
+        import re
+        import xml.etree.ElementTree as ET
+        tips = pcb_pictures.for_form()
+        for o in pcb_options.OPTIONS:
+            for value, _label in o.get("choices") or ():
+                c = tips[o["key"]]["choices"][str(value)]
+                self.assertTrue(c["t"], (o["key"], value))
+                if o["key"] != "brand":                     # бренд ламінату — без малюнка
+                    self.assertTrue(c["pic"], (o["key"], value))
+        for key, info in tips.items():
+            for svg in [info["pic"]] + [c["pic"] for c in info["choices"].values()]:
+                if svg:
+                    ET.fromstring(svg)
+                    self.assertNotIn("'", svg, key)
+                    self.assertIsNone(re.search("[Ѐ-ӿ]", svg), key)
+        self.assertTrue(tips["width"]["pic"] and tips["impedanceTemplateCode"]["pic"])
+        self.assertIn("6 шарів", pcb_pictures.tip_text("layer", 6))
+        self.assertEqual(pcb_pictures.picture("plateType", "nonsense"), "", "незнайоме значення — без малюнка, без збою")
+        self.assertEqual(len(pcb_pictures.version()), 10)
+
+    def test_tips_endpoint_and_page(self):
+        url = reverse("admin:jlcpcb_gerber_tips")
+        self.assertEqual(self.client.get(url).status_code, 302, "без входу — ні")
+        self.client.force_login(self.viewer())
+        page = self.client.get(reverse("admin:jlcpcb_gerber_page"))
+        self.assertContains(page, "gerber/tips/?v=" + pcb_pictures.version())
+        self.assertContains(page, 'id="pf-tip"')
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("max-age=86400", r["Cache-Control"])
+        self.assertNotIn("no-store", r["Cache-Control"])
+        self.assertIn("<svg", r.json()["viaCovering"]["choices"]["4"]["pic"])
 
 
 # ── 🔁 Повторне замовлення й ✖ скасування ────────────────────────────────────
