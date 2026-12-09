@@ -74,18 +74,21 @@ class FakeJLC:
     def get_pcb_audit(self, key):
         return {"data": {"layer": 4, "width": 50.5, "length": 40}}
 
-    def calculate_quote(self, file_key, pcb_param, achieve_date=None, country=None, post_code=None):
+    def calculate_quote(self, file_key, pcb_param, achieve_date=None, country=None, post_code=None, **kw):
         return {"priceWithoutFreight": "12.40", "orderTotalWeight": 0.21,
                 "shipList": [{"shippingMethod": "DHL", "shippingMethodName": "DHL Express", "freightCost": "18.95",
                               "deliveryDays": "3-5"},
                              {"shippingMethod": "GSP", "shippingMethodName": "Global Standard", "freightCost": "6.10"}],
-                "achieveDateList": [{"achieveDate": 24, "fee": "8"}], "pcbCostInfo": {"engineeringFee": "2.00"}}
+                "achieveDateList": [{"achieveDate": 24, "fee": "8"},
+                                    {"achieveName": "2 days", "achieveDate": 48, "achievePrice": "0",
+                                     "achieveChecked": "checked"}],
+                "pcbCostInfo": {"engineeringFee": "2.00"}}
 
-    def create_pcb_order(self, file_key, pcb_param, shipping_address, shipping_method, achieve_date=None):
+    def create_pcb_order(self, file_key, pcb_param, shipping_address, shipping_method, achieve_date=None, **kw):
         if self.fail_order:
             raise self.fail_order
         self.orders.append({"file_key": file_key, "pcb": pcb_param, "addr": shipping_address,
-                            "ship": shipping_method})
+                            "ship": shipping_method, "vat": kw.get("tax_vat_number")})
         return {"batchNum": "W2026120800000001", "orderId": "uuid-1"}
 
     def get_pcb_order(self, batch):
@@ -285,8 +288,9 @@ class WizardTests(Base):
 
     def test_pcb_options_checked(self):
         d = self.draft(assembly=False)
-        errors = wizard.set_pcb(d, {"layer": "2", "qty": "10", "goldFinger": "1", "surfaceFinish": "1"})
-        self.assertTrue(any("ENIG" in e for e in errors))
+        errors = wizard.set_pcb(d, {"layer": "2", "qty": "10", "thickness": "0.4", "surfaceFinish": "1"})
+        self.assertTrue(any("ENIG" in e for e in errors), "0,4 мм — лише ENIG (правило JLCPCB 2099)")
+        self.assertTrue(wizard.set_pcb(d, {"layer": "2", "qty": "7"}), "кількість — лише зі списку JLCPCB")
         self.assertEqual(wizard.set_pcb(d, {"layer": "2", "qty": "10", "thickness": "1,0", "width": "50",
                                             "length": "40"}), [])
         d.refresh_from_db()
@@ -331,7 +335,7 @@ class WizardTests(Base):
 
     def _order(self, d, **kw):
         addr = {"firstName": "Slava", "lastName": "P", "streetAddress": "Str. 1", "city": "Berlin",
-                "postalCode": "10115", "country": "de", "cellOrMobileNumber": "+49 1"}
+                "province": "Berlin", "postalCode": "10115", "country": "de", "cellOrMobileNumber": "+49 1"}
         return wizard.place_order(d, self.user, address=addr, shipping_method=kw.get("ship", "DHL"),
                                   confirm=kw.get("confirm", True))
 

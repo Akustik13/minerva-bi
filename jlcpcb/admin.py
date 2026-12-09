@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 
 from . import contents
 from .models import JLCConfig, JLCOrder, JLCOrderLine, JLCProductMapping
+from .admin_gerber import GerberOrderMixin
 
 # ── Badge helpers ─────────────────────────────────────────────────────────────
 
@@ -173,6 +174,9 @@ class JLCConfigAdmin(admin.ModelAdmin):
             path('status-report/',
                  self.admin_site.admin_view(self.status_report_view),
                  name='jlcpcb_config_status_report'),
+            path('pcb-selftest/',
+                 self.admin_site.admin_view(self.pcb_selftest_view),
+                 name='jlcpcb_config_selftest'),
         ]
         return custom + urls
 
@@ -232,6 +236,30 @@ class JLCConfigAdmin(admin.ModelAdmin):
             messages.error(request, f'❌ Помилка синхронізації: {e}')
         return redirect('admin:jlcpcb_jlcconfig_change', JLCConfig.get().pk)
 
+    def pcb_selftest_view(self, request):
+        """«🧪 Перевірка замовлення плати»: маленька плата → uploadGerber → audit → calculate → матеріали.
+        Нічого не замовляє (services/selftest.py). Результат — повідомлення й журнал підключення."""
+        refused = self._action_refused(request)
+        if refused:
+            return refused
+        from .services import selftest, wizard
+        cfg = JLCConfig.get()
+        try:
+            steps = selftest.run(country=(wizard.default_address().get('country') or 'DE'))
+        except Exception as e:  # noqa: BLE001 — мережа, відповідь не того вигляду
+            logger.warning('JLC selftest failed', exc_info=True)
+            steps = [{'name': 'Перевірка', 'ok': False, 'detail': str(e)[:300]}]
+        lines = [f"{'✅' if s['ok'] else '❌'} {s['name']}: {s['detail']}" for s in steps]
+        ok = all(s['ok'] for s in steps)
+        (messages.success if ok else messages.error)(
+            request, ('🧪 Замовлення плати через API працює (нічого не замовлено). ' if ok else
+                      '🧪 Перевірка зупинилась: ') + ' · '.join(lines[-1:] if not ok else lines[2:4]))
+        ts = timezone.now().strftime('%d.%m.%Y %H:%M:%S')
+        cfg.connection_log = (f'[{ts}] 🧪 Перевірка замовлення плати\n' + '\n'.join(lines) + '\n'
+                              + cfg.connection_log[:1200])
+        cfg.save(update_fields=['connection_log'])
+        return redirect('admin:jlcpcb_jlcconfig_change', cfg.pk)
+
     def status_report_view(self, request):
         refused = self._action_refused(request)
         if refused:
@@ -253,6 +281,7 @@ class JLCConfigAdmin(admin.ModelAdmin):
         extra['test_url']           = reverse('admin:jlcpcb_config_test')
         extra['sync_url']           = reverse('admin:jlcpcb_config_sync')
         extra['status_report_url']  = reverse('admin:jlcpcb_config_status_report')
+        extra['selftest_url']       = reverse('admin:jlcpcb_config_selftest')
         extra['orders_url']         = reverse('admin:jlcpcb_jlcorder_changelist')
         extra['add_order_url']      = reverse('admin:jlcpcb_jlcorder_add')
         extra['orders_count']       = JLCOrder.objects.count()
@@ -270,7 +299,7 @@ class JLCConfigAdmin(admin.ModelAdmin):
 # ── JLCOrder admin ────────────────────────────────────────────────────────────
 
 @admin.register(JLCOrder)
-class JLCOrderAdmin(admin.ModelAdmin):
+class JLCOrderAdmin(GerberOrderMixin, admin.ModelAdmin):
     change_list_template = 'admin/jlcpcb/jlcorder/change_list.html'
     change_form_template = 'admin/jlcpcb/jlcorder/change_form.html'
 
@@ -387,16 +416,15 @@ class JLCOrderAdmin(admin.ModelAdmin):
             path('<int:pk>/boards/',
                  self.admin_site.admin_view(self.boards_view),
                  name='jlcpcb_jlcorder_boards'),
-            # Gerber workflow
-            path('gerber/',
-                 self.admin_site.admin_view(self.gerber_page_view),
-                 name='jlcpcb_gerber_page'),
-            path('gerber/analyze/',
-                 self.admin_site.admin_view(self.gerber_analyze_view),
-                 name='jlcpcb_gerber_analyze'),
-            path('gerber/create/',
-                 self.admin_site.admin_view(self.gerber_create_view),
-                 name='jlcpcb_gerber_create'),
+            # 🔁 повторне замовлення (repeatOrder), ✏️ зі змінами, ✖ скасування — services/reorder.py
+            path('<int:pk>/reorder/',
+                 self.admin_site.admin_view(self.reorder_view),
+                 name='jlcpcb_jlcorder_reorder'),
+            path('<int:pk>/previews/',
+                 self.admin_site.admin_view(self.previews_view),
+                 name='jlcpcb_jlcorder_previews'),
+            # 🟩 «Нове PCB замовлення» — форма як на jlcpcb.com (admin_gerber.GerberOrderMixin)
+            *self.gerber_urls(),
             path('gerber/<int:pk>/reorder/',
                  self.admin_site.admin_view(self.gerber_reorder_view),
                  name='jlcpcb_gerber_reorder'),
@@ -455,6 +483,9 @@ class JLCOrderAdmin(admin.ModelAdmin):
         order = get_object_or_404(JLCOrder, pk=pk)
         from .services.api import JLCAPIClient, JLCAPIError, raw_status, status_moves
         from .notifications import notify_jlc_status_change
+        if not self.has_change_permission(request, order):
+            messages.error(request, '⛔ Немає права змінювати замовлення JLCPCB.')
+            return redirect('admin:jlcpcb_jlcorder_change', pk)
         cfg = JLCConfig.get()
         if not cfg.access_key:
             messages.warning(request, '⚠️ API ключі не налаштовано в JLCConfig.')
@@ -464,18 +495,12 @@ class JLCOrderAdmin(admin.ModelAdmin):
             messages.error(request, '❌ Вкажіть номер замовлення (Batch Number) у полі «Номер замовлення».')
             return redirect('admin:jlcpcb_jlcorder_change', pk)
         try:
-            from .services.api import extract_pcb_item, _extract_gerber_images
+            from .services.api import extract_pcb_item, _extract_gerber_images, fetch_order_raw
+            from .services import tracking
             client = JLCAPIClient.from_config()
-            raw    = client.get_pcb_order(batch)
+            # V1 + V2 (трек-номер, orderAccessId); картинки Gerber і вибір параметрів Minerva лишаються
+            raw    = fetch_order_raw(client, batch, order.raw_data)
             pcb    = extract_pcb_item(raw)
-            # Preserve gerber preview images from previous Gerber-flow or extract from API
-            prev_raw = order.raw_data if isinstance(order.raw_data, dict) else {}
-            if prev_raw.get('gerber_top') and not raw.get('gerber_top'):
-                raw['gerber_top'] = prev_raw['gerber_top']
-            if prev_raw.get('gerber_bottom') and not raw.get('gerber_bottom'):
-                raw['gerber_bottom'] = prev_raw['gerber_bottom']
-            if prev_raw.get('pcb_param') and not raw.get('pcb_param'):
-                raw['pcb_param'] = prev_raw['pcb_param']
             _extract_gerber_images(pcb, raw)
             old_st = order.local_status
 
@@ -505,6 +530,11 @@ class JLCOrderAdmin(admin.ModelAdmin):
                 purchase.sync(order)
             except Exception:  # noqa: BLE001 — статус уже записано; закупівлю добере cron
                 logger.warning('JLC %s: purchase sync after refresh failed', order.jlc_order_id, exc_info=True)
+            found = tracking.find(raw) if not order.tracking_number else None
+            if found and tracking.apply(order, found[0], found[1], 'JLCPCB API'):
+                messages.success(request, f'📦 Трек-номер з JLCPCB: {found[0]}' + (f' ({found[1]})' if found[1] else ''))
+            if raw.get('v2_error'):
+                messages.warning(request, '⚠️ Деталі V2 (трек-номер) JLCPCB не віддав: ' + raw['v2_error'][:200])
             messages.success(request, f'✅ Статус оновлено: {order.get_local_status_display()}')
             if old_st != order.local_status and order.local_status != order.last_notified_status:
                 notify_jlc_status_change(order, old_st, order.local_status)
@@ -517,10 +547,11 @@ class JLCOrderAdmin(admin.ModelAdmin):
         Return ordered list of (uuid_candidate, source_label) to try for WIP.
         Tries each until one returns non-empty stages.
         """
+        from .services.api import access_ids
         raw = order.raw_data if isinstance(order.raw_data, dict) else {}
-        candidates = []
+        candidates = [(a, 'orderAccessId') for a in access_ids(raw)]   # ID замовлення плати з V2
 
-        if raw.get('order_uuid'):
+        if raw.get('order_uuid') and raw['order_uuid'] not in [c[0] for c in candidates]:
             candidates.append((raw['order_uuid'], 'order_uuid'))
         if raw.get('orderId') and raw['orderId'] != raw.get('order_uuid'):
             candidates.append((raw['orderId'], 'orderId'))
@@ -951,246 +982,6 @@ class JLCOrderAdmin(admin.ModelAdmin):
 
     # ── Gerber ordering workflow ──────────────────────────────────────────────
 
-    def gerber_page_view(self, request):
-        from django.template.response import TemplateResponse
-        cfg = JLCConfig.get()
-        return TemplateResponse(request, 'admin/jlcpcb/gerber_order.html', {
-            **self.admin_site.each_context(request),
-            'title':        'Нове PCB замовлення',
-            'analyze_url':  reverse('admin:jlcpcb_gerber_analyze'),
-            'create_url':   reverse('admin:jlcpcb_gerber_create'),
-            'orders_url':   reverse('admin:jlcpcb_jlcorder_changelist'),
-            'has_api_keys': bool(cfg.access_key and cfg.secret_key),
-            'opts':         JLCOrder._meta,
-        })
-
-    def gerber_analyze_view(self, request):
-        """AJAX: upload Gerber file → calculate quote. Returns price + gerber preview images."""
-        import tempfile, os
-        from .services.api import JLCAPIClient, JLCAPIError
-
-        if request.method != 'POST':
-            return JsonResponse({'ok': False, 'error': 'POST only'}, status=405)
-
-        gerber_file = request.FILES.get('gerber_file')
-        if not gerber_file:
-            return JsonResponse({'ok': False, 'error': 'Файл не вибрано'})
-        if not (gerber_file.name.lower().endswith('.zip')
-                or gerber_file.name.lower().endswith('.rar')):
-            return JsonResponse({'ok': False, 'error': 'Тільки .zip або .rar файли підтримуються'})
-
-        try:
-            layer = int(request.POST.get('layer', 2))
-            # Core required params — always send
-            pcb_param = {
-                'layer':           layer,
-                'width':           float(request.POST.get('width', 100)),
-                'length':          float(request.POST.get('length', 100)),
-                'qty':             int(request.POST.get('qty', 5)),
-                'panelFlag':       int(request.POST.get('panel_flag', 0)),
-                'thickness':       float(request.POST.get('thickness', 1.6)),
-                'pcbColor':        int(request.POST.get('pcb_color', 0)),
-                'surfaceFinish':   int(request.POST.get('surface_finish', 1)),
-                'copperWeight':    int(request.POST.get('copper_weight', 1)),
-                'flyingProbeTest': int(request.POST.get('flying_probe_test', 2)),
-            }
-            # Optional params — only include when explicitly non-default.
-            # Sending default values (0) for optional fields triggers JLCPCB
-            # validation errors (2603=impedance, 2108=gold_finger, etc.)
-            def _opt_int(field, default=0, skip_val=None):
-                v = int(request.POST.get(field, default))
-                if v == default or (skip_val is not None and v == skip_val):
-                    return None
-                return v
-
-            for api_key, field in [
-                ('viaCovering',          'via_covering'),
-                ('baseMaterial',         'base_material'),
-                ('silkscreenColor',      'silkscreen_color'),
-                ('goldFinger',           'gold_finger'),
-                ('boardOutlineTolerance','board_outline_tolerance'),
-                ('impedanceFlag',        'impedance_flag'),
-                ('castellatedHoles',     'castellated_holes'),
-            ]:
-                v = _opt_int(field)
-                if v is not None:
-                    pcb_param[api_key] = v
-
-            # differentDesign: default is 1, only send when > 1
-            _dd = int(request.POST.get('different_design', 1))
-            if _dd > 1:
-                pcb_param['differentDesign'] = _dd
-            # Inner copper only meaningful for multilayer
-            if layer > 2:
-                pcb_param['innerCopperWeight'] = int(request.POST.get('inner_copper_weight', 1))
-            remarks = request.POST.get('remarks', '').strip()
-            if remarks:
-                pcb_param['remarks'] = remarks
-            achieve_date = int(request.POST.get('achieve_date', 120))
-            country      = request.POST.get('country', 'DE')
-        except (ValueError, TypeError) as exc:
-            return JsonResponse({'ok': False, 'error': f'Неправильні параметри: {exc}'})
-
-        suffix   = '.zip' if gerber_file.name.lower().endswith('.zip') else '.rar'
-        tmp_path = None
-        try:
-            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
-                for chunk in gerber_file.chunks():
-                    tmp.write(chunk)
-                tmp_path = tmp.name
-
-            client   = JLCAPIClient.from_config()
-            file_key = client.upload_gerber(tmp_path, file_name=gerber_file.name)
-            quote    = client.calculate_quote(
-                file_key=file_key,
-                pcb_param=pcb_param,
-                achieve_date=achieve_date,
-                country=country,
-            )
-            # Try to find gerber preview images — search by known names AND by URL pattern
-            _IMG_TOP_FIELDS    = ('gerberTop', 'gerberTopUrl', 'topImageUrl', 'topUrl',
-                                  'pcbTopImage', 'renderTop', 'imageTop', 'topLayer')
-            _IMG_BOTTOM_FIELDS = ('gerberBottom', 'gerberBottomUrl', 'bottomImageUrl', 'bottomUrl',
-                                  'pcbBottomImage', 'renderBottom', 'imageBottom', 'bottomLayer')
-            gerber_top    = next((quote.get(f) for f in _IMG_TOP_FIELDS    if quote.get(f)), '')
-            gerber_bottom = next((quote.get(f) for f in _IMG_BOTTOM_FIELDS if quote.get(f)), '')
-            # Fallback: scan all string fields for URL-like values containing image keywords
-            if not gerber_top:
-                for k, v in quote.items():
-                    if isinstance(v, str) and ('http' in v) and any(
-                        x in k.lower() for x in ('top', 'front', 'gerber', 'image', 'render', 'img')
-                    ):
-                        gerber_top = v
-                        logger.info('JLC auto-detected gerber_top field=%s url=%s', k, v[:100])
-                        break
-            if not gerber_bottom:
-                for k, v in quote.items():
-                    if isinstance(v, str) and ('http' in v) and any(
-                        x in k.lower() for x in ('bottom', 'back', 'gerber', 'image', 'render', 'img')
-                    ) and v != gerber_top:
-                        gerber_bottom = v
-                        logger.info('JLC auto-detected gerber_bottom field=%s url=%s', k, v[:100])
-                        break
-
-            # Log FULL calculate response to find image URL field names
-            import json as _json
-            logger.info('JLC /calculate full response: %s',
-                        _json.dumps(quote, ensure_ascii=False)[:3000])
-            if gerber_top:
-                logger.info('JLC gerber_top found: %s', gerber_top[:200])
-
-            # Include raw quote keys in debug mode so browser console shows all fields
-            _debug_keys = {k: (v[:120] if isinstance(v, str) else v)
-                          for k, v in quote.items() if not isinstance(v, dict)}
-
-            return JsonResponse({
-                'ok':          True,
-                'file_key':    file_key,
-                'pcb_param':   pcb_param,
-                'gerber_top':  gerber_top,
-                'gerber_bottom': gerber_bottom,
-                'price':       quote.get('priceWithoutFreight'),
-                'weight':      quote.get('orderTotalWeight'),
-                'pcb_cost':    quote.get('pcbCostInfo') or {},
-                '_debug_quote': _debug_keys,
-                'ship_list':   quote.get('shipList') or [],
-                'achieve_list': quote.get('achieveDateList') or [],
-                '_debug_quote_keys': list(quote.keys()),
-            })
-        except JLCAPIError as exc:
-            return JsonResponse({'ok': False, 'error': str(exc)})
-        except Exception as exc:
-            return JsonResponse({'ok': False, 'error': f'Помилка: {exc}'})
-        finally:
-            if tmp_path:
-                try:
-                    os.unlink(tmp_path)
-                except OSError:
-                    pass
-
-    def gerber_create_view(self, request):
-        """AJAX: place real PCB order using fileKey from previous analyze step."""
-        import json as _json
-        from datetime import date
-        from .services.api import JLCAPIClient, JLCAPIError
-
-        if request.method != 'POST':
-            return JsonResponse({'ok': False, 'error': 'POST only'}, status=405)
-
-        try:
-            data = _json.loads(request.body)
-        except Exception:
-            return JsonResponse({'ok': False, 'error': 'Неправильний JSON'})
-
-        file_key = (data.get('file_key') or '').strip()
-        if not file_key:
-            return JsonResponse({
-                'ok': False,
-                'error': 'fileKey відсутній — Gerber сесія закінчилась, завантажте файл знову',
-            })
-
-        shipping_method = (data.get('shipping_method') or '').strip()
-        if not shipping_method:
-            return JsonResponse({'ok': False, 'error': 'Оберіть метод доставки'})
-
-        shipping_address = data.get('shipping_address') or {}
-        if not shipping_address.get('country'):
-            return JsonResponse({'ok': False, 'error': "Вкажіть країну в адресі доставки"})
-
-        pcb_param    = data.get('pcb_param') or {}
-        achieve_date = data.get('achieve_date')
-        gerber_top    = (data.get('gerber_top') or '').strip()
-        gerber_bottom = (data.get('gerber_bottom') or '').strip()
-
-        # autoConfirmProductionFile is only relevant for create, not calculate
-        if 'autoConfirmProductionFile' not in pcb_param:
-            pcb_param['autoConfirmProductionFile'] = data.get('auto_confirm', 1)
-
-        try:
-            client = JLCAPIClient.from_config()
-            result = client.create_pcb_order(
-                file_key=file_key,
-                pcb_param=pcb_param,
-                shipping_address=shipping_address,
-                shipping_method=shipping_method,
-                achieve_date=achieve_date,
-            )
-            batch_num = result.get('batchNum', '')
-            order_id  = result.get('orderId', batch_num)
-
-            try:
-                order_date = date.fromisoformat((result.get('orderDate') or '')[:10])
-            except (ValueError, TypeError):
-                order_date = date.today()
-
-            # Augment result with gerber preview images and pcb_param for future use
-            stored_raw = dict(result)
-            stored_raw['pcb_param']    = pcb_param
-            stored_raw['order_uuid']   = order_id  # orderId = orderUUID for WIP queries
-            if gerber_top:
-                stored_raw['gerber_top'] = gerber_top
-            if gerber_bottom:
-                stored_raw['gerber_bottom'] = gerber_bottom
-
-            jlc_order = JLCOrder.objects.create(
-                jlc_order_id=order_id,
-                jlc_order_number=batch_num,
-                order_type=JLCOrder.OrderType.PCB,
-                quantity=pcb_param.get('qty', 1),
-                local_status=JLCOrder.LocalStatus.ORDERED,
-                order_date=order_date,
-                raw_data=stored_raw,
-            )
-            return JsonResponse({
-                'ok':        True,
-                'batch_num': batch_num,
-                'order_url': reverse('admin:jlcpcb_jlcorder_change', args=[jlc_order.pk]),
-            })
-        except JLCAPIError as exc:
-            return JsonResponse({'ok': False, 'error': str(exc)})
-        except Exception as exc:
-            return JsonResponse({'ok': False, 'error': f'Помилка створення замовлення: {exc}'})
-
     def gerber_raw_quote_view(self, request, pk):
         """Debug: return raw_data of an order as pretty JSON — helps diagnose image URL issues."""
         order = get_object_or_404(JLCOrder, pk=pk)
@@ -1209,44 +1000,85 @@ class JLCOrderAdmin(admin.ModelAdmin):
         )
 
     def gerber_reorder_view(self, request, pk):
-        """Open Gerber order form pre-filled with params from an existing order."""
-        from django.template.response import TemplateResponse
+        """Стара адреса «повторного замовлення» — тепер сторінка 🔁 (repeatOrder)."""
+        return redirect('admin:jlcpcb_jlcorder_reorder', pk)
+
+    def previews_view(self, request, pk):
+        """«🖼 Отримати картинки плати» (POST, право змінювати): Gerber замовлення → перевірка JLCPCB → копія
+        картинок у MEDIA (services/previews.from_gerber). Для замовлень з сайту JLCPCB і старих, де посилання
+        JLCPCB вже не діють."""
         order = get_object_or_404(JLCOrder, pk=pk)
-        cfg = JLCConfig.get()
+        back = redirect('admin:jlcpcb_jlcorder_change', pk)
+        if request.method != 'POST':
+            return back
+        if not self.has_change_permission(request, order):
+            raise PermissionDenied
+        from .services import previews, wizard
+        from .services.reorder import ReorderError
+        client = wizard.client_or_none()
+        if client is None:
+            messages.error(request, 'Немає ключів JLCPCB API — впишіть їх у «⚙️ Налаштування JLCPCB».')
+            return back
+        try:
+            previews.from_gerber(order, client)
+        except ReorderError as e:
+            messages.error(request, f'🖼 {e}')
+        except Exception as e:  # noqa: BLE001 — мережа, диск
+            logger.warning('JLC order %s: previews failed', pk, exc_info=True)
+            messages.error(request, f'🖼 Не вдалося отримати картинки: {e}')
+        else:
+            messages.success(request, '🖼 Картинки плати збережено в Minerva.')
+        return back
 
-        raw = order.raw_data if isinstance(order.raw_data, dict) else {}
-        pcb_param = raw.get('pcb_param') or {}
-
-        # If no stored pcb_param, try to reconstruct from pcbItem
-        if not pcb_param:
-            from .services.api import extract_pcb_item
-            pcb = extract_pcb_item(raw)
-            if pcb:
-                _color_map = {'Green': 0, 'Red': 1, 'Yellow': 2, 'Blue': 3,
-                              'White': 4, 'Black': 5, 'Purple': 6}
-                _surface_map = {'HASL(with lead)': 0, 'LeadFree HASL': 1,
-                                'HASL Lead-Free': 1, 'ENIG': 2, 'OSP': 3}
-                pcb_param = {
-                    'layer':         pcb.get('layer', 2),
-                    'qty':           pcb.get('count', 5),
-                    'width':         pcb.get('width', 100),
-                    'length':        pcb.get('length', 100),
-                    'thickness':     pcb.get('thickness', 1.6),
-                    'pcbColor':      _color_map.get(pcb.get('pcbColor', 'Green'), 0),
-                    'surfaceFinish': _surface_map.get(pcb.get('surfaceFinish', ''), 1),
-                    'copperWeight':  pcb.get('copperWeight', 1),
-                }
-
-        return TemplateResponse(request, 'admin/jlcpcb/gerber_order.html', {
-            **self.admin_site.each_context(request),
-            'title':           'Повторне замовлення',
-            'analyze_url':     reverse('admin:jlcpcb_gerber_analyze'),
-            'create_url':      reverse('admin:jlcpcb_gerber_create'),
-            'orders_url':      reverse('admin:jlcpcb_jlcorder_changelist'),
-            'has_api_keys':    bool(cfg.access_key and cfg.secret_key),
-            'opts':            JLCOrder._meta,
-            'prefill_params':  json.dumps(pcb_param),
-            'prefill_order_id': order.jlc_order_id,
+    def reorder_view(self, request, pk):
+        """🔁 Повторне замовлення JLCPCB: GET — що можна замовити знову (V2), POST action=place — repeatOrder,
+        action=changes — чернетка «по кроках» з Gerber цього замовлення, action=cancel — скасувати партію."""
+        from django.template.response import TemplateResponse
+        from .services import reorder, wizard
+        order = get_object_or_404(JLCOrder, pk=pk)
+        if not self.has_view_permission(request, order):
+            raise PermissionDenied
+        can = self.has_change_permission(request, order) and self.has_add_permission(request)
+        can_draft = can and request.user.has_perm('jlcpcb.add_jlcdraft') and request.user.has_perm('jlcpcb.change_jlcdraft')
+        back = reverse('admin:jlcpcb_jlcorder_change', args=[pk])
+        posted = {}
+        if request.method == 'POST':
+            action = request.POST.get('action')
+            if not can or (action == 'changes' and not can_draft):
+                messages.error(request, '⛔ Немає права замовляти в JLCPCB.')
+                return redirect(request.path)
+            try:
+                if action == 'changes':
+                    d = reorder.draft_with_changes(order, request.user, code=request.POST.get('code', ''))
+                    messages.success(request, '✏️ Чернетку створено з Gerber і параметрами замовлення — змініть, '
+                                              'що потрібно, і замовте як нове.')
+                    if order.order_type == JLCOrder.OrderType.PCBA:      # монтаж — лише «по кроках»
+                        return redirect('admin:jlcpcb_jlcdraft_change', d.pk)
+                    return redirect(reverse('admin:jlcpcb_gerber_page') + f'?draft={d.pk}')
+                if action == 'cancel':
+                    messages.success(request, reorder.cancel(order, request.user,
+                                                             confirm=request.POST.get('confirm') == '1'))
+                    return redirect(back)
+                picks = {aid: request.POST.get(f'qty_{aid}') for aid in request.POST.getlist('pick')}
+                address = {k: request.POST.get(f'addr_{k}', '') for k in wizard.ADDRESS_FIELDS}
+                res = reorder.place(order, request.user, picks, address, request.POST.get('shipping_method', ''),
+                                    vat=request.POST.get('vat', ''), confirm=request.POST.get('confirm') == '1')
+                messages.success(request, res['message'])
+                return redirect('admin:jlcpcb_jlcorder_change', res['order'].pk)
+            except (reorder.ReorderError, wizard.WizardError) as e:
+                messages.error(request, f'❌ {e}')
+                posted = {'address': {k: request.POST.get(f'addr_{k}', '') for k in wizard.ADDRESS_FIELDS},
+                          'shipping_method': request.POST.get('shipping_method', ''),
+                          'vat': request.POST.get('vat', '')}
+        p = reorder.plan(order)
+        address = posted.get('address') or p['address']
+        return TemplateResponse(request, 'admin/jlcpcb/jlcorder/reorder.html', {
+            **self.admin_site.each_context(request), 'title': 'Повторне замовлення', 'opts': JLCOrder._meta,
+            'order': order, 'batch': order.jlc_order_number or order.jlc_order_id, 'back_url': back, 'p': p,
+            'can': can, 'can_draft': can_draft,
+            'address_fields': [{**f, 'value': address.get(f['key'], '')} for f in p['address_fields']],
+            'shipping_method': posted.get('shipping_method') or p['shipping_method'],
+            'vat': posted.get('vat', p['vat']),
         })
 
     # ── List display ──────────────────────────────────────────────────────────
@@ -1545,8 +1377,9 @@ class JLCOrderAdmin(admin.ModelAdmin):
 
     @admin.display(description='PCB')
     def gerber_thumb(self, obj):
+        from .services import previews as _previews
         raw = obj.raw_data if isinstance(obj.raw_data, dict) else {}
-        top = raw.get('gerber_top', '')
+        top = _previews.for_order(obj)['top']
         if top:
             return format_html(
                 '<img src="{}" width="52" height="52" '
@@ -1660,17 +1493,26 @@ class JLCOrderAdmin(admin.ModelAdmin):
 
             # Reorder button
             raw_check = obj.raw_data if isinstance(obj.raw_data, dict) else {}
-            extra['reorder_url']  = reverse('admin:jlcpcb_gerber_reorder', args=[obj.pk])
+            extra['reorder_url']  = reverse('admin:jlcpcb_jlcorder_reorder', args=[obj.pk])
             extra['has_pcb_param'] = bool(
-                raw_check.get('pcb_param') or
+                (obj.jlc_order_number or '').startswith('W') or raw_check.get('pcb_param') or
                 any(item.get('pcbItem') for item in raw_check.get('orderItem', []))
             )
 
             # Parse raw_data for rich display
             raw = obj.raw_data if isinstance(obj.raw_data, dict) else {}
             extra['jlc_raw']           = raw
-            extra['gerber_top']    = raw.get('gerber_top', '')
-            extra['gerber_bottom'] = raw.get('gerber_bottom', '')
+            from .services import previews as _previews
+            pv = _previews.for_order(obj)            # копія в MEDIA; старі замовлення — посилання JLCPCB
+            extra['gerber_top']    = pv['top']
+            extra['gerber_bottom'] = pv['bottom']
+            extra['gerber_viewer'] = pv.get('viewer', '')
+            extra['gerber_remote'] = pv.get('remote', False)
+            extra['previews_url']  = reverse('admin:jlcpcb_jlcorder_previews', args=[obj.pk])
+            extra['can_get_previews'] = (
+                extra['has_api_keys'] and self.has_change_permission(request, obj)
+                and obj.order_type in (JLCOrder.OrderType.PCB, JLCOrder.OrderType.PCBA)
+            )
             extra['jlc_shipping_method'] = raw.get('shippingMethod', '')
             extra['jlc_total_money']   = raw.get('totalDummyMoney')  # merchandise cost
             extra['jlc_paid_money']    = raw.get('totalMoney')       # actually charged (after credits)

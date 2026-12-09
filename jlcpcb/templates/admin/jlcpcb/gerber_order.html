@@ -1,1602 +1,661 @@
 {% extends "admin/base_site.html" %}
-{% load i18n %}
+{% load i18n l10n %}
+{# 🟩 Нове замовлення плати — форма як на jlcpcb.com. Сервер: jlcpcb/admin_gerber.py (GerberOrderMixin), параметри — services/pcb_options.py #}
 
-{% block title %}{% if prefill_order_id %}Reorder — {{ prefill_order_id }}{% else %}Нове PCB замовлення — Gerber{% endif %}{% endblock %}
+{% block title %}Нове замовлення плати — JLCPCB{% endblock %}
 
 {% block breadcrumbs %}
 <div class="breadcrumbs">
   <a href="{% url 'admin:index' %}">Головна</a> &rsaquo;
-  <a href="{{ orders_url }}">Замовлення JLCPCB</a> &rsaquo;
-  {% if prefill_order_id %}Повторне замовлення — {{ prefill_order_id }}{% else %}Нове замовлення з Gerber{% endif %}
+  <a href="{{ orders_url }}">{{ opts.verbose_name_plural|capfirst }}</a> &rsaquo;
+  Нове замовлення плати
 </div>
 {% endblock %}
 
-{% block extrahead %}{{ block.super }}
-<style>
-/* ── Layout ─────────────────────────────────────────────────────────────── */
-.jq-page {
-  display: flex;
-  gap: 20px;
-  align-items: flex-start;
-  max-width: 1200px;
-  padding-bottom: 40px;
-}
-.jq-form { flex: 1 1 0; min-width: 0; }
-.jq-sidebar {
-  width: 280px;
-  flex-shrink: 0;
-  position: sticky;
-  top: 16px;
-}
-@media (max-width: 900px) {
-  .jq-page { flex-direction: column; }
-  .jq-sidebar { width: 100%; position: static; }
-}
-
-/* ── Card / Section ─────────────────────────────────────────────────────── */
-.jq-card {
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border-strong, #d0d7de);
-  border-radius: 8px;
-  margin-bottom: 12px;
-  overflow: hidden;
-}
-.jq-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 16px;
-  cursor: pointer;
-  user-select: none;
-  background: var(--bg-card, #fff);
-  border-bottom: 1px solid var(--border-strong, #d0d7de);
-}
-.jq-section-head:hover { background: var(--bg-hover, #f6f8fa); }
-.jq-section-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text, #24292f);
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.jq-section-arrow {
-  font-size: 12px;
-  color: var(--text-dim, #57606a);
-  transition: transform .2s;
-}
-.jq-section-body { padding: 4px 0; }
-.jq-section-body.collapsed { display: none; }
-
-/* ── Field Row ───────────────────────────────────────────────────────────── */
-.jq-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--border-strong, #d0d7de);
-}
-.jq-row:last-child { border-bottom: none; }
-.jq-row-label {
-  flex: 0 0 160px;
-  padding-top: 6px;
-  font-size: 12px;
-  color: var(--text, #24292f);
-  font-weight: 500;
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-}
-.jq-row-label .tip {
-  color: var(--text-dim, #57606a);
-  cursor: help;
-  font-size: 11px;
-  line-height: 1.6;
-  position: relative;
-}
-.jq-row-ctrl { flex: 1 1 0; }
-@media (max-width: 600px) {
-  .jq-row { flex-direction: column; gap: 6px; }
-  .jq-row-label { flex: none; padding-top: 0; }
-}
-
-/* ── Pills (option buttons) ──────────────────────────────────────────────── */
-.jq-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.jq-pill {
-  padding: 4px 12px;
-  border: 1px solid var(--border-strong, #d0d7de);
-  border-radius: 4px;
-  background: var(--bg-input, #f6f8fa);
-  color: var(--text, #24292f);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color .12s, background .12s, color .12s;
-  white-space: nowrap;
-}
-.jq-pill:hover {
-  border-color: var(--link-fg, #0969da);
-  color: var(--link-fg, #0969da);
-}
-.jq-pill.active {
-  border: 2px solid var(--link-fg, #0969da);
-  background: rgba(9, 105, 218, .07);
-  color: var(--link-fg, #0969da);
-  font-weight: 600;
-}
-
-/* Color pills */
-.jq-color-pill {
-  padding: 5px 14px;
-  border: 2px solid transparent;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: outline .1s;
-}
-.jq-color-pill.active {
-  outline: 3px solid var(--body-fg, #333);
-  outline-offset: 2px;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.3);
-}
-
-/* ── Input / Select / Textarea ───────────────────────────────────────────── */
-.jq-input, .jq-select, .jq-textarea {
-  padding: 5px 8px;
-  border: 1px solid var(--border-strong, #d0d7de);
-  border-radius: 4px;
-  background: var(--bg-input, #f6f8fa);
-  color: var(--text, #24292f);
-  font-size: 12px;
-  box-sizing: border-box;
-}
-.jq-input:focus, .jq-select:focus, .jq-textarea:focus {
-  outline: none;
-  border-color: var(--link-fg, #0969da);
-}
-.jq-dim-row { display: flex; align-items: center; gap: 6px; }
-.jq-dim-row .jq-input { width: 80px; }
-.jq-dim-note {
-  font-size: 10px;
-  color: var(--text-dim, #57606a);
-  margin-top: 4px;
-}
-.jq-sub-note {
-  font-size: 10px;
-  color: var(--text-dim, #57606a);
-  margin-top: 3px;
-}
-
-/* ── Dropzone ────────────────────────────────────────────────────────────── */
-.jq-dropzone {
-  border: 2px dashed var(--border-strong, #d0d7de);
-  border-radius: 8px;
-  padding: 24px;
-  text-align: center;
-  cursor: pointer;
-  transition: border-color .15s, background .15s;
-}
-.jq-dropzone:hover, .jq-dropzone.drag-over {
-  border-color: var(--link-fg, #0969da);
-  background: var(--bg-hover, #f6f8fa);
-}
-.jq-dz-icon { font-size: 26px; margin-bottom: 6px; }
-.jq-dz-text { font-size: 13px; color: var(--text-dim, #57606a); }
-.jq-dz-chosen { font-size: 13px; font-weight: 600; color: var(--ok, #1a7f37); }
-.jq-dz-chosen small { font-weight: 400; color: var(--text-dim, #57606a); }
-
-/* Analyze btn (below dropzone) */
-.jq-analyze-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-}
-
-/* ── Sidebar card ────────────────────────────────────────────────────────── */
-.jq-sb-card {
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border-strong, #d0d7de);
-  border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 12px;
-}
-.jq-sb-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-dim, #57606a);
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  margin-bottom: 10px;
-}
-.jq-sb-price-main {
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--text, #24292f);
-}
-.jq-sb-price-sub {
-  font-size: 12px;
-  color: var(--text-dim, #57606a);
-  margin-bottom: 10px;
-}
-.jq-sb-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-  margin-bottom: 10px;
-}
-.jq-sb-table td {
-  padding: 3px 0;
-  color: var(--text, #24292f);
-  border-bottom: 1px solid var(--border-strong, #d0d7de);
-}
-.jq-sb-table td:last-child { text-align: right; font-weight: 600; }
-.jq-sb-table tr:last-child td { border-bottom: none; }
-
-.jq-sb-sep {
-  border: none;
-  border-top: 1px solid var(--border-strong, #d0d7de);
-  margin: 10px 0;
-}
-
-/* Build time pills in sidebar */
-.jq-sb-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
-.jq-sb-pill {
-  padding: 3px 10px;
-  border: 1px solid var(--border-strong, #d0d7de);
-  border-radius: 4px;
-  background: var(--bg-input, #f6f8fa);
-  color: var(--text, #24292f);
-  font-size: 11px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.jq-sb-pill:hover { border-color: var(--link-fg, #0969da); }
-.jq-sb-pill.active {
-  border: 2px solid var(--link-fg, #0969da);
-  background: rgba(9,105,218,.07);
-  color: var(--link-fg, #0969da);
-  font-weight: 600;
-}
-
-.jq-sb-total {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 12px 0 14px;
-}
-.jq-sb-total-label { font-size: 13px; font-weight: 600; color: var(--text, #24292f); }
-.jq-sb-total-val { font-size: 22px; font-weight: 700; color: var(--ok, #1a7f37); }
-
-/* ── Buttons ─────────────────────────────────────────────────────────────── */
-.jq-btn {
-  padding: 8px 18px;
-  border: none;
-  border-radius: 5px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: opacity .15s;
-}
-.jq-btn:disabled { opacity: .38; cursor: not-allowed; }
-.jq-btn:not(:disabled):hover { opacity: .85; }
-.jq-btn-primary { background: var(--link-fg, #0969da); color: #fff; }
-.jq-btn-order   { background: #c62828; color: #fff; width: 100%; justify-content: center; font-size: 14px; padding: 10px; }
-.jq-btn-ghost   { background: var(--bg-input, #f6f8fa); color: var(--text, #24292f);
-                  border: 1px solid var(--border-strong, #d0d7de); }
-.jq-status { font-size: 12px; color: var(--text-dim, #57606a); }
-.jq-status.err { color: var(--err, #cf222e); }
-.jq-status.ok  { color: var(--ok, #1a7f37); }
-
-/* ── Preview images ──────────────────────────────────────────────────────── */
-.jq-preview-row { display: flex; gap: 12px; margin-bottom: 14px; }
-.jq-preview-item { flex: 1; text-align: center; }
-.jq-preview-label {
-  font-size: 10px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: .05em; color: var(--text-dim, #57606a); margin-bottom: 4px;
-}
-.jq-preview-img {
-  max-width: 100%; max-height: 150px; border-radius: 5px;
-  border: 1px solid var(--border-strong, #d0d7de);
-}
-.jq-preview-ph {
-  width: 100%; height: 100px;
-  border: 1px dashed var(--border-strong, #d0d7de); border-radius: 5px;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--text-dim, #57606a); font-size: 20px;
-}
-
-/* ── Warn / No-keys ──────────────────────────────────────────────────────── */
-.jq-warn {
-  background: rgba(158,119,0,.08);
-  border: 1px solid rgba(158,119,0,.3);
-  border-radius: 5px;
-  padding: 9px 14px;
-  font-size: 11px;
-  color: #7d6000;
-  margin-bottom: 10px;
-}
-[data-theme="dark"] .jq-warn { color: #f6be00; background: rgba(246,190,0,.08); border-color: rgba(246,190,0,.3); }
-.jq-no-keys {
-  background: rgba(207,34,46,.07);
-  border: 1px solid rgba(207,34,46,.3);
-  border-radius: 6px;
-  padding: 12px 16px;
-  color: var(--err, #cf222e);
-  font-size: 13px;
-  margin-bottom: 16px;
-}
-
-/* ── Success card ────────────────────────────────────────────────────────── */
-.jq-success { text-align: center; padding: 28px 20px; }
-.jq-success-icon { font-size: 44px; margin-bottom: 10px; }
-.jq-success-title { font-size: 18px; font-weight: 700; color: var(--ok, #1a7f37); margin-bottom: 4px; }
-.jq-success-batch { font-size: 14px; font-family: monospace; color: var(--text, #24292f); margin-bottom: 18px; }
-
-/* ── Spinner ─────────────────────────────────────────────────────────────── */
-@keyframes jq-spin { to { transform: rotate(360deg); } }
-.jq-spinner {
-  display: inline-block; width: 13px; height: 13px;
-  border: 2px solid currentColor; border-top-color: transparent;
-  border-radius: 50%; animation: jq-spin .7s linear infinite; vertical-align: middle;
-}
-
-/* ── Step 1 tip banner ───────────────────────────────────────────────────── */
-.jq-upload-banner {
-  background: var(--bg-hover, #f6f8fa);
-  border: 1px solid var(--border-strong, #d0d7de);
-  border-radius: 8px;
-  padding: 22px 20px;
-  text-align: center;
-  color: var(--text-dim, #57606a);
-  font-size: 13px;
-  margin-bottom: 6px;
-}
-.jq-upload-banner .big { font-size: 24px; margin-bottom: 6px; }
-
-/* Address grid */
-.jq-addr-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 12px;
-  margin-top: 10px;
-}
-@media (max-width: 500px) { .jq-addr-grid { grid-template-columns: 1fr; } }
-.jq-addr-span2 { grid-column: span 2; }
-.jq-addr-label { font-size: 10px; font-weight: 600; color: var(--text-dim, #57606a); text-transform: uppercase; margin-bottom: 3px; }
-.jq-addr-summary {
-  font-size: 12px; font-weight: 600; color: var(--link-fg, #0969da);
-  cursor: pointer; display: flex; align-items: center; gap: 5px;
-  padding: 8px 0; user-select: none;
-}
-
-/* Coupon row */
-.jq-coupon-row { display: flex; gap: 6px; }
-.jq-coupon-row .jq-input { flex: 1; }
-
-/* ── Tooltip ────────────────────────────────────────────────────────────── */
-.tip-icon {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 15px; height: 15px; border-radius: 50%;
-  background: var(--text-dim, #57606a); color: #fff;
-  font-size: 10px; font-weight: 700; font-style: normal;
-  cursor: help; margin-left: 5px; flex-shrink: 0; vertical-align: middle;
-  user-select: none; line-height: 1;
-}
-#tip-float {
-  position: fixed;
-  background: var(--bg-card, #fff);
-  border: 1px solid var(--border-strong, #d0d7de);
-  border-radius: 8px;
-  max-width: 280px;
-  z-index: 10000;
-  pointer-events: none;
-  font-size: 12px;
-  color: var(--text, #24292f);
-  line-height: 1.5;
-  box-shadow: 0 8px 24px rgba(0,0,0,.25);
-  display: none;
-  overflow: hidden;
-}
-[data-theme="dark"] #tip-float {
-  background: #1c2333;
-  border-color: #30363d;
-  color: #c9d1d9;
-  box-shadow: 0 8px 24px rgba(0,0,0,.5);
-}
-#tip-float img { width: 100%; display: block; border-bottom: 1px solid var(--border-strong, #d0d7de); }
-#tip-float .tip-text { padding: 10px 12px; }
-</style>
-{% endblock %}
+{% block content_title %}{% endblock %}
 
 {% block content %}
-<div class="jq-page">
+<style>
+.pf [hidden], .pf-top [hidden] { display: none !important; }
+.pf { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; max-width: 1280px; }
+.pf-main { min-width: 0; }
+.pf-card { border: 1px solid var(--border-strong, #ccd3da); border-radius: 10px; background: var(--bg-card, #fff);
+  padding: 14px 18px; margin-bottom: 14px; scroll-margin-top: 64px; }
+.pf-card > h2 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.pf-muted { color: var(--text-muted, #6b7785); font-size: 12.5px; line-height: 1.5; }
+.pf-nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 4px 10px;
+  margin-bottom: 8px; background: var(--body-bg, var(--bg-app, #fff)); border-bottom: 1px solid var(--border-color, #e3e7ea); }
+.pf-nav a { font-size: 13px; text-decoration: none; }
+.pf-nav a.on { font-weight: 700; text-decoration: underline; }
+.pf-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 0 0 12px; }
+.pf-top h1 { margin: 0; }
+.pf-drop { display: block; border: 2px dashed var(--border-strong, #b8c2cc); border-radius: 10px; padding: 22px;
+  text-align: center; cursor: pointer; }
+.pf-drop.over, .pf-drop:focus-visible { border-color: var(--primary, #2e86de); outline: none;
+  background: var(--accent-subtle, rgba(46,134,222,.08)); }
+.pf-drop b { font-size: 15px; }
+.pf-file { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; }
+.pf-file .name { font-weight: 600; word-break: break-all; }
+.pf-prev { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
+.pf-prev figure { margin: 0; text-align: center; }
+.pf-prev img { width: 220px; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border-color, #ddd);
+  display: block; }
+.pf-prev figcaption { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted, #6b7785);
+  margin-bottom: 4px; }
+.pf-notes { margin-top: 10px; }
+.pf-notes details { margin: 4px 0; }
+.pf-notes summary { cursor: pointer; font-size: 13px; }
+.pf-notes ul { margin: 4px 0 6px 18px; padding: 0; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  word-break: break-all; }
+.pf-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 6px 14px; padding: 9px 0;
+  border-top: 1px solid var(--border-color, #eef1f3); }
+.pf-card > .pf-row:first-of-type, #pf-svc > .pf-row:first-child { border-top: 0; }
+.pf-row[hidden], .pf-gone { display: none !important; }
+.pf-lab { font-weight: 600; font-size: 13px; padding-top: 4px; display: flex; gap: 6px; align-items: flex-start; }
+.pf-q { border: 1px solid var(--border-strong, #b8c2cc); border-radius: 50%; width: 18px; height: 18px; line-height: 16px;
+  font-size: 11px; padding: 0; cursor: pointer; background: transparent; color: var(--text-muted, #6b7785); flex: none; }
+.pf-q[aria-expanded="true"] { border-color: var(--primary, #2e86de); color: var(--primary, #2e86de); }
+.pf-help { grid-column: 2; font-size: 12.5px; color: var(--text-muted, #6b7785); line-height: 1.5; padding: 6px 10px;
+  border-left: 3px solid var(--tip-accent, var(--primary, #2e86de)); background: var(--tip-bg, transparent); border-radius: 4px; }
+.pf-help[hidden] { display: none; }
+.pf-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-pill { position: relative; }
+.pf-pill input { position: absolute; opacity: 0; pointer-events: none; }
+.pf-pill span { display: inline-block; border: 1px solid var(--border-strong, #ccd3da); border-radius: 6px; padding: 5px 12px;
+  font-size: 13px; cursor: pointer; background: var(--bg-card, #fff); }
+.pf-pill input:checked + span { border-color: var(--primary, #2e86de); box-shadow: inset 0 0 0 1px var(--primary, #2e86de);
+  font-weight: 600; }
+.pf-pill input:focus-visible + span { outline: 2px solid var(--primary, #2e86de); outline-offset: 2px; }
+.pf-pill input:disabled + span { opacity: .45; cursor: not-allowed; }
+.pf-color { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px;
+  border: 1px solid rgba(0,0,0,.25); }
+.pf-dims { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-dims input { width: 90px; }
+.pf-stack { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 8px; }
+.pf-stack label { display: block; border: 1px solid var(--border-strong, #ccd3da); border-radius: 8px; padding: 8px; cursor: pointer; }
+.pf-stack input { margin-right: 6px; }
+.pf-stack input:checked ~ .pf-sname { font-weight: 700; }
+.pf-lam { margin-top: 6px; font-size: 10.5px; }
+.pf-lam div { padding: 1px 6px; border-radius: 3px; margin: 1px 0; color: #222; }
+.pf-lam .copper { background: #e7a35a; }
+.pf-lam .prepreg { background: #d9e7c4; }
+.pf-lam .core { background: #9fc48b; }
+.pf-lam .other { background: #ddd; }
+.pf-side { position: sticky; top: 10px; }
+.pf-side .pf-card { padding: 14px 16px; }
+.pf-sum { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pf-sum td { padding: 3px 0; border: 0; }
+.pf-sum td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.pf-total { font-size: 17px; font-weight: 700; display: flex; justify-content: space-between; margin-top: 8px;
+  border-top: 1px solid var(--border-color, #e3e7ea); padding-top: 8px; }
+.pf-opts label { display: flex; justify-content: space-between; gap: 8px; padding: 5px 6px; border-radius: 6px; cursor: pointer;
+  font-size: 12.5px; }
+.pf-opts label:hover { background: var(--bg-hover, rgba(0,0,0,.04)); }
+.pf-opts input { margin-right: 6px; }
+.pf-opts .r { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pf-busy { font-size: 12.5px; color: var(--text-muted, #6b7785); min-height: 18px; }
+.pf-err { color: var(--err, #c62828); font-size: 12.5px; white-space: pre-line; }
+.pf-ok { color: var(--ok, #2e7d32); }
+.pf-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.pf-btns .button { padding: 9px 14px; text-align: center; }
+.pf-ship-in { display: grid; grid-template-columns: 70px 1fr; gap: 6px; margin-bottom: 8px; }
+.pf-ship-in input { width: 100%; box-sizing: border-box; }
+.pf-warn { border-left: 4px solid var(--warn, #f9a825); }
+dialog.pf-dlg { border: 0; border-radius: 12px; padding: 0; width: min(760px, 96vw); background: var(--bg-card, #fff);
+  color: var(--body-fg, inherit); }
+dialog.pf-dlg::backdrop { background: rgba(0,0,0,.45); }
+.pf-dlg .in { padding: 18px 20px; }
+.pf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
+.pf-grid label { display: block; font-size: 11.5px; color: var(--text-muted, #6b7785); margin-bottom: 3px; }
+.pf-grid input { width: 100%; box-sizing: border-box; }
+.pf-req::after { content: " *"; color: var(--err, #c62828); }
+@media (max-width: 1000px) { .pf { grid-template-columns: 1fr; } .pf-side { position: static; } }
+@media (max-width: 640px) { .pf-row { grid-template-columns: 1fr; } .pf-help { grid-column: 1; } .pf-grid { grid-template-columns: 1fr; } }
+</style>
 
-{# ─────────────────────────── LEFT: Form ─────────────────────────── #}
-<div class="jq-form">
+<div class="pf-top">
+  <h1>🟩 Нове замовлення плати</h1>
+  <span class="pf-muted">Параметри, підказки й обмеження — як у формі jlcpcb.com. Плата з монтажем (PCBA) —
+    <a href="{{ wizard_url }}">🧭 по кроках</a>. Незакінчене лишається в <a href="{{ drafts_url }}">чернетках</a>.</span>
+</div>
 
-  {% if not has_api_keys %}
-  <div class="jq-no-keys">
-    ❌ API ключі JLCPCB не налаштовано.
-    <a href="{% url 'admin:jlcpcb_jlcconfig_change' 1 %}" style="color:var(--err)">Перейти до налаштувань →</a>
-  </div>
-  {% endif %}
+{% if not has_api_keys %}
+<div class="pf-card pf-warn">⚠️ Немає ключів JLCPCB API — впишіть їх у «⚙️ Налаштування JLCPCB». Без них можна лише
+  <a href="{{ site_quote_url }}" target="_blank" rel="noopener">замовити на сайті JLCPCB ↗</a>.</div>
+{% endif %}
+{% if not can_draft %}
+<div class="pf-card pf-warn">⛔ Немає права створювати замовлення JLCPCB — форма лише для перегляду.</div>
+{% endif %}
 
-  {% if prefill_order_id %}
-  <div class="jq-warn" style="margin-bottom:14px">
-    🔁 Повторне замовлення на основі <strong>{{ prefill_order_id }}</strong> — параметри плати передзаповнено.
-    Завантажте Gerber файл та натисніть «Analyze &amp; Get Quote».
-  </div>
-  {% endif %}
-  {% if prefill_params %}
-  <script>window.GERBER_PREFILL = {{ prefill_params }};</script>
-  {% endif %}
+<nav class="pf-nav" aria-label="Розділи форми">
+  <a href="#pf-gerber">1. Gerber</a>
+  {% for g in groups %}<a href="#pf-g-{{ g.id }}">{{ forloop.counter|add:1 }}. {{ g.name }}</a>{% endfor %}
+  <a href="#pf-g-jlc" id="pf-nav-jlc" hidden>Опції JLCPCB</a>
+  <a href="#pf-side">💲 Ціна й доставка</a>
+</nav>
 
-  {# ══════ PCB Specifications ══════ #}
-  <div class="jq-card">
-    <div class="jq-section-head" onclick="toggleSection('spec')">
-      <span class="jq-section-title">🖥 PCB Specifications</span>
-      <span class="jq-section-arrow" id="arrow-spec">∧</span>
-    </div>
-    <div class="jq-section-body" id="body-spec">
-
-      {# Base Material #}
-      <div class="jq-row">
-        <div class="jq-row-label">Base Material <span class="tip-icon" data-tip="base_material">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-material">
-            <button type="button" class="jq-pill active" data-val="0">FR-4</button>
-            <button type="button" class="jq-pill" data-val="1">Aluminum</button>
-            <button type="button" class="jq-pill" data-val="2">Flexible</button>
-            <button type="button" class="jq-pill" data-val="3">Copper Core</button>
-            <button type="button" class="jq-pill" data-val="4">Rogers</button>
-            <button type="button" class="jq-pill" data-val="5">PTFE Teflon</button>
-          </div>
-        </div>
+<div class="pf" id="pf">
+  <div class="pf-main">
+    <section class="pf-card" id="pf-gerber">
+      <h2>1. Файл Gerber</h2>
+      <label class="pf-drop" id="pf-drop" tabindex="0">
+        <input type="file" id="pf-file" accept=".zip,.rar" hidden {% if not can_draft %}disabled{% endif %}>
+        <b>📤 Додати файл Gerber</b><br>
+        <span class="pf-muted">ZIP або RAR з Gerber RS-274X і свердлінням, до 50 МБ — перетягніть сюди або натисніть.
+          JLCPCB сам прочитає шари й розмір плати.</span>
+      </label>
+      <div class="pf-file" id="pf-file-info" hidden>
+        <span>📦 <span class="name" id="pf-file-name" translate="no"></span></span>
+        <span class="pf-busy" id="pf-up-busy" role="status"></span>
+        <a href="#" id="pf-viewer" target="_blank" rel="noopener" hidden>🔍 Переглядач Gerber JLCPCB ↗</a>
       </div>
-
-      {# Layers #}
-      <div class="jq-row">
-        <div class="jq-row-label">Layers <span class="tip-icon" data-tip="layers">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-layer">
-            <button type="button" class="jq-pill" data-val="1">1</button>
-            <button type="button" class="jq-pill active" data-val="2">2</button>
-            <button type="button" class="jq-pill" data-val="4">4</button>
-            <button type="button" class="jq-pill" data-val="6">6</button>
-            <button type="button" class="jq-pill" data-val="8">8</button>
-            <button type="button" class="jq-pill" data-val="10">10</button>
-            <button type="button" class="jq-pill" data-val="12">12</button>
-          </div>
-        </div>
+      <div class="pf-err" id="pf-up-err" role="alert"></div>
+      <div class="pf-prev" id="pf-prev" hidden>
+        <figure id="pf-top-fig"><figcaption>Верх</figcaption><img id="pf-top-img" alt="Плата зверху"></figure>
+        <figure id="pf-bot-fig"><figcaption>Низ</figcaption><img id="pf-bot-img" alt="Плата знизу"></figure>
       </div>
+      <div class="pf-notes" id="pf-notes"></div>
+    </section>
 
-      {# Dimensions #}
-      <div class="jq-row">
-        <div class="jq-row-label">Dimensions (mm) <span class="tip-icon" data-tip="dimensions">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-dim-row">
-            <input type="number" id="fld-width" class="jq-input" value="100" min="1" step="0.1" style="width:80px">
-            <span style="color:var(--text-dim)">×</span>
-            <input type="number" id="fld-length" class="jq-input" value="100" min="1" step="0.1" style="width:80px">
-            <span style="font-size:11px;color:var(--text-dim)">mm</span>
-          </div>
-          <div class="jq-dim-note">Leave 100×100 — JLCPCB reads dimensions from Gerber</div>
-        </div>
-      </div>
-
-      {# Quantity #}
-      <div class="jq-row">
-        <div class="jq-row-label">PCB Qty <span class="tip-icon" data-tip="pcb_qty">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-qty">
-            <button type="button" class="jq-pill active" data-val="5">5</button>
-            <button type="button" class="jq-pill" data-val="10">10</button>
-            <button type="button" class="jq-pill" data-val="15">15</button>
-            <button type="button" class="jq-pill" data-val="20">20</button>
-            <button type="button" class="jq-pill" data-val="25">25</button>
-            <button type="button" class="jq-pill" data-val="30">30</button>
-            <button type="button" class="jq-pill" data-val="40">40</button>
-            <button type="button" class="jq-pill" data-val="50">50</button>
-            <button type="button" class="jq-pill" data-val="75">75</button>
-            <button type="button" class="jq-pill" data-val="100">100</button>
-            <button type="button" class="jq-pill" data-val="125">125</button>
-            <button type="button" class="jq-pill" data-val="150">150</button>
-            <button type="button" class="jq-pill" data-val="200">200</button>
-            <button type="button" class="jq-pill" data-val="250">250</button>
-            <button type="button" class="jq-pill" data-val="300">300</button>
-          </div>
-          <input type="number" id="qty-custom" class="jq-input" placeholder="Custom qty"
-                 style="margin-top:6px;width:120px" min="1">
-        </div>
-      </div>
-
-      {# Different Design #}
-      <div class="jq-row">
-        <div class="jq-row-label">Different Design <span class="tip-icon" data-tip="different_design">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-design">
-            <button type="button" class="jq-pill active" data-val="1">1</button>
-            <button type="button" class="jq-pill" data-val="2">2</button>
-            <button type="button" class="jq-pill" data-val="3">3</button>
-            <button type="button" class="jq-pill" data-val="4">4</button>
-          </div>
-        </div>
-      </div>
-
-      {# Delivery Format #}
-      <div class="jq-row">
-        <div class="jq-row-label">Delivery Format <span class="tip-icon" data-tip="delivery_format">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-panel">
-            <button type="button" class="jq-pill active" data-val="0">Single PCB</button>
-            <button type="button" class="jq-pill" data-val="1">Panel by Customer</button>
-            <button type="button" class="jq-pill" data-val="2">Panel by JLCPCB</button>
-          </div>
-        </div>
-      </div>
-
-      {# Thickness #}
-      <div class="jq-row">
-        <div class="jq-row-label">PCB Thickness <span class="tip-icon" data-tip="thickness">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-thickness">
-            <button type="button" class="jq-pill" data-val="0.4">0.4</button>
-            <button type="button" class="jq-pill" data-val="0.6">0.6</button>
-            <button type="button" class="jq-pill" data-val="0.8">0.8</button>
-            <button type="button" class="jq-pill" data-val="1.0">1.0</button>
-            <button type="button" class="jq-pill" data-val="1.2">1.2</button>
-            <button type="button" class="jq-pill active" data-val="1.6">1.6</button>
-            <button type="button" class="jq-pill" data-val="2.0">2.0</button>
-          </div>
-          <div class="jq-sub-note">mm</div>
-        </div>
-      </div>
-
-      {# PCB Color #}
-      <div class="jq-row">
-        <div class="jq-row-label">PCB Color <span class="tip-icon" data-tip="pcb_color">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-color">
-            <button type="button" class="jq-color-pill active" data-val="0"
-                    style="background:#007a00;color:#fff">Green</button>
-            <button type="button" class="jq-color-pill" data-val="1"
-                    style="background:#c62828;color:#fff">Red</button>
-            <button type="button" class="jq-color-pill" data-val="2"
-                    style="background:#e6a800;color:#000">Yellow</button>
-            <button type="button" class="jq-color-pill" data-val="3"
-                    style="background:#1565c0;color:#fff">Blue</button>
-            <button type="button" class="jq-color-pill" data-val="4"
-                    style="background:#e8e8e8;color:#333;border:2px solid #bbb">White</button>
-            <button type="button" class="jq-color-pill" data-val="5"
-                    style="background:#212121;color:#fff">Black</button>
-            <button type="button" class="jq-color-pill" data-val="6"
-                    style="background:#6a1b9a;color:#fff">Purple</button>
-          </div>
-        </div>
-      </div>
-
-      {# Silkscreen #}
-      <div class="jq-row">
-        <div class="jq-row-label">Silkscreen <span class="tip-icon" data-tip="silkscreen">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-silk">
-            <button type="button" class="jq-pill active" data-val="0">White</button>
-            <button type="button" class="jq-pill" data-val="1">Black</button>
-          </div>
-        </div>
-      </div>
-
-      {# Surface Finish #}
-      <div class="jq-row">
-        <div class="jq-row-label">Surface Finish <span class="tip-icon" data-tip="surface_finish">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-surface">
-            <button type="button" class="jq-pill active" data-val="1">HASL (Lead-Free)</button>
-            <button type="button" class="jq-pill" data-val="0">HASL (with Lead)</button>
-            <button type="button" class="jq-pill" data-val="2">ENIG</button>
-            <button type="button" class="jq-pill" data-val="3">OSP</button>
-          </div>
-        </div>
-      </div>
-
-      {# Outer Cu Weight #}
-      <div class="jq-row">
-        <div class="jq-row-label">Outer Cu Weight <span class="tip-icon" data-tip="copper_weight">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-copper">
-            <button type="button" class="jq-pill active" data-val="1">1 oz</button>
-            <button type="button" class="jq-pill" data-val="2">2 oz</button>
-          </div>
-        </div>
-      </div>
-
-      {# Inner Cu Weight (shown for layer > 2) #}
-      <div class="jq-row" id="row-inner-copper" style="display:none">
-        <div class="jq-row-label">Inner Cu Weight <span class="tip-icon" data-tip="inner_copper">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-inner-copper">
-            <button type="button" class="jq-pill active" data-val="1">0.5 oz</button>
-            <button type="button" class="jq-pill" data-val="2">1 oz</button>
-          </div>
-        </div>
-      </div>
-
-      {# Via Covering #}
-      <div class="jq-row">
-        <div class="jq-row-label">Via Covering <span class="tip-icon" data-tip="via_covering">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-via">
-            <button type="button" class="jq-pill active" data-val="0">Tented</button>
-            <button type="button" class="jq-pill" data-val="1">Untented</button>
-            <button type="button" class="jq-pill" data-val="2">Plugged</button>
-            <button type="button" class="jq-pill" data-val="3">Epoxy Filled</button>
-            <button type="button" class="jq-pill" data-val="4">Copper paste</button>
-          </div>
-        </div>
-      </div>
-
-      {# Flying Probe Test #}
-      <div class="jq-row">
-        <div class="jq-row-label">Flying Probe Test <span class="tip-icon" data-tip="flying_probe">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-probe">
-            <button type="button" class="jq-pill" data-val="0">No</button>
-            <button type="button" class="jq-pill active" data-val="2">Yes</button>
-          </div>
-        </div>
-      </div>
-
-    </div>{# /body-spec #}
-  </div>{# /card spec #}
-
-  {# ══════ High-spec Options ══════ #}
-  <div class="jq-card">
-    <div class="jq-section-head" onclick="toggleSection('highspec')">
-      <span class="jq-section-title">⚡ High-spec Options</span>
-      <span class="jq-section-arrow" id="arrow-highspec">∧</span>
-    </div>
-    <div class="jq-section-body" id="body-highspec">
-
-      {# Gold Fingers #}
-      <div class="jq-row">
-        <div class="jq-row-label">Gold Fingers <span class="tip-icon" data-tip="gold_fingers">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-gold">
-            <button type="button" class="jq-pill active" data-val="0">No</button>
-            <button type="button" class="jq-pill" data-val="1">Yes</button>
-          </div>
-        </div>
-      </div>
-
-      {# Board Outline Tolerance #}
-      <div class="jq-row">
-        <div class="jq-row-label">Board Outline Tol. <span class="tip-icon" data-tip="board_tolerance">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-tolerance">
-            <button type="button" class="jq-pill active" data-val="0">±0.2mm (Regular)</button>
-            <button type="button" class="jq-pill" data-val="1">±0.1mm (Precision)</button>
-          </div>
-        </div>
-      </div>
-
-      {# Impedance Control #}
-      <div class="jq-row">
-        <div class="jq-row-label">Impedance Control <span class="tip-icon" data-tip="impedance">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-impedance">
-            <button type="button" class="jq-pill active" data-val="0">No</button>
-            <button type="button" class="jq-pill" data-val="1">Yes</button>
-          </div>
-        </div>
-      </div>
-
-      {# Min Via Hole Size #}
-      <div class="jq-row">
-        <div class="jq-row-label">Min Via Hole Size <span class="tip-icon" data-tip="min_via">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-viahole">
-            <button type="button" class="jq-pill active" data-val="0">0.3/0.4mm</button>
-            <button type="button" class="jq-pill" data-val="1">0.25/0.35mm</button>
-            <button type="button" class="jq-pill" data-val="2">0.2/0.3mm</button>
-            <button type="button" class="jq-pill" data-val="3">0.15/0.25mm</button>
-          </div>
-          <div class="jq-sub-note">via hole / via diameter — smaller sizes add extra cost</div>
-        </div>
-      </div>
-
-    </div>{# /body-highspec #}
-  </div>{# /card highspec #}
-
-  {# ══════ Advanced Options (collapsed) ══════ #}
-  <div class="jq-card">
-    <div class="jq-section-head" onclick="toggleSection('advanced')">
-      <span class="jq-section-title">🔩 Advanced Options</span>
-      <span class="jq-section-arrow" id="arrow-advanced">∨</span>
-    </div>
-    <div class="jq-section-body collapsed" id="body-advanced">
-
-      {# Castellated Holes #}
-      <div class="jq-row">
-        <div class="jq-row-label">Castellated Holes <span class="tip-icon" data-tip="castellated">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-castellation">
-            <button type="button" class="jq-pill active" data-val="0">No</button>
-            <button type="button" class="jq-pill" data-val="1">Yes</button>
-          </div>
-          <div class="jq-sub-note" id="note-castellation" style="display:none">Min. hole dia. 0.6mm. Requires outer edge plating.</div>
-        </div>
-      </div>
-
-      {# Confirm Production File #}
-      <div class="jq-row">
-        <div class="jq-row-label">Confirm Prod. File <span class="tip-icon" data-tip="confirm_file">?</span></div>
-        <div class="jq-row-ctrl">
-          <div class="jq-pills" id="grp-autoconfirm">
-            <button type="button" class="jq-pill active" data-val="1">Yes</button>
-            <button type="button" class="jq-pill" data-val="0">No (manual review)</button>
-          </div>
-        </div>
-      </div>
-
-      {# PCB Remark #}
-      <div class="jq-row">
-        <div class="jq-row-label">PCB Remark <span class="tip-icon" data-tip="pcb_remark">?</span></div>
-        <div class="jq-row-ctrl">
-          <textarea id="fld-remark" class="jq-textarea" rows="2"
-                    style="width:100%;resize:vertical"
-                    placeholder="Special requirements or notes…"></textarea>
-        </div>
-      </div>
-
-    </div>{# /body-advanced #}
-  </div>{# /card advanced #}
-
-  {# ══════ Gerber File Upload ══════ #}
-  <div class="jq-card">
-    <div class="jq-section-head" style="cursor:default">
-      <span class="jq-section-title">📁 Gerber File</span>
-    </div>
-    <div class="jq-section-body">
-      <div style="padding:12px 16px">
-        <div id="jq-dropzone" class="jq-dropzone">
-          <div id="jq-dz-prompt">
-            <div class="jq-dz-icon">📁</div>
-            <div class="jq-dz-text">
-              Drag &amp; drop Gerber file here<br>
-              <small>or click to browse (.zip or .rar)</small>
+    <form id="pf-form" autocomplete="off" onsubmit="return false">
+    {% csrf_token %}
+    <fieldset {% if not can_draft %}disabled{% endif %} style="border:0;padding:0;margin:0;min-width:0">
+    {% for g in groups %}
+    <section class="pf-card" id="pf-g-{{ g.id }}">
+      <h2>{{ forloop.counter|add:1 }}. {{ g.name }}</h2>
+      {% for r in g.rows %}{% if r.key != "length" and r.key != "panelY" %}
+      <div class="pf-row" data-key="{{ r.key }}"{% if r.when %} data-when="{{ r.when }}"{% endif %}{% if r.service %} data-service="{{ r.service }}"{% endif %}>
+        <div class="pf-lab"><span>{% if r.key == "width" %}Розмір плати, мм{% elif r.key == "panelX" %}Плат у панелі (X × Y){% else %}{{ r.label }}{% endif %}</span>
+          {% if r.help %}<button type="button" class="pf-q" aria-expanded="false" aria-label="Пояснення: {{ r.label }}">?</button>{% endif %}</div>
+        <div>
+          {% if r.key == "width" %}
+            <div class="pf-dims"><input type="text" inputmode="decimal" name="width" value="{{ r.value|unlocalize }}" aria-label="Ширина, мм"> ×
+              <input type="text" inputmode="decimal" name="length" value="{{ state.values.length|unlocalize }}" aria-label="Довжина, мм"> мм</div>
+          {% elif r.key == "panelX" %}
+            <div class="pf-dims"><input type="number" min="1" max="30" name="panelX" value="{{ r.value|unlocalize }}" aria-label="По X"> ×
+              <input type="number" min="1" max="30" name="panelY" value="{{ state.values.panelY|unlocalize }}" aria-label="По Y"></div>
+          {% elif r.key == "qty" %}
+            <select name="qty" aria-label="{{ r.label }}">{% for q in r.list %}<option value="{{ q|unlocalize }}"{% if q == r.value %} selected{% endif %}>{{ q|unlocalize }}</option>{% endfor %}</select>
+          {% elif r.key == "impedanceTemplateCode" %}
+            <input type="hidden" name="impedanceTemplateCode" value="{{ r.value }}">
+            <button type="button" class="button" id="pf-stack-btn">📚 Вибрати стекап JLCPCB</button>
+            <span class="pf-muted" id="pf-stack-cur" translate="no">{% if r.value %}{{ r.value }}{% endif %}</span>
+            <div class="pf-stack" id="pf-stack-list"></div>
+          {% elif r.kind == "number" %}
+            <input type="number" name="{{ r.key }}" value="{{ r.value|unlocalize }}" aria-label="{{ r.label }}">
+          {% elif r.kind == "text" %}
+            <textarea name="{{ r.key }}" rows="2" maxlength="{{ r.max|default:400 }}" style="width:100%;box-sizing:border-box" aria-label="{{ r.label }}">{{ r.value }}</textarea>
+          {% else %}
+            {% if r.material %}<div class="pf-mat-api" hidden></div>{% endif %}
+            <div class="pf-pills{% if r.material %} pf-mat-static{% endif %}" role="radiogroup" aria-label="{{ r.label }}">
+              {% for c in r.choices %}<label class="pf-pill"><input type="radio" name="{{ r.key }}" value="{{ c.v|unlocalize }}"{% if c.on %} checked{% endif %}><span>{% if r.key == "pcbColor" %}<i class="pf-color" data-c="{{ c.v|unlocalize }}"></i>{% endif %}{{ c.label }}</span></label>{% endfor %}
             </div>
-          </div>
-          <div id="jq-dz-chosen" class="jq-dz-chosen" style="display:none">
-            ✅ <span id="jq-dz-name"></span>
-            <small id="jq-dz-size"></small>
-          </div>
-          <input type="file" id="jq-file-input" accept=".zip,.rar" style="display:none">
+          {% endif %}
         </div>
+        {% if r.help %}<div class="pf-help" hidden>{{ r.help }}{% if r.learn %} <a href="{{ r.learn }}" target="_blank" rel="noopener">Докладніше на jlcpcb.com ↗</a>{% endif %}</div>{% endif %}
       </div>
-      <div class="jq-analyze-row">
-        <button type="button" id="jq-analyze-btn" class="jq-btn jq-btn-primary" disabled>
-          🔍 Analyze &amp; Get Quote
-        </button>
-        <span id="jq-analyze-status" class="jq-status"></span>
-      </div>
-    </div>
+      {% endif %}{% endfor %}
+    </section>
+    {% endfor %}
+    <section class="pf-card" id="pf-g-jlc" hidden>
+      <h2>Опції JLCPCB для цих параметрів</h2>
+      <p class="pf-muted">Решта опцій, які JLCPCB пропонує саме для цієї плати. Позначені ✓ — як на сайті за замовчуванням;
+        інший варіант JLCPCB додасть до ціни.</p>
+      <div id="pf-svc"></div>
+    </section>
+    </fieldset>
+    </form>
   </div>
 
-  {# ══════ Step 2: Gerber Preview (hidden until analyzed) ══════ #}
-  <div class="jq-card" id="card-preview" style="display:none">
-    <div class="jq-section-head" style="cursor:default">
-      <span class="jq-section-title">🔬 Gerber Preview</span>
+  <aside class="pf-side" id="pf-side">
+    <div class="pf-card">
+      <h2>💲 Вартість</h2>
+      <div class="pf-busy" id="pf-busy" role="status">Спершу додайте файл Gerber — ціну рахує JLCPCB.</div>
+      <div class="pf-err" id="pf-err" role="alert"></div>
+      <table class="pf-sum" id="pf-costs"></table>
+      <div id="pf-svc-fees" class="pf-muted"></div>
+      <div class="pf-total"><span>Плати</span><span id="pf-price">—</span></div>
     </div>
-    <div class="jq-section-body">
-      <div style="padding:12px 16px">
-        <div class="jq-preview-row">
-          <div class="jq-preview-item">
-            <div class="jq-preview-label">Top Layer</div>
-            <div class="jq-preview-ph" id="jq-ph-top">⬜</div>
-            <img id="jq-img-top" class="jq-preview-img" src="" alt="Top"
-                 style="display:none"
-                 onerror="this.style.display='none';document.getElementById('jq-ph-top').style.display='flex'">
-          </div>
-          <div class="jq-preview-item">
-            <div class="jq-preview-label">Bottom Layer</div>
-            <div class="jq-preview-ph" id="jq-ph-bottom">⬛</div>
-            <img id="jq-img-bottom" class="jq-preview-img" src="" alt="Bottom"
-                 style="display:none"
-                 onerror="this.style.display='none';document.getElementById('jq-ph-bottom').style.display='flex'">
-          </div>
-        </div>
+    <div class="pf-card">
+      <h2>⏱ Строк виготовлення</h2>
+      <div class="pf-opts" id="pf-builds"><span class="pf-muted">Після розрахунку ціни.</span></div>
+    </div>
+    <div class="pf-card">
+      <h2>🚚 Доставка</h2>
+      <div class="pf-ship-in">
+        <input id="pf-country" value="{{ state.country }}" maxlength="2" aria-label="Країна доставки (код ISO, 2 літери)" translate="no">
+        <input id="pf-post" value="{{ state.post_code }}" maxlength="20" placeholder="Індекс" aria-label="Поштовий індекс" translate="no">
       </div>
+      <div class="pf-opts" id="pf-ships"><span class="pf-muted">Після розрахунку ціни.</span></div>
+      <div class="pf-muted" id="pf-weight"></div>
+      <div class="pf-total"><span>Разом</span><span id="pf-total">—</span></div>
+      <div class="pf-btns">
+        <button type="button" class="button" id="pf-calc"{% if not can_draft %} disabled{% endif %}>💲 Порахувати ще раз</button>
+        <button type="button" class="button default" id="pf-order-btn" disabled>🚀 Замовити…</button>
+        <a href="{{ site_quote_url }}" target="_blank" rel="noopener" class="pf-muted">🌐 Або замовити на сайті JLCPCB ↗</a>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<dialog class="pf-dlg" id="pf-dlg" aria-labelledby="pf-dlg-h">
+  <div class="in">
+    <h2 id="pf-dlg-h" style="margin-top:0">🚀 Замовлення в JLCPCB</h2>
+    <p class="pf-muted" id="pf-dlg-sum" translate="no"></p>
+    <p class="pf-muted">Адреса доставки — як для відправлень Minerva. JLCPCB обмежує довжину полів (ім'я до 20, вулиця до 35,
+      місто до 32 символів), регіон (земля) обов'язковий. Номер VAT потрібен JLCPCB для компаній з ЄС.</p>
+    <div class="pf-grid">
+      {% for f in address_fields %}
+      <div><label for="pf-a-{{ f.key }}"{% if f.required %} class="pf-req"{% endif %}>{{ f.label }}</label>
+        <input id="pf-a-{{ f.key }}" data-addr="{{ f.key }}"{% if f.max %} maxlength="{{ f.max }}"{% endif %} translate="no"></div>
+      {% endfor %}
+      <div><label for="pf-vat">USt-IdNr. / VAT</label><input id="pf-vat" maxlength="32" translate="no"></div>
+    </div>
+    <p><label style="font-weight:600"><input type="checkbox" id="pf-confirm"> Так, створити в JLCPCB справжнє замовлення
+      (оплачу на сайті JLCPCB — Minerva нічого не сплачує)</label></p>
+    <div class="pf-err" id="pf-dlg-err" role="alert"></div>
+    <div class="pf-ok" id="pf-dlg-ok" role="status"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <button type="button" class="button default" id="pf-place"{% if not can_order %} disabled title="Немає права замовляти"{% endif %}>🚀 Створити замовлення</button>
+      <button type="button" class="button" id="pf-dlg-close">Закрити</button>
     </div>
   </div>
+</dialog>
 
-  {# ══════ Address (shown when placing order) ══════ #}
-  <div class="jq-card" id="card-address" style="display:none">
-    <div class="jq-section-head" onclick="toggleAddr()">
-      <span class="jq-section-title">📫 Shipping Address</span>
-      <span class="jq-section-arrow" id="arrow-addr">∧</span>
-    </div>
-    <div class="jq-section-body" id="body-addr">
-      <div style="padding:12px 16px">
-        <div class="jq-addr-grid">
-          <div>
-            <div class="jq-addr-label">First Name *</div>
-            <input type="text" id="addr-first" class="jq-input" style="width:100%" placeholder="First name">
-          </div>
-          <div>
-            <div class="jq-addr-label">Last Name *</div>
-            <input type="text" id="addr-last" class="jq-input" style="width:100%" placeholder="Last name">
-          </div>
-          <div class="jq-addr-span2">
-            <div class="jq-addr-label">Company</div>
-            <input type="text" id="addr-company" class="jq-input" style="width:100%" placeholder="Company (optional)">
-          </div>
-          <div class="jq-addr-span2">
-            <div class="jq-addr-label">Street Address *</div>
-            <input type="text" id="addr-street" class="jq-input" style="width:100%" placeholder="Street address">
-          </div>
-          <div>
-            <div class="jq-addr-label">Postal Code *</div>
-            <input type="text" id="addr-zip" class="jq-input" style="width:100%" placeholder="Postal code">
-          </div>
-          <div>
-            <div class="jq-addr-label">City *</div>
-            <input type="text" id="addr-city" class="jq-input" style="width:100%" placeholder="City">
-          </div>
-          <div>
-            <div class="jq-addr-label">Country (ISO-2) *</div>
-            <input type="text" id="addr-country" class="jq-input" style="width:100%;text-transform:uppercase"
-                   value="DE" maxlength="2" placeholder="DE">
-          </div>
-          <div>
-            <div class="jq-addr-label">State / Province</div>
-            <input type="text" id="addr-province" class="jq-input" style="width:100%" placeholder="State or Province">
-          </div>
-          <div class="jq-addr-span2">
-            <div class="jq-addr-label">Phone *</div>
-            <input type="tel" id="addr-phone" class="jq-input" style="width:100%" placeholder="+491234567890">
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-</div>{# /jq-form #}
-
-{# ─────────────────────────── RIGHT: Sidebar ─────────────────────────── #}
-<div class="jq-sidebar">
-
-  {# Quote card — before analysis #}
-  <div class="jq-sb-card" id="sb-before">
-    <div class="jq-upload-banner">
-      <div class="big">💰</div>
-      Upload your Gerber file and click <b>Analyze &amp; Get Quote</b> to see the price.
-    </div>
-  </div>
-
-  {# Quote result card — after analysis #}
-  <div id="sb-quote" style="display:none">
-
-    {# PCB Cost #}
-    <div class="jq-sb-card">
-      <div class="jq-sb-title">PCB Cost</div>
-      <div class="jq-sb-price-main" id="sb-price-main">—</div>
-      <div class="jq-sb-price-sub" id="sb-price-sub">USD (excl. shipping)</div>
-      <table class="jq-sb-table" id="sb-cost-table">
-        <tbody id="sb-cost-rows"></tbody>
-      </table>
-    </div>
-
-    {# Build Time #}
-    <div class="jq-sb-card">
-      <div class="jq-sb-title">Build Time</div>
-      <div class="jq-sb-pills" id="sb-achieve-pills"></div>
-      <div class="jq-sub-note" id="sb-achieve-note"></div>
-    </div>
-
-    {# Shipping #}
-    <div class="jq-sb-card">
-      <div class="jq-sb-title">Shipping</div>
-      <select id="sb-ship-select" class="jq-select" style="width:100%;margin-bottom:6px" onchange="updateTotal()">
-      </select>
-      <div class="jq-sub-note" id="sb-ship-note"></div>
-    </div>
-
-    {# Coupon #}
-    <div class="jq-sb-card">
-      <div class="jq-sb-title">Coupon</div>
-      <div class="jq-coupon-row">
-        <input type="text" class="jq-input" placeholder="Enter coupon code" id="fld-coupon">
-        <button type="button" class="jq-btn jq-btn-ghost" onclick="alert('Coupon validation not supported via API')">Apply</button>
-      </div>
-    </div>
-
-    {# Total + Order button #}
-    <div class="jq-sb-card">
-      <div class="jq-sb-total">
-        <span class="jq-sb-total-label">Total</span>
-        <span class="jq-sb-total-val" id="sb-total-val">—</span>
-      </div>
-
-      <div class="jq-warn" id="sb-key-warn">
-        ⏱ fileKey expires after some time. If you see error 2500 — go back and re-upload.
-      </div>
-
-      <div style="margin-bottom:8px">
-        <span class="jq-status" id="jq-order-status"></span>
-      </div>
-
-      <button type="button" id="jq-order-btn" class="jq-btn jq-btn-order">
-        📦 Place Order on JLCPCB
-      </button>
-      <div style="margin-top:8px;text-align:center">
-        <button type="button" class="jq-btn jq-btn-ghost" style="font-size:11px;padding:5px 12px"
-                onclick="resetToStep1()">
-          ← Change Parameters
-        </button>
-      </div>
-    </div>
-
-  </div>{# /sb-quote #}
-
-  {# Success card #}
-  <div class="jq-sb-card" id="sb-success" style="display:none">
-    <div class="jq-success">
-      <div class="jq-success-icon">🎉</div>
-      <div class="jq-success-title">Order Placed!</div>
-      <div class="jq-success-batch" id="sb-batch-num"></div>
-      <a id="sb-order-link" href="#" class="jq-btn jq-btn-primary" style="margin-bottom:8px;width:100%;justify-content:center">
-        View Order →
-      </a>
-      <a href="{{ orders_url }}" class="jq-btn jq-btn-ghost" style="width:100%;justify-content:center;margin-bottom:6px">
-        All Orders
-      </a>
-      <button type="button" class="jq-btn jq-btn-ghost" style="width:100%;justify-content:center"
-              onclick="location.reload()">
-        ➕ New Order
-      </button>
-    </div>
-  </div>
-
-</div>{# /jq-sidebar #}
-
-</div>{# /jq-page #}
-
-{# Floating tooltip #}
-<div id="tip-float"><div class="tip-text"></div></div>
-
-{# Hidden fields #}
-<input type="hidden" id="jq-file-key">
-<input type="hidden" id="jq-pcb-param-json">
-
+{{ state|json_script:"pf-state" }}
 <script>
-(function(){
+(function () {
+  'use strict';
+  var S = JSON.parse(document.getElementById('pf-state').textContent);
+  var form = document.getElementById('pf-form');
+  var $ = function (id) { return document.getElementById(id); };
+  var csrf = (form.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
+  var COLORS = {'0': '#1f7a3a', '1': '#c0392b', '2': '#f1c40f', '3': '#2471a3', '4': '#f4f6f7', '5': '#1b1b1b', '6': '#6c3483'};
+  document.querySelectorAll('.pf-color').forEach(function (i) { i.style.background = COLORS[i.dataset.c] || '#999'; });
+  var services = {};          // опції JLCPCB поза таблицею: {код: {value, default, show}}
+  var quote = null, timer = null, busy = false, again = false, ordered = false;
 
-/* ── State ─────────────────────────────────────────────────────────────── */
-const p = {
-  baseMaterial:        0,
-  layer:               2,
-  width:               100,
-  length:              100,
-  qty:                 5,
-  differentDesign:     1,
-  panelFlag:           0,
-  thickness:           1.6,
-  pcbColor:            0,
-  silkscreenColor:     0,
-  surfaceFinish:       1,
-  copperWeight:        1,
-  innerCopperWeight:   1,
-  viaCovering:         0,
-  flyingProbeTest:     2,
-  goldFinger:          0,
-  boardOutlineTolerance: 0,
-  impedanceFlag:       0,
-  minViaHoleSizeAndDiameter: 0,
-  castellatedHoles:    0,
-  autoConfirmProductionFile: 1,
-  achieveDate:         120,
-};
+  function url(name, id) { return S.urls[name].replace('/0/', '/' + id + '/'); }
+  function money(v) { var n = parseFloat(v); return isNaN(n) ? '—' : '$' + n.toFixed(2); }
+  function text(el, s) { el.textContent = s == null ? '' : s; }
+  function note(el, s) { el.textContent = ''; var x = document.createElement('span'); x.className = 'pf-muted'; x.textContent = s; el.appendChild(x); }
 
-let gFileKey    = '';
-let gShipList   = [];
-let gAchieveList = [];
-let gBasePrice  = 0;
-let gSelectedFile = null;
-let gGerberTop  = '';
-let gGerberBottom = '';
-
-const ANALYZE_URL = '{{ analyze_url }}';
-const CREATE_URL  = '{{ create_url }}';
-
-/* Known JLCPCB API error codes → user-friendly hints */
-const API_ERROR_HINTS = {
-  2108: 'Your Gerber file appears to contain gold finger (edge connector) pads. Please set Gold Fingers → Yes and Surface Finish → ENIG, then re-analyze.',
-  2603: 'Impedance control conflict. If your design does not need controlled impedance, make sure Impedance Control is set to No.',
-  2500: 'File session expired (fileKey not found). Please re-upload your Gerber file and analyze again.',
-  2501: 'Gerber analysis not ready yet. Wait a moment and try again.',
-  2600: 'Via hole size error. Check Min Via Hole Size setting matches your design.',
-  2601: 'Copper weight not supported for selected layer count or thickness.',
-  2602: 'Surface finish not available for this board configuration.',
-  2700: 'Board dimensions are outside the allowed range for the selected options.',
-  2701: 'Layer count not supported for the selected board configuration.',
-};
-
-/* ── Prefill from reorder ───────────────────────────────────────────────── */
-function applyPrefill(params) {
-  const mappings = {
-    baseMaterial:        ['grp-material', 'numInt'],
-    layer:               ['grp-layer',    'numInt'],
-    qty:                 ['grp-qty',      'numInt'],
-    differentDesign:     ['grp-design',   'numInt'],
-    panelFlag:           ['grp-panel',    'numInt'],
-    pcbColor:            ['grp-color',    'numInt'],
-    silkscreenColor:     ['grp-silk',     'numInt'],
-    surfaceFinish:       ['grp-surface',  'numInt'],
-    copperWeight:        ['grp-copper',   'numInt'],
-    innerCopperWeight:   ['grp-inner-copper', 'numInt'],
-    viaCovering:         ['grp-via',      'numInt'],
-    flyingProbeTest:     ['grp-probe',    'numInt'],
-    goldFinger:          ['grp-gold',     'numInt'],
-    boardOutlineTolerance: ['grp-tolerance', 'numInt'],
-    impedanceFlag:       ['grp-impedance','numInt'],
-    minViaHoleSizeAndDiameter: ['grp-viahole', 'numInt'],
-    castellatedHoles:    ['grp-castellation', 'numInt'],
-    autoConfirmProductionFile: ['grp-autoconfirm', 'numInt'],
-  };
-  for (const [key, [grpId]] of Object.entries(mappings)) {
-    if (params[key] === undefined) continue;
-    const grp = document.getElementById(grpId);
-    if (!grp) continue;
-    const val = String(params[key]);
-    grp.querySelectorAll('.jq-pill,.jq-color-pill').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.val === val);
+  function post(u, data, isForm) {
+    var opts = {method: 'POST', credentials: 'same-origin', headers: {'X-CSRFToken': csrf}};
+    if (isForm) { opts.body = data; } else { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(data || {}); }
+    return fetch(u, opts).then(function (r) {
+      return r.json().catch(function () { return {ok: false, error: 'Помилка ' + r.status}; });
     });
-    p[key] = params[key];
   }
-  // Thickness (float comparison)
-  if (params.thickness !== undefined) {
-    const grp = document.getElementById('grp-thickness');
-    if (grp) {
-      grp.querySelectorAll('.jq-pill').forEach(btn => {
-        btn.classList.toggle('active', parseFloat(btn.dataset.val) === parseFloat(params.thickness));
+
+  // ── значення форми ─────────────────────────────────────────────────────
+  function own(x) { return x.name && x.name !== 'csrfmiddlewaretoken' && x.name.indexOf('pf-') !== 0 && x.name.indexOf('svc-') !== 0; }
+  function collect() {
+    var v = {};
+    form.querySelectorAll('input[name],select[name],textarea[name]').forEach(function (x) {
+      if (!own(x) || x.disabled) return;
+      if (x.type === 'radio') { if (x.checked) v[x.name] = x.value; return; }
+      v[x.name] = x.value;
+    });
+    v.services = services;
+    return v;
+  }
+  function val(name, d) { var v = collect(); return v[name] == null ? d : v[name]; }
+  function setVal(name, value) {
+    var radios = form.querySelectorAll('input[type=radio][name="' + name + '"]');
+    if (radios.length) { radios.forEach(function (r) { r.checked = String(r.value) === String(value) || parseFloat(r.value) === parseFloat(value); }); return; }
+    var x = form.querySelector('[name="' + name + '"]');
+    if (x) x.value = value;
+  }
+
+  // ── що показувати (те саме правило, що pcb_options.shown) ──────────────
+  function applyWhen() {
+    var v = collect(), n = parseInt(v.layer || '2', 10), plate = v.plateType || '1', panel = v.panelFlag || '0';
+    var rules = {multilayer: n >= 4, multilayer4: n >= 4, not1: n >= 2, fr4: plate === '1',
+      panel: panel === '1' || panel === '2', jlcpanel: panel === '1', rails: panel === '1' && (v.needTechnics || '0') !== '0',
+      enig: v.surfaceFinish === '2'};
+    form.querySelectorAll('.pf-row[data-when]').forEach(function (row) {
+      var on = rules[row.dataset.when] !== false;
+      row.hidden = !on;
+      row.querySelectorAll('input,select,textarea').forEach(function (x) {
+        x.disabled = !on || x.dataset.off === '1' || x.dataset.na === '1';
       });
-      p.thickness = parseFloat(params.thickness);
-    }
+    });
   }
-  // Numeric inputs
-  if (params.width)  { document.getElementById('fld-width').value  = params.width;  p.width  = params.width; }
-  if (params.length) { document.getElementById('fld-length').value = params.length; p.length = params.length; }
-  if (params.qty) {
-    const grp = document.getElementById('grp-qty');
-    const found = grp && [...grp.querySelectorAll('.jq-pill')].some(b => parseInt(b.dataset.val) === parseInt(params.qty));
-    if (!found) { document.getElementById('qty-custom').value = params.qty; p.qty = params.qty; }
-  }
-  if (params.layer) onLayerChange();
-  if (params.remarks) document.getElementById('fld-remark').value = params.remarks;
-}
 
-if (window.GERBER_PREFILL) {
-  document.addEventListener('DOMContentLoaded', () => applyPrefill(window.GERBER_PREFILL));
-}
-
-/* ── Section toggle ─────────────────────────────────────────────────────── */
-window.toggleSection = function(id) {
-  const body  = document.getElementById('body-' + id);
-  const arrow = document.getElementById('arrow-' + id);
-  if (!body) return;
-  const collapsed = body.classList.toggle('collapsed');
-  arrow.textContent = collapsed ? '∨' : '∧';
-};
-
-/* ── Address toggle ─────────────────────────────────────────────────────── */
-window.toggleAddr = function() {
-  const body  = document.getElementById('body-addr');
-  const arrow = document.getElementById('arrow-addr');
-  const collapsed = body.classList.toggle('collapsed');
-  arrow.textContent = collapsed ? '∨' : '∧';
-};
-
-/* ── Generic pill group init ─────────────────────────────────────────────── */
-function initPills(groupId, key, transform) {
-  const grp = document.getElementById(groupId);
-  if (!grp) return;
-  grp.querySelectorAll('.jq-pill,.jq-color-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      grp.querySelectorAll('.jq-pill,.jq-color-pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const raw = btn.dataset.val;
-      p[key] = transform ? transform(raw) : (isNaN(raw) ? raw : Number(raw));
-      if (key === 'layer') onLayerChange();
+  // ── підказки «?» ───────────────────────────────────────────────────────
+  form.querySelectorAll('.pf-q').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var h = b.closest('.pf-row').querySelector('.pf-help');
+      if (!h) return;
+      h.hidden = !h.hidden;
+      b.setAttribute('aria-expanded', String(!h.hidden));
     });
   });
-}
 
-function numInt(v)   { return parseInt(v); }
-function numFloat(v) { return parseFloat(v); }
+  // ── 1. Gerber ──────────────────────────────────────────────────────────
+  var drop = $('pf-drop'), file = $('pf-file');
+  ['dragenter', 'dragover'].forEach(function (e) { drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (e) { drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (ev) { if (ev.dataTransfer.files.length && !file.disabled) upload(ev.dataTransfer.files[0]); });
+  drop.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); file.click(); } });
+  file.addEventListener('change', function () { if (file.files.length) upload(file.files[0]); });
 
-initPills('grp-material',    'baseMaterial',    numInt);
-initPills('grp-layer',       'layer',           numInt);
-initPills('grp-qty',         'qty',             numInt);
-initPills('grp-design',      'differentDesign', numInt);
-initPills('grp-panel',       'panelFlag',       numInt);
-initPills('grp-thickness',   'thickness',       numFloat);
-initPills('grp-color',       'pcbColor',        numInt);
-initPills('grp-silk',        'silkscreenColor', numInt);
-initPills('grp-surface',     'surfaceFinish',   numInt);
-initPills('grp-copper',      'copperWeight',    numInt);
-initPills('grp-inner-copper','innerCopperWeight', numInt);
-initPills('grp-via',         'viaCovering',     numInt);
-initPills('grp-probe',       'flyingProbeTest', numInt);
-initPills('grp-gold',        'goldFinger',      numInt);
-initPills('grp-tolerance',   'boardOutlineTolerance', numInt);
-initPills('grp-impedance',   'impedanceFlag',   numInt);
-initPills('grp-viahole',       'minViaHoleSizeAndDiameter', numInt);
-initPills('grp-castellation',  'castellatedHoles', numInt);
-document.getElementById('grp-castellation').addEventListener('click', () => {
-  document.getElementById('note-castellation').style.display = p.castellatedHoles ? '' : 'none';
-});
-initPills('grp-autoconfirm',   'autoConfirmProductionFile', numInt);
-
-/* Show/hide inner copper weight for multilayer */
-function onLayerChange() {
-  const row = document.getElementById('row-inner-copper');
-  row.style.display = p.layer > 2 ? '' : 'none';
-}
-
-/* Custom qty */
-document.getElementById('qty-custom').addEventListener('input', e => {
-  const v = parseInt(e.target.value);
-  if (v > 0) {
-    p.qty = v;
-    document.querySelectorAll('#grp-qty .jq-pill').forEach(b => b.classList.remove('active'));
+  function showPreviews(p) {
+    p = p || {};
+    if (p.top) { $('pf-top-img').src = p.top; }
+    if (p.bottom) { $('pf-bot-img').src = p.bottom; }
+    $('pf-top-fig').hidden = !p.top && !$('pf-top-img').getAttribute('src');
+    $('pf-bot-fig').hidden = !p.bottom && !$('pf-bot-img').getAttribute('src');
+    $('pf-prev').hidden = $('pf-top-fig').hidden && $('pf-bot-fig').hidden;
+    if (p.viewer) { $('pf-viewer').href = p.viewer; $('pf-viewer').hidden = false; }
   }
-});
-
-/* Dimension inputs */
-document.getElementById('fld-width').addEventListener('input',  e => { p.width  = parseFloat(e.target.value) || 100; });
-document.getElementById('fld-length').addEventListener('input', e => { p.length = parseFloat(e.target.value) || 100; });
-
-/* Remark */
-document.getElementById('fld-remark').addEventListener('input', e => { p.remarks = e.target.value; });
-
-/* ── Dropzone ───────────────────────────────────────────────────────────── */
-const dropzone  = document.getElementById('jq-dropzone');
-const fileInput = document.getElementById('jq-file-input');
-
-dropzone.addEventListener('click', () => fileInput.click());
-dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag-over'); });
-dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
-dropzone.addEventListener('drop', e => {
-  e.preventDefault();
-  dropzone.classList.remove('drag-over');
-  const f = e.dataTransfer.files[0];
-  if (f) setFile(f);
-});
-fileInput.addEventListener('change', e => { if (e.target.files[0]) setFile(e.target.files[0]); });
-
-function setFile(f) {
-  if (!f.name.match(/\.(zip|rar)$/i)) {
-    setStatus('analyze', 'Only .zip or .rar files are supported', 'err'); return;
-  }
-  gSelectedFile = f;
-  document.getElementById('jq-dz-prompt').style.display = 'none';
-  document.getElementById('jq-dz-chosen').style.display = '';
-  document.getElementById('jq-dz-name').textContent = f.name;
-  document.getElementById('jq-dz-size').textContent = ' (' + (f.size/1024).toFixed(0) + ' KB)';
-  document.getElementById('jq-analyze-btn').disabled = false;
-  setStatus('analyze', '', '');
-}
-
-/* ── Analyze ─────────────────────────────────────────────────────────────── */
-document.getElementById('jq-analyze-btn').addEventListener('click', doAnalyze);
-
-async function doAnalyze() {
-  if (!gSelectedFile) return;
-  const btn = document.getElementById('jq-analyze-btn');
-  btn.disabled = true;
-  setStatus('analyze', '<span class="jq-spinner"></span> Uploading &amp; analyzing…', '');
-
-  const fd = new FormData();
-  fd.append('gerber_file', gSelectedFile);
-
-  /* PCB Specifications */
-  fd.append('base_material',     p.baseMaterial);
-  fd.append('layer',             p.layer);
-  fd.append('width',             p.width);
-  fd.append('length',            p.length);
-  fd.append('qty',               p.qty);
-  fd.append('different_design',  p.differentDesign);
-  fd.append('panel_flag',        p.panelFlag);
-  fd.append('thickness',         p.thickness);
-  fd.append('pcb_color',         p.pcbColor);
-  fd.append('silkscreen_color',  p.silkscreenColor);
-  fd.append('surface_finish',    p.surfaceFinish);
-  fd.append('copper_weight',     p.copperWeight);
-  fd.append('inner_copper_weight', p.innerCopperWeight);
-  fd.append('via_covering',      p.viaCovering);
-  fd.append('flying_probe_test', p.flyingProbeTest);
-  /* High-spec */
-  fd.append('gold_finger',       p.goldFinger);
-  fd.append('board_outline_tolerance', p.boardOutlineTolerance);
-  fd.append('impedance_flag',    p.impedanceFlag);
-  fd.append('min_via_hole',      p.minViaHoleSizeAndDiameter);
-  /* Advanced */
-  fd.append('castellated_holes', p.castellatedHoles);
-  fd.append('auto_confirm',      p.autoConfirmProductionFile);
-  fd.append('remarks',           p.remarks || '');
-  /* Build time */
-  fd.append('achieve_date',      p.achieveDate);
-
-  try {
-    const resp = await fetch(ANALYZE_URL, {
-      method: 'POST',
-      headers: { 'X-CSRFToken': getCsrf() },
-      body: fd,
+  function showGerber(name, previews, notes, auditError) {
+    $('pf-file-info').hidden = !name;
+    text($('pf-file-name'), name || '');
+    showPreviews(previews);
+    var box = $('pf-notes'); box.textContent = '';
+    var names = {red: '🔴 Помилки', yellow: '🟡 Попередження', blue: '🔵 Не основні файли', green: '🟢 Розпізнані файли'};
+    ['red', 'yellow', 'blue', 'green'].forEach(function (c) {
+      var list = (notes || {})[c] || [];
+      if (!list.length) return;
+      var d = document.createElement('details'); if (c === 'red' || c === 'yellow') d.open = true;
+      var s = document.createElement('summary'); s.textContent = names[c] + ' перевірки JLCPCB: ' + list.length; d.appendChild(s);
+      var ul = document.createElement('ul');
+      list.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; li.setAttribute('translate', 'no'); ul.appendChild(li); });
+      d.appendChild(ul); box.appendChild(d);
     });
-    const data = await resp.json();
-    if (data.ok) {
-      setStatus('analyze', '', '');
-      showResult(data);
-    } else {
-      const msg  = data.error || 'Unknown error';
-      const code = parseInt((msg.match(/\b(\d{4})\b/) || [])[1]);
-      const hint = API_ERROR_HINTS[code] ? `\n💡 ${API_ERROR_HINTS[code]}` : '';
-      setStatus('analyze', `❌ ${msg}${hint ? '<br><span style="font-size:11px;color:var(--text-dim)">' + hint.slice(2) + '</span>' : ''}`, 'err');
-      btn.disabled = false;
-    }
-  } catch(e) {
-    setStatus('analyze', '❌ Connection error: ' + e.message, 'err');
-    btn.disabled = false;
+    text($('pf-up-err'), auditError ? 'Перевірка JLCPCB: ' + auditError + ' — розмір і шари впишіть самі.' : '');
   }
-}
-
-/* ── Show quote result ──────────────────────────────────────────────────── */
-function showResult(d) {
-  gFileKey      = d.file_key || '';
-  gGerberTop    = d.gerber_top || '';
-  gGerberBottom = d.gerber_bottom || '';
-  gShipList     = d.ship_list || [];
-  gAchieveList  = d.achieve_list || [];
-  gBasePrice    = parseFloat(d.price) || 0;
-
-  document.getElementById('jq-file-key').value       = gFileKey;
-  document.getElementById('jq-pcb-param-json').value = JSON.stringify(d.pcb_param || {});
-
-  /* Gerber previews */
-  function loadImg(imgId, phId, src) {
-    const img = document.getElementById(imgId);
-    const ph  = document.getElementById(phId);
-    if (src) {
-      img.onload  = () => { img.style.display = ''; ph.style.display = 'none'; };
-      img.onerror = () => { img.style.display = 'none'; ph.style.display = 'flex'; };
-      img.src = src;
-    }
+  function describeFound(f) {
+    var out = [];
+    if (f.layer) out.push(f.layer + ' шар.');
+    if (f.width && f.length) out.push(f.width + ' × ' + f.length + ' мм');
+    return out.join(', ');
   }
-  loadImg('jq-img-top',    'jq-ph-top',    d.gerber_top);
-  loadImg('jq-img-bottom', 'jq-ph-bottom', d.gerber_bottom);
-  document.getElementById('card-preview').style.display = '';
-
-  /* Price */
-  document.getElementById('sb-price-main').textContent = '$' + gBasePrice.toFixed(2);
-  document.getElementById('sb-price-sub').textContent  = 'USD (excl. shipping)';
-  const cost = d.pcb_cost || {};
-  const rows = [
-    ['PCB Production', cost.projectFee],
-    ['Panel Assembly', cost.spellFee],
-    ['Electrical Test', cost.testsFee],
-    ['Total PCB', cost.totalFee || cost.dummyMoney || gBasePrice],
-  ].filter(r => r[1] != null && parseFloat(r[1]) !== 0);
-  document.getElementById('sb-cost-rows').innerHTML = rows.map(r =>
-    `<tr><td>${r[0]}</td><td>$${parseFloat(r[1]).toFixed(2)}</td></tr>`
-  ).join('');
-  if (d.weight) {
-    document.getElementById('sb-cost-rows').innerHTML +=
-      `<tr><td>Weight</td><td>${d.weight} g</td></tr>`;
+  function setDraft(id) {
+    S.draft = id;
+    try { history.replaceState(null, '', location.pathname + '?draft=' + id); } catch (e) { /* без адреси */ }
+  }
+  function upload(f) {
+    text($('pf-up-err'), '');
+    if (!/\.(zip|rar)$/i.test(f.name)) { text($('pf-up-err'), 'Потрібен архів .zip або .rar.'); return; }
+    $('pf-file-info').hidden = false; text($('pf-file-name'), f.name);
+    text($('pf-up-busy'), '⏳ Завантажую в JLCPCB і перевіряю Gerber…');
+    var fd = new FormData(); fd.append('gerber', f); if (S.draft) fd.append('draft', S.draft);
+    post(S.urls.upload, fd, true).then(function (r) {
+      text($('pf-up-busy'), '');
+      if (r.draft) setDraft(r.draft);
+      if (!r.ok) { text($('pf-up-err'), r.error || 'Помилка'); return; }
+      Object.keys(r.found || {}).forEach(function (k) { setVal(k, r.found[k]); });
+      showGerber(r.name, r.previews, r.notes, r.audit_error);
+      var got = describeFound(r.found || {});
+      text($('pf-up-busy'), got ? '✓ З файлу: ' + got : '✓ Файл у JLCPCB');
+      applyWhen(); loadMaterials(); schedule(0);
+    }).catch(function () { text($('pf-up-busy'), ''); text($('pf-up-err'), 'Немає зв’язку з Minerva.'); });
   }
 
-  /* Build time pills */
-  const achieveContainer = document.getElementById('sb-achieve-pills');
-  achieveContainer.innerHTML = '';
-  if (gAchieveList.length) {
-    gAchieveList.forEach((a, i) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'jq-sb-pill' + (i === 0 ? ' active' : '');
-      const fee = (a.fee && parseFloat(a.fee) > 0) ? ` +$${parseFloat(a.fee).toFixed(2)}` : '';
-      btn.textContent = a.achieveDate + 'h' + fee;
-      btn.dataset.val = a.achieveDate;
-      btn.dataset.fee = parseFloat(a.fee) || 0;
-      btn.addEventListener('click', () => {
-        achieveContainer.querySelectorAll('.jq-sb-pill').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        p.achieveDate = parseInt(btn.dataset.val);
-        updateTotal();
+  // ── Матеріал (бренд + TG) — список JLCPCB для цих параметрів ──────────
+  var matTimer = null;
+  function loadMaterials() {
+    clearTimeout(matTimer);
+    matTimer = setTimeout(function () {
+      if (!S.draft || val('plateType', '1') !== '1') return;
+      post(S.urls.materials, {values: collect()}).then(function (r) {
+        if (r.ok && r.items && r.items.length) showMaterials(r.items);
+      }).catch(function () { /* лишається статичний список */ });
+    }, 400);
+  }
+  function showMaterials(items) {
+    var tgRow = form.querySelector('.pf-row[data-key=tg]'), brandRow = form.querySelector('.pf-row[data-key=brand]');
+    if (!tgRow) return;
+    var cur = val('tg', '') + '|' + val('brand', '');
+    var box = tgRow.querySelector('.pf-mat-api'); box.textContent = ''; box.hidden = false;
+    var hidden = {};
+    ['tg', 'brand'].forEach(function (k) {
+      form.querySelectorAll('input[type=radio][name=' + k + ']').forEach(function (x) { x.dataset.off = '1'; x.disabled = true; });
+      var h = document.createElement('input'); h.type = 'hidden'; h.name = k; box.appendChild(h); hidden[k] = h;
+    });
+    tgRow.querySelector('.pf-mat-static').hidden = true;
+    if (brandRow) brandRow.classList.add('pf-gone');
+    var keyOf = function (m) { return (m.standard ? '' : m.tg) + '|' + m.brand; };
+    var pick = items.find(function (m) { return keyOf(m) === cur; }) || items[0];
+    var pills = document.createElement('div'); pills.className = 'pf-pills'; pills.setAttribute('role', 'radiogroup');
+    pills.setAttribute('aria-label', 'Матеріал JLCPCB');
+    items.forEach(function (m, i) {
+      var l = document.createElement('label'); l.className = 'pf-pill';
+      var inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'pf-material'; inp.value = i; inp.checked = m === pick;
+      var sp = document.createElement('span'); sp.textContent = m.label + (m.standard ? ' · стандарт' : ''); sp.setAttribute('translate', 'no');
+      inp.addEventListener('change', function () { set(m); schedule(); });
+      l.appendChild(inp); l.appendChild(sp); pills.appendChild(l);
+    });
+    box.appendChild(pills);
+    function set(m) { hidden.tg.value = m.standard ? '' : m.tg; hidden.brand.value = m.brand; }
+    set(pick);
+    applyWhen();
+  }
+
+  // ── Стекап ─────────────────────────────────────────────────────────────
+  var stackBtn = $('pf-stack-btn');
+  if (stackBtn) stackBtn.addEventListener('click', function () {
+    var list = $('pf-stack-list'); note(list, '⏳ Завантажую стекапи JLCPCB…');
+    post(S.urls.stackups, {values: collect()}).then(function (r) {
+      list.textContent = '';
+      if (!r.ok) { note(list, r.error || 'Помилка'); return; }
+      if (!r.items.length) { note(list, 'JLCPCB не має стекапів для цих шарів, товщини й міді.'); return; }
+      var none = {code: '', name: 'Без вимог — стекап вибере JLCPCB', layers: []};
+      [none].concat(r.items).forEach(function (s) {
+        var l = document.createElement('label');
+        var inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'pf-stack'; inp.value = s.code;
+        inp.checked = s.code === val('impedanceTemplateCode', '');
+        var nm = document.createElement('span'); nm.className = 'pf-sname'; nm.textContent = s.name + (s.expedited ? ' ⚡' : '');
+        if (s.code) nm.setAttribute('translate', 'no');
+        l.appendChild(inp); l.appendChild(nm);
+        if (s.layers.length) {
+          var lam = document.createElement('div'); lam.className = 'pf-lam';
+          s.layers.forEach(function (x) { var d = document.createElement('div'); d.className = x.type; d.textContent = x.content || x.type; d.setAttribute('translate', 'no'); lam.appendChild(d); });
+          l.appendChild(lam);
+        }
+        inp.addEventListener('change', function () {
+          setVal('impedanceTemplateCode', s.code); text($('pf-stack-cur'), s.code ? s.name : ''); schedule();
+        });
+        list.appendChild(l);
       });
-      achieveContainer.appendChild(btn);
-    });
-    if (gAchieveList[0]) p.achieveDate = parseInt(gAchieveList[0].achieveDate);
-  } else {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'jq-sb-pill active';
-    btn.textContent = p.achieveDate + 'h (Standard)';
-    btn.dataset.val = p.achieveDate;
-    btn.dataset.fee = 0;
-    achieveContainer.appendChild(btn);
-  }
-
-  /* Shipping select */
-  const shipSel = document.getElementById('sb-ship-select');
-  shipSel.innerHTML = '';
-  if (gShipList.length) {
-    gShipList.forEach(s => {
-      const opt = document.createElement('option');
-      opt.value = s.shippingMethod || s.shipMethod || '';
-      const costStr = s.freightCost != null ? ` +$${parseFloat(s.freightCost).toFixed(2)}` : '';
-      const daysStr = s.deliveryDays ? ` (~${s.deliveryDays} days)` : '';
-      opt.textContent = (s.shippingMethod || s.shipMethod || 'Unknown') + costStr + daysStr;
-      opt.dataset.cost = parseFloat(s.freightCost) || 0;
-      shipSel.appendChild(opt);
-    });
-  } else {
-    shipSel.innerHTML = '<option value="">— select after analyzing —</option>';
-  }
-
-  updateTotal();
-
-  /* Show sidebar quote, address form */
-  document.getElementById('sb-before').style.display = 'none';
-  document.getElementById('sb-quote').style.display  = '';
-  document.getElementById('card-address').style.display = '';
-
-  /* Scroll to preview */
-  document.getElementById('card-preview').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function updateTotal() {
-  const shipSel  = document.getElementById('sb-ship-select');
-  const shipCost = parseFloat(shipSel.selectedOptions[0]?.dataset.cost || 0);
-  const achieveBtn = document.querySelector('#sb-achieve-pills .jq-sb-pill.active');
-  const dateFee  = parseFloat(achieveBtn?.dataset.fee || 0);
-  const total    = gBasePrice + shipCost + dateFee;
-  document.getElementById('sb-total-val').textContent =
-    isNaN(total) || total === 0 ? '—' : '$' + total.toFixed(2) + ' USD';
-}
-
-/* Reset to step 1 */
-window.resetToStep1 = function() {
-  document.getElementById('card-preview').style.display  = 'none';
-  document.getElementById('card-address').style.display  = 'none';
-  document.getElementById('sb-quote').style.display      = 'none';
-  document.getElementById('sb-before').style.display     = '';
-  document.getElementById('jq-analyze-btn').disabled     = false;
-  document.querySelector('.jq-card').scrollIntoView({ behavior: 'smooth' });
-};
-
-/* ── Place order ─────────────────────────────────────────────────────────── */
-document.getElementById('jq-order-btn').addEventListener('click', doCreate);
-
-async function doCreate() {
-  const btn = document.getElementById('jq-order-btn');
-
-  const fileKey = document.getElementById('jq-file-key').value.trim();
-  if (!fileKey) {
-    setStatus('order', '❌ fileKey missing — re-upload Gerber', 'err'); return;
-  }
-
-  const addr = {
-    firstName:          document.getElementById('addr-first').value.trim(),
-    lastName:           document.getElementById('addr-last').value.trim(),
-    companyName:        document.getElementById('addr-company').value.trim(),
-    streetAddress:      document.getElementById('addr-street').value.trim(),
-    city:               document.getElementById('addr-city').value.trim(),
-    country:            document.getElementById('addr-country').value.trim().toUpperCase(),
-    province:           document.getElementById('addr-province').value.trim(),
-    postalCode:         document.getElementById('addr-zip').value.trim(),
-    cellOrMobileNumber: document.getElementById('addr-phone').value.trim(),
-    addressLine2:       '',
-  };
-  if (!addr.firstName || !addr.lastName || !addr.streetAddress || !addr.city || !addr.country || !addr.postalCode) {
-    setStatus('order', '❌ Fill in required address fields', 'err');
-    const addrBody = document.getElementById('body-addr');
-    if (addrBody.classList.contains('collapsed')) toggleAddr();
-    document.getElementById('card-address').scrollIntoView({ behavior: 'smooth' });
-    return;
-  }
-
-  const shipSel     = document.getElementById('sb-ship-select');
-  const shipMethod  = shipSel.value;
-  const achieveBtn  = document.querySelector('#sb-achieve-pills .jq-sb-pill.active');
-  const achDate     = achieveBtn ? parseInt(achieveBtn.dataset.val) : null;
-
-  btn.disabled = true;
-  setStatus('order', '<span class="jq-spinner"></span> Placing order…', '');
-
-  let pcbParam = {};
-  try { pcbParam = JSON.parse(document.getElementById('jq-pcb-param-json').value || '{}'); }
-  catch(_) {}
-
-  try {
-    const resp = await fetch(CREATE_URL, {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
-      body: JSON.stringify({
-        file_key:         fileKey,
-        pcb_param:        pcbParam,
-        shipping_address: addr,
-        shipping_method:  shipMethod,
-        achieve_date:     achDate,
-        gerber_top:       gGerberTop,
-        gerber_bottom:    gGerberBottom,
-        auto_confirm:     p.autoConfirmProductionFile,
-      }),
-    });
-    const data = await resp.json();
-    if (data.ok) {
-      document.getElementById('sb-batch-num').textContent = 'Order: ' + data.batch_num;
-      document.getElementById('sb-order-link').href = data.order_url;
-      document.getElementById('sb-quote').style.display   = 'none';
-      document.getElementById('sb-success').style.display = '';
-      setStatus('order', '', '');
-    } else {
-      setStatus('order', '❌ ' + data.error, 'err');
-      btn.disabled = false;
-    }
-  } catch(e) {
-    setStatus('order', '❌ Connection error: ' + e.message, 'err');
-    btn.disabled = false;
-  }
-}
-
-/* ── Tooltip ─────────────────────────────────────────────────────────────── */
-const TIPS = {
-  base_material: {
-    img: 'https://static.jlcpcb.com/public/tools/quote/base-material.png',
-    text: 'PCBs can be manufactured from various base materials. FR-4 is the standard glass-fiber epoxy laminate for most applications. Aluminum is ideal for LED and heat-dissipation boards. Flex (Polyimide) enables bending. Rogers/PTFE are for high-frequency RF designs.',
-  },
-  layers: {
-    img: 'https://static.jlcpcb.com/public/tools/quote/layers.png',
-    text: 'Number of copper layers. 1 layer for simple single-sided boards. 2 layers are the most common for general designs. 4+ layers allow denser routing for complex circuits. Odd layer counts are automatically increased to the next even number.',
-  },
-  dimensions: {
-    img: null,
-    text: 'The dimension of the single PCB or PCB panel you upload. You can leave this as 100×100 — JLCPCB will automatically measure the actual dimensions from your Gerber files.',
-  },
-  pcb_qty: {
-    img: null,
-    text: 'Total quantity of single boards or panels to produce. Larger quantities significantly reduce the price per board. The minimum order is 5 boards.',
-  },
-  different_design: {
-    img: 'https://static.jlcpcb.com/public/tools/quote/different-design.png',
-    text: 'Number of different PCB designs in your Gerber files, separated by V-cuts, mouse bites, or milling slots. For a single design: select 1. If you have 2 or more designs panelized together, select the corresponding number.',
-  },
-  delivery_format: {
-    img: 'https://static.jlcpcb.com/public/tools/quote/delivery-format.png',
-    text: 'Single PCB: Individual boards with no panelization required. Panel by Customer: You designed the panel with V-cuts or tab-routing separating the boards. Panel by JLCPCB: We create the panel layout for you based on your files.',
-  },
-  thickness: {
-    img: null,
-    text: '1.6mm is the industry standard and most cost-effective thickness. Thinner boards (0.4–0.8mm) save weight but are more fragile. Thicker boards (2.0mm) provide extra rigidity. Note: thickness availability varies by layer count.',
-  },
-  pcb_color: {
-    img: 'https://static.jlcpcb.com/public/tools/quote/pcb-color.png',
-    text: 'Green PCBs have a 24-hour production guarantee and the lowest cost. Non-green colors (Red, Blue, Black, White, Yellow, Purple) may add 2+ production days and slight additional cost. White PCBs automatically use black silkscreen. Black PCBs may use white silkscreen.',
-  },
-  silkscreen: {
-    img: null,
-    text: 'Color of the silkscreen (component labels and markings). White is standard for all colors except white solder mask. When white solder mask is selected, the silkscreen is automatically changed to black. Black silkscreen is also available for dark-colored boards.',
-  },
-  surface_finish: {
-    img: 'https://static.jlcpcb.com/public/tools/quote/surface-finish.png',
-    text: 'HASL Lead-Free: RoHS compliant, most cost-effective, slightly uneven surface. HASL (with Lead): Better wettability for hand soldering. ENIG: Flat gold surface — ideal for fine-pitch SMD pads, gold fingers, and press-fit connectors. OSP: Organic coating, lowest cost for high-volume SMT assembly.',
-  },
-  copper_weight: {
-    img: null,
-    text: 'Outer layer copper thickness. 1 oz = 35μm (standard, handles up to ~2A per mm of trace width). 2 oz = 70μm for high-current power traces. Inner layers for multilayer boards default to 0.5 oz.',
-  },
-  inner_copper: {
-    img: null,
-    text: 'Inner layer copper thickness for multilayer PCBs (4 layers and above). 0.5 oz (17μm) is standard for signal routing layers. 1 oz (35μm) provides better current capacity on internal power and ground planes.',
-  },
-  via_covering: {
-    img: 'https://static.jlcpcb.com/public/tools/quote/via-covering.png',
-    text: 'Tented: Vias covered with solder mask (prevents solder bridging during SMT assembly — recommended for most designs). Untented: Open vias (useful for probing). Plugged: Vias filled with resin. Epoxy Filled & Capped: Filled with epoxy and plated over (IPC-4761 Type VII).',
-  },
-  flying_probe: {
-    img: null,
-    text: 'Flying Probe Fully Test: 100% electrical testing of all net connections using a flying probe machine. Detects open circuits and short circuits before shipping. Highly recommended for production orders. The cost is included in the base PCB price.',
-  },
-  gold_fingers: {
-    img: 'https://static.jlcpcb.com/public/tools/quote/gold-fingers.png',
-    text: 'Hard gold plated edge connector pads for insertion into PCIe, PCI, DDR, or similar slot connectors. Only available when ENIG surface finish is selected. The edge fingers receive additional hard gold plating. Adds cost and requires specific design rules for the connector area.',
-  },
-  board_tolerance: {
-    img: null,
-    text: 'Milling accuracy of the PCB outline. Regular ±0.2mm is standard and free — suitable for most applications. Precision ±0.1mm applies when exact board dimensions are critical (e.g., tight-fit enclosures or connector alignment). Additional cost applies for precision tolerance.',
-  },
-  impedance: {
-    img: 'https://static.jlcpcb.com/public/tools/quote/impedance.png',
-    text: 'Controlled impedance traces are required for RF, high-speed digital signals (USB 3.x, HDMI, DDR4, Ethernet). JLCPCB engineers will adjust your trace widths to achieve the target impedance (e.g. 50Ω single-ended, 100Ω differential). Requires an additional engineering review and adds cost and lead time.',
-  },
-  min_via: {
-    img: 'https://static.jlcpcb.com/public/tools/quote/min-via.png',
-    text: 'Minimum drill size for through-hole vias. Hole/Diameter: 0.3/0.4mm = standard (no extra charge). 0.25/0.35mm = extra charge applies. 0.2/0.3mm = higher cost. 0.15/0.25mm = premium cost. The diameter must be at least 0.1mm larger than the drill hole. Smaller vias allow higher PCB density.',
-  },
-  castellated: {
-    img: 'https://static.jlcpcb.com/public/tools/quote/castellated-holes.png',
-    text: 'Half-hole castellation on the PCB edge for soldering modules directly onto a carrier board (e.g. ESP32 modules, wireless modules). Minimum hole diameter: 0.6mm. Minimum hole center-to-edge distance: 0.35mm. Outer copper plating and solder mask opening required on the castellated edge.',
-  },
-  confirm_file: {
-    img: null,
-    text: 'Yes (Auto-confirm): Production starts immediately after JLCPCB\'s engineering DRC review passes — no manual approval needed. No (Manual Review): You receive the production Gerber file for approval before manufacturing begins. This adds 1–2 business days but lets you verify the production file.',
-  },
-  pcb_remark: {
-    img: null,
-    text: 'Special manufacturing notes or requirements not covered by the standard options. Examples: "Add customer order number on silkscreen", "Use specific stackup", "Chamfer edge connectors at 45°". JLCPCB engineers will review and contact you if clarification is needed.',
-  },
-};
-
-(function initTooltips() {
-  const tipFloat = document.getElementById('tip-float');
-  const tipText  = tipFloat.querySelector('.tip-text');
-  let tipImg = null;
-
-  document.querySelectorAll('.tip-icon').forEach(icon => {
-    icon.addEventListener('mouseenter', () => {
-      const key = icon.dataset.tip;
-      const def = TIPS[key];
-      if (!def) return;
-
-      // Image
-      if (tipImg) { tipImg.remove(); tipImg = null; }
-      if (def.img) {
-        tipImg = document.createElement('img');
-        tipImg.src = def.img;
-        tipImg.onerror = () => { if (tipImg) { tipImg.remove(); tipImg = null; } };
-        tipFloat.insertBefore(tipImg, tipText);
-      }
-      tipText.textContent = def.text;
-      tipFloat.style.display = 'block';
-
-      // Position after it's visible so offsetWidth/Height are available
-      requestAnimationFrame(() => {
-        const r  = icon.getBoundingClientRect();
-        const tw = Math.min(tipFloat.offsetWidth || 280, 280);
-        const th = tipFloat.offsetHeight;
-        let left = r.right + 10;
-        let top  = r.top - 4;
-        if (left + tw > window.innerWidth - 8)  left = r.left - tw - 10;
-        if (top + th  > window.innerHeight - 8) top  = window.innerHeight - th - 8;
-        tipFloat.style.left = Math.max(8, left) + 'px';
-        tipFloat.style.top  = Math.max(8, top)  + 'px';
-      });
-    });
-    icon.addEventListener('mouseleave', () => { tipFloat.style.display = 'none'; });
+    }).catch(function () { note(list, 'Немає зв’язку з Minerva.'); });
   });
-})();
 
-/* ── Helpers ─────────────────────────────────────────────────────────────── */
-function setStatus(which, html, cls) {
-  const el = document.getElementById('jq-' + which + '-status');
-  if (!el) return;
-  el.innerHTML = html;
-  el.className = 'jq-status' + (cls ? ' ' + cls : '');
-}
+  // ── 2–3. Ціна ──────────────────────────────────────────────────────────
+  function schedule(ms) {
+    if (!S.draft || ordered) return;
+    clearTimeout(timer);
+    timer = setTimeout(calc, ms == null ? 800 : ms);
+  }
+  function calc() {
+    if (!S.draft) return;
+    if (busy) { again = true; return; }
+    busy = true; again = false;
+    $('pf-order-btn').disabled = true;
+    text($('pf-busy'), '⏳ JLCPCB рахує ціну…'); text($('pf-err'), '');
+    var b = document.querySelector('#pf-builds input:checked'), s = document.querySelector('#pf-ships input:checked');
+    post(url('quote', S.draft), {values: collect(), country: $('pf-country').value.trim().toUpperCase(),
+      post_code: $('pf-post').value.trim(), achieve_date: b ? b.value : S.achieve_date,
+      shipping_method: s ? s.value : S.shipping_method}).then(function (r) {
+      busy = false;
+      if (!r.ok) { text($('pf-busy'), ''); text($('pf-err'), r.error || 'Помилка'); if (again) calc(); return; }
+      S.achieve_date = r.achieve_date; S.shipping_method = r.shipping_method;
+      render(r.quote || {});
+      showPreviews(r.previews);
+      text($('pf-busy'), '✓ Ціна JLCPCB о ' + new Date().toTimeString().slice(0, 5));
+      if (again) calc();
+    }).catch(function () { busy = false; text($('pf-busy'), ''); text($('pf-err'), 'Немає зв’язку з Minerva.'); });
+  }
+  function row(tbl, a, b) {
+    var tr = tbl.insertRow(); var x = tr.insertCell(); x.textContent = a; var y = tr.insertCell(); y.textContent = b;
+  }
+  function opt(box, name, value, checked, left, right, keep) {
+    var l = document.createElement('label');
+    var inp = document.createElement('input'); inp.type = 'radio'; inp.name = name; inp.value = value; inp.checked = checked;
+    var a = document.createElement('span'); a.appendChild(inp);
+    var t = document.createElement('span'); t.textContent = left; if (keep) t.setAttribute('translate', 'no'); a.appendChild(t);
+    var b = document.createElement('span'); b.className = 'r'; b.textContent = right;
+    l.appendChild(a); l.appendChild(b); box.appendChild(l);
+    inp.addEventListener('change', function () { if (name === 'pf-build') schedule(0); else totals(); });
+    return inp;
+  }
+  function render(q) {
+    quote = q;
+    var t = $('pf-costs'); t.textContent = '';
+    (q.costs || []).forEach(function (c) { row(t, c.label, money(c.amount)); });
+    var f = $('pf-svc-fees'); f.textContent = '';
+    (q.service_fees || []).forEach(function (s) {
+      var d = document.createElement('div'); d.textContent = '+ ' + s.name + (s.option ? ': ' + s.option : '') + ' — ' + money(s.fee); f.appendChild(d);
+    });
+    text($('pf-price'), money(q.pcb));
+    var bb = $('pf-builds'); bb.textContent = '';
+    (q.builds || []).forEach(function (x) {
+      opt(bb, 'pf-build', x.hours, String(x.hours) === String(S.achieve_date), ' ' + (x.name || x.hours + ' год.'),
+        parseFloat(x.price) ? '+' + money(x.price) : 'без доплати');
+    });
+    if (!(q.builds || []).length) note(bb, 'JLCPCB не віддав строки.');
+    var sb = $('pf-ships'); sb.textContent = '';
+    (q.ships || []).forEach(function (x) {
+      opt(sb, 'pf-ship', x.method, x.method === S.shipping_method, ' ' + (x.name || x.method) + (x.days ? ' · ' + x.days + ' дн.' : ''),
+        money(x.price), true);
+    });
+    if (!(q.ships || []).length) note(sb, 'Немає доставки в цю країну — перевірте країну й індекс.');
+    var w = parseFloat(q.weight);
+    text($('pf-weight'), w ? '⚖ Вага ≈ ' + (w >= 1000 ? (w / 1000).toFixed(2) + ' кг' : Math.round(w) + ' г') : '');   // JLCPCB — у грамах
+    renderServices(q.services || []);
+    totals();
+  }
+  function totals() {
+    if (!quote) return;
+    var s = document.querySelector('#pf-ships input:checked');
+    var ship = s ? (quote.ships || []).find(function (x) { return x.method === s.value; }) : null;
+    var sum = (parseFloat(quote.pcb) || 0) + (ship ? parseFloat(ship.price) || 0 : 0);
+    text($('pf-total'), quote.pcb ? '$' + sum.toFixed(2) : '—');
+    $('pf-order-btn').disabled = ordered || busy || !(quote.pcb && s);
+    if (s) S.shipping_method = s.value;
+  }
 
-function getCsrf() {
-  const m = document.cookie.match('(^|;) ?csrftoken=([^;]*)');
-  return m ? m[2] : '';
-}
+  // Опції JLCPCB: у рядках таблиці — лише варіанти, які JLCPCB пропонує; решта — окремий розділ
+  function renderServices(list) {
+    var byCode = {};
+    list.forEach(function (s) { byCode[s.code] = s; });
+    form.querySelectorAll('.pf-row[data-service]').forEach(function (rowEl) {
+      if (rowEl.dataset.key === 'tg' || rowEl.dataset.key === 'brand') return;
+      var s = byCode[rowEl.dataset.service], group = rowEl.querySelector('.pf-pills');
+      // варіанти JLCPCB, яких немає в таблиці Minerva, — окремими кнопками (текстом JLCPCB); старі прибираються
+      rowEl.querySelectorAll('.pf-extra').forEach(function (l) { if (!l.querySelector('input').checked) l.remove(); });
+      var radios = rowEl.querySelectorAll('input[type=radio]');
+      var offered = s ? s.options.map(function (o) { return o.value; }) : [];
+      var ours = [].map.call(radios, function (r) { return r.value; });
+      var known = ours.some(function (v) { return offered.indexOf(v) >= 0; });
+      radios.forEach(function (r) {
+        var na = known && offered.indexOf(r.value) < 0 && !r.checked;
+        r.dataset.na = na ? '1' : '';
+        r.parentNode.title = na ? 'JLCPCB не пропонує цей варіант для цих параметрів' : '';
+      });
+      if (!known || !group) return;
+      s.options.forEach(function (o) {
+        if (ours.indexOf(o.value) >= 0) return;
+        var l = document.createElement('label'); l.className = 'pf-pill pf-extra';
+        var inp = document.createElement('input'); inp.type = 'radio'; inp.name = rowEl.dataset.key; inp.value = o.value;
+        var sp = document.createElement('span'); sp.textContent = o.value; sp.setAttribute('translate', 'no');
+        l.appendChild(inp); l.appendChild(sp); group.appendChild(l);
+      });
+    });
+    var known = {};
+    form.querySelectorAll('.pf-row[data-service]').forEach(function (r) { known[r.dataset.service] = 1; });
+    var box = $('pf-svc'); box.textContent = '';
+    var extra = list.filter(function (s) { return !known[s.code] && s.code !== 'BVH' && s.options.length; });
+    $('pf-g-jlc').hidden = !extra.length; $('pf-nav-jlc').hidden = !extra.length;
+    extra.forEach(function (s) {
+      var def = (s.options.find(function (o) { return o.default; }) || s.options[0]).value;
+      var have = services[s.code] && s.options.some(function (o) { return o.value === services[s.code].value; });
+      services[s.code] = {value: have ? services[s.code].value : def, default: def, show: s.show};
+      var r = document.createElement('div'); r.className = 'pf-row';
+      var lab = document.createElement('div'); lab.className = 'pf-lab'; lab.textContent = s.name;
+      var pills = document.createElement('div'); pills.className = 'pf-pills'; pills.setAttribute('role', 'radiogroup');
+      pills.setAttribute('aria-label', s.name);
+      s.options.forEach(function (o) {
+        var l = document.createElement('label'); l.className = 'pf-pill';
+        var inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'svc-' + s.code; inp.value = o.value;
+        inp.checked = services[s.code].value === o.value;
+        var sp = document.createElement('span'); sp.textContent = o.value + (o.default ? ' ✓' : ''); sp.setAttribute('translate', 'no');
+        inp.addEventListener('change', function () { services[s.code].value = o.value; schedule(); });
+        l.appendChild(inp); l.appendChild(sp); pills.appendChild(l);
+      });
+      var wrap = document.createElement('div'); wrap.appendChild(pills);
+      r.appendChild(lab); r.appendChild(wrap); box.appendChild(r);
+    });
+    applyWhen();
+  }
 
+  // ── зміни → перерахунок ────────────────────────────────────────────────
+  var CATALOG = ['layer', 'thickness', 'copperWeight', 'innerCopper', 'plateType', 'surfaceFinish', 'castellatedHoles'];
+  form.addEventListener('change', function (e) {
+    var n = e.target.name || '';
+    if (n.indexOf('svc-') === 0 || n === 'pf-material' || n === 'pf-stack') return;
+    applyWhen();
+    if (CATALOG.indexOf(n) >= 0) loadMaterials();
+    schedule();
+  });
+  form.addEventListener('input', function (e) { if (e.target.matches('input[type=text],input[type=number],textarea')) schedule(1200); });
+  $('pf-country').addEventListener('change', function () { schedule(0); });
+  $('pf-post').addEventListener('change', function () { schedule(0); });
+  $('pf-calc').addEventListener('click', function () { if (!S.draft) { text($('pf-err'), 'Спершу додайте файл Gerber.'); return; } calc(); });
+
+  // ── 4. Замовлення ──────────────────────────────────────────────────────
+  var dlg = $('pf-dlg');
+  $('pf-order-btn').addEventListener('click', function () {
+    document.querySelectorAll('[data-addr]').forEach(function (i) { if (!i.value) i.value = S.address[i.dataset.addr] || ''; });
+    var cc = $('pf-a-country'); if (cc && $('pf-country').value) cc.value = $('pf-country').value.trim().toUpperCase();
+    var pc = $('pf-a-postalCode'); if (pc && $('pf-post').value && !pc.value) pc.value = $('pf-post').value.trim();
+    if (!$('pf-vat').value) $('pf-vat').value = S.vat || '';
+    var s = document.querySelector('#pf-ships input:checked'), b = document.querySelector('#pf-builds input:checked');
+    var ship = s && quote ? (quote.ships || []).find(function (x) { return x.method === s.value; }) : null;
+    var build = b && quote ? (quote.builds || []).find(function (x) { return String(x.hours) === b.value; }) : null;
+    text($('pf-dlg-sum'), [$('pf-file-name').textContent, val('qty', '') + ' pcs',
+      build ? build.name : '', ship ? (ship.name || ship.method) + ' ' + money(ship.price) : '',
+      'Σ ' + $('pf-total').textContent].filter(Boolean).join(' · '));
+    text($('pf-dlg-err'), ''); text($('pf-dlg-ok'), '');
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  });
+  $('pf-dlg-close').addEventListener('click', function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
+  $('pf-place').addEventListener('click', function () {
+    var btn = this;
+    if (!$('pf-confirm').checked) { text($('pf-dlg-err'), 'Поставте галочку підтвердження.'); return; }
+    var addr = {}; document.querySelectorAll('[data-addr]').forEach(function (i) { addr[i.dataset.addr] = i.value.trim(); });
+    var s = document.querySelector('#pf-ships input:checked'), b = document.querySelector('#pf-builds input:checked');
+    btn.disabled = true; text($('pf-dlg-err'), ''); text($('pf-dlg-ok'), '⏳ Надсилаю в JLCPCB…');
+    post(url('create', S.draft), {values: collect(), address: addr, shipping_method: s ? s.value : '',
+      achieve_date: b ? b.value : S.achieve_date, vat: $('pf-vat').value.trim(), confirm: true}).then(function (r) {
+      if (!r.ok) { btn.disabled = false; text($('pf-dlg-ok'), ''); text($('pf-dlg-err'), r.error || 'Помилка'); return; }
+      ordered = true; $('pf-order-btn').disabled = true;
+      var ok = $('pf-dlg-ok'); ok.textContent = r.message + ' ';
+      var a = document.createElement('a'); a.href = r.order_url; a.textContent = 'Відкрити замовлення в Minerva →'; ok.appendChild(a);
+      ok.appendChild(document.createTextNode(' · '));
+      var p = document.createElement('a'); p.href = r.pay_url; p.target = '_blank'; p.rel = 'noopener'; p.textContent = 'Оплатити на JLCPCB ↗'; ok.appendChild(p);
+    }).catch(function () {
+      text($('pf-dlg-ok'), '');
+      text($('pf-dlg-err'), 'Немає відповіді — невідомо, чи замовлення створено. Перевірте My Orders на jlcpcb.com.');
+    });
+  });
+
+  // ── старт ──────────────────────────────────────────────────────────────
+  applyWhen();
+  if (S.draft) { showGerber(S.name, S.previews, S.notes, S.audit_error); loadMaterials(); schedule(0); }
+  var links = document.querySelectorAll('.pf-nav a');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); });
+      });
+    }, {rootMargin: '-35% 0px -60% 0px'});
+    document.querySelectorAll('.pf-card[id], .pf-side').forEach(function (c) { io.observe(c); });
+  }
 })();
 </script>
 {% endblock %}

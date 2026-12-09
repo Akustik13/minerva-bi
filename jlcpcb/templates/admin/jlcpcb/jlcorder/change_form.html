@@ -274,16 +274,16 @@
   </div>
 </div>
 
-{# ── Gerber PCB preview ── #}
-{% if gerber_top or gerber_bottom %}
+{# ── Картинки плати: копія в MEDIA (services/previews.py); старі замовлення — посилання JLCPCB ── #}
+{% if gerber_top or gerber_bottom or can_get_previews %}
 <div class="jlc-detail-panel module" style="margin-bottom:16px">
-  <div class="module-title">🖼 PCB Preview</div>
-  <div style="display:flex;gap:16px;padding:14px 16px;flex-wrap:wrap">
+  <div class="module-title">🖼 Картинки плати</div>
+  <div style="display:flex;gap:16px;padding:14px 16px;flex-wrap:wrap;align-items:flex-start">
     {% if gerber_top %}
     <div style="text-align:center">
       <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;
-                  color:var(--body-quiet-color,#888);margin-bottom:6px">Top Layer</div>
-      <img src="{{ gerber_top }}" alt="Gerber Top"
+                  color:var(--body-quiet-color,#888);margin-bottom:6px">Верх</div>
+      <img src="{{ gerber_top }}" alt="Плата зверху"
            style="max-width:220px;max-height:220px;border-radius:6px;
                   border:1px solid var(--border-color,#ccc);background:#0a1420;
                   display:block"
@@ -293,14 +293,26 @@
     {% if gerber_bottom %}
     <div style="text-align:center">
       <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;
-                  color:var(--body-quiet-color,#888);margin-bottom:6px">Bottom Layer</div>
-      <img src="{{ gerber_bottom }}" alt="Gerber Bottom"
+                  color:var(--body-quiet-color,#888);margin-bottom:6px">Низ</div>
+      <img src="{{ gerber_bottom }}" alt="Плата знизу"
            style="max-width:220px;max-height:220px;border-radius:6px;
                   border:1px solid var(--border-color,#ccc);background:#0a1420;
                   display:block"
            onerror="this.parentElement.style.display='none'">
     </div>
     {% endif %}
+    <div style="font-size:12.5px;line-height:1.6;max-width:420px">
+      {% if not gerber_top and not gerber_bottom %}<div>Картинок цієї плати в Minerva ще немає.</div>
+      {% elif gerber_remote %}<div>Картинки — за посиланнями JLCPCB, вони діють недовго.</div>{% endif %}
+      {% if gerber_viewer %}<div><a href="{{ gerber_viewer }}" target="_blank" rel="noopener">🔍 Переглядач Gerber JLCPCB ↗</a></div>{% endif %}
+      {% if can_get_previews %}
+      <form method="post" action="{{ previews_url }}" style="margin-top:6px">{% csrf_token %}
+        <button type="submit" class="button">🖼 {% if gerber_top and not gerber_remote %}Оновити{% else %}Отримати{% endif %} картинки плати</button>
+        <div style="color:var(--body-quiet-color,#888);margin-top:4px">Minerva візьме Gerber цього замовлення в JLCPCB,
+          JLCPCB перевірить його й намалює плату — копія лишиться в Minerva.</div>
+      </form>
+      {% endif %}
+    </div>
   </div>
 </div>
 {% endif %}

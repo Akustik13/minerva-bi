@@ -1,0 +1,628 @@
+"""🟩 Нове замовлення плати (admin_gerber.py), 🔁 повторне замовлення й ✖ скасування (services/reorder.py),
+🖼 картинки плати (services/previews.py), трек-номер V2 (services/tracking.py), параметри й ціна (pcb_options.py,
+calc.py), коди помилок (jlc_errors.py), 🧪 перевірка замовлення плати (selftest.py). JLCPCB — фейк, без мережі."""
+import base64
+import io
+import json
+import os
+import zipfile
+from datetime import timedelta
+from unittest import mock
+
+from django.contrib.auth.models import User
+from django.test import SimpleTestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from jlcpcb.models import JLCConfig, JLCDraft, JLCOrder
+from jlcpcb.services import calc, jlc_errors, pcb_options, previews, reorder, selftest, tracking, wizard
+from jlcpcb.services.api import JLCAPIError, fetch_order_raw, merge_raw
+from jlcpcb.tests_wizard import Base, FakeJLC, gerber
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
+PNG_URI = "data:image/png;base64," + base64.b64encode(PNG).decode()
+ADDRESS = {"firstName": "Slava", "lastName": "P", "streetAddress": "Str. 1", "city": "Berlin",
+           "province": "Berlin", "postalCode": "10115", "country": "DE", "cellOrMobileNumber": "+49 1"}
+
+
+def gerber_zip() -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("board.GTL", "G04 top*")
+    return buf.getvalue()
+
+
+def calc_answer(checked=True) -> dict:
+    """Відповідь calculate з назвами полів за документацією JLCPCB (checked — JLCPCB позначив строк, з яким рахував)."""
+    answer = {
+        "priceWithoutFreight": "12.40", "orderTotalWeight": 210,
+        "pcbCostInfo": {"stencilFee": "5.00", "projectFee": "2.00", "mysteryFee": "1.10", "weight": 200,
+                        "chargeWeight": 250, "totalFee": "8.10", "testsFee": "0"},
+        "shipList": [{"options": "DHL_EXPRESS", "showOptions": "DHL Express", "cost": "18.95", "day": "3-5",
+                      "tariffMoney": "0"},
+                     {"options": "GLOBAL_STANDARD", "showOptions": "Global Standard", "cost": "6.10", "day": "10-15"}],
+        "achieveDateList": [{"achieveName": "24 hours", "achieveDate": 24, "achievePrice": "8"},
+                            {"achieveName": "2 days", "achieveDate": 48, "achievePrice": "0",
+                             "achieveChecked": "checked"}],
+        "serviceConfigInfoList": [
+            {"serviceConfigCode": "MVHC", "serviceConfigShow": "Min via hole size/diameter",
+             "configOptionInfoList": [{"configOptionShow": "0.3mm/(0.4/0.45mm)", "defaultOption": True},
+                                      {"configOptionShow": "0.25mm/(0.35/0.4mm)"}]},
+            {"serviceConfigCode": "XYZ", "serviceConfigShow": "Something new",
+             "configOptionInfoList": [{"configOptionShow": "No", "defaultOption": True},
+                                      {"configOptionShow": "Yes"}]},
+            {"serviceConfigCode": "EMPTY", "configOptionInfoList": []}],
+        "serviceConfigFeeInfo": [{"serviceConfigCode": "XYZ", "serviceConfigShow": "Something new",
+                                  "serviceFee": "3.5", "configOptionShow": "Yes"},
+                                 {"serviceConfigCode": "MVHC", "serviceFee": "0"}],
+        "gerberTop": PNG_URI, "gerberBottom": "",
+    }
+    if not checked:
+        answer["achieveDateList"][1].pop("achieveChecked")
+    return answer
+
+
+class RichJLC(FakeJLC):
+    """+ перевірка Gerber з картинками, ціна з документованими полями, матеріали, стекапи, V2, повтор, скасування."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.status, self.express, self.v2_fail, self.busy, self.checked = 3, "", False, 0, True
+        self.quotes, self.repeats, self.cancels, self.downloads = [], [], [], []
+
+    def upload_gerber_bytes(self, data, name):
+        self.uploads += 1
+        return f"fk-{self.uploads}"
+
+    def get_pcb_audit(self, key):
+        if self.busy:
+            self.busy -= 1
+            raise JLCAPIError("API error 2501: audit is running", code=2501)
+        return {"stencilLayer": 4, "setWidth": 50.5, "setLength": 40, "url": "https://jlcpcb.com/viewer?id=1",
+                "gerberTop": PNG_URI, "gerberBottom": PNG_URI,
+                "technologyDiscernRecordResult": {"red": [], "yellow": ["Min trace 0.09 mm"], "green": []}}
+
+    def calculate_quote(self, file_key, pcb_param, achieve_date=None, country=None, post_code=None, **kw):
+        self.quotes.append({"pcb": pcb_param, "achieve": achieve_date, "country": country})
+        return calc_answer(self.checked)
+
+    def get_plate_brands(self, **kw):
+        return [{"orderPlateBrand": "Shengyi", "orderPlateBrandModel": "S1000H", "tagValue": "FR-4 TG155"},
+                {"orderPlateBrand": "NO", "orderPlateBrandModel": "", "tagValue": "FR4-Standard TG 135-140"},
+                {"orderPlateBrand": "NO", "orderPlateBrandModel": "", "tagValue": "FR4-Standard TG 135-140"},
+                {"orderPlateBrand": "NO", "orderPlateBrandModel": "", "tagValue": "FR-4 TG170"}]
+
+    def get_impedance_templates(self, **kw):
+        return [{"impedanceTemplateCode": "JLC04161H-7628", "templateName": "JLC04161H-7628",
+                 "iaminationList": [{"iaminationType": 1, "content": "L1 0.035mm"},
+                                    {"iaminationType": 2, "content": "7628 0.2104mm"},
+                                    {"iaminationType": 3, "content": "Core 1.065mm"}]},
+                {"impedanceTemplateCode": "OFF", "enableFlag": False}]
+
+    def get_pcb_order_v2(self, batch):
+        if self.v2_fail:
+            raise JLCAPIError("API error 1007: no permission", code=1007)
+        return {"expressNo": self.express, "shippingMethod": "DHL_EXPRESS",
+                "orderAddress": {"city": "Berlin", "province": "Berlin", "firstName": "Slava"},
+                "pcbOrderInfoDataList": [{
+                    "orderAccessId": "acc-1", "orderCode": "Y3423", "batchNum": batch, "stencilLayer": 4,
+                    "stencilPly": 1.6, "stencilWidth": 50.5, "stencilLength": 40, "stencilCounts": 5,
+                    "adornColor": "Red", "adornPut": "ENIG-RoHS", "goldThickness": 1, "cuprumThickness": 1,
+                    "insideCuprumThickness": 0.5, "gerberName": "LNA_4L", "gerberFileUrl": "/file/gerber/LNA_4L",
+                    "orderStatus": self.status,
+                    "serviceConfigVos": [{"serviceConfigCode": "FT155", "configOptionShow": "FR-4 TG170"}]}]}
+
+    def download_file(self, url, timeout=60):
+        self.downloads.append(url)
+        return gerber_zip(), "application/zip", "LNA_4L.zip"
+
+    def repeat_order(self, batch_num, items, shipping_address, shipping_method, tax_vat_number="",
+                     billing_address=None):
+        self.repeats.append({"batch": batch_num, "items": items, "addr": shipping_address,
+                             "ship": shipping_method, "vat": tax_vat_number})
+        return {"newBatchNum": "W2026120900000099", "successCount": len(items), "failCount": 0,
+                "resultList": [{"originalOrderAccessId": i["orderAccessId"], "successFlag": True} for i in items]}
+
+    def cancel_order(self, batch_num, access_ids):
+        self.cancels.append((batch_num, list(access_ids)))
+        return True
+
+
+class RichBase(Base):
+    def setUp(self):
+        super().setUp()
+        from core.shared_cache import cache
+        cache.clear()
+        self.jlc = RichJLC()
+        old = wizard.AUDIT_WAITS
+        wizard.AUDIT_WAITS = (0, 0)
+        self.addCleanup(setattr, wizard, "AUDIT_WAITS", old)
+
+    def viewer(self):
+        u = User.objects.create_user("vera", "v@x.y", "p", is_staff=True)
+        u.profile.role = "readonly"
+        u.profile.allowed_modules = ["jlcpcb"]
+        u.profile.save()
+        return u
+
+    def order(self, batch="W2026120900000077", **kw):
+        return JLCOrder.objects.create(jlc_order_id=batch, jlc_order_number=batch, quantity=5,
+                                       order_type=kw.pop("order_type", JLCOrder.OrderType.PCB),
+                                       local_status=kw.pop("local_status", JLCOrder.LocalStatus.REVIEWED),
+                                       description="LNA_4L", **kw)
+
+
+# ── Параметри плати й ціна ───────────────────────────────────────────────────
+
+class OptionsTests(SimpleTestCase):
+    def test_free_material_and_jlcpcb_option_texts_are_kept(self):
+        v, errors = pcb_options.parse({"tg": "  FR-4   TG170 ", "brand": "Shengyi", "mvhc": "0.1mm/(0.2/0.25mm)",
+                                       "pcbColor": 9})
+        self.assertEqual((v["tg"], v["brand"], v["mvhc"]), ("FR-4 TG170", "Shengyi", "0.1mm/(0.2/0.25mm)"))
+        self.assertEqual(v["pcbColor"], 0, "невідомий колір — за замовчуванням")
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Колір маски", errors[0])
+
+    def test_standard_material_and_no_brand_are_not_sent(self):
+        p, errors = pcb_options.clean({"tg": "FR4-Standard TG 135-140", "brand": "NO"})
+        self.assertEqual(errors, [])
+        codes = [s["serviceConfigCode"] for s in p["serviceConfigVos"]]
+        self.assertNotIn("FT155", codes)
+        self.assertNotIn("OR_BR", codes)
+        p, _ = pcb_options.clean({"tg": "FR-4 TG170", "brand": "Shengyi"})
+        vos = {s["serviceConfigCode"]: s["configOptionShow"] for s in p["serviceConfigVos"]}
+        self.assertEqual((vos["FT155"], vos["OR_BR"]), ("FR-4 TG170", "Shengyi"))
+
+    def test_dynamic_options_only_changed_and_not_site_only(self):
+        p, _ = pcb_options.clean({"services": json.dumps({
+            "XYZ": {"value": "Yes", "default": "No", "show": "Something new"},
+            "ABC": {"value": "No", "default": "No"},
+            "BVH": {"value": "Yes", "default": "No"}})})
+        codes = [s["serviceConfigCode"] for s in p["serviceConfigVos"]]
+        self.assertEqual(codes, ["XYZ"])
+        self.assertEqual(p["serviceConfigVos"][0]["serviceConfigShow"], "Something new")
+
+    def test_rules_like_jlcpcb(self):
+        _, errors = pcb_options.clean({"thickness": 0.4, "surfaceFinish": pcb_options.HASL_FREE})
+        self.assertIn("Товщина 0,4 мм — лише з покриттям ENIG.", errors)
+        _, errors = pcb_options.clean({"thickness": 0.4, "surfaceFinish": pcb_options.ENIG})
+        self.assertEqual(errors, [])
+        _, errors = pcb_options.clean({"qty": 7})
+        self.assertTrue(any("Кількість — лише зі списку JLCPCB" in e for e in errors))
+        _, errors = pcb_options.clean({"layer": 4, "impedance": pcb_options.BY_KEY["impedance"]["choices"][1][0]})
+        self.assertIn("Контроль імпедансу — спершу виберіть стекап.", errors)
+        p, errors = pcb_options.clean({"layer": 4, "impedanceTemplateCode": "JLC04161H-7628",
+                                       "impedance": pcb_options.BY_KEY["impedance"]["choices"][1][0]})
+        self.assertEqual(errors, [])
+        self.assertEqual((p["impedanceFlag"], p["impedanceTemplateCode"]), ("yes", "JLC04161H-7628"))
+        self.assertEqual(pcb_options.qty_at_least(7), 10)
+
+    def test_shown_follows_layers(self):
+        o = pcb_options.BY_KEY["impedance"]
+        self.assertFalse(pcb_options.shown(o, {"layer": 2}))
+        self.assertTrue(pcb_options.shown(o, {"layer": 4}))
+        p, _ = pcb_options.clean({"layer": 2, "mvhc": "0.2mm/(0.3/0.35mm)"})
+        self.assertNotIn("MVHC", [s["serviceConfigCode"] for s in p["serviceConfigVos"]],
+                         "опція лише для багатошарових — для 2 шарів не надсилається")
+
+    def test_audit_and_notes(self):
+        self.assertEqual(pcb_options.from_audit({"stencilLayer": 3, "setWidth": "50.5", "setLength": 40}),
+                         {"layer": 4, "width": 50.5, "length": 40.0})
+        self.assertEqual(pcb_options.from_audit({"data": {"layer": 2, "width": 1000}}), {"layer": 2})
+        notes = pcb_options.audit_notes({"technologyDiscernRecordResult": {"red": ["x" * 400], "blue": "bad",
+                                                                           "green": []}})
+        self.assertEqual(list(notes), ["red"])
+        self.assertEqual(len(notes["red"][0]), 300)
+
+    def test_order_parameters_from_v2(self):
+        v2 = RichJLC().get_pcb_order_v2("W1")
+        values = pcb_options.from_order({"v2": v2})
+        self.assertEqual((values["layer"], values["pcbColor"], values["surfaceFinish"], values["tg"], values["qty"]),
+                         (4, 1, pcb_options.ENIG, "FR-4 TG170", 5))
+        self.assertIn("4 шари", pcb_options.describe(values))
+
+    def test_retry_without_default_field(self):
+        self.assertEqual(pcb_options.without_default({"goldFinger": 0, "layer": 2}, 2108), {"layer": 2})
+        self.assertIsNone(pcb_options.without_default({"goldFinger": 1, "layer": 2}, 2108))
+        self.assertIsNone(pcb_options.without_default({"layer": 2}, 9999))
+
+
+class CalcTests(SimpleTestCase):
+    def test_documented_fields(self):
+        c = calc.parse(calc_answer())
+        self.assertEqual((c["price"], c["weight"], c["charge_weight"], c["total_fee"]), ("12.40", 210, 250, "8.10"))
+        self.assertEqual([s["method"] for s in c["ships"]], ["DHL_EXPRESS", "GLOBAL_STANDARD"])
+        self.assertEqual((c["ships"][0]["name"], c["ships"][0]["price"], c["ships"][0]["days"]),
+                         ("DHL Express", "18.95", "3-5"))
+        self.assertEqual([(b["hours"], b["checked"]) for b in c["builds"]], [(24, False), (48, True)])
+        keys = [r["key"] for r in c["costs"]]
+        self.assertEqual(keys[0], "stencilFee")
+        self.assertNotIn("weight", keys)
+        self.assertNotIn("testsFee", keys, "нульові статті не показуються")
+        self.assertIn("Інше (mysteryFee)", [r["label"] for r in c["costs"]])
+        self.assertEqual([s["code"] for s in c["services"]], ["MVHC", "XYZ"])
+        self.assertEqual(c["service_fees"], [{"code": "XYZ", "name": "Something new", "option": "Yes",
+                                              "fee": "3.50"}])
+        self.assertEqual((c["top"], c["bottom"]), (PNG_URI, ""))
+
+    def test_old_field_names_still_read(self):
+        c = calc.parse({"shipList": [{"shippingMethod": "DHL", "shippingMethodName": "DHL Express",
+                                      "freightCost": "18.95", "deliveryDays": "3-5"}, {"cost": "1"}],
+                        "achieveDateList": [{"achieveDate": "x"}, {"achieveDate": 72, "fee": "2"}]})
+        self.assertEqual([(s["method"], s["price"], s["days"]) for s in c["ships"]], [("DHL", "18.95", "3-5")])
+        self.assertEqual([(b["hours"], b["price"]) for b in c["builds"]], [(72, "2.00")])
+        self.assertEqual(calc.parse(None)["ships"], [])
+
+
+class ErrorTextTests(SimpleTestCase):
+    def test_code_from_client_error_and_plain_text(self):
+        self.assertEqual(jlc_errors.code_of(JLCAPIError("API error 2001: bad file", code=2001)), 2001)
+        self.assertEqual(jlc_errors.code_of(JLCAPIError("API error 2006: empty")), 2006)
+        self.assertEqual(jlc_errors.code_of("2501 auditing"), 2501)
+        self.assertIsNone(jlc_errors.code_of("Order W2026120900000077 failed with 2001 boards"),
+                          "число в середині тексту — не код")
+        self.assertIsNone(jlc_errors.code_of("no code"))
+
+    def test_text_explains_known_and_keeps_unknown(self):
+        t = jlc_errors.text(JLCAPIError("API error 2001: bad file", code=2001))
+        self.assertTrue(t.startswith(jlc_errors.ERRORS[2001]))
+        self.assertIn("(JLCPCB 2001: bad file)", t)
+        self.assertEqual(jlc_errors.text(JLCAPIError("API error 77777: strange")), "JLCPCB: strange")
+
+
+# ── Трек-номер і дані замовлення ─────────────────────────────────────────────
+
+class TrackingTests(RichBase):
+    def test_v2_express_number_and_carrier(self):
+        self.assertEqual(tracking.from_v2({"expressNo": "1z999aa10123456784", "shippingMethod": "DHL_EXPRESS"}),
+                         ("1Z999AA10123456784", "UPS"))
+        self.assertEqual(tracking.from_v2({"shippingMethod": "dhl", "pcbOrderInfoDataList": [
+            {"expressNo": "JD014600006281234567"}]}), ("JD014600006281234567", "DHL"))
+        self.assertIsNone(tracking.from_v2({"expressNo": "W2026120900000077"}), "номер партії — не трек-номер")
+        self.assertIsNone(tracking.from_v2(None))
+
+    def test_find_prefers_v2_and_urls(self):
+        raw = {"v2": {"expressNo": "JD014600006281234567", "shippingMethod": "DHL_EXPRESS"},
+               "trackingNo": "1Z999AA10123456784"}
+        self.assertEqual(tracking.find(raw), ("JD014600006281234567", "DHL"))
+        self.assertIn("dhl.com", tracking.url_for("DHL", "JD014600006281234567"))
+        self.assertIn("ups.com", tracking.url_for("", "1Z999AA10123456784"))
+        self.assertIn("17track", tracking.url_for("Post", "RR123456789CN"))
+        self.assertEqual(tracking.url_for("DHL", ""), "")
+
+    def test_apply_once_and_marks_shipped(self):
+        o = self.order()
+        self.assertTrue(tracking.apply(o, "JD014600006281234567", "DHL", "JLCPCB V2"))
+        o.refresh_from_db()
+        self.assertEqual((o.tracking_number, o.tracking_carrier, o.local_status),
+                         ("JD014600006281234567", "DHL", JLCOrder.LocalStatus.SHIPPED))
+        self.assertIn("dhl.com", o.tracking_url)
+        self.assertIn("JLCPCB V2", o.notes)
+        self.assertFalse(tracking.apply(o, "1Z999AA10123456784", "UPS"), "наявний номер не перезаписується")
+
+    def test_merge_raw_keeps_minerva_data_and_v2_error(self):
+        old = {"previews": {"top": "a.png"}, "pcb_values": {"layer": 4}, "v2": {"expressNo": "X"}, "price": 1}
+        self.assertEqual(merge_raw(old, {"price": 2}), {"price": 2, "previews": {"top": "a.png"},
+                                                        "pcb_values": {"layer": 4}, "v2": {"expressNo": "X"}})
+        self.jlc.v2_fail = True
+        raw = fetch_order_raw(self.jlc, "W1", old)
+        self.assertEqual(raw["v2"], {"expressNo": "X"}, "V2 недоступний — лишається попередній")
+        self.assertIn("1007", raw["v2_error"])
+        self.jlc.v2_fail = False
+        raw = fetch_order_raw(self.jlc, "W1", raw)
+        self.assertNotIn("v2_error", raw)
+        self.assertEqual(raw["v2"]["pcbOrderInfoDataList"][0]["orderAccessId"], "acc-1")
+
+
+# ── 🖼 Картинки плати ────────────────────────────────────────────────────────
+
+class PreviewTests(RichBase):
+    def test_fetch_only_pictures_and_https(self):
+        self.assertEqual(previews.fetch(PNG_URI), (PNG, "png"))
+        self.assertIsNone(previews.fetch("data:image/png;base64," + base64.b64encode(b"<svg/>").decode()))
+        with mock.patch("requests.get") as get:
+            self.assertIsNone(previews.fetch("http://jlcpcb.com/x.png"))
+            self.assertIsNone(previews.fetch("https://127.0.0.1/x.png"))
+            self.assertIsNone(previews.fetch("file:///etc/passwd"))
+        get.assert_not_called()
+
+    def test_save_and_view(self):
+        info = previews.save("draft", 7, PNG_URI, "", "javascript:alert(1)")
+        self.assertEqual((info["top"], info["bottom"], info["viewer"]), ("jlcpcb/previews/draft/7/top.png", "", ""))
+        self.assertTrue(os.path.exists(os.path.join(self.media, "jlcpcb", "previews", "draft", "7", "top.png")))
+        v = previews.view(info)
+        self.assertTrue(v["top"].startswith("/media/jlcpcb/previews/draft/7/top.png?v="))
+        self.assertEqual(previews.view({"top": "jlcpcb/previews/draft/8/top.png"})["top"], "", "файлу немає")
+
+    def test_attach_to_order_copies_and_refuses_foreign_paths(self):
+        info = previews.save("draft", 7, PNG_URI, PNG_URI, "https://jlcpcb.com/viewer?id=1")
+        o = self.order()
+        previews.attach_to_order(o, info)
+        o.refresh_from_db()
+        own = f"jlcpcb/previews/order/{o.pk}/"
+        self.assertEqual((o.raw_data["previews"]["top"], o.raw_data["previews"]["bottom"]),
+                         (own + "top.png", own + "bottom.png"))
+        self.assertTrue(previews.for_order(o)["top"])
+        o2 = self.order("W2026120900000078")
+        previews.attach_to_order(o2, {"top": "jlcpcb/previews/../../secret.png", "bottom": "orders/x/a.png"})
+        o2.refresh_from_db()
+        self.assertNotIn("previews", o2.raw_data or {})
+
+    def test_old_order_shows_jlcpcb_links_as_remote(self):
+        o = self.order(raw_data={"gerber_top": "https://jlcpcb.com/quote/downImg?type=top"})
+        v = previews.for_order(o)
+        self.assertTrue(v["remote"])
+        self.assertEqual(v["top"], "https://jlcpcb.com/quote/downImg?type=top")
+
+    def test_from_gerber_for_site_order(self):
+        o = self.order()
+        info = previews.from_gerber(o, self.jlc)
+        self.assertEqual(self.jlc.downloads, ["/file/gerber/LNA_4L"])
+        self.assertTrue(info["top"].startswith(f"jlcpcb/previews/order/{o.pk}/"))
+        o.refresh_from_db()
+        self.assertEqual(o.raw_data["previews"]["viewer"], "https://jlcpcb.com/viewer?id=1")
+
+    def test_audit_waits_while_jlcpcb_reads_the_file(self):
+        self.jlc.busy = 2
+        self.assertEqual(wizard.audit(self.jlc, "fk")["stencilLayer"], 4)
+        self.jlc.busy = 5
+        res = wizard.audit(self.jlc, "fk")
+        self.assertEqual(res["code"], 2501)
+        self.assertTrue(res["error"])
+
+    def test_card_button_post_only_and_with_right(self):
+        o = self.order()
+        url = reverse("admin:jlcpcb_jlcorder_previews", args=[o.pk])
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.assertEqual(self.jlc.downloads, [], "GET нічого не запускає")
+        r = self.client.post(url)
+        self.assertRedirects(r, reverse("admin:jlcpcb_jlcorder_change", args=[o.pk]), fetch_redirect_response=False)
+        o.refresh_from_db()
+        self.assertIn("previews", o.raw_data)
+        page = self.client.get(reverse("admin:jlcpcb_jlcorder_change", args=[o.pk]))
+        self.assertContains(page, f"/media/jlcpcb/previews/order/{o.pk}/top.png")
+        self.client.force_login(self.viewer())
+        self.assertEqual(self.client.post(url).status_code, 403)
+
+
+# ── 🟩 Нове замовлення плати ─────────────────────────────────────────────────
+
+class GerberFormTests(RichBase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.user)
+
+    def post(self, name, data=None, draft=None):
+        args = [draft] if draft is not None else []
+        return self.client.post(reverse(f"admin:jlcpcb_gerber_{name}", args=args), json.dumps(data or {}),
+                                content_type="application/json")
+
+    def upload(self):
+        r = self.client.post(reverse("admin:jlcpcb_gerber_upload"), {"gerber": gerber("LNA_4L.zip")})
+        self.assertEqual(r.status_code, 200, r.content)
+        return r.json()
+
+    def quoted(self, values=None):
+        up = self.upload()
+        values = {**up["values"], **(values or {})}
+        r = self.post("quote", {"values": values, "country": "DE", "post_code": "10115"}, up["draft"])
+        self.assertEqual(r.status_code, 200, r.content)
+        return up["draft"], values, r.json()
+
+    def test_page_renders(self):
+        r = self.client.get(reverse("admin:jlcpcb_gerber_page"))
+        self.assertContains(r, "Нове замовлення плати")
+        self.assertContains(r, 'id="pf-dlg"')
+        list_page = self.client.get(reverse("admin:jlcpcb_jlcorder_changelist"))
+        self.assertContains(list_page, reverse("admin:jlcpcb_gerber_page"))
+
+    def test_upload_reads_board_notes_and_pictures(self):
+        up = self.upload()
+        d = JLCDraft.objects.get(pk=up["draft"])
+        self.assertIn("Нове PCB замовлення", d.notes)
+        self.assertEqual((up["found"]["layer"], up["values"]["layer"], up["values"]["width"]), (4, 4, 50.5))
+        self.assertEqual(up["notes"], {"yellow": ["Min trace 0.09 mm"]})
+        self.assertTrue(up["previews"]["top"].startswith(f"/media/jlcpcb/previews/draft/{d.pk}/top.png"))
+        r = self.client.get(reverse("admin:jlcpcb_gerber_page") + f"?draft={d.pk}")
+        self.assertContains(r, "LNA_4L.zip")
+
+    def test_quote_returns_price_builds_shipping_and_options(self):
+        pk, _values, res = self.quoted({"pcbColor": 1})
+        q = res["quote"]
+        self.assertEqual(q["pcb"], "12.40")
+        self.assertEqual([s["method"] for s in q["ships"]], ["DHL_EXPRESS", "GLOBAL_STANDARD"])
+        self.assertEqual((res["shipping_method"], res["achieve_date"]), ("DHL_EXPRESS", 48))
+        self.assertEqual([s["code"] for s in q["services"]], ["MVHC", "XYZ"])
+        self.assertEqual(self.jlc.quotes[-1]["pcb"]["pcbColor"], 1)
+        self.assertEqual(len(self.jlc.quotes), 1, "JLCPCB позначив строк, з яким рахував, — другий запит не потрібен")
+
+    def test_unmarked_build_time_is_priced_again(self):
+        self.jlc.checked = False
+        _pk, _values, res = self.quoted()
+        self.assertEqual([q["achieve"] for q in self.jlc.quotes], [120, 48],
+                         "120 год JLCPCB не має — ще раз зі стандартним строком без доплати")
+        self.assertEqual(res["achieve_date"], 48)
+
+    def test_order_only_with_the_priced_parameters(self):
+        pk, values, _res = self.quoted()
+        base = {"values": values, "address": ADDRESS, "shipping_method": "DHL_EXPRESS", "achieve_date": 48,
+                "confirm": True}
+        r = self.post("order", {**base, "values": {**values, "qty": 10}}, pk)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("Параметри змінились", r.json()["error"])
+        r = self.post("order", {**base, "shipping_method": "FEDEX"}, pk)
+        self.assertIn("Такої доставки немає", r.json()["error"])
+        r = self.post("order", {**base, "achieve_date": 24}, pk)
+        self.assertIn("Строк виготовлення змінився", r.json()["error"])
+        r = self.post("order", {**base, "confirm": False}, pk)
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.jlc.orders, [])
+        r = self.post("order", base, pk)
+        self.assertEqual(r.status_code, 200, r.content)
+        res = r.json()
+        self.assertEqual(res["batch"], "W2026120800000001")
+        self.assertEqual(self.jlc.orders[0]["ship"], "DHL_EXPRESS")
+        o = JLCOrder.objects.get(jlc_order_number="W2026120800000001")
+        self.assertEqual(o.raw_data["previews"]["top"], f"jlcpcb/previews/order/{o.pk}/top.png")
+        r = self.post("order", base, pk)
+        self.assertEqual(r.status_code, 400, "удруге та сама чернетка не замовляється")
+        self.assertEqual(len(self.jlc.orders), 1)
+
+    def test_materials_and_stackups(self):
+        r = self.post("materials", {"values": {"layer": 4}})
+        items = r.json()["items"]
+        self.assertEqual(items[0], {"tg": "FR4-Standard TG 135-140", "brand": "", "model": "",
+                                    "label": "FR4-Standard TG 135-140", "standard": True})
+        self.assertEqual(len(items), 3, "повтор від JLCPCB прибрано")
+        self.assertIn("Shengyi S1000H · FR-4 TG155", [m["label"] for m in items])
+        r = self.post("stackups", {"values": {"layer": 4}})
+        st = r.json()["items"]
+        self.assertEqual([s["code"] for s in st], ["JLC04161H-7628"])
+        self.assertEqual([x["type"] for x in st[0]["layers"]], ["copper", "prepreg", "core"])
+        with mock.patch.object(wizard, "client_or_none", lambda: None):
+            self.assertEqual(self.post("materials", {"values": {}}).status_code, 400)
+
+    def test_viewer_cannot_use_the_form(self):
+        pk, values, _res = self.quoted()
+        self.client.force_login(self.viewer())
+        self.assertEqual(self.client.get(reverse("admin:jlcpcb_gerber_page")).status_code, 200)
+        r = self.client.post(reverse("admin:jlcpcb_gerber_upload"), {"gerber": gerber()})
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(self.post("quote", {"values": values}, pk).status_code, 403)
+        self.assertEqual(self.post("order", {"values": values, "address": ADDRESS, "confirm": True}, pk).status_code,
+                         403)
+        self.assertEqual(self.post("materials", {"values": {}}).status_code, 403)
+        self.assertEqual(self.client.get(reverse("admin:jlcpcb_gerber_quote", args=[pk])).status_code, 403)
+        self.assertEqual(self.jlc.orders, [])
+
+
+# ── 🔁 Повторне замовлення й ✖ скасування ────────────────────────────────────
+
+class ReorderTests(RichBase):
+    def test_plan_from_v2(self):
+        p = reorder.plan(self.order(), self.jlc)
+        self.assertEqual(p["problem"], "")
+        it = p["items"][0]
+        self.assertEqual((it["access_id"], it["name"], it["qty"], it["status"], it["pick"]),
+                         ("acc-1", "LNA_4L", 5, "Підтверджено", True))
+        self.assertEqual((p["address"]["city"], p["shipping_method"]), ("Berlin", "DHL_EXPRESS"))
+        self.assertTrue(p["can_cancel"])
+
+    def test_place_checks_and_creates_new_order(self):
+        o = self.order(raw_data={"previews": {"top": "jlcpcb/previews/order/1/top.png"}})
+        with self.assertRaises(reorder.ReorderError):
+            reorder.place(o, self.user, {"acc-1": 10}, ADDRESS, "DHL_EXPRESS", confirm=False)
+        with self.assertRaisesMessage(reorder.ReorderError, "найближча — 10 шт."):
+            reorder.place(o, self.user, {"acc-1": 7}, ADDRESS, "DHL_EXPRESS", confirm=True, client=self.jlc)
+        with self.assertRaisesMessage(reorder.ReorderError, "вже немає"):
+            reorder.place(o, self.user, {"acc-x": 10}, ADDRESS, "DHL_EXPRESS", confirm=True, client=self.jlc)
+        self.assertEqual(self.jlc.repeats, [])
+        res = reorder.place(o, self.user, {"acc-1": 10}, ADDRESS, "DHL_EXPRESS", vat="DE 123 456 789",
+                            confirm=True, client=self.jlc)
+        self.assertEqual(self.jlc.repeats[0]["items"],
+                         [{"orderType": "PCB", "orderAccessId": "acc-1", "pcbStencilCount": 10}])
+        self.assertEqual(self.jlc.repeats[0]["vat"], "DE123456789")
+        new = res["order"]
+        self.assertEqual((new.jlc_order_number, new.quantity), ("W2026120900000099", 10))
+        self.assertEqual(new.raw_data["reorder_of"], "W2026120900000077")
+        self.assertEqual(new.raw_data["previews"]["top"], "jlcpcb/previews/order/1/top.png")
+        o.refresh_from_db()
+        self.assertFalse(o.raw_data["reordered"][-1]["pending"])
+
+    def test_second_click_while_sending_is_refused(self):
+        o = self.order(raw_data={"reordered": [{"at": timezone.now().isoformat(), "pending": True}]})
+        with self.assertRaisesMessage(reorder.ReorderError, "вже надсилається"):
+            reorder.place(o, self.user, {"acc-1": 10}, ADDRESS, "DHL_EXPRESS", confirm=True, client=self.jlc)
+        old = (timezone.now() - timedelta(minutes=reorder.LOCK_MINUTES + 1)).isoformat()
+        o = self.order("W2026120900000078", raw_data={"reordered": [{"at": old, "pending": True}]})
+        reorder.place(o, self.user, {"acc-1": 10}, ADDRESS, "DHL_EXPRESS", confirm=True, client=self.jlc)
+        self.assertEqual(len(self.jlc.repeats), 1)
+
+    def test_cancel_only_whole_batch_and_early(self):
+        o = self.order()
+        with self.assertRaises(reorder.ReorderError):
+            reorder.cancel(o, self.user, confirm=False, client=self.jlc)
+        self.jlc.status = 4
+        with self.assertRaisesMessage(reorder.ReorderError, "лише замовлення"):
+            reorder.cancel(o, self.user, confirm=True, client=self.jlc)
+        self.jlc.status = 2
+        msg = reorder.cancel(o, self.user, confirm=True, client=self.jlc)
+        self.assertIn("скасовано", msg)
+        self.assertEqual(self.jlc.cancels, [("W2026120900000077", ["acc-1"])])
+        o.refresh_from_db()
+        self.assertEqual(o.local_status, JLCOrder.LocalStatus.CANCELLED)
+
+    def test_page_place_and_rights(self):
+        o = self.order()
+        url = reverse("admin:jlcpcb_jlcorder_reorder", args=[o.pk])
+        self.client.force_login(self.user)
+        r = self.client.get(url)
+        self.assertContains(r, "LNA_4L")
+        self.assertContains(r, "Зі змінами")
+        data = {"action": "place", "pick": "acc-1", "qty_acc-1": "10", "shipping_method": "DHL_EXPRESS",
+                "confirm": "1", **{f"addr_{k}": v for k, v in ADDRESS.items()}}
+        self.client.force_login(self.viewer())
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertEqual(self.jlc.repeats, [], "без права — нічого не замовлено")
+        self.client.force_login(self.user)
+        r = self.client.post(url, data)
+        new = JLCOrder.objects.get(jlc_order_number="W2026120900000099")
+        self.assertRedirects(r, reverse("admin:jlcpcb_jlcorder_change", args=[new.pk]), fetch_redirect_response=False)
+
+    def test_with_changes_opens_the_new_form_with_old_parameters(self):
+        o = self.order()
+        self.client.force_login(self.user)
+        r = self.client.post(reverse("admin:jlcpcb_jlcorder_reorder", args=[o.pk]),
+                             {"action": "changes", "code": "Y3423"})
+        d = JLCDraft.objects.latest("pk")
+        self.assertRedirects(r, reverse("admin:jlcpcb_gerber_page") + f"?draft={d.pk}", fetch_redirect_response=False)
+        self.assertTrue(d.gerber_file)
+        self.assertEqual((d.pcb_param["pcbColor"], d.pcb_param["surfaceFinish"], d.pcb_param["tg"]),
+                         (1, pcb_options.ENIG, "FR-4 TG170"))
+        pcba = self.order("W2026120900000078", order_type=JLCOrder.OrderType.PCBA)
+        r = self.client.post(reverse("admin:jlcpcb_jlcorder_reorder", args=[pcba.pk]),
+                             {"action": "changes", "code": "Y3423"})
+        d = JLCDraft.objects.latest("pk")
+        self.assertRedirects(r, reverse("admin:jlcpcb_jlcdraft_change", args=[d.pk]), fetch_redirect_response=False)
+
+
+# ── 🧪 Перевірка замовлення плати ────────────────────────────────────────────
+
+class SelftestTests(RichBase):
+    def test_sample_is_a_gerber_zip(self):
+        names = zipfile.ZipFile(io.BytesIO(selftest.sample_gerber())).namelist()
+        self.assertIn("minerva.GKO", names)
+        self.assertIn("minerva.DRL", names)
+
+    def test_all_steps_without_ordering(self):
+        steps = selftest.run(client=self.jlc, country="at")
+        self.assertTrue(all(s["ok"] for s in steps), steps)
+        self.assertEqual(len(steps), 5)
+        self.assertEqual(self.jlc.quotes[-1]["country"], "AT")
+        self.assertEqual(self.jlc.orders, [])
+
+    def test_stops_at_the_failing_step(self):
+        with mock.patch.object(wizard, "client_or_none", lambda: None):
+            steps = selftest.run()
+        self.assertEqual([s["ok"] for s in steps], [False])
+        with mock.patch.object(RichJLC, "upload_gerber_bytes",
+                               side_effect=JLCAPIError("API error 2001: bad", code=2001)):
+            steps = selftest.run(client=self.jlc)
+        self.assertEqual([s["ok"] for s in steps], [True, False])
+        self.assertIn(jlc_errors.ERRORS[2001], steps[-1]["detail"])
+
+    def test_button_post_only_and_with_right(self):
+        cfg = JLCConfig.get()
+        url = reverse("admin:jlcpcb_config_selftest")
+        self.client.force_login(self.user)
+        self.client.get(url)
+        cfg.refresh_from_db()
+        self.assertNotIn("🧪", cfg.connection_log or "", "GET нічого не запускає")
+        r = self.client.post(url)
+        self.assertRedirects(r, reverse("admin:jlcpcb_jlcconfig_change", args=[cfg.pk]),
+                             fetch_redirect_response=False)
+        cfg.refresh_from_db()
+        self.assertIn("🧪 Перевірка замовлення плати", cfg.connection_log)
+        self.client.force_login(self.viewer())
+        self.assertEqual(self.client.post(url).status_code, 403)

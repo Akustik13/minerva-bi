@@ -42,6 +42,7 @@ BOM_EXT = (".xlsx", ".xlsm", ".csv", ".txt", ".tsv")
 CPL_EXT = (".csv", ".txt", ".xlsx", ".xlsm", ".pos", ".tsv")
 FILE_KEY_TTL = timedelta(hours=12)      # JLCPCB не каже, скільки живе fileKey; старіший — завантажуємо знову
 FILE_KEY_LOST = ("2500", "filekey", "file key")
+AUDIT_WAITS = (2, 4)                    # JLCPCB перевіряє Gerber кілька секунд: 2501 — ще не готово, чекаємо й питаємо ще
 PAY_URL = "https://jlcpcb.com/user-center/orders/"     # «My Orders» — там кнопка оплати
 
 
@@ -106,19 +107,49 @@ def set_gerber(d: JLCDraft, upload, client=None) -> dict:
     d.save()
     client = need_client(client)
     _upload_gerber(d, client)
-    found = {}
-    try:
-        d.audit = client.get_pcb_audit(d.file_key) or {}
-        found = pcb_options.from_audit(d.audit)
-    except JLCAPIError as e:                       # перевірка ще не готова (2501) — параметри людина впише сама
-        d.audit = {"error": str(e)[:300]}
-    p = {**pcb_options.defaults(), **(d.pcb_param or {}), **found}
+    d.audit = audit(client, d.file_key)
+    found = {} if d.audit.get("error") else pcb_options.from_audit(d.audit)
+    if not d.audit.get("error"):
+        _save_previews(d, d.audit.get("gerberTop"), d.audit.get("gerberBottom"), d.audit.get("url"))
+    p, _ = pcb_options.parse({**(d.pcb_param or {}), **found})
     d.pcb_param = p
     if d.step == "gerber":
         d.step = "pcb"
     d.error = ""
     d.save()
     return {"found": found, "audit": d.audit}
+
+
+def audit(client, key: str) -> dict:
+    """Перевірка Gerber JLCPCB (audit/get): шари, розмір, зауваги, картинки, переглядач. Поки JLCPCB ще читає файл
+    (2501) — чекаємо AUDIT_WAITS секунд і питаємо ще; не вийшло — {"error", "code"} (параметри людина впише сама)."""
+    import time
+    from jlcpcb.services import jlc_errors
+    for wait in (*AUDIT_WAITS, None):
+        try:
+            res = client.get_pcb_audit(key)
+            return res if isinstance(res, dict) else {}
+        except JLCAPIError as e:
+            if wait is None or jlc_errors.code_of(e) != 2501:
+                return {"error": jlc_errors.text(e)[:300], "code": jlc_errors.code_of(e)}
+            time.sleep(wait)
+    return {}
+
+
+def _save_previews(d: JLCDraft, top, bottom, viewer=None, color=None) -> None:
+    """Копія картинок плати в MEDIA (посилання JLCPCB живуть недовго) → d.audit["previews"]."""
+    if not (top or bottom):
+        return
+    try:
+        from jlcpcb.services import previews
+        info = previews.save("draft", d.pk, top or "", bottom or "",
+                             viewer or ((d.audit or {}).get("previews") or {}).get("viewer") or "")
+    except Exception:  # noqa: BLE001 — картинки лише для зручності
+        logger.warning("JLC draft %s: previews failed", d.pk, exc_info=True)
+        return
+    if info["top"] or info["bottom"]:
+        info["color"] = color
+        d.audit = {**(d.audit or {}), "previews": info}
 
 
 def _upload_gerber(d: JLCDraft, client) -> str:
@@ -175,20 +206,7 @@ def set_pcb(d: JLCDraft, values: dict) -> list:
 
 def _full(values) -> tuple:
     """Усі параметри (і за замовчуванням) — для показу й повторного редагування; у запит іде pcb_options.clean."""
-    full = pcb_options.defaults()
-    for o in pcb_options.OPTIONS:
-        raw = values.get(o["key"])
-        if raw in (None, ""):
-            continue
-        try:
-            if o.get("kind") == "text":
-                full[o["key"]] = " ".join(str(raw).split())[:500]
-            else:
-                v = float(str(raw).replace(",", "."))
-                full[o["key"]] = v if o.get("float") else int(v)
-        except (TypeError, ValueError):
-            pass
-    return full, []
+    return pcb_options.parse(values)
 
 
 def api_pcb_param(d: JLCDraft, for_order=False) -> dict:
@@ -324,11 +342,6 @@ def jlc_files(d: JLCDraft) -> tuple:
 
 # ── 6. Ціна й доставка ────────────────────────────────────────────────────────
 
-_IMG_TOP = ('gerberTop', 'gerberTopUrl', 'topImageUrl', 'topUrl', 'pcbTopImage', 'renderTop', 'imageTop')
-_IMG_BOTTOM = ('gerberBottom', 'gerberBottomUrl', 'bottomImageUrl', 'bottomUrl', 'pcbBottomImage', 'renderBottom',
-               'imageBottom')
-
-
 def _money(v):
     from decimal import Decimal, InvalidOperation
     try:
@@ -337,7 +350,7 @@ def _money(v):
         return None
 
 
-def quote(d: JLCDraft, client=None, country=None, post_code=None, achieve_date=None) -> dict:
+def quote(d: JLCDraft, client=None, country=None, post_code=None, achieve_date=None, _again=False) -> dict:
     """Ціна плати від JLCPCB (calculate) + доставки й строки. Монтаж — орієнтовно (parts.summary): ціни монтажу
     JLCPCB через API не дає."""
     if country:
@@ -357,33 +370,36 @@ def quote(d: JLCDraft, client=None, country=None, post_code=None, achieve_date=N
     try:
         raw = with_file_key(d, client, lambda key: client.calculate_quote(
             file_key=key, pcb_param=pcb, achieve_date=d.achieve_date or 120, country=d.country or "DE",
-            post_code=d.post_code))
+            post_code=d.post_code, customer_type="company" if company_vat() else ""))
     except JLCAPIError as e:
-        raise WizardError(f"JLCPCB не порахував ціну: {e}") from e
-    raw = raw if isinstance(raw, dict) else {}
-    ships = []
-    for s in raw.get("shipList") or []:
-        if not isinstance(s, dict):
-            continue
-        ships.append({"method": str(s.get("shippingMethod") or ""), "price": str(_money(s.get("freightCost")) or ""),
-                      "days": str(s.get("deliveryDays") or s.get("deliveryTime") or ""),
-                      "name": str(s.get("shippingMethodName") or s.get("shippingMethod") or "")})
-    builds = []
-    for a in raw.get("achieveDateList") or []:
-        if isinstance(a, dict) and a.get("achieveDate") not in (None, ""):
-            builds.append({"hours": a.get("achieveDate"), "fee": str(_money(a.get("fee")) or "0.00")})
-    cost = raw.get("pcbCostInfo") or {}
+        from jlcpcb.services import jlc_errors
+        raise WizardError(f"JLCPCB не порахував ціну: {jlc_errors.text(e)}") from e
+    from jlcpcb.services import calc
+    c = calc.parse(raw)
     d.quote = {
-        "pcb": str(_money(raw.get("priceWithoutFreight")) or ""), "weight": raw.get("orderTotalWeight"),
-        "cost": {k: str(_money(v)) for k, v in cost.items() if _money(v) is not None} if isinstance(cost, dict)
-        else {}, "ships": ships, "builds": builds,
-        "top": next((raw.get(f) for f in _IMG_TOP if raw.get(f)), ""),
-        "bottom": next((raw.get(f) for f in _IMG_BOTTOM if raw.get(f)), ""),
+        "pcb": c["price"], "weight": c["weight"], "charge_weight": c["charge_weight"],
+        "cost": {r["label"]: r["amount"] for r in c["costs"]}, "costs": c["costs"], "ships": c["ships"],
+        "builds": c["builds"], "services": c["services"], "service_fees": c["service_fees"],
+        "top": c["top"], "bottom": c["bottom"],
         "country": d.country, "achieve_date": d.achieve_date or 120, "pcb_param": pcb,
     }
+    color = pcb.get("pcbColor")
+    if (c["top"] or c["bottom"]) and ((d.audit or {}).get("previews") or {}).get("color") != color:
+        _save_previews(d, c["top"], c["bottom"], color=color)   # картинки в кольорі маски
     d.quoted_at = timezone.now()
-    if not d.shipping_method and ships:
+    ships = c["ships"]
+    if ships and d.shipping_method not in [s["method"] for s in ships]:
         d.shipping_method = ships[0]["method"]
+    builds = c["builds"]
+    if builds and (d.achieve_date or 120) not in [b["hours"] for b in builds]:
+        # такого строку JLCPCB для цієї плати не має: той, з яким JLCPCB рахував (achieveChecked), інакше —
+        # стандартний (без доплати); не той, з яким рахував, — ще один розрахунок, щоб ціна була саме для нього
+        pick = next((b for b in builds if b["checked"]), None) or min(
+            builds, key=lambda b: (_money(b["price"]) or 0, -b["hours"]))
+        d.achieve_date = pick["hours"]
+        if not pick["checked"] and not _again:
+            return quote(d, client=client, _again=True)
+    d.quote["achieve_date"] = d.achieve_date or 120     # строк, з яким JLCPCB справді рахував (achieveChecked)
     if d.step in ("gerber", "pcb", "assembly", "parts", "cart"):
         d.step = "price"
     d.error = ""
@@ -394,15 +410,17 @@ def quote(d: JLCDraft, client=None, country=None, post_code=None, achieve_date=N
 def quote_view(d: JLCDraft) -> dict:
     """Ціна для сторінки: плата (JLCPCB), доставка (вибрана), монтаж і деталі (орієнтовно)."""
     from decimal import Decimal
-    from jlcpcb.services import parts
+    from jlcpcb.services import parts, previews
     q = d.quote or {}
+    local = previews.for_draft(d)                  # копія в MEDIA; посилання JLCPCB живуть недовго
     out = {"has": bool(q), "pcb": _money(q.get("pcb")), "ships": q.get("ships") or [], "builds": q.get("builds") or [],
-           "top": q.get("top") or "", "bottom": q.get("bottom") or "", "weight": q.get("weight"),
+           "top": local["top"] or q.get("top") or "", "bottom": local["bottom"] or q.get("bottom") or "",
+           "weight": q.get("weight"),
            "cost": q.get("cost") or {}, "at": d.quoted_at, "stale": False}
     ship = next((s for s in out["ships"] if s["method"] == d.shipping_method), None)
     out["ship"] = ship
     out["ship_price"] = _money(ship["price"]) if ship else None
-    if d.quoted_at and (d.pcb_param or {}).get("qty") != (q.get("pcb_param") or {}).get("qty"):
+    if d.quoted_at and q.get("pcb_param") and pcb_options.clean(d.pcb_param or {})[0] != q["pcb_param"]:
         out["stale"] = True
     if d.assembly:
         s = parts.summary(d)
@@ -427,8 +445,38 @@ ADDRESS_LABELS = {"firstName": "Ім'я", "lastName": "Прізвище", "compa
                   "streetAddress": "Вулиця, будинок", "addressLine2": "Адреса, рядок 2", "city": "Місто",
                   "province": "Земля / область", "postalCode": "Індекс", "country": "Країна (ISO 2)",
                   "cellOrMobileNumber": "Телефон"}
-ADDRESS_REQUIRED = ("firstName", "lastName", "streetAddress", "city", "postalCode", "country",
+ADDRESS_REQUIRED = ("firstName", "lastName", "streetAddress", "city", "province", "postalCode", "country",
                     "cellOrMobileNumber")
+# Ліміти JLCPCB (документація: OrderAddressData) — довше JLCPCB не приймає (помилки 2401–2410)
+ADDRESS_LIMITS = {"firstName": 20, "lastName": 20, "companyName": 100, "streetAddress": 35, "addressLine2": 35,
+                  "city": 32, "province": 25, "postalCode": 20, "cellOrMobileNumber": 18}
+
+
+def clean_address(address: dict) -> tuple:
+    """Адреса для JLCPCB → (адреса, помилки): обов'язкові поля, довжина за лімітами JLCPCB, країна ISO-2,
+    телефон — лише цифри, «+» і «-»."""
+    import re
+    addr = {k: " ".join(str((address or {}).get(k) or "").split()) for k in ADDRESS_FIELDS}
+    addr["country"] = addr["country"].upper()[:2]
+    addr["cellOrMobileNumber"] = re.sub(r"[^0-9+\-]", "", addr["cellOrMobileNumber"])
+    errors = []
+    missing = [ADDRESS_LABELS[k] for k in ADDRESS_REQUIRED if not addr.get(k)]
+    if missing:
+        errors.append("Адреса: заповніть " + ", ".join(missing) + ".")
+    long = [f"{ADDRESS_LABELS[k]} — до {n} символів" for k, n in ADDRESS_LIMITS.items() if len(addr[k]) > n]
+    if long:
+        errors.append("Адреса довша, ніж приймає JLCPCB: " + "; ".join(long) + ".")
+    return addr, errors
+
+
+def company_vat() -> str:
+    """USt-IdNr. фірми («Бухгалтерія → Реквізити»): JLCPCB вимагає податковий номер від фірм з ЄС."""
+    try:
+        from accounting.models import CompanySettings
+        c = CompanySettings.objects.filter(pk=1).first()
+        return (c.vat_id or "").replace(" ", "")[:32] if c else ""
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def default_address() -> dict:
@@ -460,7 +508,8 @@ def balance(client=None) -> dict | None:
             "active": raw.get("jpayAccountStatus") == 1}
 
 
-def place_order(d: JLCDraft, user, address: dict, shipping_method: str, confirm: bool, client=None) -> dict:
+def place_order(d: JLCDraft, user, address: dict, shipping_method: str, confirm: bool, client=None,
+                vat=None) -> dict:
     """«🚀 Замовити плату через API» — лише без монтажу (Open API монтажу не має). JLCPCB створює справжнє
     замовлення; оплата — з балансу JPay або на сайті (My Orders). Один раз: чернетка під select_for_update."""
     from jlcpcb.models import JLCOrder
@@ -471,11 +520,10 @@ def place_order(d: JLCDraft, user, address: dict, shipping_method: str, confirm:
         raise WizardError("Підтвердьте галочкою, що створюєте справжнє замовлення в JLCPCB.")
     if not shipping_method:
         raise WizardError("Виберіть доставку (спершу «💲 Порахувати ціну»).")
-    addr = {k: " ".join(str(address.get(k) or "").split())[:120] for k in ADDRESS_FIELDS}
-    addr["country"] = addr["country"].upper()[:2]
-    missing = [ADDRESS_LABELS[k] for k in ADDRESS_REQUIRED if not addr.get(k)]
-    if missing:
-        raise WizardError("Адреса: заповніть " + ", ".join(missing) + ".")
+    addr, errors = clean_address(address)
+    if errors:
+        raise WizardError(" ".join(errors))
+    vat_number = "".join(str(vat).split())[:32] if vat is not None else company_vat()
     client = need_client(client)
     with transaction.atomic():
         locked = JLCDraft.objects.select_for_update().get(pk=d.pk)
@@ -488,12 +536,13 @@ def place_order(d: JLCDraft, user, address: dict, shipping_method: str, confirm:
     try:
         result = with_file_key(d, client, lambda key: client.create_pcb_order(
             file_key=key, pcb_param=pcb, shipping_address={k: v for k, v in addr.items() if v},
-            shipping_method=shipping_method, achieve_date=d.achieve_date or None))
+            shipping_method=shipping_method, achieve_date=d.achieve_date or None, tax_vat_number=vat_number))
     except JLCAPIError as e:
+        from jlcpcb.services import jlc_errors
         JLCDraft.objects.filter(pk=d.pk).update(status=JLCDraft.DRAFT, error=f"Замовлення: {e}"[:500])
-        hint = " На балансі JPay недостатньо коштів — замовте на сайті з файлами Minerva." \
-            if "1001" in str(e) or "balance" in str(e).lower() else ""
-        raise WizardError(f"JLCPCB не створив замовлення: {e}.{hint}") from e
+        hint = " На балансі JPay недостатньо коштів — оплатіть на сайті JLCPCB або замовте там із файлами Minerva." \
+            if "balance" in str(e).lower() else ""
+        raise WizardError(f"JLCPCB не створив замовлення: {jlc_errors.text(e)}{hint}") from e
     except Exception as e:  # noqa: BLE001 — невідомо, чи створено: не повторювати наосліп
         JLCDraft.objects.filter(pk=d.pk).update(error=f"Невідомо, чи створено: {e}"[:500])
         raise WizardError("Немає відповіді JLCPCB — невідомо, чи замовлення створено. Перевірте My Orders на "
@@ -501,7 +550,8 @@ def place_order(d: JLCDraft, user, address: dict, shipping_method: str, confirm:
     result = result if isinstance(result, dict) else {}
     batch = str(result.get("batchNum") or "")
     order_id = str(result.get("orderId") or batch)
-    raw = {**result, "pcb_param": pcb, "order_uuid": order_id, "draft": d.pk}
+    raw = {**result, "pcb_param": pcb, "pcb_values": d.pcb_param or {}, "order_uuid": order_id, "draft": d.pk,
+           "created_in_minerva": True}
     q = d.quote or {}
     if q.get("top"):
         raw["gerber_top"] = q["top"]
@@ -514,6 +564,11 @@ def place_order(d: JLCDraft, user, address: dict, shipping_method: str, confirm:
         "product": d.product})
     JLCDraft.objects.filter(pk=d.pk).update(order=order, ordered_at=timezone.now(), result=result, error="",
                                             step="order")
+    try:
+        from jlcpcb.services import previews
+        previews.attach_to_order(order, (d.audit or {}).get("previews") or {})   # 🖼 копія картинок плати
+    except Exception:  # noqa: BLE001 — картинки лише для зручності
+        logger.warning("JLC draft %s: previews to order failed", d.pk, exc_info=True)
     _after_order(order)
     return {"message": f"🚀 Замовлення {batch or order_id} створено в JLCPCB. Оплата — на сайті (My Orders) або з "
                        f"JPay.", "order": order}
@@ -591,8 +646,10 @@ def site_package(d: JLCDraft) -> tuple:
             with d.gerber_file.open("rb") as f:
                 z.writestr(d.gerber_name or "gerber.zip", f.read())
         readme = [f"Minerva → JLCPCB: {d}", "", "PCB:", "  " + pcb_options.describe(d.pcb_param or {})]
-        p = {**pcb_options.defaults(), **(d.pcb_param or {})}
+        p, _ = pcb_options.parse(d.pcb_param or {})
         for o in pcb_options.OPTIONS:
+            if not pcb_options.shown(o, p) or o.get("form_only"):
+                continue
             v = p.get(o["key"])
             name = dict(o.get("choices") or ()).get(v, v)
             readme.append(f"  {o['label']}: {name}")

@@ -6,7 +6,7 @@ where: 🤖 API та скрипти → JLCPCB → 🧭 Нове замовле�
 urls: /admin/jlcpcb/jlcdraft/, /admin/jlcpcb/jlcdraft/add/, /admin/jlcpcb/jlcconfig/
 roles: адміністратор, складник, менеджер
 keywords: JLCPCB, JLC, PCB, PCBA, порівняти з Mouser, JLCPCB чи Mouser, де дешевше, найвигідніше, MCP, агент, Claude, монтаж, збірка, assembly, Gerber, гербер, BOM, pick and place, CPL, координати, позиції, C-номер, LCSC, деталі, компоненти, Basic, Extended, Preferred, заміна, аналог, альтернатива, Global Sourcing, передзамовлення, consigned, свої деталі, My Parts, Mouser, ціна плати, доставка, JPay, замовити плату, Leiterplatte, Bestückung
-related: inventory/jlcpcb, inventory/mouser-bom, api/mcp, inventory/supplier-requests, inventory/purchases
+related: inventory/jlcpcb-pcb-order, inventory/jlcpcb, inventory/mouser-bom, api/mcp, inventory/supplier-requests, inventory/purchases
 ---
 
 ## Що це
@@ -16,6 +16,9 @@ related: inventory/jlcpcb, inventory/mouser-bom, api/mcp, inventory/supplier-req
 BOM і координати, деталь JLCPCB для кожної позиції, що купити й де, ціна, доставка, замовлення.
 
 Кожне замовлення живе як **чернетка**: її можна закрити й продовжити пізніше, з будь-якого кроку.
+
+> 💡 Лише плата, без монтажу? Швидше — [🟩 Нове замовлення плати](guide:inventory/jlcpcb-pcb-order): одна сторінка,
+> як форма на jlcpcb.com, ціна й доставка рахуються самі.
 
 > ℹ️ Оплата — завжди на сайті JLCPCB (або з балансу JPay, якщо він є). Minerva не зберігає ваш вхід на
 > сайт JLCPCB і нічого не оплачує.

@@ -1,6 +1,14 @@
-"""📦 Трек-номер замовлення JLCPCB без ручного вводу: з відповіді JLCPCB API (якщо вона його містить) і з листа
-JLCPCB «відправлено» (W… + трек-номер), що прийшов у підключену скриньку Minerva (або переслав колега).
+"""📦 Трек-номер замовлення JLCPCB без ручного вводу. Джерела (за документацією JLCPCB трек-номер є лише в
+деталях партії V2 і в pagePcbOrderInfo — поле expressNo; подій посилки JLCPCB API не віддає — їх показує трекінг
+перевізника Minerva):
+  1) V2 /pcb/v2/order/detail → expressNo (синхронізація, «🔄 Оновити з JLCPCB»);
+  2) лист JLCPCB «відправлено» (W… + трек-номер) у підключеній скриньці Minerva (або пересланий колегою);
+  3) трек-номер закупівлі (signals.jlc_tracking_from_purchase); 4) вручну.
 
+  from_v2(v2)      — (номер, перевізник) з деталей V2: expressNo + shippingMethod;
+  find(raw)        — спершу V2 (raw['v2']), потім будь-яке поле V1, схоже на трек-номер;
+  carrier_from(method, number) — «UPS» / «DHL» / «FedEx» / як назвав JLCPCB;
+  url_for(carrier, number)     — посилання на трекінг перевізника;
   from_raw(raw)    — (номер, перевізник) з полів відповіді API, чия назва схожа на express / track / logistic /
                      waybill; номер — як трек-номер (UPS 1Z…, DHL, FedEx, інші: 8–35 знаків, щонайменше 6 цифр);
   from_text(text)  — трек-номери в тексті листа: UPS 1Z… будь-де, інші — лише після слова «tracking / waybill …»;
@@ -63,6 +71,63 @@ def from_raw(raw) -> tuple | None:
     return (ups or found)[0], carrier
 
 
+def carrier_from(method: str, number: str = "") -> str:
+    """Назва перевізника для Minerva: за номером (UPS 1Z…), потім за способом доставки JLCPCB."""
+    m = (method or "").lower()
+    if UPS_RE.fullmatch((number or "").upper()):
+        return "UPS"
+    for word, name in (("dhl", "DHL"), ("ups", "UPS"), ("fedex", "FedEx"), ("tnt", "TNT"), ("dpd", "DPD"),
+                       ("gls", "GLS"), ("post", "Post")):
+        if word in m:
+            return name
+    return (method or "").strip()[:100]
+
+
+def url_for(carrier: str, number: str) -> str:
+    """Посилання на сторінку трекінгу перевізника (невідомий — 17TRACK)."""
+    from urllib.parse import quote
+    n = quote((number or "").strip())
+    if not n:
+        return ""
+    c = (carrier or "").lower()
+    if "ups" in c or UPS_RE.fullmatch(number.upper()):
+        return f"https://www.ups.com/track?tracknum={n}"
+    if "dhl" in c:
+        return f"https://www.dhl.com/de-en/home/tracking/tracking-express.html?submit=1&tracking-id={n}"
+    if "fedex" in c:
+        return f"https://www.fedex.com/fedextrack/?trknbr={n}"
+    return f"https://t.17track.net/en#nums={n}"
+
+
+def from_v2(v2) -> tuple | None:
+    """Деталі партії V2 → (expressNo, перевізник) або None."""
+    if not isinstance(v2, dict):
+        return None
+    number = str(v2.get("expressNo") or "").strip().upper()
+    if not number:
+        for item in v2.get("pcbOrderInfoDataList") or []:      # про запас: у деяких відповідях — у позиції
+            if isinstance(item, dict) and item.get("expressNo"):
+                number = str(item["expressNo"]).strip().upper()
+                break
+    if not number or not _plausible(number):
+        return None
+    return number, carrier_from(v2.get("shippingMethod") or "", number)
+
+
+def find(raw) -> tuple | None:
+    """Трек-номер з даних замовлення: V2 expressNo, інакше поля V1, схожі на трек-номер."""
+    if not isinstance(raw, dict):
+        return None
+    found = from_v2(raw.get("v2"))
+    if found:
+        return found
+    v1 = {k: v for k, v in raw.items() if k not in ("v2", "dhl_events", "production_steps")}
+    found = from_raw(v1)
+    if found:
+        return found[0], carrier_from(found[1] or raw.get("shippingMethod") or "", found[0])
+    return None
+
+
 def from_text(text: str) -> list:
     """Трек-номери в тексті: UPS 1Z… будь-де; інші — лише одразу після «tracking / waybill / AWB …»."""
     text = text or ""
@@ -86,6 +151,9 @@ def apply(order, number: str, carrier: str = "", source: str = "") -> bool:
     if carrier and not order.tracking_carrier:
         order.tracking_carrier = carrier[:100]
         fields.append("tracking_carrier")
+    if not order.tracking_url:
+        order.tracking_url = url_for(carrier or order.tracking_carrier, number)[:200]
+        fields.append("tracking_url")
     if status_can_advance(order.local_status, JLCOrder.LocalStatus.SHIPPED) and \
             order.local_status != JLCOrder.LocalStatus.SHIPPED:
         order.local_status = JLCOrder.LocalStatus.SHIPPED

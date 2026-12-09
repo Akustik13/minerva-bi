@@ -314,7 +314,7 @@ def jlc_check_bom(ctx, args) -> str:
                 lines = _clean_lines(args, CHECK_MAX)
                 boards = boards or 5
                 d = JLCDraft.objects.create(owner=owner, name='MCP: перевірка BOM', assembly=True, assembly_qty=boards,
-                                            pcb_param={**pcb_options.defaults(), 'qty': max(boards, 5)})
+                                            pcb_param={**pcb_options.defaults(), 'qty': pcb_options.qty_at_least(boards)})
                 _bulk_lines(d, lines)
                 title = 'Перевірка BOM (не збережено; зберегти — propose_jlc_draft)'
             m = parts.match(d)

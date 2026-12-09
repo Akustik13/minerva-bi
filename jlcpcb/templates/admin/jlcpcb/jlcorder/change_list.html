@@ -149,7 +149,7 @@
     <a href="{{ jlc_match_url }}"  class="jlc-tb-btn btn-match">🔍 Авто-матч</a>
     <a href="{{ jlc_config_url }}" class="jlc-tb-btn btn-config">⚙️ Налаштування</a>
     <a href="add/"                 class="jlc-tb-btn btn-add">➕ Додати замовлення</a>
-    <a href="{{ gerber_url }}"     class="jlc-tb-btn btn-gerber">🔧 Замовити з Gerber</a>
+    <a href="{{ gerber_url }}"     class="jlc-tb-btn btn-gerber" title="Форма як на jlcpcb.com: Gerber, параметри, ціна, доставка">🟩 Нове замовлення плати</a>
     <a href="{% url 'admin:jlcpcb_jlcdraft_add' %}" class="jlc-tb-btn btn-gerber">🧭 По кроках: плата й монтаж</a>
 
     {% if jlc_unmatched_count %}

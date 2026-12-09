@@ -14,12 +14,16 @@ PCB endpoints (per official docs):
   POST /overseas/openapi/pcb/audit/get                 — {"key":"..."} → Gerber pre-review
   GET  /overseas/openapi/pcb/getSteelPriceConfig       — health check (GET, no params)
 
-Gerber / ordering workflow (new endpoints):
-  POST /overseas/openapi/pcb/uploadGerber   — multipart: upload .zip/.rar → fileKey string
-  POST /overseas/openapi/pcb/calculate      — price quotation + gerberTop/gerberBottom image URLs
-  POST /overseas/openapi/pcb/create         — place real order (charges JLCPCB account!)
-  GET  /overseas/openapi/pcb/getAvailablePlateBrandAndTg  — available plate brands and Tg values
-  GET  /overseas/openapi/pcb/getImpedanceTemplateSettingList — impedance templates
+Gerber / ordering workflow (офіційна документація — локально API_marketplace/JLCAPI, коротко — jlcpcb/JLCPCB_API.md):
+  POST /overseas/openapi/pcb/uploadGerber   — multipart: meta={} + file (.zip/.rar) → fileKey; підпис — по meta
+  POST /overseas/openapi/pcb/calculate      — ціна, доставка, строки, опції + gerberTop/gerberBottom
+  POST /overseas/openapi/pcb/create         — справжнє замовлення (оплата — на сайті JLCPCB)
+  POST /overseas/openapi/pcb/getAvailablePlateBrandAndTg      — бренд матеріалу + TG
+  POST /overseas/openapi/pcb/getImpedanceTemplateSettingList  — шаблони стекапу
+  POST /overseas/openapi/pcb/v2/order/detail  — деталі V2: expressNo (трек-номер), orderAccessId
+  POST /overseas/openapi/pcb/pagePcbOrderInfo — замовлення сторінками (expressNo кожного)
+  POST /overseas/openapi/pcb/repeatOrder      — повторне замовлення → newBatchNum
+  POST /overseas/openapi/pcb/cancelOrder      — скасування партії
 
 Response structure for order/detail:
   data.orderItem[0].pcbItem.orderStatus  ← INTEGER (0-5), not string!
@@ -40,6 +44,7 @@ import urllib.request
 from typing import Optional
 
 from django.db.models import Q
+from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +75,13 @@ JLC_INT_STATUS_MAP = {
 
 
 class JLCAPIError(Exception):
-    pass
+    """Помилка JLCPCB API. code — код JLCPCB (2108, 2603…) або HTTP, якщо відомий; trace — J-Trace-ID відповіді
+    (для підтримки JLCPCB)."""
+
+    def __init__(self, message='', code=None, trace=''):
+        super().__init__(message)
+        self.code = code
+        self.trace = trace or ''
 
 
 def status_can_advance(current: str, new: str) -> bool:
@@ -183,6 +194,53 @@ def _extract_gerber_images(pcb: dict, raw: dict) -> None:
         raw['gerber_top'] = top
     if bot:
         raw['gerber_bottom'] = bot
+
+
+# ── Дані замовлення: V1 + V2, збережене Minerva не губиться ───────────────────
+
+# Ключі raw_data, які додає Minerva (не з відповіді order/detail): оновлення з JLCPCB їх не стирає
+KEEP_RAW_KEYS = ('gerber_top', 'gerber_bottom', 'previews', 'pcb_param', 'pcb_values', 'audit_notes',
+                 'order_uuid', '_order_uuid', 'production_steps', 'reorder_of', 'reordered', 'created_in_minerva',
+                 'quote', 'dhl_events', 'dhl_status', 'dhl_status_desc', 'dhl_origin', 'dhl_dest',
+                 'dhl_updated_at', 'v2', 'v2_at')
+
+
+def merge_raw(old, new: dict) -> dict:
+    """Нова відповідь JLCPCB + те, що Minerva зберегла раніше (картинки Gerber, вибір параметрів, V2…)."""
+    out = dict(new or {})
+    if isinstance(old, dict):
+        for k in KEEP_RAW_KEYS:
+            if k in old and out.get(k) in (None, '', [], {}):
+                out[k] = old[k]
+    return out
+
+
+def fetch_order_raw(client, batch: str, old_raw=None) -> dict:
+    """V1 order/detail (статуси позицій) + V2 (трек-номер expressNo, orderAccessId, параметри й опції,
+    gerberFileUrl) разом. V2 недоступний — лишається попередній V2 і причина в v2_error."""
+    raw = merge_raw(old_raw, client.get_pcb_order(batch))
+    try:
+        v2 = client.get_pcb_order_v2(batch)
+    except JLCAPIError as e:
+        raw['v2_error'] = str(e)[:300]
+        return raw
+    if isinstance(v2, dict) and v2:
+        raw['v2'] = v2
+        raw['v2_at'] = timezone.now().isoformat(timespec='seconds')
+        raw.pop('v2_error', None)
+    return raw
+
+
+def v2_orders(raw) -> list:
+    """Замовлення плат партії з V2: [{orderAccessId, orderCode, gerberName, stencilCounts, orderStatus, …}]."""
+    v2 = (raw or {}).get('v2') if isinstance(raw, dict) else None
+    items = (v2 or {}).get('pcbOrderInfoDataList') if isinstance(v2, dict) else None
+    return [x for x in (items or []) if isinstance(x, dict)]
+
+
+def access_ids(raw) -> list:
+    """orderAccessId кожного замовлення плати партії (для WIP, повторного замовлення, скасування)."""
+    return [x['orderAccessId'] for x in v2_orders(raw) if x.get('orderAccessId')]
 
 
 # ── Product matching ──────────────────────────────────────────────────────────
@@ -331,15 +389,14 @@ class JLCAPIClient:
       string-to-sign: "METHOD\n{path+query}\n{ts_seconds}\n{nonce}\n{body}\n"
       signature:      base64(HMAC-SHA256(secret_key, string_to_sign))
 
-    PCB order endpoints (POST, JSON body):
-      EP_PCB_CONFIG  GET  /overseas/openapi/pcb/getSteelPriceConfig  ← health check
-      EP_PCB_DETAIL  POST /overseas/openapi/pcb/order/detail  {"batchNum":"W202501..."}
-      EP_PCB_WIP     POST /overseas/openapi/pcb/wip/get       {"orderUUID":"..."}  ← orderId from create response
-      EP_PCB_AUDIT   POST /overseas/openapi/pcb/audit/get     {"batchNum":"..."}
+    Повний перелік адрес, полів і кодів помилок — jlcpcb/JLCPCB_API.md (коротко, своїми словами);
+    офіційні PDF — локально API_marketplace/JLCAPI (у git не йдуть).
 
-    IMPORTANT: There is no PCB order list endpoint.
-    Orders are tracked individually by batch number (batchNum), which is the
-    order number visible in the JLCPCB order history page (e.g. W2025040800001).
+    Замовлення: партія (batchNum, «W2026…» — номер на сторінці My Orders) з одним або кількома замовленнями
+    (orderAccessId — шифр з V2, передається як є). Список партій — pageBatchInfoByOrderType, деталі — order/detail
+    (V1) і v2/order/detail (V2: expressNo — трек-номер, orderAccessId, Gerber), хід виробництва — wip/get.
+    Нове замовлення: uploadGerber → audit/get → calculate → create (оплата — на сайті JLCPCB, autoPayType не
+    надсилається). Повтор — repeatOrder, скасування — cancelOrder.
     """
 
     BASE_URL = 'https://open.jlcpcb.com'
@@ -355,8 +412,14 @@ class JLCAPIClient:
     EP_PCB_UPLOAD_GERBER = '/overseas/openapi/pcb/uploadGerber'              # POST multipart → fileKey
     EP_PCB_CALCULATE     = '/overseas/openapi/pcb/calculate'                 # POST JSON → price + gerber images
     EP_PCB_CREATE        = '/overseas/openapi/pcb/create'                    # POST JSON → orderId/batchNum
-    EP_PCB_PLATE_BRANDS  = '/overseas/openapi/pcb/getAvailablePlateBrandAndTg'        # GET → plate brand list
-    EP_PCB_IMPEDANCE     = '/overseas/openapi/pcb/getImpedanceTemplateSettingList'    # GET → impedance templates
+    EP_PCB_PLATE_BRANDS  = '/overseas/openapi/pcb/getAvailablePlateBrandAndTg'        # POST → бренд + TG
+    EP_PCB_IMPEDANCE     = '/overseas/openapi/pcb/getImpedanceTemplateSettingList'    # POST → шаблони стекапу
+
+    # Документація 2026 (API_marketplace/JLCAPI): V2 деталі (трек-номер expressNo, orderAccessId), повтор, скасування
+    EP_PCB_DETAIL_V2  = '/overseas/openapi/pcb/v2/order/detail'      # POST {"batchNum"} → expressNo, pcbOrderInfoDataList
+    EP_PCB_ORDER_PAGE = '/overseas/openapi/pcb/pagePcbOrderInfo'     # POST сторінками → expressNo кожного замовлення
+    EP_PCB_REPEAT     = '/overseas/openapi/pcb/repeatOrder'          # POST → newBatchNum
+    EP_PCB_CANCEL     = '/overseas/openapi/pcb/cancelOrder'          # POST → true
 
     # Always-authorized endpoint (JPay balance) — used to verify credentials
     EP_JPAY_BALANCE = '/overseas/openapi/jpay/customerJpayAccount/getAccountDetail'  # GET
@@ -417,95 +480,80 @@ class JLCAPIClient:
             'Accept':        'application/json',
         }
         req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        return self._send(req, timeout, 'Request failed')
 
+    @staticmethod
+    def _send(req, timeout: int, what: str):
+        """Надіслати підготовлений запит і розібрати відповідь JLCPCB {code, message, data}."""
+        trace = ''
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
+                trace = resp.headers.get('J-Trace-ID', '') if resp.headers else ''
                 raw = resp.read().decode('utf-8')
         except urllib.error.HTTPError as e:
             body_err = e.read().decode('utf-8', errors='replace')
-            raise JLCAPIError(f'HTTP {e.code} {e.reason} — {body_err[:400]}') from e
+            trace = e.headers.get('J-Trace-ID', '') if e.headers else ''
+            raise JLCAPIError(f'HTTP {e.code} {e.reason} — {body_err[:400]}', code=e.code, trace=trace) from e
         except urllib.error.URLError as e:
             raise JLCAPIError(f'Connection error: {e.reason}') from e
         except Exception as e:
-            raise JLCAPIError(f'Request failed: {e}') from e
+            raise JLCAPIError(f'{what}: {e}') from e
 
         try:
             result = json.loads(raw)
         except json.JSONDecodeError:
-            raise JLCAPIError(f'Invalid JSON response: {raw[:200]}')
+            raise JLCAPIError(f'Invalid JSON response: {raw[:200]}', trace=trace)
 
         if isinstance(result, dict):
             code = result.get('code', 0)
             if code not in (0, 200, '0', '200'):
                 msg = result.get('message') or result.get('msg') or str(result)
-                raise JLCAPIError(f'API error {code}: {msg}')
+                try:
+                    num = int(code)
+                except (TypeError, ValueError):
+                    num = code
+                raise JLCAPIError(f'API error {code}: {msg}', code=num, trace=trace)
             return result.get('data', result)
 
         return result
 
+    # Підпис не прийнято (1001 «Invalid token», 401) — лише тоді пробуємо старий спосіб завантаження
+    _AUTH_CODES = (401, 1001, '401', '1001')
+
     def _upload_multipart(self, path: str, file_data: bytes,
-                          file_name: str, timeout: int = 120) -> dict:
+                          file_name: str, timeout: int = 120, meta: str = '{}') -> dict:
         """
-        POST multipart/form-data with a file field.
-        Auth body_str = '' (empty) — JLCPCB docs: no canonical body for multipart.
-        Returns the parsed response data dict.
+        POST multipart/form-data: поле `meta` (JSON) + файл `file`.
+        За документацією JLCPCB («API Request Signature»): для завантаження файлу тілом підпису є meta JSON;
+        офіційний SDK шле meta={} і файл. Якщо JLCPCB не прийняв підпис — один повтор старим способом
+        (порожнє тіло підпису + поле fileName), яким Minerva завантажувала раніше.
         """
+        try:
+            return self._post_multipart(path, file_data, file_name, timeout, meta=meta)
+        except JLCAPIError as e:
+            if e.code not in self._AUTH_CODES:
+                raise
+            logger.warning('JLC upload %s: signature with meta refused (%s) — retry the old way', path, e)
+            return self._post_multipart(path, file_data, file_name, timeout, meta=None)
+
+    def _post_multipart(self, path, file_data, file_name, timeout, meta=None):
         boundary = 'JLCGerber' + secrets.token_hex(16)
-
+        safe_name = (file_name or 'gerber.zip').replace('"', '').replace('\r', '').replace('\n', '')
         parts = []
-        if file_name:
-            parts.append(
-                f'--{boundary}\r\n'
-                f'Content-Disposition: form-data; name="fileName"\r\n'
-                f'\r\n'
-                f'{file_name}\r\n'
-            )
-        parts.append(
-            f'--{boundary}\r\n'
-            f'Content-Disposition: form-data; name="file"; filename="{file_name}"\r\n'
-            f'Content-Type: application/octet-stream\r\n'
-            f'\r\n'
-        )
-        body_bytes = (
-            ''.join(parts).encode('utf-8')
-            + file_data
-            + f'\r\n--{boundary}--\r\n'.encode('utf-8')
-        )
-
+        if meta is not None:
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="meta"\r\n\r\n{meta}\r\n')
+        else:
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="fileName"\r\n\r\n{safe_name}\r\n')
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{safe_name}"\r\n'
+                     f'Content-Type: application/octet-stream\r\n\r\n')
+        body_bytes = ''.join(parts).encode('utf-8') + file_data + f'\r\n--{boundary}--\r\n'.encode('utf-8')
         headers = {
-            # Auth uses empty body_str for multipart (no canonical JSON body)
-            'Authorization': self._authorization('POST', path, '', ''),
+            'Authorization': self._authorization('POST', path, '', meta if meta is not None else ''),
             'Content-Type':  f'multipart/form-data; boundary={boundary}',
             'Accept':        'application/json',
         }
-        req = urllib.request.Request(
-            self.BASE_URL + path, data=body_bytes, headers=headers, method='POST'
-        )
-
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                raw = resp.read().decode('utf-8')
-        except urllib.error.HTTPError as e:
-            body_err = e.read().decode('utf-8', errors='replace')
-            raise JLCAPIError(f'HTTP {e.code} {e.reason} — {body_err[:400]}') from e
-        except urllib.error.URLError as e:
-            raise JLCAPIError(f'Connection error: {e.reason}') from e
-        except Exception as e:
-            raise JLCAPIError(f'Upload failed: {e}') from e
-
-        try:
-            result = json.loads(raw)
-        except json.JSONDecodeError:
-            raise JLCAPIError(f'Invalid JSON response: {raw[:200]}')
-
-        if isinstance(result, dict):
-            code = result.get('code', 0)
-            if code not in (0, 200, '0', '200'):
-                msg = result.get('message') or result.get('msg') or str(result)
-                raise JLCAPIError(f'API error {code}: {msg}')
-            return result.get('data', result)
-
-        return result
+        req = urllib.request.Request(self.BASE_URL + path, data=body_bytes, headers=headers, method='POST')
+        return self._send(req, timeout, 'Upload failed')
 
     # ── Public methods ────────────────────────────────────────────────────────
 
@@ -803,10 +851,12 @@ class JLCAPIClient:
             file_name = os.path.basename(file_path)
         with open(file_path, 'rb') as fh:
             file_data = fh.read()
-        result = self._upload_multipart(
-            self.EP_PCB_UPLOAD_GERBER, file_data, file_name
-        )
-        if isinstance(result, str):
+        return self.upload_gerber_bytes(file_data, file_name)
+
+    def upload_gerber_bytes(self, file_data: bytes, file_name: str) -> str:
+        """Те саме, що upload_gerber, з байтів (Gerber, забраний з замовлення JLCPCB, перевірка зв'язку)."""
+        result = self._upload_multipart(self.EP_PCB_UPLOAD_GERBER, file_data, file_name or 'gerber.zip')
+        if isinstance(result, str) and result:
             return result
         # data may be the fileKey string directly or a dict with a key field
         if isinstance(result, dict):
@@ -815,20 +865,22 @@ class JLCAPIClient:
                 return key
         raise JLCAPIError(f'uploadGerber: unexpected response shape: {result!r}')
 
-    def get_pcb_audit(self, file_key: str) -> dict:
+    def get_pcb_audit(self, file_key: str, language: int = 0) -> dict:
         """
-        Get Gerber pre-review (DRC check) result.
-        fileKey is returned by upload_gerber().
-        Response contains board dimensions, layer count, DRC pass/fail.
+        Перевірка Gerber (audit/get): stencilLayer, setWidth / setLength, minLineWidth, smallestHole,
+        technologyDiscernRecordResult {red, blue, green, yellow}, gerberTop / gerberBottom (картинки), url.
+        language: 0 English. Поки JLCPCB ще перевіряє — помилка 2501.
         """
-        return self._request('POST', self.EP_PCB_AUDIT, body={'key': file_key})
+        return self._request('POST', self.EP_PCB_AUDIT, body={'key': file_key, 'language': language})
 
     def calculate_quote(self, file_key: str, pcb_param: dict,
                         achieve_date: int = 120,
                         country: str = 'DE',
                         post_code: str = '',
                         shipping_method: Optional[str] = None,
-                        order_type: int = 1) -> dict:
+                        order_type: int = 1,
+                        city: str = '',
+                        customer_type: str = '') -> dict:
         """
         Get price quotation for a Gerber upload.
 
@@ -842,13 +894,13 @@ class JLCAPIClient:
         achieve_date: build time in hours (e.g. 24, 48, 120)
         country: ISO-2 ship-to country (affects freight options)
 
-        Returns dict with:
+        Returns dict with (розбір — jlcpcb/services/calc.py):
           priceWithoutFreight, orderTotalWeight,
           pcbCostInfo: {totalFee, projectFee, spellFee, testsFee, ...},
-          shipList:    [{shippingMethod, freightCost, deliveryDays}, ...],
-          achieveDateList: [{achieveDate, fee}, ...],
-          gerberTop:   image URL (PNG preview — top copper layer),
-          gerberBottom: image URL (PNG preview — bottom copper layer)
+          shipList:    [{options (код доставки для create), showOptions, cost, day, tariffMoney}, ...],
+          achieveDateList: [{achieveName, achieveDate (год), achieveChecked, achievePrice}, ...],
+          serviceConfigInfoList: [{serviceConfigCode, serviceConfigShow, configOptionInfoList}],
+          gerberTop / gerberBottom: картинки плати (посилання JLCPCB)
         """
         body: dict = {
             'orderType':   order_type,
@@ -859,6 +911,10 @@ class JLCAPIClient:
         }
         if post_code:
             body['postCode'] = post_code
+        if city:
+            body['city'] = city
+        if customer_type in ('person', 'company'):
+            body['customerOrderType'] = customer_type
         if shipping_method:
             body['shippingMethod'] = shipping_method
         return self._request('POST', self.EP_PCB_CALCULATE, body=body, timeout=30)
@@ -868,7 +924,8 @@ class JLCAPIClient:
                          achieve_date: Optional[int] = None,
                          order_type: int = 1,
                          tax_vat_number: str = '',
-                         batch_num: Optional[str] = None) -> dict:
+                         batch_num: Optional[str] = None,
+                         billing_address: Optional[dict] = None) -> dict:
         """
         Place a PCB order.
         WARNING: This charges the JLCPCB account and creates a real production order.
@@ -890,29 +947,97 @@ class JLCAPIClient:
             'pcbParam':           pcb_param,
             'shippingAddress':    shipping_address,
             'shippingMethod':     shipping_method,
-            'billingAddressFlag': 0,   # use shipping address as billing
-            'taxOrVATNumber':     tax_vat_number,
+            'billingAddressFlag': 1 if billing_address else 0,   # 0 — рахунок на адресу доставки
+            'taxOrVATNumber':     tax_vat_number or '',
         }
+        if billing_address:
+            body['billingAddress'] = billing_address
         if achieve_date is not None:
             body['achieveDate'] = achieve_date
         if batch_num is not None:
             body['batchNum'] = batch_num
+        # autoPayType навмисно не надсилається: оплата — людина на сайті JLCPCB
         return self._request('POST', self.EP_PCB_CREATE, body=body, timeout=30)
 
-    def get_plate_brands(self) -> list:
-        """Return available plate brands and Tg values (for plateType + Tg selection)."""
-        result = self._request('GET', self.EP_PCB_PLATE_BRANDS)
+    @staticmethod
+    def _as_list(result) -> list:
         if isinstance(result, list):
             return result
-        return result.get('list') or []
+        if isinstance(result, dict):
+            return result.get('list') or result.get('data') or []
+        return []
 
-    def get_impedance_templates(self, layer: int = 2) -> list:
-        """Return impedance template settings for a given layer count."""
-        result = self._request('GET', self.EP_PCB_IMPEDANCE,
-                               params={'layer': layer})
-        if isinstance(result, list):
-            return result
-        return result.get('list') or []
+    def get_plate_brands(self, layer: int = 2, thickness: float = 1.6, copper: float = 1,
+                         inner_copper: Optional[float] = None, plate_type: int = 1,
+                         castellated: bool = False, finish: str = 'LeadFree HASL-RoHS',
+                         order_type: int = 1) -> list:
+        """Бренд матеріалу + TG, доступні для цих параметрів (POST getAvailablePlateBrandAndTg).
+        order_type: 1 — прототип, 0 — серія. finish — adornPut: 'HASL(with lead)', 'LeadFree HASL-RoHS',
+        'ENIG-RoHS', 'osp'. → [{orderPlateBrand, orderPlateBrandModel, tagValue}]."""
+        body = {'stencilLayer': int(layer), 'orderType': int(order_type), 'stencilPly': thickness,
+                'cuprumThickness': copper, 'plateType': int(plate_type), 'halfHoleFlag': bool(castellated),
+                'adornPut': finish}
+        if layer and int(layer) > 2:
+            body['insideCuprumThickness'] = inner_copper or 0.5
+        return self._as_list(self._request('POST', self.EP_PCB_PLATE_BRANDS, body=body))
+
+    def get_impedance_templates(self, layer: int = 4, thickness: float = 1.6, copper: float = 1,
+                                inner_copper: float = 0.5, plate_type: int = 1,
+                                delamination: Optional[bool] = None) -> list:
+        """Шаблони стекапу (POST getImpedanceTemplateSettingList) для шарів / товщини / міді / матеріалу.
+        → [{templateName, impedanceTemplateCode, stencilLayer, stencilPly, expeditedFlag, enableFlag,
+            iaminationList [{iaminationType 1 мідь / 2 препрег / 3 ядро, content}]}]."""
+        body = {'stencilLayer': int(layer), 'stencilPly': thickness, 'cuprumThickness': copper,
+                'insideCuprumThickness': inner_copper, 'plateType': int(plate_type)}
+        if delamination is not None:
+            body['delamination'] = bool(delamination)
+        return self._as_list(self._request('POST', self.EP_PCB_IMPEDANCE, body=body))
+
+    def get_pcb_order_v2(self, batch_number: str) -> dict:
+        """Деталі партії V2: expressNo (трек-номер), batchChargeWeight, shippingMethod, orderAddress,
+        pcbOrderInfoDataList [{orderAccessId, orderCode, gerberName, stencilCounts, orderStatus, adornColor,
+        adornPut, serviceConfigVos, pcbOrderFeeInfo…}], steelOrderAggInfoList."""
+        return self._request('POST', self.EP_PCB_DETAIL_V2, body={'batchNum': batch_number})
+
+    def get_pcb_order_page(self, batch_num: str = '', order_access_id: str = '',
+                           date_from: str = '', date_to: str = '', page: int = 1, page_size: int = 50) -> dict:
+        """Замовлення PCB сторінками (pagePcbOrderInfo): у кожного expressNo, chargeWeight, orderAccessId.
+        Без batchNum і orderAccessId потрібні date_from / date_to ('yyyy-MM-dd HH:mm:ss')."""
+        body = {'pageNum': page, 'pageSize': min(int(page_size), 50)}
+        if batch_num:
+            body['batchNum'] = batch_num
+        if order_access_id:
+            body['orderAccessId'] = order_access_id
+        if date_from:
+            body['createTimeStart'] = date_from
+        if date_to:
+            body['createTimeEnd'] = date_to
+        return self._request('POST', self.EP_PCB_ORDER_PAGE, body=body)
+
+    def repeat_order(self, batch_num: str, items: list, shipping_address: dict, shipping_method: str,
+                     tax_vat_number: str = '', billing_address: Optional[dict] = None) -> dict:
+        """Повторне замовлення (repeatOrder): items [{orderType 'PCB', orderAccessId, pcbStencilCount}] — до 10;
+        orderAccessId — як віддав V2 (шифр, передається без змін). → {newBatchNum, successCount, failCount,
+        resultList [{originalOrderAccessId, status, successFlag, errorMessage}]}."""
+        body = {
+            'batchNum': batch_num,
+            'repeatOrderList': items[:10],
+            'shippingAddress': shipping_address,
+            'billingAddressFlag': 1 if billing_address else 0,
+            'shippingMethod': shipping_method,
+        }
+        if billing_address:
+            body['billingAddress'] = billing_address
+        if tax_vat_number:
+            body['taxOrVATNumber'] = tax_vat_number[:32]
+        return self._request('POST', self.EP_PCB_REPEAT, body=body, timeout=30)
+
+    def cancel_order(self, batch_num: str, access_ids: list) -> bool:
+        """Скасувати замовлення партії (cancelOrder): або всі, або нічого; лише «на перевірці», «чекає оплати»,
+        «оплачено»."""
+        res = self._request('POST', self.EP_PCB_CANCEL, body={
+            'batchNum': batch_num, 'orders': [{'orderAccessId': a} for a in access_ids]})
+        return res is True or res == 'true'
 
     def refresh_order(self, jlc_order) -> dict:
         """
@@ -922,7 +1047,7 @@ class JLCAPIClient:
         batch = jlc_order.jlc_order_number or jlc_order.jlc_order_id
         if not batch:
             raise JLCAPIError('Batch number (jlc_order_number) not set on this order.')
-        return self.get_pcb_order(batch)
+        return fetch_order_raw(self, batch, jlc_order.raw_data)
 
     @classmethod
     def from_config(cls) -> 'JLCAPIClient':

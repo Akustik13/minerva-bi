@@ -161,11 +161,11 @@
       <input type="hidden" name="action" value="pcb">
       <fieldset {% if not can_change %}disabled{% endif %} style="border:0;padding:0;margin:0">
       {% for g in groups %}
-      {% if g.id == 'main' or g.id == 'look' %}<fieldset class="jw-group"><legend>{{ g.name }}</legend>
+      {% if g.id == 'base' or g.id == 'spec' %}<fieldset class="jw-group"><legend>{{ g.name }}</legend>
       {% else %}<details class="jw-group" {% if g.open %}open{% endif %}><summary><b>{{ g.name }}</b>
         <span class="jw-muted">— за замовчуванням, як на сайті JLCPCB</span></summary>{% endif %}
         {% for o in g.options %}
-        <div class="jw-opt" {% if o.multilayer %}data-multilayer="1"{% endif %}>
+        <div class="jw-opt" {% if o.when %}data-when="{{ o.when }}"{% endif %}>
           <span>{{ o.label }}</span>
           {% if o.kind == 'number' %}
             <div><input type="text" inputmode="decimal" name="{{ o.key }}" value="{{ o.value }}" {% if o.hint_choices %}list="jw-dl-{{ o.key }}"{% endif %}>
@@ -177,10 +177,10 @@
               {% for c in o.choices %}<label class="jw-pill"><input type="radio" name="{{ o.key }}" value="{{ c.v|unlocalize }}" {% if c.on %}checked{% endif %}><span>{{ c.label }}</span></label>{% endfor %}
             </div>
           {% endif %}
-          {% if o.help %}<div class="jw-help">{{ o.help }}</div>{% endif %}
+          {% if o.help %}<div class="jw-help">{{ o.help }}{% if o.learn %} <a href="{{ o.learn }}" target="_blank" rel="noopener">Докладніше ↗</a>{% endif %}</div>{% endif %}
         </div>
         {% endfor %}
-      {% if g.id == 'main' or g.id == 'look' %}</fieldset>{% else %}</details>{% endif %}
+      {% if g.id == 'base' or g.id == 'spec' %}</fieldset>{% else %}</details>{% endif %}
       {% endfor %}
       {% if can_change %}<button type="submit" class="button default">💾 Зберегти й далі</button>{% endif %}
       </fieldset>
@@ -512,7 +512,7 @@
         {% endif %}
         <div class="jw-tile main"><span class="jw-muted">Разом{% if d.assembly %} ≈{% endif %}</span><b>${{ quote.total|default:"—" }}</b></div>
       </div>
-      <p class="jw-muted">Пораховано {{ quote.at|date:"d.m.Y H:i" }}{% if quote.weight %} · вага ≈ {{ quote.weight }} кг{% endif %}. Ціни — у USD, як на сайті JLCPCB.</p>
+      <p class="jw-muted">Пораховано {{ quote.at|date:"d.m.Y H:i" }}{% if quote.weight %} · вага ≈ {{ quote.weight|floatformat:0 }} г{% endif %}. Ціни — у USD, як на сайті JLCPCB.</p>
       {% if d.assembly %}
       <p class="jw-warn">Ціну монтажу JLCPCB через API не дає — це оцінка за тарифами з «⚙️ Налаштувань JLCPCB»: налаштування
         ${{ quote.fees.setup }}, трафарет ${{ quote.fees.stencil }}, Extended ${{ quote.fees.extended }}, паяння ${{ quote.fees.joints }}.
@@ -690,12 +690,15 @@
   document.querySelectorAll('#jw-asm [name=assembly]').forEach(function(r){
     r.addEventListener('change', function(){ document.getElementById('jw-asm-on').hidden = r.value !== '1' || !r.checked; });
   });
-  // плата: мідь внутрішніх шарів — лише 4+ шари
+  // плата: параметри, що діють лише за певного вибору (pcb_options.shown — те саме правило)
+  function pcbVal(k, d){ var x = document.querySelector('#jw-pcb [name="' + k + '"]:checked') || document.querySelector('#jw-pcb input[type=text][name="' + k + '"]'); return x ? x.value : d; }
   function layers(){
-    var l = document.querySelector('#jw-pcb [name=layer]:checked'), n = l ? parseInt(l.value, 10) : 2;
-    document.querySelectorAll('#jw-pcb [data-multilayer]').forEach(function(x){ x.hidden = n <= 2; });
+    var n = parseInt(pcbVal('layer', '2'), 10), plate = pcbVal('plateType', '1'), panel = pcbVal('panelFlag', '0');
+    var rules = {multilayer: n >= 4, multilayer4: n >= 4, not1: n >= 2, fr4: plate === '1', panel: panel === '1' || panel === '2',
+                 jlcpanel: panel === '1', rails: panel === '1' && pcbVal('needTechnics', '0') !== '0', enig: pcbVal('surfaceFinish', '1') === '2'};
+    document.querySelectorAll('#jw-pcb [data-when]').forEach(function(x){ x.hidden = rules[x.dataset.when] === false; });
   }
-  document.querySelectorAll('#jw-pcb [name=layer]').forEach(function(r){ r.addEventListener('change', layers); }); layers();
+  document.querySelectorAll('#jw-pcb input[type=radio]').forEach(function(r){ r.addEventListener('change', layers); }); layers();
 
   // звідки деталь
   document.querySelectorAll('.jw-source').forEach(function(s){

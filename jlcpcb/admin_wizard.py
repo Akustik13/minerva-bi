@@ -157,12 +157,12 @@ class JLCDraftAdmin(admin.ModelAdmin):
         from .services import parts
         cfg = JLCConfig.get()
         lines = list(d.lines.all())
-        p = {**pcb_options.defaults(), **(d.pcb_param or {})}
+        p, _ = pcb_options.parse(d.pcb_param or {})
         groups = []
         for gid, gname in pcb_options.GROUPS:
             opts = []
             for o in pcb_options.OPTIONS:
-                if o["group"] != gid or o.get("order_only") and d.assembly:
+                if o["group"] != gid or o.get("form_only") or o.get("ui_only"):
                     continue
                 value = p.get(o["key"], o["default"])
                 opts.append({**o, "value": _qty(value) if o.get("kind") == "number" else value,

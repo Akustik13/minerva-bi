@@ -94,7 +94,7 @@ class Command(BaseCommand):
             JLCAPIClient, JLCAPIError,
             find_product_for_jlc_name, map_jlc_status, raw_status, revive_cancelled, status_moves,
             receive_into_inventory, receive_line_into_inventory,
-            extract_pcb_item, _extract_gerber_images,
+            extract_pcb_item, _extract_gerber_images, fetch_order_raw,
         )
         from jlcpcb.notifications import notify_jlc_status_change
         from jlcpcb.services import purchase, tracking
@@ -228,7 +228,9 @@ class Command(BaseCommand):
             if not batch:
                 continue
             try:
-                raw = client.get_pcb_order(batch)
+                # V1 (статуси позицій) + V2 (трек-номер expressNo, orderAccessId); збережене Minerva лишається
+                prev = JLCOrder.objects.filter(jlc_order_number=batch).values_list('raw_data', flat=True).first()
+                raw = fetch_order_raw(client, batch, prev)
             except JLCAPIError as e:
                 self.stdout.write(self.style.ERROR(f'  Error fetching {batch}: {e}'))
                 errors += 1
@@ -296,18 +298,19 @@ class Command(BaseCommand):
                     'total_price':     price,
                     'order_date':      order_date or timezone.now().date(),
                     'expected_date':   expected_date,
-                    'tracking_carrier': shipping_method,
+                    'tracking_carrier': tracking.carrier_from(shipping_method),
                     'raw_data':        raw,
                 },
             )
 
             # ── Sync per-file lines from all orderItems ───────────────────────
             _sync_order_lines(order, raw, find_product_for_jlc_name, map_jlc_status)
-            # 📦 трек-номер, якщо API його віддає (поля express / tracking / logistics…)
+            # 📦 трек-номер: V2 expressNo, інакше поля V1, схожі на трек-номер
             if not order.tracking_number:
-                found = tracking.from_raw(raw)
+                found = tracking.find(raw)
                 if found:
-                    tracking.apply(order, found[0], found[1] or shipping_method, 'JLCPCB API')
+                    tracking.apply(order, found[0], found[1], 'JLCPCB API')
+                    self.stdout.write(f'    📦 tracking {found[0]} ({found[1] or "?"})')
 
             if is_created:
                 created += 1
@@ -358,7 +361,7 @@ class Command(BaseCommand):
                     order.expected_date = expected_date
                     update_fields.append('expected_date')
                 if shipping_method and not order.tracking_carrier:
-                    order.tracking_carrier = shipping_method
+                    order.tracking_carrier = tracking.carrier_from(shipping_method, order.tracking_number)
                     update_fields.append('tracking_carrier')
 
                 # Update description if blank and try auto-match
@@ -426,7 +429,7 @@ class Command(BaseCommand):
     def _check_wip(self, client):
         """Fetch production step progress for all in-production orders."""
         from jlcpcb.models import JLCOrder
-        from jlcpcb.services.api import JLCAPIError
+        from jlcpcb.services.api import JLCAPIError, access_ids
 
         in_prod = JLCOrder.objects.filter(local_status=JLCOrder.LocalStatus.IN_PRODUCTION)
         if not in_prod.exists():
@@ -435,10 +438,11 @@ class Command(BaseCommand):
         self.stdout.write(f'  WIP progress: checking {in_prod.count()} in-production order(s)...')
         for order in in_prod:
             raw = order.raw_data if isinstance(order.raw_data, dict) else {}
-            # Try batchNum first (most likely orderUUID), then file UUID as fallback
+            # orderUUID = ID замовлення плати: спершу orderAccessId з V2, потім збережений, номер партії, UUID файлу
             file_uuid  = raw.get('_order_uuid', '')
             batch_uuid = order.jlc_order_number or order.jlc_order_id
-            uuids_to_try = [u for u in [batch_uuid, file_uuid] if u]
+            uuids_to_try = list(dict.fromkeys(
+                u for u in [*access_ids(raw), raw.get('order_uuid', ''), batch_uuid, file_uuid] if u))
             if not uuids_to_try:
                 continue
             for order_uuid in uuids_to_try:

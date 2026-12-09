@@ -1,0 +1,160 @@
+{% extends "admin/base_site.html" %}
+{% load i18n l10n %}
+{# 🔁 Повторне замовлення JLCPCB (repeatOrder) / ✏️ зі змінами / ✖ скасування — JLCOrderAdmin.reorder_view, jlcpcb/services/reorder.py #}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Головна</a> ›
+  <a href="{% url 'admin:jlcpcb_jlcorder_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a> ›
+  <a href="{{ back_url }}" translate="no">{{ batch }}</a> ›
+  Повторне замовлення
+</div>
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<style>
+.jr-wrap { max-width: 1100px; }
+.jr-card { border: 1px solid var(--border-strong, #ccd3da); border-radius: 10px; background: var(--bg-card, #fff);
+  padding: 14px 18px; margin-bottom: 14px; }
+.jr-card h2 { margin: 0 0 8px; font-size: 15px; }
+.jr-muted { color: var(--text-muted, #6b7785); font-size: 12.5px; line-height: 1.5; }
+.jr-warn { border-left: 4px solid var(--warn, #f9a825); }
+.jr-bad { border-left: 4px solid var(--danger, #c62828); }
+.jr-tbl { width: 100%; border-collapse: collapse; }
+.jr-tbl th, .jr-tbl td { padding: 8px 8px; border-bottom: 1px solid var(--border-color, #e3e7ea); text-align: left;
+  vertical-align: top; font-size: 13px; }
+.jr-tbl th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--text-muted, #6b7785); }
+.jr-name { font-weight: 600; word-break: break-all; }
+.jr-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; color: var(--text-muted, #6b7785); }
+.jr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; }
+.jr-grid label { display: block; font-size: 11.5px; color: var(--text-muted, #6b7785); margin-bottom: 3px; }
+.jr-grid input { width: 100%; box-sizing: border-box; }
+.jr-req::after { content: " *"; color: var(--danger, #c62828); }
+.jr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 12px; }
+.jr-bar .button { padding: 9px 18px; }
+.jr-confirm { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; }
+.jr-steps { margin: 6px 0 0 18px; padding: 0; }
+.jr-steps li { margin: 3px 0; }
+@media (max-width: 768px) { .jr-grid { grid-template-columns: 1fr; } .jr-tbl td:nth-child(4) { display: none; } }
+</style>
+
+<div class="jr-wrap">
+  <h1>🔁 Повторне замовлення <span translate="no">{{ batch }}</span></h1>
+
+  {% if p.problem %}
+  <div class="jr-card jr-bad"><b>⚠️ {{ p.problem }}</b></div>
+  {% endif %}
+
+  <div class="jr-card">
+    <h2>Як це працює</h2>
+    <ol class="jr-steps jr-muted">
+      <li>JLCPCB робить ті самі плати ще раз — з тими самими файлами й параметрами, нова партія з новим номером.</li>
+      <li>Виберіть плати й кількість, перевірте адресу й доставку, поставте галочку — Minerva надішле запит у JLCPCB.</li>
+      <li>Нове замовлення з'явиться в Minerva одразу; оплата — на сайті JLCPCB (My Orders). Minerva нічого не сплачує.</li>
+      <li>Потрібно змінити колір, товщину чи кількість шарів? — «✏️ Зі змінами»: Minerva візьме Gerber цього
+        замовлення з JLCPCB і відкриє «🟩 Нове замовлення плати» з параметрами минулого разу.</li>
+    </ol>
+  </div>
+
+  {% if not can %}
+  <div class="jr-card jr-warn">⛔ Немає права замовляти в JLCPCB — сторінка лише для перегляду.</div>
+  {% endif %}
+
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="action" value="place">
+    <fieldset {% if not can or not p.items %}disabled{% endif %} style="border:0;padding:0;margin:0">
+    <div class="jr-card">
+      <h2>1. Плати</h2>
+      {% if p.items %}
+      <table class="jr-tbl">
+        <thead><tr><th></th><th>Плата</th><th>Кількість</th><th>Параметри</th><th>Стан у JLCPCB</th><th></th></tr></thead>
+        <tbody>
+        {% for it in p.items %}
+          <tr>
+            <td><input type="checkbox" name="pick" value="{{ it.access_id }}" {% if it.pick %}checked{% endif %}
+                       aria-label="Замовити {{ it.name }}"></td>
+            <td><div class="jr-name" translate="no">{{ it.name }}</div><div class="jr-code" translate="no">{{ it.code }}</div></td>
+            <td>
+              <select name="qty_{{ it.access_id }}">
+                {% for q in p.qty_choices %}<option value="{{ q|unlocalize }}" {% if q == it.qty %}selected{% endif %}>{{ q|unlocalize }} шт.</option>{% endfor %}
+              </select>
+            </td>
+            <td class="jr-muted">{{ it.params }}</td>
+            <td class="jr-muted">{{ it.status }}</td>
+            <td>{% if can_draft %}<button type="submit" class="button" name="code" value="{{ it.code }}" formnovalidate
+                    title="Відкрити форму замовлення з Gerber і параметрами цієї плати">✏️ Зі змінами</button>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="jr-muted">Кількість — лише зі списку JLCPCB, як на сайті (5, 10, 15 … шт.).</p>
+      {% else %}
+      <p class="jr-muted">JLCPCB не віддав плати цього замовлення (деталі V2). Повторити через API не вийде — замовте
+        на сайті JLCPCB або «🟩 Нове замовлення плати» з файлом Gerber.</p>
+      {% endif %}
+    </div>
+
+    <div class="jr-card">
+      <h2>2. Адреса доставки</h2>
+      <p class="jr-muted">Як у минулому замовленні; порожнє — з даних відправника перевізника. JLCPCB приймає
+        обмежену довжину полів (ім'я до 20, вулиця до 35, місто до 32 символів); регіон (земля) обов'язковий.</p>
+      <div class="jr-grid">
+        {% for f in address_fields %}
+        <div><label for="a-{{ f.key }}" {% if f.required %}class="jr-req"{% endif %}>{{ f.label }}{% if f.max %} · до {{ f.max }}{% endif %}</label>
+          <input id="a-{{ f.key }}" name="addr_{{ f.key }}" value="{{ f.value }}" {% if f.max %}maxlength="{{ f.max }}"{% endif %}
+                 {% if f.required %}required{% endif %} translate="no"></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="jr-card">
+      <h2>3. Доставка й податковий номер</h2>
+      <div class="jr-grid">
+        <div><label for="r-ship" class="jr-req">Спосіб доставки JLCPCB</label>
+          <input id="r-ship" name="shipping_method" value="{{ shipping_method }}" list="r-ship-list" required translate="no">
+          <datalist id="r-ship-list">{% for m in p.methods %}<option value="{{ m }}">{% endfor %}</datalist>
+          <div class="jr-muted">Минулого разу: <b translate="no">{{ p.shipping_method|default:"—" }}</b>. JLCPCB приймає лише спосіб,
+            що діє для країни адреси.</div></div>
+        <div><label for="r-vat">USt-IdNr. / VAT</label>
+          <input id="r-vat" name="vat" value="{{ vat }}" maxlength="32" translate="no">
+          <div class="jr-muted">Для фірм з ЄС JLCPCB вимагає податковий номер. Звідки: «Бухгалтерія → Реквізити».</div></div>
+      </div>
+    </div>
+
+    <div class="jr-card">
+      <label class="jr-confirm"><input type="checkbox" name="confirm" value="1" required>
+        Так, створити в JLCPCB справжнє нове замовлення (оплачу на сайті JLCPCB)</label>
+      <div class="jr-bar">
+        <button type="submit" class="button default">🔁 Замовити повторно</button>
+        <a href="{{ back_url }}">Скасувати й повернутися</a>
+      </div>
+    </div>
+    </fieldset>
+  </form>
+
+  {% if p.can_cancel and can %}
+  <form method="post" class="jr-card jr-warn">{% csrf_token %}
+    <input type="hidden" name="action" value="cancel">
+    <h2>✖ Скасувати це замовлення в JLCPCB</h2>
+    <p class="jr-muted">JLCPCB ще не почав виготовлення. Скасовується вся партія разом — окремі плати скасувати не можна.
+      Оплачене JLCPCB повертає за своїми правилами.</p>
+    <label class="jr-confirm"><input type="checkbox" name="confirm" value="1" required> Так, скасувати
+      <span translate="no">{{ batch }}</span> у JLCPCB</label>
+    <div class="jr-bar"><button type="submit" class="button">✖ Скасувати в JLCPCB</button></div>
+  </form>
+  {% endif %}
+</div>
+
+<script>
+(function(){
+  // «✏️ Зі змінами»: та сама форма, але інша дія й без перевірки адреси / галочки
+  document.querySelectorAll('button[name=code]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var f = b.form; f.querySelector('input[name=action]').value = 'changes'; f.noValidate = true;
+    });
+  });
+})();
+</script>
+{% endblock %}

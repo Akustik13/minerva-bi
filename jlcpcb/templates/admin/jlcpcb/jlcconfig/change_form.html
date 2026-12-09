@@ -113,6 +113,7 @@ button.jlc-btn { font-family: inherit; line-height: inherit; }
       <form method="post" action="{{ test_url }}">{% csrf_token %}<button type="submit" class="jlc-btn jlc-btn-test">🔌 Тест з'єднання</button></form>
       <form method="post" action="{{ sync_url }}">{% csrf_token %}<button type="submit" class="jlc-btn jlc-btn-sync">🔄 Синхронізувати замовлення</button></form>
       <form method="post" action="{{ status_report_url }}">{% csrf_token %}<button type="submit" class="jlc-btn jlc-btn-report">📊 Звіт статусів</button></form>
+      <form method="post" action="{{ selftest_url }}" title="Маленька плата Minerva: завантаження Gerber, перевірка JLCPCB, ціна й доставка. Нічого не замовляє.">{% csrf_token %}<button type="submit" class="jlc-btn jlc-btn-test">🧪 Перевірка замовлення плати</button></form>
       {% endif %}
       <a href="{{ orders_url }}" class="jlc-btn jlc-btn-list">📋 Переглянути замовлення</a>
       <a href="{{ add_order_url }}" class="jlc-btn jlc-btn-add">➕ Додати замовлення</a>
