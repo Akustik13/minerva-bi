@@ -4,7 +4,8 @@
 - «📗 Excel / CSV для mouser.de» (`mouser_cart.upload_table`): колонки `mouser_cart.UPLOAD_COLUMNS`;
   «Кількість» — завжди, хоча б одна з «Mouser №» / «MPN» — інакше Mouser не знатиме, що класти в кошик;
   без «MPN» позиції, не знайдені на Mouser, у файл не потрапляють (номера деталі в них немає);
-- «⬇ Excel» усієї оцінки (`estimate_xlsx`): колонки `ESTIMATE`; «купити / ціна / сума» — для кожного тиражу.
+- «⬇ Excel» усієї оцінки (`estimate_xlsx`): колонки `ESTIMATE`; «купити / ціна / сума / коли буде» — для кожного
+  тиражу (⏱ — `bom_eta.text`); під таблицею — підсумки тиражів з «коли буде все» (`bom_eta.variant_text`).
 
 Вибір — для кожної людини свій: `UserProfile.ui_prefs["bom_export"]` {upload: [ключі], estimate: [ключі]},
 немає — усі колонки (як було). `save` перечитує рядок профілю під `select_for_update` і змінює лише цей ключ.
@@ -51,14 +52,16 @@ ESTIMATE = (
     ("v_qty", "{b} шт: купити"),
     ("v_unit", "{b} шт: ціна"),
     ("v_total", "{b} шт: сума"),
+    ("v_eta", "{b} шт: коли буде"),
     ("url", "Посилання"),
 )
-VARIANT_KEYS = ("v_qty", "v_unit", "v_total")
+VARIANT_KEYS = ("v_qty", "v_unit", "v_total", "v_eta")
 ESTIMATE_LABELS = {"v_qty": "Купити, шт — для кожного тиражу", "v_unit": "Ціна за шт. — для кожного тиражу",
                    "v_total": "Сума — для кожного тиражу", "url": "Посилання на Mouser",
+                   "v_eta": "⏱ Коли буде — для кожного тиражу (зі складу, дата поставки, заводський строк)",
                    "alt": "🔁 Взято замість оригіналу (аналог, інший варіант MPN)"}
 # Колонки, яких ще не було, коли людина зберегла свій вибір, — вмикаються їй самі (prefs, estimate_seen)
-ESTIMATE_LATER = ("alt",)
+ESTIMATE_LATER = ("alt", "v_eta")
 
 # Назви колонок «⬇ Excel» іншими мовами — для файлу, що йде листом («✉️ Надіслати листом», bom_mail)
 ESTIMATE_LANG = {
@@ -66,16 +69,17 @@ ESTIMATE_LANG = {
            "description": "Description", "alt": "Used instead of the original", "qty_per": "Qty per board", "mouser_pn": "Mouser No.",
            "stock": "Mouser stock", "min": "Min", "mult": "Mult", "lead": "Lead time", "lifecycle": "Lifecycle",
            "have": "Our stock", "v_qty": "{b} pcs: buy", "v_unit": "{b} pcs: unit price", "v_total": "{b} pcs: total",
-           "url": "Link"},
+           "v_eta": "{b} pcs: availability", "url": "Link"},
     "de": {"position": "Pos.", "refs": "Bezeichner", "mpn": "MPN", "manufacturer": "Hersteller",
            "description": "Beschreibung", "alt": "Statt Original verwendet", "qty_per": "Menge pro Platine", "mouser_pn": "Mouser-Nr.",
            "stock": "Mouser-Lagerbestand", "min": "Min", "mult": "Mult", "lead": "Lieferzeit",
            "lifecycle": "Lebenszyklus", "have": "Eigenes Lager", "v_qty": "{b} Stk: kaufen",
-           "v_unit": "{b} Stk: Stückpreis", "v_total": "{b} Stk: Summe", "url": "Link"},
+           "v_unit": "{b} Stk: Stückpreis", "v_total": "{b} Stk: Summe", "v_eta": "{b} Stk: Verfügbarkeit",
+           "url": "Link"},
 }
-TOTALS_HEAD = {"uk": ("Тираж", "Разом", "Валюта", "За 1 шт", "{b} шт"),
-               "en": ("Run", "Total", "Currency", "Per unit", "{b} pcs"),
-               "de": ("Auflage", "Gesamt", "Währung", "Pro Stück", "{b} Stk")}
+TOTALS_HEAD = {"uk": ("Тираж", "Разом", "Валюта", "За 1 шт", "{b} шт", "Коли буде все"),
+               "en": ("Run", "Total", "Currency", "Per unit", "{b} pcs", "Availability"),
+               "de": ("Auflage", "Gesamt", "Währung", "Pro Stück", "{b} Stk", "Verfügbarkeit")}
 
 UPLOAD_KEYS = tuple(k for k, *_ in UPLOAD_COLUMNS)
 ESTIMATE_KEYS = tuple(k for k, _ in ESTIMATE)
@@ -121,7 +125,8 @@ def prefs(user) -> dict:
                 if name == "estimate":          # нові колонки, яких людина ще не бачила, — увімкнено
                     seen = raw.get("estimate_seen")
                     seen = set(seen) if isinstance(seen, list) else set(ESTIMATE_KEYS) - set(ESTIMATE_LATER)
-                    got += [k for k in ESTIMATE_KEYS if k not in seen]
+                    tiers = any(k in VARIANT_KEYS for k in got)     # колонка тиражу — лише тим, хто їх бере
+                    got += [k for k in ESTIMATE_KEYS if k not in seen and (tiers or k not in VARIANT_KEYS)]
                 out[name] = clean(got)
                 out["custom"][name] = True
             except ColumnsError:
@@ -186,6 +191,9 @@ def _value(key, row, i, lang="uk"):
     ln, p = row["line"], row["part"]
     if key in VARIANT_KEYS:
         c = row["cells"][i]
+        if key == "v_eta":
+            from suppliers.services import bom_eta
+            return bom_eta.text(c.get("eta"), lang) or None
         return c.get("qty") if key == "v_qty" else _num(c.get("unit" if key == "v_unit" else "total"))
     if key == "alt":
         from suppliers.services import mouser_alt
@@ -232,11 +240,13 @@ def estimate_xlsx(estimate, keys=None, lang="uk") -> bytes:
         ws.append([_value(k, r, i, lang) for _, k, i in cols])
     ws.freeze_panes = "A2"
     ws.append([])
-    ws.append(list(tot[:4]))
+    from suppliers.services import bom_eta
+    ws.append(list(tot[:4]) + [tot[5]])
     for c in ws[ws.max_row]:
         c.font = Font(bold=True)
     for v in data["variants"]:
-        ws.append([tot[4].format(b=v["boards"]), _num(v["total"]), data["currency"], _num(v["per_board"])])
+        ws.append([tot[4].format(b=v["boards"]), _num(v["total"]), data["currency"], _num(v["per_board"]),
+                   bom_eta.variant_text(v.get("eta"), lang) or None])
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

@@ -86,7 +86,8 @@ ESTIMATE = {'name': 'estimate_bom',
                            'деталь для кожної позиції (точний MPN і виробник → у наявності, не котушка, дешевше), для '
                            'кожного тиражу — скільки купити (запас %, min і кратність Mouser, вигідніший ступінь ціни, '
                            'наш склад для товарів Minerva), ціна, сума, чого немає / мало на складі Mouser, строк, '
-                           'застарілі. platforms ["mouser", "digikey"] — на обох і порівняння: де дешевше кожна '
+                           '⏱ коли буде (зі складу / дата поставки в дорозі / заводський строк; для тиражу — коли '
+                           'буде все), застарілі. platforms ["mouser", "digikey"] — на обох і порівняння: де дешевше кожна '
                            'позиція й «кожну там, де дешевше» для тиражу. estimate замість lines — позиції наявної '
                            'оцінки (напр. уже порахованої на Mouser): за замовчуванням шукає на іншій платформі й '
                            'порівнює з нею. Зберегти як оцінку в Minerva — propose_bom_estimate.',
@@ -133,8 +134,9 @@ FIND = {'name': 'find_bom_estimates',
 GET = {'name': 'get_bom_estimate',
        'description': 'Оцінка BOM повністю (без запитів до Mouser, з останніх знайдених цін): позиції — що, на плату, '
                       'деталь Mouser і стан підбору (✓ / ✋ / ❔ кілька варіантів з іншими варіантами / ✗), склад, '
-                      'строк, для кожного тиражу купити × ціна = сума, наш склад, що з цього вже купували (закупівлі); '
-                      'підсумки тиражів, кошик Mouser і закупівля; 🌍 регіон і валюта цін DigiKey; посилання на '
+                      'строк, для кожного тиражу купити × ціна = сума і ⏱ коли буде (якщо не зі складу: «100 шт '
+                      'одразу, решта 900 — ~84 дн.»), наш склад, що з цього вже купували (закупівлі); підсумки '
+                      'тиражів з «⏱ коли буде все», кошик Mouser і закупівля; 🌍 регіон і валюта цін DigiKey; посилання на '
                       'файли (bom:… — get_file, read_file, вкладення листа).',
        'input_schema': {'type': 'object', 'properties': {'estimate': _EST}, 'required': ['estimate']}}
 COMPARE = {'name': 'compare_bom_estimates',
@@ -144,7 +146,8 @@ COMPARE = {'name': 'compare_bom_estimates',
                           'для кожного тиражу сума A і B, різниця й звідки вона. estimates [2–3 #id] — той самий BOM на '
                           'кількох платформах разом (Mouser, DigiKey, JLCPCB): суми кожного тиражу в одній валюті '
                           '(currency; курс — «Курси валют» Minerva, курс для цін DigiKey або онлайн ЄЦБ), де дешевше '
-                          'кожна позиція й «кожну там, де дешевше» з економією. Усі оцінки рахуються на тих самих '
+                          'кожна позиція й «кожну там, де дешевше» з економією; для кожної платформи — скільки '
+                          'деталі на складі і ⏱ коли буде (тираж — коли буде все). Усі оцінки рахуються на тих самих '
                           'тиражах (boards), кожна зі своїми налаштуваннями.',
            'input_schema': {'type': 'object', 'properties': {
                'a': {'type': 'integer', 'description': '#id оцінки «було»'},
@@ -423,8 +426,15 @@ def _pname(est) -> str:
     return platforms.name(est.platform)
 
 
+def _eta(cell) -> str:
+    """⏱ Коли буде — лише коли не «зі складу» (bom_eta.text)."""
+    from suppliers.services import bom_eta
+    e = cell.get('eta')
+    return f" ⏱ {bom_eta.text(e)}" if e and e['kind'] not in ('stock', 'own') else ''
+
+
 def _plan_text(est, data, with_before=True) -> str:
-    from suppliers.services import bom, mouser_alt
+    from suppliers.services import bom, bom_eta, mouser_alt
     from suppliers.services.mouser_cart import cart_link
     cur = data['currency'] or est.currency
     out = []
@@ -433,8 +443,9 @@ def _plan_text(est, data, with_before=True) -> str:
         if v['missing']:
             line += f" · ✗ без ціни / не знайдено {v['missing']}"
         if v['short']:
-            line += f" · ⚠️ мало на складі {_pname(est)} {v['short']}" + (f" (строк до {v['lead_days']} дн.)"
-                                                                         if v['lead_days'] else '')
+            line += f" · ⚠️ мало на складі {_pname(est)} {v['short']}"
+        if v.get('eta'):
+            line += f" · ⏱ {bom_eta.variant_text(v['eta'])}"
         if v['from_stock']:
             line += f" · 📦 зі складу Minerva {v['from_stock']}"
         out.append(line)
@@ -468,9 +479,9 @@ def _plan_text(est, data, with_before=True) -> str:
                 cells.append(f"{cell['boards']}: зі складу")
             elif st in ('ok', 'short'):
                 cells.append(f"{cell['boards']}: {cell['qty']} × {cell['unit']} = {cell['total']}"
-                             + (' ⚠️' if st == 'short' else '') + (' 💡' if cell.get('note') else ''))
+                             + (' ⚠️' if st == 'short' else '') + (' 💡' if cell.get('note') else '') + _eta(cell))
             elif st == 'no_price':
-                cells.append(f"{cell['boards']}: {cell['qty']} шт без ціни")
+                cells.append(f"{cell['boards']}: {cell['qty']} шт без ціни" + _eta(cell))
             elif st == 'none':
                 cells.append(f"{cell['boards']}: ✗ треба {cell['to_buy']}")
         if cells:

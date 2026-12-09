@@ -8,9 +8,10 @@ suppliers/services/bom_compare_many.py — ⚖️ той самий BOM на к�
         cols   — [{est, platform, name, icon, currency, rate, rate_from, lines, priced_at, site}];
         rows   — позиції: sides [сторона | None] по колонках (bom_compare._side: MPN, позначення, кількість, деталь
                  платформи, комірки тиражів), cells [{boards, vals [{total (у валюті порівняння), own (у своїй), unit,
-                 qty, missing, states, priced, stock} | None], best (індекс колонки | None), tie}], only (лише на
-                 одній платформі), none (ціни ніде);
-        totals — [{boards, sums [у валюті порівняння | None], own, per_board, missing, short, lead, mix {total,
+                 qty, missing, states, priced, stock, eta (⏱ bom_eta — коли буде на цій платформі), pstock (на складі
+                 платформи зараз | None)} | None], best (індекс колонки | None), tie}], only (лише на одній
+                 платформі), none (ціни ніде);
+        totals — [{boards, sums [у валюті порівняння | None], own, per_board, missing, short, lead, eta, mix {total,
                  picks [позицій на кожній], missing, save [економія проти «все на …»; неповна сума — None]},
                  gaps [позицій, які мають ціну деінде, а тут — ні: сума неповна, «найдешевше» — лише з 0]}];
         notes  — курси й що не перераховано.
@@ -26,7 +27,7 @@ import io
 import re
 from decimal import ROUND_HALF_UP, Decimal
 
-from suppliers.services import bom, platforms
+from suppliers.services import bom, bom_eta, platforms
 from suppliers.services.bom_compare import CompareError, _group, _plan, _q, _stem, default_boards, fx_rate
 
 ZERO = Decimal("0")
@@ -131,7 +132,9 @@ def compare(ests, boards=None, currency="") -> dict:
                 vals.append({"total": conv(c["total"], j), "own": c["total"], "unit": conv(c["unit"], j, UNIT)
                              if c["unit"] is not None else None, "qty": c["qty"], "missing": c["missing"],
                              "states": c["states"], "priced": priced, "stock": c["from_stock"],
-                             "skip": c["states"] <= {"skip"}, "only_stock": c["states"] <= {"skip", "stock"}})
+                             "skip": c["states"] <= {"skip"}, "only_stock": c["states"] <= {"skip", "stock"},
+                             "eta": c.get("eta"),
+                             "pstock": s["part"].get("stock") if (s["part"] or {}).get("mouser_pn") else None})
             priced = [(v["total"], j) for j, v in enumerate(vals) if v and v["priced"]]
             best, tie = None, False
             if priced:
@@ -170,6 +173,7 @@ def compare(ests, boards=None, currency="") -> dict:
             "missing": [p["variants"][i]["missing"] for p in plans],
             "short": [p["variants"][i]["short"] for p in plans],
             "lead": [p["variants"][i]["lead_days"] for p in plans],
+            "eta": [p["variants"][i].get("eta") for p in plans],
             "gaps": gaps,
             "cheapest": (whole.index(min(live)) if live else None),
             "mix": {"total": mix_total, "picks": picks, "missing": missing,
@@ -205,6 +209,18 @@ def _m(value) -> str:
     return f"{Decimal(value):,.2f}".replace(",", " ").replace(".", ",")
 
 
+def _avail(v) -> str:
+    """« (склад 100, 100 шт одразу, решта 900 — ~84 дн. …)» — для тексту агенту й листа."""
+    if not v or v["skip"]:
+        return ""
+    bits = []
+    if v.get("pstock") is not None:
+        bits.append(f"склад {v['pstock']}")
+    if v.get("eta"):
+        bits.append(bom_eta.text(v["eta"]))
+    return f" ({', '.join(bits)})" if bits else ""
+
+
 def text(res, limit=40) -> str:
     cur, cols = res["currency"], res["cols"]
     out = ["⚖️ " + " ↔ ".join(f"{c['icon']} {c['name']} #{c['est'].pk} ({c['lines']} позицій"
@@ -222,6 +238,9 @@ def text(res, limit=40) -> str:
         saves = [f"«все на {c['name']}» {_m(s)}" for c, s in zip(cols, mx["save"]) if s is not None]
         if saves:
             line += " · економія проти " + ", ".join(saves)
+        etas = [f"{c['name']} {bom_eta.variant_text(e)}" for c, e in zip(cols, t["eta"]) if e]
+        if etas:
+            line += " · ⏱ " + " | ".join(etas)
         out.append(line)
     last = len(res["boards"]) - 1
     shown = 0
@@ -233,7 +252,7 @@ def text(res, limit=40) -> str:
             out.append("…")
             break
         shown += 1
-        vals = " · ".join(f"{col['name']} {_m(v['total']) if v and v['priced'] else '—'}"
+        vals = " · ".join(f"{col['name']} {_m(v['total']) if v and v['priced'] else '—'}" + _avail(v)
                           for col, v in zip(cols, c["vals"]))
         who = r["mpn"] or (r["description"] or "")[:40]
         best = f" → {cols[c['best']]['name']}" if c["best"] is not None and not c["tie"] else (
@@ -252,19 +271,20 @@ XL = {
            "mix": "Кожну там, де дешевше, {cur}", "picks": "Позицій на {p}", "none": "Без ціни ніде",
            "save": "Економія проти «все на {p}»", "miss": "{p}: без ціни", "no": "№", "refs": "Позначення",
            "mpn": "MPN", "mfr": "Виробник", "desc": "Опис", "per": "На 1", "pn": "{p} №", "cell": "{n} шт: {p}, {cur}",
-           "best": "{n} шт: дешевше", "tie": "однаково", "rate": "{p}: 1 {src} = {rate} {cur}"},
+           "best": "{n} шт: дешевше", "tie": "однаково", "rate": "{p}: 1 {src} = {rate} {cur}",
+           "eta": "{p}: коли буде все", "stock": "{p}: на складі"},
     "de": {"sheet": "Vergleich", "title": "{name} — {plats} · Beträge in {cur}", "run": "Auflage", "sum": "{p}, {cur}",
            "mix": "Jede Position beim günstigsten Anbieter, {cur}", "picks": "Pos. bei {p}", "none": "Ohne Preis",
            "save": "Ersparnis ggü. „alles bei {p}“", "miss": "{p}: ohne Preis", "no": "Nr.", "refs": "Bezeichner",
            "mpn": "MPN", "mfr": "Hersteller", "desc": "Beschreibung", "per": "Pro Stück", "pn": "{p} Nr.",
            "cell": "{n} Stk: {p}, {cur}", "best": "{n} Stk: günstiger", "tie": "gleich",
-           "rate": "{p}: 1 {src} = {rate} {cur}"},
+           "rate": "{p}: 1 {src} = {rate} {cur}", "eta": "{p}: Verfügbarkeit", "stock": "{p}: Lagerbestand"},
     "en": {"sheet": "Comparison", "title": "{name} — {plats} · amounts in {cur}", "run": "Quantity", "sum": "{p}, {cur}",
            "mix": "Each part where cheapest, {cur}", "picks": "Parts on {p}", "none": "No price anywhere",
            "save": "Saving vs. all on {p}", "miss": "{p}: no price", "no": "No.", "refs": "Designators", "mpn": "MPN",
            "mfr": "Manufacturer", "desc": "Description", "per": "Per board", "pn": "{p} No.",
            "cell": "{n} pcs: {p}, {cur}", "best": "{n} pcs: cheaper", "tie": "same",
-           "rate": "{p}: 1 {src} = {rate} {cur}"},
+           "rate": "{p}: 1 {src} = {rate} {cur}", "eta": "{p}: availability", "stock": "{p}: in stock"},
 }
 
 
@@ -288,7 +308,8 @@ def xlsx(res, lang="uk") -> bytes:
             if c["rate"] is not None and c["currency"] and c["currency"] != cur:
                 ws.append([t_["rate"].format(p=c["name"], src=c["currency"], rate=f"{c['rate']:.4f}", cur=cur)])
     ws.append([])
-    head = [t_["run"]] + [t_["sum"].format(p=c["name"], cur=cur) for c in cols] + [t_["mix"].format(cur=cur)] +         [t_["picks"].format(p=c["name"]) for c in cols] + [t_["none"]] +         [t_["save"].format(p=c["name"]) for c in cols] + [t_["miss"].format(p=c["name"]) for c in cols]
+    head = [t_["run"]] + [t_["sum"].format(p=c["name"], cur=cur) for c in cols] + [t_["mix"].format(cur=cur)] +         [t_["picks"].format(p=c["name"]) for c in cols] + [t_["none"]] +         [t_["save"].format(p=c["name"]) for c in cols] + [t_["miss"].format(p=c["name"]) for c in cols] + \
+        [t_["eta"].format(p=c["name"]) for c in cols]
     ws.append(head)
     for c in ws[ws.max_row]:
         c.font = Font(bold=True)
@@ -297,9 +318,10 @@ def xlsx(res, lang="uk") -> bytes:
         mx = t["mix"]
         ws.append([t["boards"]] + [float(s) if s is not None else None for s in t["sums"]] + [float(mx["total"])]
                   + list(mx["picks"]) + [mx["missing"]]
-                  + [float(s) if s is not None else None for s in mx["save"]] + list(t["missing"]))
+                  + [float(s) if s is not None else None for s in mx["save"]] + list(t["missing"])
+                  + [bom_eta.variant_text(e, lang) or None for e in t["eta"]])
     ws.append([])
-    head = [t_["no"], t_["refs"], t_["mpn"], t_["mfr"], t_["desc"], t_["per"]] +         [t_["pn"].format(p=c["name"]) for c in cols]
+    head = [t_["no"], t_["refs"], t_["mpn"], t_["mfr"], t_["desc"], t_["per"]] +         [t_["pn"].format(p=c["name"]) for c in cols] + [t_["stock"].format(p=c["name"]) for c in cols]
     for nb in res["boards"]:
         head += [t_["cell"].format(n=nb, p=c["name"], cur=cur) for c in cols] + [t_["best"].format(n=nb)]
     ws.append(head)
@@ -314,6 +336,8 @@ def xlsx(res, lang="uk") -> bytes:
                float(r["qty_per"])]
         row += [(", ".join(s["mouser"]) + (f" (🔁 {s['swap']['mpn'] or s['swap']['pn']})" if s.get("swap") else ""))
                 if s else "" for s in r["sides"]]
+        row += [s["part"].get("stock") if (s and (s["part"] or {}).get("mouser_pn") and not s["skip"]) else None
+                for s in r["sides"]]
         marks = []
         for c in r["cells"]:
             for j, v in enumerate(c["vals"]):
@@ -324,11 +348,12 @@ def xlsx(res, lang="uk") -> bytes:
         ws.append(row)
         for col_no in marks:
             ws.cell(row=ws.max_row, column=col_no).fill = win
-    widths = [6, 22, 24, 18, 40, 7] + [22] * len(cols) + [13] * ((len(cols) + 1) * len(res["boards"]))
+    widths = [6, 22, 24, 18, 40, 7] + [22] * len(cols) + [11] * len(cols) + \
+        [13] * ((len(cols) + 1) * len(res["boards"]))
     for i, w in enumerate(widths, 1):
         ws.column_dimensions[get_column_letter(i)].width = w
     for row in ws.iter_rows(min_row=hr + 1):
-        for c in row[6 + len(cols):]:
+        for c in row[6 + 2 * len(cols):]:
             if isinstance(c.value, float):
                 c.number_format = "#,##0.00"
     ws.freeze_panes = ws.cell(row=hr + 1, column=4)

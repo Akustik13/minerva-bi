@@ -65,7 +65,7 @@ class BomMailTests(_Base):
         files = {f["key"]: f for f in bom_mail.files(self.est, self.user, ["bom", "estimate"], "de")}
         rows = _sheet(files["estimate"]["content"])
         self.assertEqual(rows[0][:3], ("MPN", "1 Stk: Summe", "10 Stk: Summe"))
-        self.assertIn(("Auflage", "Gesamt", "Währung", "Pro Stück"), rows)
+        self.assertIn(("Auflage", "Gesamt", "Währung", "Pro Stück", "Verfügbarkeit"), rows)
         rows = _sheet(files["bom"]["content"])
         self.assertEqual(rows[0], ("Pos.", "Bezeichner", "Menge pro Platine", "MPN", "Hersteller", "Beschreibung",
                                    "Mouser-Nr.", "Hinweis"))

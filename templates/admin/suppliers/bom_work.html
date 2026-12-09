@@ -39,6 +39,10 @@
   .bw-refs { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
   .bw-cell { white-space: nowrap; text-align: right; }
   .bw-cell .bw-small { display: block; }
+  .bw-eta { white-space: nowrap; font-size: 12px; }
+  .bw-eta .bw-small { display: block; }
+  #bw-table.bw-noeta .bw-eta { display: none; }
+  .bw-eta-tg { margin-left: 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .bw-cands { margin-top: 4px; }
   .bw-cands summary { cursor: pointer; font-size: 11px; }
   .bw-cands button { font-size: 11px; padding: 1px 6px; margin: 2px 0; }
@@ -118,7 +122,8 @@
         <b>{{ v.total_t }} {{ currency }}</b>
         <span class="spf-muted">{{ v.per_board_t }} {{ currency }} за 1 шт</span>
         {% if v.missing %}<div class="bw-bad">✗ без ціни / не знайдено: {{ v.missing }}</div>{% endif %}
-        {% if v.short %}<div class="bw-warn">⚠️ мало на складі {{ P.name }}: {{ v.short }}{% if v.lead_days %} · строк до {{ v.lead_days }} дн.{% endif %}</div>{% endif %}
+        {% if v.short %}<div class="bw-warn">⚠️ мало на складі {{ P.name }}: {{ v.short }}</div>{% endif %}
+        {% if v.eta %}<div>{% include "admin/suppliers/_eta_variant.html" with e=v.eta %}</div>{% endif %}
         {% if v.from_stock %}<div class="spf-muted">📦 з нашого складу: {{ v.from_stock }}</div>{% endif %}
         {% if est.cart_boards == v.boards %}<div class="spf-muted">🛒 кошик Mouser</div>{% endif %}
       </div>
@@ -145,13 +150,15 @@
           <option value="unit:1">🏷 Ціна за 1 шт — найдешевші</option>
           <option value="stock:1">📦 Наявність на {{ P.name }} — найменше</option>
           <option value="stock:-1">📦 Наявність на {{ P.name }} — найбільше</option>
-          <option value="lead:-1">⏱ Строк поставки — найдовший</option>
+          {% for b in boards %}<option value="w{{ forloop.counter0 }}:-1">⏱ Коли буде на {{ b }} шт — найпізніше</option>{% endfor %}
+          <option value="lead:-1">🏭 Заводський строк — найдовший</option>
           <option value="have:-1">🏠 Наш склад — найбільше</option>
           <option value="qty:-1">🔢 На 1 плату — найбільше</option>
           <option value="refs:1">🔤 Позначення А → Я</option>
           <option value="mpn:1">🔤 MPN А → Я</option>
           <option value="custom" hidden>↕ за колонкою</option>
         </select></label>
+      <label class="bw-eta-tg" title="Колонки «⏱ Коли буде» біля кожного тиражу: показати або сховати (для вузького екрана)"><input type="checkbox" id="bw-eta-on" checked> ⏱ Коли буде</label>
     </div>
     <details class="bw-legend" id="bw-legend">
       <summary>ℹ️ Що означають значки</summary>
@@ -159,6 +166,12 @@
         <li><b>✅</b> — на складі {{ P.name }} вистачає на цей тираж.</li>
         <li><b>⚠️</b> — на складі {{ P.name }} менше, ніж треба купити на цей тираж: решту {{ P.name }} довезе за строком
           поставки (дн. — біля деталі). У підсумку тиражу — «мало на складі {{ P.name }}: N · строк до … дн.».</li>
+        <li><b>⏱ Коли буде</b> — колонка біля кожного тиражу: <b>✅ зі складу</b> — на складі {{ P.name }} вистачає,
+          відвантажать одразу; <b>🚚 дата</b> — на складі мало, але поставки, що вже їдуть до {{ P.name }}, покривають
+          потрібну кількість; <b>🏭 ~N дн.</b> — на складі мало, поставок немає: заводський строк виробника, орієнтовно
+          від сьогодні; <b>⏳</b> — передзамовлення JLCPCB; <b>❔</b> — {{ P.name }} строку не дає (JLCPCB — ніколи).
+          «100 шт одразу, решта 900» — скільки є зараз і скільки прийде пізніше. Дані — на час пошуку цін:
+          «🔄 Перерахувати» оновлює. У підсумку тиражу — коли буде все.</li>
         <li><b>✋</b> — деталь вибрала людина (з «інші варіанти», 🔎 або 🔁). Minerva запам’ятала вибір для цього MPN
           і в наступних оцінках візьме його сама.</li>
         <li><b>❔</b> — біля деталі: кілька схожих деталей, Minerva не певна — перевірте й виберіть ✋; у колонці тиражу:
@@ -230,8 +243,8 @@
   <div class="spf-card" style="overflow:auto">
     <table class="bw-t" id="bw-table">
       <thead><tr>
-        <th data-sort="pos">№<span class="bw-sarr">↕</span></th><th class="bw-picc" title="Фото деталі {{ P.name }} (наведіть — більше), інакше фото товару Minerva">Фото</th><th data-sort="refs">Позначення<span class="bw-sarr">↕</span></th><th data-sort="mpn">{% if marks.alt %}Оригінал з BOM{% else %}Що{% endif %} (MPN · виробник · опис)<span class="bw-sarr">↕</span></th>{% if marks.alt %}<th title="Що купуємо замість деталі з BOM, якщо її немає або її замінили: аналог, інший варіант MPN або підібрано за описом">🔁 Взято замість оригіналу</th>{% endif %}<th data-sort="qty">На 1<span class="bw-sarr">↕</span></th><th data-sort="stock" title="Клік — за наявністю на складі {{ P.name }}; ціна за 1 шт і строк — у «↕ Сортувати»">Деталь {{ P.name }}<span class="bw-sarr">↕</span></th><th data-sort="have">Наш склад<span class="bw-sarr">↕</span></th>
-        {% for b in boards %}<th class="bw-cell" data-sort="t{{ forloop.counter0 }}" title="Клік — найдорожчі позиції на {{ b }} шт першими, ще раз — найдешевші">{{ b }} шт: купити · сума, {{ currency }}<span class="bw-sarr">↕</span></th>{% endfor %}
+        <th data-sort="pos">№<span class="bw-sarr">↕</span></th><th class="bw-picc" title="Фото деталі {{ P.name }} (наведіть — більше), інакше фото товару Minerva">Фото</th><th data-sort="refs">Позначення<span class="bw-sarr">↕</span></th><th data-sort="mpn">{% if marks.alt %}Оригінал з BOM{% else %}Що{% endif %} (MPN · виробник · опис)<span class="bw-sarr">↕</span></th>{% if marks.alt %}<th title="Що купуємо замість деталі з BOM, якщо її немає або її замінили: аналог, інший варіант MPN або підібрано за описом">🔁 Взято замість оригіналу</th>{% endif %}<th data-sort="qty">На 1<span class="bw-sarr">↕</span></th><th data-sort="stock" title="Клік — за наявністю на складі {{ P.name }}; ціна за 1 шт і заводський строк — у «↕ Сортувати»">Деталь {{ P.name }}<span class="bw-sarr">↕</span></th><th data-sort="have">Наш склад<span class="bw-sarr">↕</span></th>
+        {% for b in boards %}<th class="bw-cell" data-sort="t{{ forloop.counter0 }}" title="Клік — найдорожчі позиції на {{ b }} шт першими, ще раз — найдешевші">{{ b }} шт: купити · сума, {{ currency }}<span class="bw-sarr">↕</span></th><th class="bw-eta" data-sort="w{{ forloop.counter0 }}" title="Коли {{ P.name }} відвантажить потрібну кількість на {{ b }} шт: ✅ зі складу — одразу, 🚚 — поставка вже їде, 🏭 — заводський строк виробника, ❔ — строку немає. Клік — найпізніші першими">⏱ {{ b }} шт<span class="bw-sarr">↕</span></th>{% endfor %}
         <th>📜 Купували</th>{% if can_change %}<th></th>{% endif %}
       </tr></thead>
       <tbody>
@@ -286,6 +299,7 @@
           {% elif c.state == 'no_price' %}<span class="bw-warn">❔ {{ c.qty_t }} шт</span>
           {% else %}{{ c.icon }} {{ c.qty_t }} × {{ c.unit_t }}<span class="bw-small">= <b>{{ c.total_t }}</b>{% if c.from_stock %} · 📦 {{ c.from_stock }} зі складу{% endif %}</span>
             {% if c.note %}<span class="bw-small" title="{{ c.note }}">💡 ступінь ціни</span>{% endif %}{% endif %}</td>
+        <td class="bw-eta">{% include "admin/suppliers/_eta_cell.html" with e=c.eta pname=P.name %}</td>
         {% endfor %}
         <td>{% for b in r.before %}<div class="bw-small"><a href="{% url 'admin:inventory_purchaseorder_change' b.po_id %}">{{ b.po }}</a> {{ b.date|date:"m.Y" }} · {{ b.qty_t }} шт{% if b.unit_t %} × {{ b.unit_t }} {{ b.currency }}{% endif %}{% if b.supplier %} · <span translate="no">{{ b.supplier }}</span>{% endif %}</div>{% empty %}<span class="spf-muted">—</span>{% endfor %}</td>
         {% if can_change %}<td class="bw-acts" style="white-space:nowrap">
@@ -585,7 +599,7 @@ document.querySelectorAll('.bw-cols-open').forEach(function(b){
   try { var saved = JSON.parse(sessionStorage.getItem(VKEY) || 'null'); if (saved) view = {f: saved.f || '', s: saved.s || '', d: saved.d === -1 ? -1 : 1}; } catch (e) {}
   var kept = /^#l\d+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
   function saveView(){ try { sessionStorage.setItem(VKEY, JSON.stringify(view)); } catch (e) {} }
-  function isNum(k){ return /^(pos|qty|stock|unit|lead|have|t\d+)$/.test(k); }
+  function isNum(k){ return /^(pos|qty|stock|unit|lead|have|t\d+|w\d+)$/.test(k); }
   function sv(tr){ if (!tr._sv) { try { tr._sv = JSON.parse(tr.dataset.sv || '{}'); } catch (e) { tr._sv = {}; } } return tr._sv; }
   function applyFilter(){
     var chips = document.querySelectorAll('#bw-filter .bw-chip');
@@ -653,6 +667,17 @@ document.querySelectorAll('.bw-cols-open').forEach(function(b){
   });
   applySort();
   applyFilter();
+  // ⏱ колонки «Коли буде»: показати / сховати (localStorage — для всіх оцінок)
+  var etaOn = document.getElementById('bw-eta-on'), etaTable = document.getElementById('bw-table');
+  if (etaOn && etaTable) {
+    try { etaOn.checked = localStorage.getItem('bw-eta-off') !== '1'; } catch (e) {}
+    var etaApply = function(){ etaTable.classList.toggle('bw-noeta', !etaOn.checked); };
+    etaApply();
+    etaOn.addEventListener('change', function(){
+      etaApply();
+      try { if (etaOn.checked) localStorage.removeItem('bw-eta-off'); else localStorage.setItem('bw-eta-off', '1'); } catch (e) {}
+    });
+  }
   if (kept && (view.f || view.s)) setTimeout(function(){ kept.scrollIntoView({block: 'center'}); }, 0);
   function noPic(t){
     var box = t.closest && t.closest('.bw-pic');

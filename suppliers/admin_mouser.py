@@ -41,7 +41,7 @@ from django.utils.http import content_disposition_header
 from django.utils.html import format_html
 
 from suppliers.models import BomEstimate, BomLine, MouserChoice, MouserSettings
-from suppliers.services import bom, bom_columns, bom_compare, bom_mail, mouser_alt
+from suppliers.services import bom, bom_columns, bom_compare, bom_eta, bom_mail, mouser_alt
 from suppliers.services.mouser import MouserError, norm, to_decimal
 
 TABLE_TTL = 3600
@@ -71,8 +71,9 @@ PERIODS = [(30, "30 днів"), (60, "60 днів"), (90, "90 днів"), (180, 
 def sort_values(line, part, row) -> dict:
     """↕ Значення рядка оцінки для сортування таблиці (клік по заголовку колонки, «↕ Сортувати»): pos, refs, mpn,
     qty (на 1 плату), stock (на складі платформи), unit (ціна за 1 шт першого ступеня), lead (строк, дн.), have
-    (наш склад), t0… (сума на кожен тираж). Чого немає (деталь не знайдена, без ціни, «не купувати») — без ключа:
-    такі рядки в кінці за будь-якого напрямку."""
+    (наш склад), t0… (сума на кожен тираж), w0… (⏱ коли буде на кожен тираж, днів від сьогодні — bom_eta.sort_key).
+    Чого немає (деталь не знайдена, без ціни, «не купувати», строк невідомий) — без ключа: такі рядки в кінці за
+    будь-якого напрямку."""
     part = part or {}
     out = {"pos": line.position or 0, "refs": (line.refs or "")[:60],
            "mpn": (line.mpn or line.description or "")[:60], "qty": str(line.qty_per or 0)}
@@ -89,6 +90,9 @@ def sort_values(line, part, row) -> dict:
     for i, c in enumerate(row.get("cells") or []):
         if c.get("total") is not None and c.get("state") != "skip":
             out[f"t{i}"] = str(c["total"])
+        w = bom_eta.sort_key(c.get("eta"))
+        if w is not None:
+            out[f"w{i}"] = w
     return out
 
 
@@ -888,6 +892,7 @@ class BomEstimateAdmin(admin.ModelAdmin):
                               "own_t": f"{num(t['own'][j])} {c['currency']}" if c["other"] else "",
                               "per_t": unit_text(t["per_board"][j]) if t["per_board"][j] is not None else "",
                               "missing": t["missing"][j], "short": t["short"][j], "lead": t["lead"][j],
+                              "eta": t["eta"][j],
                               "gaps": t["gaps"][j], "cheapest": t["cheapest"] == j})
             mx = t["mix"]
             best = t["sums"][t["cheapest"]] if t["cheapest"] is not None else None
@@ -925,7 +930,8 @@ class BomEstimateAdmin(admin.ModelAdmin):
                     vals.append({"text": text, "cls": cls, "total_t": num(v["total"]) if v["priced"] else "",
                                  "best": c["best"] == j and not c["tie"], "pn": ", ".join(side["mouser"]),
                                  "url": side["url"], "noprice": v["priced"] is False and not v["only_stock"],
-                                 "swap": side.get("swap")})
+                                 "swap": side.get("swap"), "eta": None if v["skip"] else v["eta"],
+                                 "pstock": None if v["skip"] else v["pstock"], "pname": cols[j]["name"]})
                 state = "tie" if c["tie"] else ("none" if c["best"] is None else str(c["best"]))
                 cells.append({"vals": vals, "state": state})
             first = next(s for s in r["sides"] if s)

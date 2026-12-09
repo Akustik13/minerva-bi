@@ -175,6 +175,7 @@ def _side(g):
         "product": first.product if first.product_id else None,
         "swap": _swap(rows),
     })
+    from suppliers.services import bom_eta
     cells = []
     for i in range(len(rows[0]["cells"])):
         total, missing, qty, units, states = ZERO, 0, 0, set(), set()
@@ -193,7 +194,8 @@ def _side(g):
                 units.add(c["unit"])
         cells.append({"total": total, "missing": missing, "qty": qty, "states": states,
                       "unit": units.pop() if len(units) == 1 else None,
-                      "from_stock": sum(int(r["cells"][i].get("from_stock") or 0) for r in rows)})
+                      "from_stock": sum(int(r["cells"][i].get("from_stock") or 0) for r in rows),
+                      "eta": bom_eta.worst(r["cells"][i].get("eta") for r in rows)})
     g["cells"] = cells
 
 
@@ -392,7 +394,7 @@ def compare(a, b, boards=None) -> dict:
             "a_per_board": (ta / n).quantize(Decimal("0.0001"), ROUND_HALF_UP),
             "b_per_board": (tb / n).quantize(Decimal("0.0001"), ROUND_HALF_UP) if tb is not None else None,
             "a_missing": va["missing"], "b_missing": vb["missing"], "a_short": va["short"], "b_short": vb["short"],
-            "a_lead": va["lead_days"], "b_lead": vb["lead_days"],
+            "a_lead": va["lead_days"], "b_lead": vb["lead_days"], "a_eta": va.get("eta"), "b_eta": vb.get("eta"),
             "by_kind": [(k, v) for k, v in by_kind.items() if v],
             "mix": _mix(rows, i, ta, tb, rate) if (cross and rate) else None,    # без курсу — не порівнюємо
         })

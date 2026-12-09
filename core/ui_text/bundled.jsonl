@@ -2216,6 +2216,7 @@
 {"uk": "My Apps → Create App (тип: Marketplace Seller).", "en": "My Apps → Create App (type: Marketplace Seller).", "de": "My Apps → Create App (Typ: Marketplace Seller)."}
 {"uk": "My Mouser → APIs: Search API — пошук і ціни (30 запитів на хвилину, 1000 на день), Cart / Order API — кошик і історія замовлень.", "en": "My Mouser → APIs: Search API — search and prices (30 calls per minute, 1000 per day), Cart / Order API — cart and order history.", "de": "My Mouser → APIs: Search API — Suche und Preise (30 Abfragen pro Minute, 1000 pro Tag), Cart / Order API — Warenkorb und Bestellhistorie."}
 {"uk": "MyDHL API трекає лише", "en": "MyDHL API only tracks", "de": "Die MyDHL-API verfolgt nur"}
+{"uk": "N дн.", "en": "N days", "de": "N Tage"}
 {"uk": "N днів", "en": "N days", "de": "N Tage"}
 {"uk": "NF підсилювача або компонента (чим менше — тим краще)", "en": "NF of the amplifier or component (the lower, the better)", "de": "NF des Verstärkers oder Bauteils (je kleiner, desto besser)"}
 {"uk": "NNN (як у кабінеті покупця). Інші замовлення — префікс + номер замовлення: «RE-PO-1234».", "en": "NNN (as in the customer account). Other orders — prefix + order number: “RE-PO-1234”.", "de": "NNN (wie im Kundenkonto). Andere Bestellungen — Präfix + Bestellnummer: „RE-PO-1234“."}
@@ -3578,6 +3579,7 @@
 {"uk": "{0} дн {1}", "en": "{0} d {1}", "de": "{0} Tg. {1}"}
 {"uk": "{0} дн {1} год", "en": "{0} d {1} h", "de": "{0} T {1} Std"}
 {"uk": "{0} дн.", "en": "{0} d.", "de": "{0} Tg."}
+{"uk": "{0} дн. (до ~{1})", "en": "{0} days (by ~{1})", "de": "{0} Tage (bis ca. {1})"}
 {"uk": "{0} дн. від базового плану", "en": "{0} days from the baseline", "de": "{0} Tage gegenüber dem Basisplan"}
 {"uk": "{0} дн. тому", "en": "{0} days ago", "de": "vor {0} Tg."}
 {"uk": "{0} дн.{1}", "en": "{0} d{1}", "de": "{0} T.{1}"}
@@ -3717,6 +3719,8 @@
 {"uk": "{0} см³", "en": "{0} cm³", "de": "{0} cm³"}
 {"uk": "{0} стор.", "en": "{0} pp.", "de": "{0} S."}
 {"uk": "{0} сторінок, змінювати може на {1}", "en": "{0} pages, can edit {1}", "de": "{0} Seiten, kann {1} bearbeiten"}
+{"uk": "{0} строку не дає (JLCPCB — ніколи).", "en": "{0} gives no lead time (JLCPCB never does).", "de": "{0} nennt keine Lieferzeit (JLCPCB nie)."}
+{"uk": "{0} строку не дає (JLCPCB — ніколи). «100 шт одразу, решта 900» — скільки є зараз і скільки прийде пізніше. Дані — на час пошуку цін: «🔄 Перерахувати» оновлює. У підсумку тиражу — коли буде все.", "en": "{0} gives no lead time (JLCPCB never does). «100 pcs now, the remaining 900» — how many there are now and how many come later. Data — as of the price search: «🔄 Recalculate» updates it. In the run total — when everything will be there.", "de": "{0} nennt keine Lieferzeit (JLCPCB nie). «100 Stk sofort, Rest 900» — wie viele jetzt da sind und wie viele später kommen. Daten — zum Zeitpunkt der Preissuche: «🔄 Neu berechnen» aktualisiert sie. In der Auflagensumme — wann alles verfügbar ist."}
 {"uk": "{0} ступ., MOQ {1}", "en": "{0} breaks, MOQ {1}", "de": "{0} Staff., MOQ {1}"}
 {"uk": "{0} такі самі, {1} схожі", "en": "{0} same, {1} similar", "de": "{0} gleich, {1} ähnlich"}
 {"uk": "{0} тиж.", "en": "{0} wk.", "de": "{0} Wo."}
@@ -3749,6 +3753,8 @@
 {"uk": "{0} шт · {1} поз.", "en": "{0} pcs · {1} lines", "de": "{0} Stk. · {1} Pos."}
 {"uk": "{0} шт × {1} {2}", "en": "{0} pcs × {1} {2}", "de": "{0} Stk. × {1} {2}"}
 {"uk": "{0} шт за ступенем дешевше або так само, як {1} шт ({2} замість {3})", "en": "{0} pcs at the price break cost less or the same as {1} pcs ({2} instead of {3})", "de": "{0} Stk. nach Preisstaffel kosten weniger oder gleich viel wie {1} Stk. ({2} statt {3})"}
+{"uk": "{0} шт одразу, решта {1}", "en": "{0} pcs now, the remaining {1}", "de": "{0} Stk sofort, Rest {1}"}
+{"uk": "{0} шт одразу, решта {1} — {2}", "en": "{0} pcs now, the remaining {1} – {2}", "de": "{0} Stk sofort, Rest {1} – {2}"}
 {"uk": "{0} шт стане по {1} ({2})", "en": "{0} pcs will become {1} each ({2})", "de": "{0} Stk. kosten künftig je {1} ({2})"}
 {"uk": "{0} шт у {1} відправл.{2} · востаннє {3} · рекомендацій товарів {4}", "en": "{0} pcs in {1} shipm.{2} · last {3} · product recommendations {4}", "de": "{0} Stk. in {1} Sendg.{2} · zuletzt {3} · Produktempfehlungen {4}"}
 {"uk": "{0} шт — {1} ({2} {3}/шт)", "en": "{0} pcs — {1} ({2} {3}/pc)", "de": "{0} Stk – {1} ({2} {3}/Stk)"}
@@ -3771,6 +3777,7 @@
 {"uk": "{0} шт: {1}, {2}", "en": "{0} pcs: {1}, {2}", "de": "{0} Stk.: {1}, {2}"}
 {"uk": "{0} шт: від {1} ({2}) до {3} ({4}), медіана {5} {6}/шт, пропозицій {7}", "en": "{0} pcs: from {1} ({2}) to {3} ({4}), median {5} {6}/pc, offers {7}", "de": "{0} Stk: von {1} ({2}) bis {3} ({4}), Median {5} {6}/Stk, Angebote {7}"}
 {"uk": "{0} шт: дешевше", "en": "{0} pcs: cheaper", "de": "{0} Stk: günstiger"}
+{"uk": "{0} шт: коли буде", "en": "{0} pcs: when", "de": "{0} Stk: wann verfügbar"}
 {"uk": "{0} шт: купити", "en": "{0} pcs: buy", "de": "{0} Stk.: kaufen"}
 {"uk": "{0} шт: купити · сума, {1}", "en": "{0} pcs: buy · total, {1}", "de": "{0} Stk.: kaufen · Summe, {1}"}
 {"uk": "{0} шт: різниця", "en": "{0} pcs: difference", "de": "{0} Stk: Differenz"}
@@ -3988,6 +3995,7 @@
 {"uk": "{0}: картку створено, але DigiKey не прийняв — {1}", "en": "{0}: the card was created, but DigiKey did not accept it — {1}", "de": "{0}: Karte erstellt, aber DigiKey hat sie nicht akzeptiert — {1}"}
 {"uk": "{0}: картку створено, надіслати не вдалося — {1}", "en": "{0}: the card was created, but sending failed — {1}", "de": "{0}: Karte erstellt, Senden fehlgeschlagen — {1}"}
 {"uk": "{0}: ключ помічника не прийнято (HTTP 403).", "en": "{0}: the assistant key was not accepted (HTTP 403).", "de": "{0}: Der Assistentenschlüssel wurde nicht akzeptiert (HTTP 403)."}
+{"uk": "{0}: коли буде все", "en": "{0}: when everything will be there", "de": "{0}: wann alles verfügbar ist"}
 {"uk": "{0}: компонент BOM {1}", "en": "{0}: BOM component {1}", "de": "{0}: BOM-Komponente {1}"}
 {"uk": "{0}: компонент BOM {1} {2} → {3}", "en": "{0}: BOM component {1} {2} → {3}", "de": "{0}: BOM-Komponente {1} {2} → {3}"}
 {"uk": "{0}: компонент BOM {1} не списано ({2})", "en": "{0}: BOM component {1} not written off ({2})", "de": "{0}: BOM-Komponente {1} nicht ausgebucht ({2})"}
@@ -4004,6 +4012,7 @@
 {"uk": "{0}: лістинг DigiKey уже є", "en": "{0}: a DigiKey listing already exists", "de": "{0}: DigiKey-Listing bereits vorhanden"}
 {"uk": "{0}: має бути числом.", "en": "{0}: must be a number.", "de": "{0}: muss eine Zahl sein."}
 {"uk": "{0}: на DigiKey оновлено — {1}. Нижче те, що DigiKey повертає тепер.", "en": "{0}: updated on DigiKey — {1}. Below is what DigiKey returns now.", "de": "{0}: auf DigiKey aktualisiert — {1}. Unten sehen Sie, was DigiKey jetzt zurückgibt."}
+{"uk": "{0}: на складі", "en": "{0}: in stock", "de": "{0}: Lagerbestand"}
 {"uk": "{0}: на складі {1}, очікується {2}", "en": "{0}: {1} in stock, {2} expected", "de": "{0}: {1} auf Lager, {2} erwartet"}
 {"uk": "{0}: на складі {1}, резерв {2}", "en": "{0}: in stock {1}, reserved {2}", "de": "{0}: auf Lager {1}, reserviert {2}"}
 {"uk": "{0}: на складі {1}, резерв {2}, вільно {3}", "en": "{0}: in stock {1}, reserved {2}, available {3}", "de": "{0}: auf Lager {1}, reserviert {2}, verfügbar {3}"}
@@ -4147,6 +4156,7 @@
 {"uk": "} const _EMAIL_TYPES = ['email_in', 'email_out']; const _TL_GROUP_KEY = 'mv-tl-group-orders'; let _tlGroupByOrder = true; try { _tlGroupByOrder = localStorage.getItem(_TL_GROUP_KEY) !== '0'; } catch(e) {0} const _tlOpen = {1}; // ключ гілки → розгорнута (вибір користувача до перезавантаження) let _tlEvents = []; function _renderEvent(e, idx) { const bodyHtml = e.ai_summary ? _renderBody(e.ai_summary, '#00d4aa', idx) : _renderBody(e.body, 'var(--text-dim)', idx); const mailLink = e.email_url ?", "en": "} const _EMAIL_TYPES = ['email_in', 'email_out']; const _TL_GROUP_KEY = 'mv-tl-group-orders'; let _tlGroupByOrder = true; try { _tlGroupByOrder = localStorage.getItem(_TL_GROUP_KEY) !== '0'; } catch(e) {0} const _tlOpen = {1}; // thread key → expanded (the user's choice until reload) let _tlEvents = []; function _renderEvent(e, idx) { const bodyHtml = e.ai_summary ? _renderBody(e.ai_summary, '#00d4aa', idx) : _renderBody(e.body, 'var(--text-dim)', idx); const mailLink = e.email_url ?", "de": "} const _EMAIL_TYPES = ['email_in', 'email_out']; const _TL_GROUP_KEY = 'mv-tl-group-orders'; let _tlGroupByOrder = true; try { _tlGroupByOrder = localStorage.getItem(_TL_GROUP_KEY) !== '0'; } catch(e) {0} const _tlOpen = {1}; // Schlüssel des Verlaufs → aufgeklappt (Auswahl des Benutzers bis zum Neuladen) let _tlEvents = []; function _renderEvent(e, idx) { const bodyHtml = e.ai_summary ? _renderBody(e.ai_summary, '#00d4aa', idx) : _renderBody(e.body, 'var(--text-dim)', idx); const mailLink = e.email_url ?"}
 {"uk": "} else if (el) { el.style.display = 'inline'; el.style.color = 'var(--err)'; el.textContent = '⚠️ ' + (d.error||'Помилка'); } } async function resetAiContext() { const btn = document.getElementById('btn-reset-ai'); const origText = btn.textContent; btn.disabled = true; btn.textContent = '⏳'; try { await fetch(", "en": "} else if (el) { el.style.display = 'inline'; el.style.color = 'var(--err)'; el.textContent = '⚠️ ' + (d.error||'Error'); } } async function resetAiContext() { const btn = document.getElementById('btn-reset-ai'); const origText = btn.textContent; btn.disabled = true; btn.textContent = '⏳'; try { await fetch(", "de": "} else if (el) { el.style.display = 'inline'; el.style.color = 'var(--err)'; el.textContent = '⚠️ ' + (d.error||'Fehler'); } } async function resetAiContext() { const btn = document.getElementById('btn-reset-ai'); const origText = btn.textContent; btn.disabled = true; btn.textContent = '⏳'; try { await fetch("}
 {"uk": "«+» — B дорожча (червоним), «−» — дешевша (зеленим). Суми — як на сторінці оцінки: позиції «✗ без ціни» в них не входять, 📦 з нашого складу — 0.", "en": "“+” — B is more expensive (red), “−” — cheaper (green). Totals as on the estimate page: lines “✗ without price” are not included, 📦 from our stock — 0.", "de": "„+“ — B ist teurer (rot), „−“ — günstiger (grün). Summen wie auf der Kalkulationsseite: Positionen „✗ ohne Preis“ sind nicht enthalten, 📦 aus unserem Lager — 0."}
+{"uk": "«100 шт одразу, решта 900» — скільки є зараз і скільки прийде пізніше. Дані — на час пошуку цін", "en": "«100 pcs now, the remaining 900» — how many there are now and how many come later. Data — as of the price search", "de": "«100 Stk sofort, Rest 900» — wie viele jetzt da sind und wie viele später kommen. Daten — zum Zeitpunkt der Preissuche"}
 {"uk": "«12 стор.», «1200×900»", "en": "“12 pp.”, “1200×900”", "de": "„12 S.“, „1200×900“"}
 {"uk": "«API не віддає» тут не помилка; що зараз на DigiKey, видно на сторінці товару на digikey.com.", "en": "“Not returned by the API” is not an error here; what is on DigiKey now can be seen on the product page on digikey.com.", "de": "„Von der API nicht geliefert“ ist hier kein Fehler; was aktuell bei DigiKey steht, sehen Sie auf der Artikelseite auf digikey.com."}
 {"uk": "«API-ключ RAG» — з RAG-ПК; «🔑 Створити ключ для RAG» — ключ Minerva, який вписують у RAG.", "en": "“RAG API key” — from the RAG PC; “🔑 Create key for RAG” — a Minerva key that is entered into RAG.", "de": "„RAG-API-Schlüssel“ — vom RAG-PC; „🔑 Schlüssel für RAG erstellen“ — ein Minerva-Schlüssel, der in RAG eingetragen wird."}
@@ -4398,6 +4408,7 @@
 {"uk": "«📱 Лише на телефоні»", "en": "«📱 Лише на телефоні»", "de": "«📱 Лише на телефоні»"}
 {"uk": "«🔄 Записати в Minerva»", "en": "“🔄 Write to Minerva”", "de": "„🔄 In Minerva schreiben“"}
 {"uk": "«🔄 Запустити оновлення зараз»", "en": "“🔄 Run update now”", "de": "„🔄 Update jetzt ausführen“"}
+{"uk": "«🔄 Перерахувати» оновлює. У підсумку тиражу — коли буде все.", "en": "«🔄 Recalculate» updates it. In the run total — when everything will be there.", "de": "«🔄 Neu berechnen» aktualisiert sie. In der Auflagensumme — wann alles verfügbar ist."}
 {"uk": "«🔄 знову»", "en": "«🔄 знову»", "de": "«🔄 знову»"}
 {"uk": "«🔌 Перевірити пошук RAG»", "en": "“🔌 Check RAG search”", "de": "„🔌 RAG-Suche prüfen“"}
 {"uk": "«🔌 Підключення Mouser»", "en": "«🔌 Mouser connection»", "de": "«🔌 Mouser-Verbindung»"}
@@ -8767,6 +8778,7 @@
 {"uk": "Завжди повне — з назвами", "en": "Always full — with names", "de": "Immer vollständig — mit Namen"}
 {"uk": "Завжди — підтверджувати одразу при надходженні", "en": "Always — confirm immediately on arrival", "de": "Immer — sofort bei Eingang bestätigen"}
 {"uk": "Завжди, якщо товар є на DigiKey", "en": "Always, if the product is on DigiKey", "de": "Immer, wenn der Artikel bei DigiKey gelistet ist"}
+{"uk": "Заводський строк — найдовший", "en": "Factory lead time — longest", "de": "Herstellerlieferzeit — längste"}
 {"uk": "Завтра", "en": "Tomorrow", "de": "Morgen"}
 {"uk": "Завтра 12:00", "en": "Tomorrow 12:00", "de": "Morgen 12:00"}
 {"uk": "Завтра 9:00", "en": "Tomorrow 9:00", "de": "Morgen 9:00"}
@@ -10752,6 +10764,7 @@
 {"uk": "Клік по рядку відкриває подробиці праворуч. Натисніть, щоб вимкнути.", "en": "Clicking a row opens its details on the right. Click to turn off.", "de": "Ein Klick auf eine Zeile öffnet die Details rechts. Zum Ausschalten klicken."}
 {"uk": "Клік — вписати або виправити", "en": "Click to enter or correct", "de": "Klick — eintragen oder korrigieren"}
 {"uk": "Клік — відкрити лист", "en": "Click — open the e-mail", "de": "Klick — E-Mail öffnen"}
+{"uk": "Клік — за наявністю на складі {0}; ціна за 1 шт і заводський строк — у «↕ Сортувати»", "en": "Click — by stock at {0}; price per unit and factory lead time — in «↕ Sort»", "de": "Klick — nach Lagerbestand bei {0}; Stückpreis und Herstellerlieferzeit — unter «↕ Sortieren»"}
 {"uk": "Клік — за наявністю на складі {0}; ціна за 1 шт і строк — у «↕ Сортувати»", "en": "Click — by stock at {0}; price per unit and lead time — in «↕ Sort»", "de": "Klick — nach Lagerbestand bei {0}; Stückpreis und Lieferzeit — unter «↕ Sortieren»"}
 {"uk": "Клік — згорнути чи розгорнути кроки фази", "en": "Click — collapse or expand the steps of the phase", "de": "Klick — Schritte der Phase ein- oder ausklappen"}
 {"uk": "Клік — лист із запрошенням; ✅ / ❔ / ✕ — у блоці «📨 Запрошення на зустрічі» нижче", "en": "Click — the invitation e-mail; ✅ / ❔ / ✕ — in the «📨 Meeting invitations» block below", "de": "Klick — die Einladungs-E-Mail; ✅ / ❔ / ✕ — im Block «📨 Termineinladungen» unten"}
@@ -10959,10 +10972,16 @@
 {"uk": "Коли", "en": "When", "de": "Wann"}
 {"uk": "Коли DigiKey Marketplace уперше показав замовлення відправленим (синхронізація, «Трекінг з DigiKey» або підтвердження з Minerva).", "en": "When DigiKey Marketplace first showed the order as shipped (sync, «Tracking from DigiKey» or confirmation from Minerva).", "de": "Wann DigiKey Marketplace den Auftrag erstmals als versendet zeigte (Synchronisierung, «Tracking von DigiKey» oder Bestätigung aus Minerva)."}
 {"uk": "Коли Minerva востаннє читала ціни цього офера з DigiKey.", "en": "When Minerva last read the prices of this offer from DigiKey.", "de": "Wann Minerva die Preise dieses Offers zuletzt von DigiKey gelesen hat."}
+{"uk": "Коли {0} відвантажить потрібну кількість на {1} шт: ✅ зі складу — одразу, 🚚 — поставка вже їде, 🏭 — заводський строк виробника, ❔ — строку немає. Клік — найпізніші першими", "en": "When {0} will ship the quantity needed for {1} pcs: ✅ from stock — right away, 🚚 — a delivery is already on the way, 🏭 — the manufacturer's factory lead time, ❔ — no lead time. Click — the latest first", "de": "Wann {0} die benötigte Menge für {1} Stk. liefert: ✅ ab Lager — sofort, 🚚 — eine Lieferung ist schon unterwegs, 🏭 — Herstellerlieferzeit, ❔ — keine Lieferzeit. Klick — die spätesten zuerst"}
 {"uk": "Коли «Відправлено»", "en": "When «Shipped»", "de": "Wann «Versendet»"}
 {"uk": "Коли автоматично зменшувати залишок при продажах.", "en": "When to automatically reduce the stock level on sales.", "de": "Wann der Bestand bei Verkäufen automatisch verringert wird."}
+{"uk": "Коли буде", "en": "When", "de": "Wann verfügbar"}
+{"uk": "Коли буде все", "en": "When everything will be there", "de": "Wann alles verfügbar ist"}
+{"uk": "Коли буде на {0} шт — найпізніше", "en": "When for {0} pcs — latest first", "de": "Verfügbar für {0} Stk. — späteste zuerst"}
+{"uk": "Коли буде — для кожного тиражу (зі складу, дата поставки, заводський строк)", "en": "When — for each run (from stock, delivery date, factory lead time)", "de": "Wann verfügbar — für jede Auflage (ab Lager, Liefertermin, Herstellerlieferzeit)"}
 {"uk": "Коли виникає", "en": "When it occurs", "de": "Wann es auftritt"}
 {"uk": "Коли вирішили", "en": "Decided at", "de": "Entschieden am"}
+{"uk": "Коли відвантажать усі позиції цього тиражу — найпізніше з колонки «⏱ Коли буде» (дані — на час пошуку цін)", "en": "When all lines of this run will ship — the latest from the «⏱ When» column (data — as of the price search)", "de": "Wann alle Positionen dieser Auflage versandt werden — das späteste aus der Spalte «⏱ Wann verfügbar» (Daten — zum Zeitpunkt der Preissuche)"}
 {"uk": "Коли відкриваю сторінку", "en": "When I open a page", "de": "Beim Öffnen einer Seite"}
 {"uk": "Коли відповів", "en": "Replied at", "de": "Geantwortet am"}
 {"uk": "Коли відповіли", "en": "Replied at", "de": "Beantwortet am"}
@@ -10999,6 +11018,7 @@
 {"uk": "Колонки BOM", "en": "BOM columns", "de": "BOM-Spalten"}
 {"uk": "Колонки Excel збережено — лише для вас; діють у «📗 Excel», CSV і «⬇ Excel» усіх оцінок.", "en": "Excel columns saved — just for you; they apply to «📗 Excel», CSV and «⬇ Excel» of every estimate.", "de": "Excel-Spalten gespeichert — nur für Sie; sie gelten für «📗 Excel», CSV und «⬇ Excel» aller Kalkulationen."}
 {"uk": "Колонки Excel: знову всі.", "en": "Excel columns: all again.", "de": "Excel-Spalten: wieder alle."}
+{"uk": "Колонки «⏱ Коли буде» біля кожного тиражу: показати або сховати (для вузького екрана)", "en": "The «⏱ When» columns next to each run: show or hide (for a narrow screen)", "de": "Die Spalten «⏱ Wann verfügbar» neben jeder Auflage: anzeigen oder ausblenden (für einen schmalen Bildschirm)"}
 {"uk": "Колонки в Excel", "en": "Columns in Excel", "de": "Spalten in Excel"}
 {"uk": "Колонки з позначкою", "en": "Columns marked with", "de": "Spalten mit der Markierung"}
 {"uk": "Колонки з форматом «Name (код)» парсяться автоматично.", "en": "Columns in the “Name (code)” format are parsed automatically.", "de": "Spalten im Format „Name (Code)“ werden automatisch ausgewertet."}
@@ -12505,9 +12525,14 @@
 {"uk": "На складі", "en": "In stock", "de": "Auf Lager"}
 {"uk": "На складі (точно)", "en": "In stock (exact)", "de": "Auf Lager (exakt)"}
 {"uk": "На складі JLCPCB зараз немає — JLCPCB докупить деталь під замовлення (передзамовлення): довше, ціна може змінитись", "en": "Not in JLCPCB stock right now — JLCPCB will buy the part in for the order (pre-order): takes longer, the price may change", "de": "Derzeit nicht auf Lager bei JLCPCB — JLCPCB kauft das Bauteil für den Auftrag zu (Vorbestellung): dauert länger, der Preis kann sich ändern"}
+{"uk": "На складі JLCPCB немає — JLCPCB докупить деталь під замовлення; строку JLCPCB не дає", "en": "Not in stock at JLCPCB — JLCPCB will buy the part for the order; JLCPCB gives no lead time", "de": "Nicht auf Lager bei JLCPCB — JLCPCB beschafft das Teil für die Bestellung; JLCPCB nennt keine Lieferzeit"}
 {"uk": "На складі Minerva ціни немає", "en": "No price in Minerva stock", "de": "Im Minerva-Lager ist kein Preis hinterlegt"}
 {"uk": "На складі Mouser", "en": "Mouser stock", "de": "Lager bei Mouser"}
 {"uk": "На складі Mouser менше, ніж треба хоча б на один тираж — решта прийде за строком поставки", "en": "Mouser has less in stock than needed for at least one run — the rest comes after the lead time", "de": "Mouser hat für mindestens eine Auflage zu wenig auf Lager — der Rest kommt nach der Lieferzeit"}
+{"uk": "На складі {0} вистачає — відвантажать одразу", "en": "{0} has enough in stock — ships right away", "de": "{0} hat genug auf Lager — wird sofort versandt"}
+{"uk": "На складі {0} мало, а строку {1} не дає — уточніть у продавця", "en": "Little in stock at {0}, and {1} gives no lead time — ask the seller", "de": "Wenig auf Lager bei {0}, und {1} nennt keine Lieferzeit — beim Verkäufer nachfragen"}
+{"uk": "На складі {0} мало, але поставки, що вже їдуть до {1}, покривають потрібну кількість — остання потрібна прийде {2}", "en": "Little in stock at {0}, but the deliveries already on the way to {1} cover the quantity needed — the last one needed arrives {2}", "de": "Wenig auf Lager bei {0}, aber die bereits unterwegs befindlichen Lieferungen an {1} decken die benötigte Menge — die letzte benötigte kommt am {2}"}
+{"uk": "На складі {0} мало, поставок немає — заводський строк виробника {1} дн., орієнтовно до {2}", "en": "Little in stock at {0}, no deliveries — the manufacturer's factory lead time is {1} days, approximately by {2}", "de": "Wenig auf Lager bei {0}, keine Lieferungen — Herstellerlieferzeit {1} Tage, ungefähr bis {2}"}
 {"uk": "На складі {0} менше, ніж треба хоча б на один тираж — решта прийде за строком поставки", "en": "{0} stock is less than needed for at least one run — the rest comes within the lead time", "de": "Lagerbestand bei {0} reicht für mindestens eine Losgröße nicht – der Rest kommt mit der Lieferzeit"}
 {"uk": "На складі {0} шт.", "en": "In stock {0} pcs", "de": "Im Lager {0} Stk."}
 {"uk": "На складі платформи менше, ніж треба купити", "en": "The platform has less in stock than needs to be bought", "de": "Die Plattform hat weniger auf Lager, als gekauft werden muss"}
@@ -14916,6 +14941,7 @@
 {"uk": "Оцінка BOM Mouser", "en": "Mouser BOM estimate", "de": "Mouser-BOM-Kalkulation"}
 {"uk": "Оцінка BOM Mouser «{0}» — {1} поз. Ціни й кошик — там.", "en": "Mouser BOM estimate «{0}» — {1} lines. Prices and cart are there.", "de": "Mouser-BOM-Kalkulation «{0}» — {1} Pos. Preise und Warenkorb dort."}
 {"uk": "Оцінка BOM Mouser з чернетки JLCPCB #{0}", "en": "Mouser BOM estimate from JLCPCB draft #{0}", "de": "Mouser-BOM-Kalkulation aus JLCPCB-Entwurf #{0}"}
+{"uk": "Оцінка BOM повністю (без запитів до Mouser, з останніх знайдених цін): позиції — що, на плату, деталь Mouser і стан підбору (✓ / ✋ / ❔ кілька варіантів з іншими варіантами / ✗), склад, строк, для кожного тиражу купити × ціна = сума і ⏱ коли буде (якщо не зі складу: «100 шт одразу, решта 900 — ~84 дн.»), наш склад, що з цього вже купували (закупівлі); підсумки тиражів з «⏱ коли буде все», кошик Mouser і закупівля; 🌍 регіон і валюта цін DigiKey; посилання на файли (bom:… — get_file, read_file, вкладення листа).", "en": "The whole BOM estimate (no requests to Mouser, from the last prices found): lines — what, per board, the Mouser part and the match state (✓ / ✋ / ❔ several options with the other options / ✗), stock, lead time, for each run buy × price = total and ⏱ when it will be there (if not from stock: «100 pcs now, the remaining 900 – ~84 days»), our stock, what of it was bought before (purchase orders); run totals with «⏱ when everything will be there», the Mouser cart and the purchase order; 🌍 DigiKey price region and currency; links to files (bom:… — get_file, read_file, mail attachment).", "de": "Die BOM-Kalkulation vollständig (ohne Anfragen an Mouser, aus den zuletzt gefundenen Preisen): Positionen — was, pro Platine, das Mouser-Teil und der Zuordnungsstatus (✓ / ✋ / ❔ mehrere Varianten mit den anderen Varianten / ✗), Lagerbestand, Lieferzeit, für jede Auflage kaufen × Preis = Summe und ⏱ wann verfügbar (wenn nicht ab Lager: «100 Stk sofort, Rest 900 – ca. 84 Tage»), unser Lager, was davon schon gekauft wurde (Bestellungen); Auflagensummen mit «⏱ wann alles verfügbar ist», Mouser-Warenkorb und Bestellung; 🌍 Preisregion und Währung bei DigiKey; Links zu Dateien (bom:… — get_file, read_file, Mailanhang)."}
 {"uk": "Оцінка BOM повністю (без запитів до Mouser, з останніх знайдених цін): позиції — що, на плату, деталь Mouser і стан підбору (✓ / ✋ / ❔ кілька варіантів з іншими варіантами / ✗), склад, строк, для кожного тиражу купити × ціна = сума, наш склад, що з цього вже купували (закупівлі); підсумки тиражів, кошик Mouser і закупівля.", "en": "The full BOM estimate (no Mouser calls, from the last prices found): lines — what, per board, Mouser part and match state (✓ / ✋ / ❔ several options with the alternatives / ✗), stock, lead time, for each build quantity buy × price = total, our stock, what of it was bought before (purchase orders); totals per build quantity, Mouser cart and purchase order.", "de": "Die vollständige BOM-Kalkulation (ohne Mouser-Abfragen, aus den zuletzt gefundenen Preisen): Positionen — was, pro Platine, Mouser-Teil und Zuordnungsstand (✓ / ✋ / ❔ mehrere Optionen mit Alternativen / ✗), Lager, Lieferzeit, je Losgröße kaufen × Preis = Summe, unser Lager, was davon schon gekauft wurde (Bestellungen); Summen je Losgröße, Mouser-Warenkorb und Bestellung."}
 {"uk": "Оцінка BOM повністю (без запитів до Mouser, з останніх знайдених цін): позиції — що, на плату, деталь Mouser і стан підбору (✓ / ✋ / ❔ кілька варіантів з іншими варіантами / ✗), склад, строк, для кожного тиражу купити × ціна = сума, наш склад, що з цього вже купували (закупівлі); підсумки тиражів, кошик Mouser і закупівля; 🌍 регіон і валюта цін DigiKey; посилання на файли (bom:… — get_file, read_file, вкладення листа).", "en": "Full BOM estimate (no requests to Mouser, from the last prices found): lines — what, per board, Mouser part and match state (✓ / ✋ / ❔ several options with the other options / ✗), stock, lead time, for each run buy × price = total, our stock, what of this was bought before (purchase orders); run totals, Mouser cart and purchase order; 🌍 DigiKey price region and currency; links to the files (bom:… — get_file, read_file, e-mail attachment).", "de": "Vollständige BOM-Kalkulation (ohne Anfragen an Mouser, aus den zuletzt gefundenen Preisen): Positionen — was, pro Platine, Mouser-Teil und Zuordnungsstatus (✓ / ✋ / ❔ mehrere Varianten mit den anderen Varianten / ✗), Lager, Lieferzeit, für jede Losgröße kaufen × Preis = Summe, unser Lager, was davon schon gekauft wurde (Bestellungen); Summen der Losgrößen, Mouser-Warenkorb und Bestellung; 🌍 DigiKey-Preisregion und Währung; Links zu den Dateien (bom:… — get_file, read_file, E-Mail-Anhang)."}
 {"uk": "Оцінка BOM — за замовчуванням", "en": "BOM estimate — defaults", "de": "BOM-Kalkulation — Standardwerte"}
@@ -18858,6 +18884,7 @@
 {"uk": "Скільки товарів мають цю коробку в «Рекомендованій упаковці» (картка товару) — зараз, незалежно від періоду. Ці товари Minerva пропонує пакувати в цю коробку.", "en": "How many products have this box in «Recommended packaging» (product card) — now, regardless of the period. Minerva suggests packing these products in this box.", "de": "Wie viele Produkte diesen Karton in «Empfohlene Verpackung» (Produktkarte) haben — aktuell, unabhängig vom Zeitraum. Diese Produkte schlägt Minerva zum Verpacken in diesem Karton vor."}
 {"uk": "Скільки фрагментів (за замовчуванням {0})", "en": "How many fragments (default {0})", "de": "Wie viele Fragmente (Standard: {0})"}
 {"uk": "Скільки цих коробок зараз на складі. ⚠️ — менше за мінімальний запас; «—» — запас цієї коробки не ведеться.", "en": "How many of these boxes are in stock now. ⚠️ — below the minimum stock; «—» — stock of this box is not tracked.", "de": "Wie viele dieser Kartons aktuell auf Lager sind. ⚠️ — unter dem Mindestbestand; «—» — für diesen Karton wird kein Bestand geführt."}
+{"uk": "Скільки цієї деталі зараз на складі платформи", "en": "How many of this part the platform has in stock now", "de": "Wie viele dieses Teils die Plattform jetzt auf Lager hat"}
 {"uk": "Скільки чернеток агента поспіль ви надіслали без правок (скидається правкою чи видаленням)", "en": "How many agent drafts in a row you sent without edits (reset by an edit or deletion)", "de": "Wie viele Entwürfe des Agenten Sie in Folge ohne Änderungen gesendet haben (wird durch eine Änderung oder Löschung zurückgesetzt)"}
 {"uk": "Скільки штук потрібно (наявність і ціна)", "en": "How many pieces are needed (availability and price)", "de": "Wie viele Stück benötigt werden (Verfügbarkeit und Preis)"}
 {"uk": "Скільки штук потрібно (ціна й наявність)", "en": "How many pieces are needed (price and availability)", "de": "Wie viele Stück benötigt werden (Preis und Verfügbarkeit)"}
@@ -20728,6 +20755,7 @@
 {"uk": "Уривок розшифровки — згода", "en": "Transcript excerpt — consent", "de": "Transkriptauszug — Einwilligung"}
 {"uk": "Уругвай", "en": "Uruguay", "de": "Uruguay"}
 {"uk": "Усе", "en": "Everything", "de": "Alles"}
+{"uk": "Усе беремо з нашого складу Minerva", "en": "All taken from our Minerva stock", "de": "Alles aus unserem Minerva-Lager"}
 {"uk": "Усе в цьому списку", "en": "Everything in this list", "de": "Alles in dieser Liste"}
 {"uk": "Усе відправлено — замовлень, що чекають відправки, немає.", "en": "All shipped — no orders waiting to ship.", "de": "Alles versendet — keine Aufträge warten."}
 {"uk": "Усе гаразд", "en": "All good", "de": "Alles in Ordnung"}
@@ -23212,9 +23240,11 @@
 {"uk": "від них / наших", "en": "from them / ours", "de": "von ihnen / unsere"}
 {"uk": "від першої ціни знижки за кількістю; ціни можна змінити.", "en": "quantity discounts from the first price; prices can be changed.", "de": "Mengenrabatte ab dem ersten Preis; die Preise können geändert werden."}
 {"uk": "від постачальника", "en": "from the supplier", "de": "vom Lieferanten"}
+{"uk": "від сьогодні", "en": "from today", "de": "ab heute"}
 {"uk": "від: {0}", "en": "from: {0}", "de": "von: {0}"}
 {"uk": "відбулась", "en": "took place", "de": "hat stattgefunden"}
 {"uk": "відбулось. Якщо там сказано, що щось уже зроблено чи відбулося (наприклад, зустріч і її результат), познач цей крок", "en": "happened. If it says that something has already been done or happened (for example, a meeting and its result), mark this step", "de": "geschehen ist. Steht dort, dass etwas bereits erledigt oder geschehen ist (zum Beispiel eine Besprechung und ihr Ergebnis), markiere diesen Schritt"}
+{"uk": "відвантажать одразу", "en": "ships right away", "de": "wird sofort versandt"}
 {"uk": "відгул за переробки", "en": "time off in lieu of overtime", "de": "Freizeitausgleich für Überstunden"}
 {"uk": "відеокарта", "en": "graphics card", "de": "Grafikkarte"}
 {"uk": "відкинуто", "en": "discarded", "de": "verworfen"}
@@ -23538,6 +23568,7 @@
 {"uk": "до {0} ступенів", "en": "up to {0} price breaks", "de": "bis {0} Staffeln"}
 {"uk": "до {0} шт у коробці", "en": "up to {0} pcs in a box", "de": "bis zu {0} Stk. pro Karton"}
 {"uk": "до {0})", "en": "by {0})", "de": "bis {0})"}
+{"uk": "до ~{0}", "en": "by ~{0}", "de": "bis ca. {0}"}
 {"uk": "до ±{0}", "en": "up to ±{0}", "de": "bis ±{0}"}
 {"uk": "до ±{0} % для {1} шт", "en": "up to ±{0} % for {1} pcs", "de": "bis zu ±{0} % für {1} Stk."}
 {"uk": "до закупівлі", "en": "to the purchase order", "de": "zur Bestellung"}
@@ -24505,6 +24536,7 @@
 {"uk": "коли статус змінюється на «Доставлено».", "en": "when the status changes to “Delivered”.", "de": "wenn der Status auf „Zugestellt“ wechselt."}
 {"uk": "коли є що: пропозиції, внесене самому або помилка", "en": "when there is something: proposals, entries made by itself or an error", "de": "wenn es etwas gibt: Vorschläge, selbst Eingetragenes oder ein Fehler"}
 {"uk": "колонка", "en": "column", "de": "Spalte"}
+{"uk": "колонка біля кожного тиражу", "en": "a column next to each run", "de": "eine Spalte neben jeder Auflage"}
 {"uk": "колонка поруч з оригіналом з BOM: що купуємо натомість. «🔁 аналог»", "en": "a column next to the original from the BOM: what we buy instead. «🔁 alternative»", "de": "eine Spalte neben dem Original aus der Stückliste: was wir stattdessen kaufen. «🔁 Alternative»"}
 {"uk": "колонка поруч з оригіналом з BOM: що купуємо натомість. «🔁 аналог» — інша деталь (з вердиктом за параметрами: ✓ такі самі / ≈ схожа / ✗ відрізняється і чим саме), «≈ варіант MPN» — той самий MPN з іншим суфіксом (пакування, котушка), «🔎 підібрано за описом» — у BOM не було MPN. Внизу — хто вибрав: ✋ ви, ❔ Minerva запропонувала (перевірте й ✋ візьміть) або знайшов пошук. Колонка з’являється, лише коли хоч одну деталь взято не ту, що в BOM.", "en": "a column next to the original from the BOM: what we buy instead. «🔁 alternative» — a different part (with a verdict by parameters: ✓ same / ≈ similar / ✗ differs and how exactly), «≈ variant MPN» — the same MPN with a different suffix (packaging, reel), «🔎 picked by description» — the BOM had no MPN. Below — who chose: ✋ you, ❔ Minerva proposed (check and ✋ take it) or the search found it. The column appears only when at least one part is not the one in the BOM.", "de": "eine Spalte neben dem Original aus der Stückliste: was wir stattdessen kaufen. «🔁 Alternative» — ein anderes Teil (mit Urteil nach Parametern: ✓ gleich / ≈ ähnlich / ✗ weicht ab und worin genau), «≈ Variante MPN» — dieselbe MPN mit anderem Suffix (Verpackung, Rolle), «🔎 nach Beschreibung gewählt» — die Stückliste hatte keine MPN. Darunter — wer gewählt hat: ✋ Sie, ❔ Minerva hat vorgeschlagen (prüfen und ✋ übernehmen) oder die Suche hat es gefunden. Die Spalte erscheint nur, wenn mindestens ein Teil nicht das aus der Stückliste ist."}
 {"uk": "колонку видно; без галочки — сховано, поки панель відкрита (дані є в панелі).", "en": "the column is visible; unchecked — hidden while the panel is open (the data is in the panel).", "de": "die Spalte ist sichtbar; ohne Häkchen — ausgeblendet, solange das Panel geöffnet ist (die Daten stehen im Panel)."}
@@ -25056,11 +25088,17 @@
 {"uk": "на складі Mouser менше, ніж треба купити на цей тираж: решту Mouser довезе за строком", "en": "Mouser has less in stock than needed for this run: Mouser will deliver the rest within the lead", "de": "Mouser hat weniger auf Lager, als für diese Losgröße nötig ist: den Rest liefert Mouser innerhalb der"}
 {"uk": "на складі Mouser менше, ніж треба купити на цей тираж: решту Mouser довезе за строком поставки (дн. — біля деталі). У підсумку тиражу — «мало на складі Mouser: N · строк до … дн.».", "en": "Mouser has less in stock than we need to buy for this run: Mouser delivers the rest after the lead time (days — next to the part). The run summary shows «low Mouser stock: N · lead time up to … days».", "de": "Mouser hat weniger auf Lager, als für diese Auflage zu kaufen ist: den Rest liefert Mouser nach der Lieferzeit (Tage — neben dem Teil). In der Auflagensumme steht «wenig Mouser-Lagerbestand: N · Lieferzeit bis … Tage»."}
 {"uk": "на складі {0}", "en": "in stock {0}", "de": "auf Lager {0}"}
+{"uk": "на складі {0} вистачає", "en": "{0} has enough in stock", "de": "{0} hat genug auf Lager"}
 {"uk": "на складі {0} вистачає на цей тираж.", "en": "{0} stock is enough for this run.", "de": "Lagerbestand bei {0} reicht für diese Losgröße."}
+{"uk": "на складі {0} вистачає, відвантажать одразу", "en": "{0} has enough in stock, ships right away", "de": "{0} hat genug auf Lager, wird sofort versandt"}
 {"uk": "на складі {0} з {1} шт", "en": "{0} of {1} pcs in stock", "de": "{0} von {1} Stk. auf Lager"}
 {"uk": "на складі {0} менше, ніж треба купити на цей тираж: решту {1} довезе за строком поставки (дн. — біля деталі). У підсумку тиражу — «мало на складі {2}: N · строк до … дн.».", "en": "{0} stock is less than what to buy for this run: {1} delivers the rest within the lead time (days — next to the part). In the run total — “low stock at {2}: N · lead time up to … days”.", "de": "Lagerbestand bei {0} ist kleiner als für diese Losgröße nötig: den Rest liefert {1} mit der Lieferzeit (Tage – neben dem Teil). In der Summe der Losgröße – „knapp bei {2}: N · Lieferzeit bis … Tage“."}
 {"uk": "на складі {0} шт · мінімум {1} шт", "en": "{0} pcs in stock · minimum {1} pcs", "de": "{0} Stk auf Lager · Minimum {1} Stk"}
 {"uk": "на складі {0}, резерв {1}, вільно {2}", "en": "in stock {0}, reserved {1}, available {2}", "de": "auf Lager {0}, reserviert {1}, verfügbar {2}"}
+{"uk": "на складі мало, але поставки, що вже їдуть до {0}, покривають", "en": "little in stock, but the deliveries already on the way to {0} cover", "de": "wenig auf Lager, aber die bereits unterwegs befindlichen Lieferungen an {0} decken"}
+{"uk": "на складі мало, але поставки, що вже їдуть до {0}, покривають потрібну кількість", "en": "little in stock, but the deliveries already on the way to {0} cover the quantity needed", "de": "wenig auf Lager, aber die bereits unterwegs befindlichen Lieferungen an {0} decken die benötigte Menge"}
+{"uk": "на складі мало, поставок немає: заводський строк виробника, орієнтовно", "en": "little in stock, no deliveries: the manufacturer's factory lead time, approximately", "de": "wenig auf Lager, keine Lieferungen: Herstellerlieferzeit, ungefähr"}
+{"uk": "на складі мало, поставок немає: заводський строк виробника, орієнтовно від сьогодні", "en": "little in stock, no deliveries: the manufacturer's factory lead time, approximately from today", "de": "wenig auf Lager, keine Lieferungen: Herstellerlieferzeit, ungefähr ab heute"}
 {"uk": "на складі мають бути в", "en": "in stock they must be in", "de": "im Lager müssen sie in"}
 {"uk": "на складі менше", "en": "less in stock", "de": "weniger auf Lager"}
 {"uk": "на складі цін немає (ні базових, ні «Ціни продажу») — впишіть «кількість: ціна за 1 шт.; …»", "en": "no prices in stock (neither base prices nor «Sale price») — enter «quantity: price per 1 pc; …»", "de": "keine Preise im Lager (weder Basispreise noch «Verkaufspreis») — tragen Sie «Menge: Stückpreis; …» ein"}
@@ -26041,6 +26079,8 @@
 {"uk": "передача закупівлі", "en": "purchase order transfer", "de": "Übergabe einer Bestellung"}
 {"uk": "передзамовлення", "en": "pre-order", "de": "Vorbestellung"}
 {"uk": "передзамовлення JLCPCB", "en": "JLCPCB pre-order", "de": "JLCPCB-Vorbestellung"}
+{"uk": "передзамовлення: {0}", "en": "pre-order: {0}", "de": "Vorbestellung: {0}"}
+{"uk": "передзамовлення: {0} поз.", "en": "pre-order: {0} lines", "de": "Vorbestellung: {0} Pos."}
 {"uk": "перезавантажити сторінку.", "en": "reload the page.", "de": "die Seite neu laden."}
 {"uk": "перезаписані", "en": "overwritten", "de": "überschrieben"}
 {"uk": "перезапише поточні документи/зображення.", "en": "will overwrite the current documents/images.", "de": "überschreibt die aktuellen Dokumente/Bilder."}
@@ -26361,6 +26401,7 @@
 {"uk": "посилку не додано", "en": "parcel not added", "de": "Paket nicht hinzugefügt"}
 {"uk": "посилку не додано: немає права створювати відправлення", "en": "parcel not added: no permission to create shipments", "de": "Paket nicht hinzugefügt: keine Berechtigung für Sendungen"}
 {"uk": "послідовність кроків (email → пауза → дзвінок → рішення). Minerva веде лог кожного контакту і автоматично переходить до наступного кроку після фіксації результату.", "en": "a sequence of steps (email → pause → call → decision). Minerva keeps a log of every contact and moves to the next step automatically once the result is recorded.", "de": "eine Abfolge von Schritten (E-Mail → Pause → Anruf → Entscheidung). Minerva führt ein Protokoll jedes Kontakts und wechselt nach Erfassung des Ergebnisses automatisch zum nächsten Schritt."}
+{"uk": "поставка до {0}", "en": "delivery by {0}", "de": "Lieferung bis {0}"}
 {"uk": "поставки (дн. — біля деталі). У підсумку тиражу — «мало на складі Mouser: N · строк до … дн.».", "en": "time (days — next to the part). In the run summary — “low stock at Mouser: N · lead time up to … days”.", "de": "Lieferzeit (Tage — neben dem Teil). In der Losgrößen-Summe — „wenig Lager bei Mouser: N · Lieferzeit bis … Tage“."}
 {"uk": "постач.", "en": "suppl.", "de": "Lief."}
 {"uk": "постачальник", "en": "supplier", "de": "Lieferant"}
@@ -26377,6 +26418,7 @@
 {"uk": "постачальника немає в цьому запиті", "en": "the supplier is not in this request", "de": "der Lieferant ist nicht in dieser Anfrage"}
 {"uk": "постачальника призупинено", "en": "supplier is suspended", "de": "Lieferant ist ausgesetzt"}
 {"uk": "постачальники", "en": "suppliers", "de": "Lieferanten"}
+{"uk": "постачання: {0}", "en": "availability: {0}", "de": "Verfügbarkeit: {0}"}
 {"uk": "постійний відправник", "en": "regular sender", "de": "ständiger Absender"}
 {"uk": "поточна", "en": "current", "de": "aktuell"}
 {"uk": "поточна фаза", "en": "current phase", "de": "aktuelle Phase"}
@@ -26416,6 +26458,7 @@
 {"uk": "потрібне оновлення RAG-ПК (private_rag з підтримкою document). До того документи працюють лише в Minerva: «❓ Запитати» й огляди карток беруть їх напряму.", "en": "the RAG PC needs to be updated (private_rag with document support). Until then documents work only in Minerva: “❓ Ask” and card overviews use them directly.", "de": "der RAG-PC muss aktualisiert werden (private_rag mit document-Unterstützung). Bis dahin funktionieren Dokumente nur in Minerva: „❓ Fragen“ und Kartenübersichten greifen direkt auf sie zu."}
 {"uk": "потрібно", "en": "needed", "de": "benötigt"}
 {"uk": "потрібно {0} шт", "en": "{0} pcs needed", "de": "{0} Stk. benötigt"}
+{"uk": "потрібну кількість", "en": "the quantity needed", "de": "die benötigte Menge"}
 {"uk": "потрібні a і b або estimates", "en": "a and b or estimates are required", "de": "a und b oder estimates sind erforderlich"}
 {"uk": "потрібні codes (C-номери) або query (щонайменше 2 символи)", "en": "codes (C numbers) or query (at least 2 characters) required", "de": "codes (C-Nummern) oder query (mindestens 2 Zeichen) erforderlich"}
 {"uk": "потрібні estimate + position або mpn / description", "en": "estimate + position or mpn / description required", "de": "estimate + position oder mpn / description erforderlich"}
@@ -26817,6 +26860,9 @@
 {"uk": "рекомендованої упаковки", "en": "of the recommended packaging", "de": "der empfohlenen Verpackung"}
 {"uk": "рекомендовані або за бажанням, ще не зроблені", "en": "recommended or optional, not done yet", "de": "empfohlen oder optional, noch nicht erledigt"}
 {"uk": "реченнями скажи, що саме вимкнено, чому і як увімкнути, і де в Minerva зробити це інакше", "en": "sentences say what exactly is disabled, why, how to enable it, and where in Minerva to do it differently", "de": "Sätzen sage, was genau deaktiviert ist, warum, wie man es aktiviert und wo man es in Minerva anders erledigen kann"}
+{"uk": "решта буде ~ до {0}", "en": "the rest by ~{0}", "de": "der Rest bis ca. {0}"}
+{"uk": "решта буде до {0}", "en": "the rest by {0}", "de": "der Rest bis {0}"}
+{"uk": "решта — зі складу одразу", "en": "the rest — from stock right away", "de": "der Rest — sofort ab Lager"}
 {"uk": "решту вам не видно", "en": "the rest you cannot see", "de": "den Rest sehen Sie nicht"}
 {"uk": "решту варіантів відхилено: {0}", "en": "other options declined: {0}", "de": "übrige Optionen abgelehnt: {0}"}
 {"uk": "решту варіантів не заносимо: {0}", "en": "other options kept out: {0}", "de": "übrige Optionen nicht eingetragen: {0}"}
@@ -27000,6 +27046,7 @@
 {"uk": "склад JLCPCB {0} · мінімум {1} · ціни: {2}", "en": "JLCPCB stock {0} · minimum {1} · prices: {2}", "de": "JLCPCB-Lager {0} · Mindestmenge {1} · Preise: {2}"}
 {"uk": "склад JLCPCB, Global Sourcing, свої деталі (→ Mouser).", "en": "JLCPCB stock, Global Sourcing, own parts (→ Mouser).", "de": "JLCPCB-Lager, Global Sourcing, eigene Bauteile (→ Mouser)."}
 {"uk": "склад Minerva {0}", "en": "Minerva stock {0}", "de": "Minerva-Lager {0}"}
+{"uk": "склад {0}", "en": "stock {0}", "de": "Lager {0}"}
 {"uk": "склад не зміниться (замовлення не впливає на склад)", "en": "stock will not change (the order does not affect stock)", "de": "das Lager ändert sich nicht (der Auftrag wirkt sich nicht auf das Lager aus)"}
 {"uk": "склад не рухається (тестовий магазин)", "en": "stock does not move (test shop)", "de": "Lager bewegt sich nicht (Testshop)"}
 {"uk": "склад, замовлення й статуси беруться з даних Minerva (група «Історія» / картка): вони новіші за старі листи", "en": "stock, orders and statuses are taken from Minerva data (the “History” group / card): they are newer than old emails", "de": "Lager, Aufträge und Status stammen aus den Minerva-Daten (Gruppe „Verlauf“ / Karte): Sie sind aktueller als alte E-Mails"}
@@ -27183,6 +27230,9 @@
 {"uk": "строк клієнту не задано", "en": "no customer deadline set", "de": "kein Kundentermin festgelegt"}
 {"uk": "строк минув: {0}", "en": "deadline passed: {0}", "de": "Frist abgelaufen: {0}"}
 {"uk": "строк на DigiKey інакше, ніж у Minerva: {0}", "en": "the lead time on DigiKey differs from Minerva: {0}", "de": "die Lieferzeit bei DigiKey weicht von Minerva ab: {0}"}
+{"uk": "строк невідомий", "en": "lead time unknown", "de": "Lieferzeit unbekannt"}
+{"uk": "строк невідомий: {0}", "en": "lead time unknown: {0}", "de": "Lieferzeit unbekannt: {0}"}
+{"uk": "строк невідомий: {0} поз.", "en": "lead time unknown: {0} lines", "de": "Lieferzeit unbekannt: {0} Pos."}
 {"uk": "строк поставки {0}", "en": "delivery time {0}", "de": "Lieferzeit {0}"}
 {"uk": "строк поставки {0} дн.", "en": "delivery time {0} days", "de": "Lieferzeit {0} Tage"}
 {"uk": "строк поставки товару", "en": "product lead time", "de": "Lieferzeit des Artikels"}
@@ -27729,6 +27779,8 @@
 {"uk": "упаковка: {0}", "en": "packaging: {0}", "de": "Verpackung: {0}"}
 {"uk": "упаковку не налаштовано", "en": "packaging is not configured", "de": "Verpackung nicht konfiguriert"}
 {"uk": "усе", "en": "all", "de": "alles"}
+{"uk": "усе буде ~ до {0}", "en": "everything by ~{0}", "de": "alles bis ca. {0}"}
+{"uk": "усе буде до {0}", "en": "everything by {0}", "de": "alles bis {0}"}
 {"uk": "усе відправлено", "en": "everything shipped", "de": "alles versendet"}
 {"uk": "усе з JLCPCB ≈ {0} · усе з Mouser ≈ {1} · найвигідніше ≈ {2} {3}", "en": "all from JLCPCB ≈ {0} · all from Mouser ≈ {1} · best deal ≈ {2} {3}", "de": "alles von JLCPCB ≈ {0} · alles von Mouser ≈ {1} · am günstigsten ≈ {2} {3}"}
 {"uk": "усе замовлення", "en": "whole order", "de": "ganzer Auftrag"}
@@ -27737,6 +27789,7 @@
 {"uk": "усе підтверджено", "en": "all confirmed", "de": "alles bestätigt"}
 {"uk": "усе як у ролі / пакеті (ручні модулі, операції, сховані сторінки й особливі права скинуто)", "en": "everything as in the role / bundle (manual modules, operations, hidden pages and special permissions reset)", "de": "alles wie in der Rolle / im Paket (manuelle Module, Operationen, ausgeblendete Seiten und Sonderrechte zurückgesetzt)"}
 {"uk": "усе є", "en": "all in stock", "de": "alles vorhanden"}
+{"uk": "усе є на складі — одразу", "en": "everything in stock — right away", "de": "alles auf Lager — sofort"}
 {"uk": "усе, що на DigiKey ще не відправлено; у коробці лише частина — спершу вкажіть її вміст у блоці «📦 Що в цій посилці»", "en": "everything not yet shipped on DigiKey; if the box holds only part, first enter its contents in the “📦 What is in this parcel” block", "de": "alles, was auf DigiKey noch nicht versendet ist; ist im Karton nur ein Teil, zuerst den Inhalt im Block „📦 Was in diesem Paket ist“ angeben"}
 {"uk": "усе, що просили", "en": "everything requested", "de": "alles Angefragte"}
 {"uk": "усього {0}", "en": "{0} in total", "de": "insgesamt {0}"}

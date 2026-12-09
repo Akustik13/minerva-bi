@@ -94,7 +94,7 @@
           <div class="bw-small">економія: проти «все на {{ res.name_a }}» <span class="bc-down">{{ m.save_a_t }}</span> · проти «все на {{ res.name_b }}» <span class="bc-down">{{ m.save_b_t }}</span></div>
           <div class="bw-small">📗 Файли лише з цими позиціями: <a href="{{ pick_url }}&amp;side=a&amp;n={{ t.boards }}">{{ res.name_a }}</a> · <a href="{{ pick_url }}&amp;side=b&amp;n={{ t.boards }}">{{ res.name_b }}</a></div></td>{% endwith %}
         {% else %}<td class="bc-wrap">{% for label, text, v in t.parts %}<span class="bc-part">{{ label }} <span class="{% if v > 0 %}bc-up{% elif v < 0 %}bc-down{% endif %}">{{ text }}</span></span>{% empty %}<span class="spf-muted">—</span>{% endfor %}</td>{% endif %}
-        <td class="bc-wrap spf-muted">A: ✗ {{ t.a_missing }} · ⚠️ {{ t.a_short }}{% if t.a_lead %} (до {{ t.a_lead }} дн.){% endif %}<br>B: ✗ {{ t.b_missing }} · ⚠️ {{ t.b_short }}{% if t.b_lead %} (до {{ t.b_lead }} дн.){% endif %}</td>
+        <td class="bc-wrap spf-muted">A: ✗ {{ t.a_missing }} · ⚠️ {{ t.a_short }}{% if t.a_eta %} · {% include "admin/suppliers/_eta_variant.html" with e=t.a_eta %}{% endif %}<br>B: ✗ {{ t.b_missing }} · ⚠️ {{ t.b_short }}{% if t.b_eta %} · {% include "admin/suppliers/_eta_variant.html" with e=t.b_eta %}{% endif %}</td>
       </tr>{% endfor %}
     </table>
     <div class="spf-muted" style="margin-top:6px">«+» — B дорожча (червоним), «−» — дешевша (зеленим). Суми — як на сторінці оцінки: позиції «✗ без ціни» в них не входять, 📦 з нашого складу — 0.</div>

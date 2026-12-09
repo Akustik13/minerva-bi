@@ -17,7 +17,8 @@ suppliers/services/bom.py — 🧮 оцінка BOM: файл / вставка /
   choose(line, mouser_pn, user)   — людина вибрала деталь (запам'ятовується для цього MPN);
   plan(estimate)                  — без мережі, зі знімків: для кожного тиражу скільки купити (запас %, наш склад,
                                     мінімум і кратність Mouser, вигідніший ступінь ціни), ціна, сума, наявність,
-                                    строк → {rows, variants, counts}; зберігає estimate.summary;
+                                    строк, ⏱ коли буде (bom_eta: комірка cell["eta"], тираж v["eta"]) →
+                                    {rows, variants, counts}; зберігає estimate.summary;
   bought_before(lines)            — що з цього вже купували (позиції закупівель: деталь Mouser, MPN або товар).
 
 Ціни — Decimal; у JSON (знімок, підсумок) — рядками. Валюта — як відповів Mouser (налаштування «Валюта»).
@@ -768,6 +769,8 @@ def _available(products) -> dict:
 def plan(estimate, save=True) -> dict:
     """Зі знімків деталей (без мережі): рядки й підсумок для кожного тиражу. Див. опис модуля."""
     from suppliers.models import BomLine
+    from suppliers.services import bom_eta
+    today = timezone.localdate()
     lines = list(estimate.lines.select_related("product"))
     boards = parse_boards(estimate.boards)
     spare = Decimal(estimate.spare_pct or 0) / 100
@@ -803,7 +806,7 @@ def plan(estimate, save=True) -> dict:
             to_buy = max(0, int(need - from_stock))
             cell.update(need=need, from_stock=int(from_stock), to_buy=to_buy)
             if to_buy == 0:
-                cell.update(state="stock", qty=0, total=ZERO)
+                cell.update(state="stock", qty=0, total=ZERO, eta=bom_eta.cell(0, p, today, own=True))
                 v["from_stock"] += 1
                 row["cells"].append(cell)
                 continue
@@ -813,7 +816,8 @@ def plan(estimate, save=True) -> dict:
                 row["cells"].append(cell)
                 continue
             b_ = buy(to_buy, p, estimate.optimize_breaks)
-            cell.update(qty=b_["qty"], unit=b_["unit"], total=b_["total"], note=b_["note"])
+            cell.update(qty=b_["qty"], unit=b_["unit"], total=b_["total"], note=b_["note"],
+                        eta=bom_eta.cell(b_["qty"], p, today))
             if b_["total"] is None:
                 cell["state"] = "no_price"
                 v["missing"] += 1
@@ -832,8 +836,9 @@ def plan(estimate, save=True) -> dict:
                 v["obsolete"] += 1
             row["cells"].append(cell)
         rows.append(row)
-    for v in variants:
+    for i, v in enumerate(variants):
         v["per_board"] = (v["total"] / v["boards"]).quantize(Decimal("0.0001"), ROUND_HALF_UP) if v["boards"] else ZERO
+        v["eta"] = bom_eta.variant([r["cells"][i].get("eta") for r in rows])
     summary = {"currency": currency, "counts": counts,
                "variants": [{**v, "total": str(v["total"]), "per_board": str(v["per_board"])} for v in variants],
                "at": timezone.now().isoformat()}

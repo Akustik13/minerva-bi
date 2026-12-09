@@ -35,6 +35,7 @@ TEXT = {
            "intro_only": "Надсилаю BOM «{name}».",
            "run": "• {b} шт: {total} {cur} (за 1 шт {per} {cur})",
            "missing": " — без ціни позицій: {n}",
+           "eta": " · постачання: {text}",
            "counts": "Позицій: {lines} · знайдено на Mouser: {found} · не знайдено: {none}",
            "obsolete": " · застарілих: {n}",
            "swaps": "Взято замість оригіналу з BOM ({n}):",
@@ -50,6 +51,7 @@ TEXT = {
            "intro_only": "anbei die Stückliste (BOM) „{name}“.",
            "run": "• {b} Stk: {total} {cur} ({per} {cur} pro Stück)",
            "missing": " – ohne Preis: {n} Pos.",
+           "eta": " · Verfügbarkeit: {text}",
            "counts": "Positionen: {lines} · bei Mouser gefunden: {found} · nicht gefunden: {none}",
            "obsolete": " · abgekündigt: {n}",
            "swaps": "Statt Original aus der Stückliste verwendet ({n}):",
@@ -65,6 +67,7 @@ TEXT = {
            "intro_only": "please find attached the BOM “{name}”.",
            "run": "• {b} pcs: {total} {cur} ({per} {cur} per unit)",
            "missing": " – without price: {n} lines",
+           "eta": " · availability: {text}",
            "counts": "Lines: {lines} · found on Mouser: {found} · not found: {none}",
            "obsolete": " · obsolete: {n}",
            "swaps": "Used instead of the original in the BOM ({n}):",
@@ -157,7 +160,7 @@ def swap_lines(data, lang="uk") -> list:
 
 def default_text(estimate, lang, attach, boards=None, data=None) -> tuple:
     """(тема, текст) листа мовою lang — без підпису (його допише скринька)."""
-    from suppliers.services import platforms
+    from suppliers.services import bom_eta, platforms
     lang = clean_lang(lang)
     t = {k: platforms.relabel(v, estimate.platform) for k, v in TEXT[lang].items()}
     data = data or bom.plan(estimate, save=False)
@@ -173,6 +176,8 @@ def default_text(estimate, lang, attach, boards=None, data=None) -> tuple:
                                   cur=cur)
             if v.get("missing"):
                 row += t["missing"].format(n=v["missing"])
+            if v.get("eta") and v.get("priced"):
+                row += t["eta"].format(text=bom_eta.variant_text(v["eta"], lang))
             lines.append(" ".join(row.split()))
         c = data["counts"]
         row = t["counts"].format(lines=c["lines"] - c.get("skipped", 0), found=c["found"] + c["several"],

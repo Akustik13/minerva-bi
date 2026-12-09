@@ -45,7 +45,8 @@
   .bw-mpn { font-weight: 600; font-family: ui-monospace, monospace; }
   .bw-small { font-size: 11px; color: var(--text-muted, #888); }
   .bw-refs { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; font-size: 12px; }
-  .bw-warn { color: var(--warning-fg, #b06d00); } .bw-bad { color: var(--error-fg, #c62828); }
+  .bw-warn { color: var(--warning-fg, #b06d00); } .bw-bad { color: var(--error-fg, #c62828); } .bw-ok { color: var(--success-fg, #2e7d32); }
+  .bcp-eta { display: block; font-size: 11px; } .bcp-eta .bw-small { display: block; }
   .bw-pic { position: relative; display: inline-block; width: 40px; height: 40px; }
   .bw-pic img.bw-im { width: 40px; height: 40px; object-fit: contain; background: #fff; border-radius: 5px; border: 1px solid var(--hairline-color, #e5e5e5); display: block; }
   .bw-pic img.bw-big { display: none; position: absolute; left: 48px; top: -6px; width: 200px; height: 200px; object-fit: contain; background: #fff; border: 1px solid var(--border-strong, #ccc); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); z-index: 30; padding: 6px; }
@@ -103,7 +104,7 @@
           {% if c.missing %}<span class="bcp-small bw-bad" title="Позиції без ціни на цій платформі — у суму не входять">✗ без ціни {{ c.missing }} поз.</span>{% endif %}
           {% if c.gaps %}<span class="bcp-small bw-warn" title="Ці позиції мають ціну на іншій платформі, а тут їх немає або без ціни — «усе тут» так не купити, сума неповна">⚠️ сума неповна: {{ c.gaps }} поз. є лише деінде</span>{% endif %}
           {% if c.short %}<span class="bcp-small bw-warn" title="На складі платформи менше, ніж треба купити">⚠️ мало на складі {{ c.short }}</span>{% endif %}
-          {% if c.lead %}<span class="bcp-small">строк до {{ c.lead }} дн.</span>{% endif %}
+          {% if c.eta %}<span class="bcp-small">{% include "admin/suppliers/_eta_variant.html" with e=c.eta %}</span>{% endif %}
         </td>{% endfor %}
         <td class="bcp-mixc">
           {% if t.multi %}<span class="bcp-sum">{{ t.mix_t }}</span> <span class="spf-muted">за 1 шт {{ t.mix_pb }}</span>
@@ -146,6 +147,7 @@
           {% if v %}{% if v.pn %}{% if v.url %}<a class="bcp-pn" href="{{ v.url }}" target="_blank" rel="noopener noreferrer" translate="no">{{ v.pn }}</a>{% else %}<span class="bcp-pn" translate="no">{{ v.pn }}</span>{% endif %}{% endif %}
             {% if v.swap %}<div class="bw-small bw-warn" title="{{ v.swap.title }}{% if v.swap.verdict_text %} · {{ v.swap.verdict_text }}{% endif %}">{{ v.swap.label }}: <span translate="no">{{ v.swap.mpn|default:v.swap.pn }}</span></div>{% endif %}
             <span class="{{ v.cls }}">{{ v.text }}</span>{% if v.total_t %}<br><b>{{ v.total_t }}</b>{% endif %}{% if v.best %}<span class="bcp-win-tag">✓ дешевше</span>{% endif %}
+            {% if v.pstock is not None or v.eta %}<span class="bcp-eta">{% if v.pstock is not None %}<span class="bw-small" title="Скільки цієї деталі зараз на складі платформи">на складі {{ v.pstock }}</span>{% endif %}{% include "admin/suppliers/_eta_cell.html" with e=v.eta pname=v.pname %}</span>{% endif %}
           {% else %}<span class="spf-muted" title="Цієї позиції немає в оцінці цієї платформи">—</span>{% endif %}
         </td>{% endfor %}{% endwith %}{% endfor %}
       </tr>{% endfor %}

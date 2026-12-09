@@ -73,9 +73,9 @@ class ColumnsTests(_Base):
 
     def test_estimate_xlsx_columns(self):
         rows = _sheet(bom_columns.estimate_xlsx(self.est, ["mpn", "v_total", "url"]))
-        self.assertEqual(rows[0], ("MPN", "1 шт: сума", "10 шт: сума", "Посилання"))
+        self.assertEqual(rows[0][:4], ("MPN", "1 шт: сума", "10 шт: сума", "Посилання"))
         self.assertEqual(rows[1][0], "LM358DR")
-        self.assertIn(("Тираж", "Разом", "Валюта", "За 1 шт"), rows)
+        self.assertIn(("Тираж", "Разом", "Валюта", "За 1 шт", "Коли буде все"), rows)
         full = _sheet(bom_columns.estimate_xlsx(self.est))
         self.assertEqual(full[0][:3], ("№", "Позначення", "MPN"))
         self.assertEqual(full[0][5], "Взято замість оригіналу")
