@@ -16,7 +16,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from jlcpcb.models import JLCConfig, JLCDraft, JLCOrder
-from jlcpcb.services import calc, jlc_errors, pcb_options, pcb_pictures, previews, reorder, selftest, tracking, wizard
+from jlcpcb.services import (calc, jlc_errors, own_gerber, pcb_options, pcb_pictures, previews, reorder,
+                             selftest, tracking, wizard)
 from jlcpcb.services.api import KEEP_RAW_KEYS, JLCAPIError, fetch_order_raw, merge_raw
 from jlcpcb.tests_wizard import Base, FakeJLC, gerber
 
@@ -588,6 +589,118 @@ class HintTests(RichBase):
         self.assertIn("max-age=86400", r["Cache-Control"])
         self.assertNotIn("no-store", r["Cache-Control"])
         self.assertIn("<svg", r.json()["viaCovering"]["choices"]["4"]["pic"])
+
+
+# ── 📤 Свій Gerber з jlcpcb.com (Open API файлів замовлень не віддає) ──────────
+
+class OwnGerberTests(RichBase):
+    NAME = "AN110206-01_2L_FR4_1.6x55x22.5"
+
+    def setUp(self):
+        super().setUp()
+        for name, value in (("BACKGROUND", False), ("PAUSE", 0)):
+            old = getattr(previews, name)
+            setattr(previews, name, value)
+            self.addCleanup(setattr, previews, name, old)
+
+    def board(self, batch, code, name=None, **kw):
+        return self.order(batch, raw_data={"v2": {"pcbOrderInfoDataList": [
+            {"orderCode": code, "gerberName": name or self.NAME, "orderAccessId": "a-" + code}]}}, **kw)
+
+    def test_match_by_board_code_then_by_gerber_name(self):
+        """На jlcpcb.com файл плати названо «<назва Gerber>_<код плати>»: код — саме те замовлення, інакше назва."""
+        a, b = self.board("W1", "Y449"), self.board("W2", "Y512")
+        self.board("W3", "Y600", "Other board")
+        self.board("W4", "Y700", "Stencil only", order_type=JLCOrder.OrderType.STENCIL)
+        m = own_gerber.match(self.NAME + "_Y449.zip")
+        self.assertEqual([(r["pk"], r["code"], r["how"]) for r in m], [(a.pk, "Y449", "code")])
+        self.assertEqual(own_gerber.codes_in(self.NAME + "_Y450(replacefile).zip"), ["Y450"])
+        m = own_gerber.match(self.NAME + "_Y450(replacefile).zip")       # такого коду немає — за назвою
+        self.assertEqual({(r["pk"], r["how"]) for r in m}, {(a.pk, "name"), (b.pk, "name")})
+        self.assertEqual({r["pk"] for r in own_gerber.match("an110206 01 2l fr4 1.6x55x22.5.RAR")}, {a.pk, b.pk})
+        self.assertEqual(own_gerber.match("unrelated.zip"), [])
+        self.assertEqual(own_gerber.match("Stencil only_Y700.zip"), [], "трафарет — без картинок плати")
+
+    def test_only_archives_with_safe_names(self):
+        with self.assertRaisesMessage(own_gerber.OwnGerberError, "не архів"):
+            own_gerber.check(b"<html>login</html>", "x.zip")
+        with self.assertRaisesMessage(own_gerber.OwnGerberError, "порожній"):
+            own_gerber.check(b"", "x.zip")
+        self.assertEqual(own_gerber.check(b"Rar!\x1a\x07\x00", "board.zip"), "board.rar")
+        self.assertEqual(own_gerber.check(gerber_zip(), "../../evil name?.zip"), "evil name_.zip")
+
+    def test_own_file_is_used_for_pictures_and_kept_through_sync(self):
+        o = self.board("W1", "Y449")
+        entry = own_gerber.store(o, gerber_zip(), self.NAME + "_Y449.zip", "Y449", self.user)
+        self.assertTrue(os.path.exists(os.path.join(self.media, entry["file"])))
+        self.assertTrue(entry["file"].startswith(f"jlcpcb/gerbers/order/{o.pk}/"))
+        self.assertEqual(merge_raw(o.raw_data, {"batchNum": "W1"})["own_gerbers"][0]["code"], "Y449",
+                         "синхронізація не губить свій файл")
+        with mock.patch.object(reorder, "download", side_effect=AssertionError("JLCPCB про файл не питаємо")):
+            info = previews.from_gerber(o, self.jlc)
+        self.assertTrue(info["top"])
+        self.assertEqual(own_gerber.stored(o, "Y449")[0][:2], b"PK")
+        own_gerber.store(o, gerber_zip(), "new.zip", "Y449")
+        self.assertFalse(os.path.exists(os.path.join(self.media, entry["file"])), "старий файл тієї плати прибрано")
+        self.assertEqual([g["name"] for g in own_gerber.own_list(o)], ["new.zip"])
+
+    def test_changes_use_the_own_file(self):
+        o = self.board("W1", "Y3423", "LNA_4L")
+        own_gerber.store(o, gerber_zip(), "LNA_4L_Y3423.zip", "Y3423")
+        self.client.force_login(self.user)
+        with mock.patch.object(reorder, "download", side_effect=AssertionError("JLCPCB про файл не питаємо")):
+            r = self.client.post(reverse("admin:jlcpcb_jlcorder_reorder", args=[o.pk]),
+                                 {"action": "changes", "code": "Y3423"})
+        d = JLCDraft.objects.latest("pk")
+        self.assertRedirects(r, reverse("admin:jlcpcb_gerber_page") + f"?draft={d.pk}", fetch_redirect_response=False)
+        self.assertTrue(d.gerber_file)
+
+    def test_card_upload_saves_the_file_and_makes_pictures(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        o = self.board("W1", "Y449")
+        url = reverse("admin:jlcpcb_jlcorder_own_gerber", args=[o.pk])
+        self.client.force_login(self.user)
+        page = self.client.get(reverse("admin:jlcpcb_jlcorder_change", args=[o.pk]))
+        self.assertContains(page, url)
+        self.assertContains(page, "Свій Gerber з jlcpcb.com")
+        r = self.client.post(url, {"file": SimpleUploadedFile(self.NAME + "_Y449.zip", gerber_zip())})
+        self.assertRedirects(r, reverse("admin:jlcpcb_jlcorder_change", args=[o.pk]), fetch_redirect_response=False)
+        o.refresh_from_db()
+        self.assertEqual(own_gerber.own_list(o)[0]["code"], "Y449", "код плати — з назви файлу")
+        self.assertIn(o.pk, previews.saved_pks())
+        r = self.client.post(url, {"file": SimpleUploadedFile("page.zip", b"<html>")}, follow=True)
+        self.assertContains(r, "не архів Gerber")
+        self.client.force_login(self.viewer())
+        self.assertEqual(self.client.post(url, {"file": SimpleUploadedFile("a.zip", gerber_zip())}).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("admin:jlcpcb_jlcorder_change", args=[o.pk])), url)
+
+    def test_list_drop_matches_then_assigns_and_queues_pictures(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        a, b = self.board("W1", "Y449"), self.board("W2", "Y512")
+        match_url = reverse("admin:jlcpcb_jlcorder_own_gerber_match")
+        assign_url = reverse("admin:jlcpcb_jlcorder_own_gerber_assign")
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(reverse("admin:jlcpcb_jlcorder_changelist")), match_url)
+        res = self.client.post(match_url, {"file": SimpleUploadedFile(self.NAME + ".zip", gerber_zip())}).json()
+        self.assertTrue(res["ok"])
+        self.assertEqual({c["pk"] for c in res["candidates"]}, {a.pk, b.pk})
+        bad = self.client.post(match_url, {"file": SimpleUploadedFile("x.zip", b"nope")}).json()
+        self.assertFalse(bad["ok"])
+        out = self.client.post(assign_url, json.dumps({"items": [{"ref": res["ref"], "pks": [a.pk, b.pk, 99999]}]}),
+                               content_type="application/json").json()
+        self.assertEqual((out["saved"], out["queued"]), (2, True))
+        a.refresh_from_db()
+        self.assertEqual(own_gerber.own_list(a)[0]["code"], "Y449")
+        self.assertTrue({a.pk, b.pk} <= previews.saved_pks(), "картинки — з цього файлу")
+        again = self.client.post(assign_url, json.dumps({"items": [{"ref": res["ref"], "pks": [a.pk]}]}),
+                                 content_type="application/json").json()
+        self.assertEqual(again["saved"], 0)
+        self.assertTrue(again["failed"], "файл уже прибрано з «вхідних»")
+        self.client.force_login(self.viewer())
+        self.assertEqual(self.client.post(match_url, {"file": SimpleUploadedFile("a.zip", gerber_zip())}).status_code,
+                         403)
+        self.assertEqual(self.client.post(assign_url, "{}", content_type="application/json").status_code, 403)
+        self.assertEqual(self.client.get(match_url).status_code, 405)
 
 
 # ── 🔁 Повторне замовлення й ✖ скасування ────────────────────────────────────

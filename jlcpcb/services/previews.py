@@ -235,21 +235,26 @@ def attach_to_order(order, info: dict) -> None:
 
 
 def from_gerber(order, client) -> dict:
-    """Картинки для замовлення з сайту JLCPCB: Gerber замовлення → перевірка JLCPCB → копія картинок."""
-    from jlcpcb.services import reorder
+    """Картинки для замовлення з сайту JLCPCB: Gerber замовлення → перевірка JLCPCB → копія картинок.
+    Свій файл, який людина дала Minerva (own_gerber), — першим: Open API файлів замовлень не віддає."""
+    from jlcpcb.services import own_gerber, reorder
     from jlcpcb.services.api import JLCAPIError, fetch_order_raw
-    raw = order.raw_data if isinstance(order.raw_data, dict) else {}
-    # Завжди свіжі деталі: повне посилання V1 на Gerber підписане й діє лише кілька годин після запиту
-    try:
-        raw = fetch_order_raw(client, order.jlc_order_number or order.jlc_order_id, raw)
-    except JLCAPIError:
-        if not reorder.gerber_urls(raw):
-            raise
-        logger.info("JLC order %s: fresh details not read, trying the stored Gerber links", order.pk)
-    urls = reorder.gerber_urls(raw)
-    if not urls:
-        raise reorder.ReorderError("JLCPCB не віддав файл Gerber цього замовлення.")
-    data, name = reorder.download_gerber(client, urls)
+    own = own_gerber.stored(order)
+    if own:
+        data, name = own
+    else:
+        raw = order.raw_data if isinstance(order.raw_data, dict) else {}
+        # Завжди свіжі деталі: повне посилання V1 на Gerber підписане й діє лише кілька годин після запиту
+        try:
+            raw = fetch_order_raw(client, order.jlc_order_number or order.jlc_order_id, raw)
+        except JLCAPIError:
+            if not reorder.gerber_urls(raw):
+                raise
+            logger.info("JLC order %s: fresh details not read, trying the stored Gerber links", order.pk)
+        urls = reorder.gerber_urls(raw)
+        if not urls:
+            raise reorder.ReorderError("JLCPCB не віддав файл Gerber цього замовлення.")
+        data, name = reorder.download_gerber(client, urls)
     base = os.path.basename(urllib.parse.urlparse(name).path) or "gerber"
     if not base.lower().endswith((".zip", ".rar")):
         base += ".rar" if data[:2] == b"Ra" else ".zip"

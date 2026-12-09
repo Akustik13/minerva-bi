@@ -313,7 +313,8 @@ def _gerber_url(raw: dict, code: str = "") -> tuple:
 
 
 NOT_VIA_API = ("JLCPCB віддав лише коротке посилання на файл (/file/…), а через API такі файли не віддає. "
-               "Завантажте Gerber на jlcpcb.com → My Orders: з ним можна замовити й у «🟩 Нове замовлення плати».")
+               "Завантажте Gerber на jlcpcb.com → My Orders і додайте його в картці замовлення («📤 Свій Gerber») — "
+               "далі Minerva братиме його сама.")
 
 
 def download_gerber(client, urls: list) -> tuple:
@@ -378,11 +379,16 @@ def draft_with_changes(order, user, code: str = "", client=None):
     """Чернетка майстра з Gerber і параметрами цього замовлення → людина змінює й замовляє як нове."""
     client = wizard.need_client(client)
     raw, problem = _fresh(order, client)
-    urls = gerber_urls(raw, code)
-    if not urls:
-        raise ReorderError(problem or "JLCPCB не віддав файл Gerber цього замовлення — завантажте файл у "
-                                      "«🧭 Нове замовлення по кроках» самі.")
-    data, name = download_gerber(client, urls)
+    from jlcpcb.services import own_gerber
+    own = own_gerber.stored(order, code)          # свій файл з jlcpcb.com — першим (Open API файлів не віддає)
+    if own:
+        data, name = own
+    else:
+        urls = gerber_urls(raw, code)
+        if not urls:
+            raise ReorderError(problem or "JLCPCB не віддав файл Gerber цього замовлення — додайте його в картці "
+                                          "замовлення («📤 Свій Gerber») або в «🧭 Нове замовлення по кроках».")
+        data, name = download_gerber(client, urls)
     base = os.path.basename(urllib.parse.urlparse(name).path) or "gerber"
     if not base.lower().endswith((".zip", ".rar")):
         base += ".rar" if data[:2] == b"Ra" else ".zip"

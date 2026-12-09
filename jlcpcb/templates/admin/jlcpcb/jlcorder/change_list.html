@@ -161,6 +161,28 @@
 .jlc-pv summary { cursor: pointer; color: var(--body-quiet-color, #666); }
 .jlc-pv ul { margin: 6px 0 0; padding-left: 18px; }
 .jlc-pv li { margin: 2px 0; list-style: disc; }
+
+/* ── 📤 свій Gerber з jlcpcb.com: кнопка, перетягування на список, таблиця «файл → замовлення» ── */
+.btn-own { background: #00695c; font-family: inherit; cursor: pointer; }
+.jlc-og {
+  padding: 10px 12px; border-radius: 6px; font-size: 12.5px;
+  border: 1px solid var(--border-color, #ccc); background: var(--body-bg, #fff);
+}
+.jlc-og[hidden] { display: none; }
+.jlc-og-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 6px; }
+.jlc-og-head b { margin-right: auto; }
+.jlc-og-help { color: var(--body-quiet-color, #666); margin: 0 0 8px; }
+.jlc-og table { width: 100%; border-collapse: collapse; }
+.jlc-og td { padding: 5px 6px; border-top: 1px solid var(--hairline-color, #eee); vertical-align: middle; }
+.jlc-og select { max-width: 100%; }
+.jlc-og .bad { color: var(--error-fg, #ba2121); }
+.jlc-og .quiet { color: var(--body-quiet-color, #666); }
+.jlc-og-drop {
+  position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 105, 92, .18); outline: 3px dashed #00695c; outline-offset: -14px;
+  font-size: 18px; font-weight: 600; color: var(--body-fg, #222); pointer-events: none;
+}
+.jlc-og-drop[hidden] { display: none; }
 </style>
 
 <div class="jlc-toolbar">
@@ -181,6 +203,10 @@
         <button type="submit" class="jlc-tb-btn btn-previews"
                 title="Картинки плати для старих замовлень і замовлень з сайту JLCPCB — у фоні, по черзі">🖼 Картинки плат: {{ jlc_previews_missing }} без картинок</button>
       </form>
+    {% endif %}
+    {% if jlc_can_change %}
+      <label class="jlc-tb-btn btn-own" title="Файли Gerber, завантажені на jlcpcb.com → My Orders: Minerva розкладе їх по замовленнях і зробить картинки. Можна й перетягнути файли на сторінку.">📤 Gerber з jlcpcb.com
+        <input type="file" id="jlc-og-input" accept=".zip,.rar" multiple hidden></label>
     {% endif %}
 
     {% if jlc_unmatched_count %}
@@ -248,6 +274,21 @@
     <button type="button" class="jlc-pv-btn" id="jlc-pv-close" hidden title="Сховати">✕</button>
     <details id="jlc-pv-errs" hidden><summary id="jlc-pv-errs-sum"></summary><ul id="jlc-pv-errs-list"></ul></details>
   </div>
+
+  {% if jlc_can_change %}
+  {# ── Row 4: 📤 свої файли Gerber → до яких замовлень (services/own_gerber) ── #}
+  <div id="jlc-og" class="jlc-og" hidden data-match="{{ jlc_own_match_url }}" data-assign="{{ jlc_own_assign_url }}">
+    <div class="jlc-og-head">
+      <b>📤 Gerber з jlcpcb.com → замовлення</b>
+      <button type="button" class="jlc-pv-btn" id="jlc-og-go" disabled>✓ Прив'язати й зробити картинки</button>
+      <button type="button" class="jlc-pv-btn" id="jlc-og-close" title="Сховати">✕</button>
+    </div>
+    <p class="jlc-og-help">Minerva шукає замовлення за кодом плати в назві файлу («…_Y449») або за назвою Gerber.
+      Повторні замовлення тієї самої плати — усі разом або виберіть одне. Нічого не замовляється.</p>
+    <table><tbody id="jlc-og-rows"></tbody></table>
+  </div>
+  <div class="jlc-og-drop" id="jlc-og-drop" hidden>📤 Відпустіть — Minerva розкладе файли Gerber по замовленнях</div>
+  {% endif %}
 
 </div>
 
@@ -318,6 +359,99 @@
   poll();
 })();
 </script>
+{% if jlc_can_change %}
+<script>
+/* 📤 свої файли Gerber: вибрати або перетягнути на сторінку → кожен файл на сервер (перевірка + до яких замовлень)
+   → людина вибирає → «✓ Прив'язати» → файли при замовленнях і черга «🖼 Картинки плат». */
+(function () {
+  var box = document.getElementById('jlc-og'), input = document.getElementById('jlc-og-input');
+  if (!box || !input || !window.fetch) return;
+  var rows = document.getElementById('jlc-og-rows'), go = document.getElementById('jlc-og-go');
+  var drop = document.getElementById('jlc-og-drop'), items = [];
+  function csrf() { var m = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; }
+  function td(text, cls) { var c = document.createElement('td'); if (text) c.textContent = text; if (cls) c.className = cls; return c; }
+  function refresh() { go.disabled = !items.some(function (it) { return it.ref && it.sel && it.sel.value; }); }
+  function option(sel, value, text) { var o = document.createElement('option'); o.value = value; o.textContent = text; sel.appendChild(o); return o; }
+  function show(it, res) {
+    it.tr.textContent = '';
+    var name = td(res.name || it.file.name); name.setAttribute('translate', 'no');
+    it.tr.appendChild(name);
+    if (!res.ok) { it.tr.appendChild(td('✗ ' + (res.error || 'не вдалося'), 'bad')); return; }
+    it.ref = res.ref;
+    var cands = res.candidates || [], cell = td('');
+    if (!cands.length) {
+      cell.textContent = 'Не знайшла замовлення з таким кодом плати чи назвою — додайте файл у картці потрібного замовлення.';
+      cell.className = 'quiet';
+      it.tr.appendChild(cell);
+      return;
+    }
+    var sel = document.createElement('select');
+    sel.setAttribute('translate', 'no');
+    if (cands.length > 1) option(sel, cands.map(function (c) { return c.pk; }).join(','), 'Усі замовлення цієї плати: ' + cands.length);
+    cands.forEach(function (c) {
+      option(sel, String(c.pk), c.number + ' · ' + (c.code || '') + ' · ' + (c.date || '') + (c.pictures ? ' · 🖼' : ''));
+    });
+    option(sel, '', "— не прив'язувати —");
+    sel.addEventListener('change', refresh);
+    it.sel = sel;
+    cell.appendChild(sel);
+    it.tr.appendChild(cell);
+    it.tr.appendChild(td(cands[0].how === 'code' ? 'за кодом плати' : 'за назвою Gerber', 'quiet'));
+  }
+  function add(files) {
+    [].forEach.call(files, function (f) {
+      var it = {file: f, tr: document.createElement('tr')};
+      it.tr.appendChild(td(f.name));
+      it.tr.appendChild(td('⏳ перевіряю…', 'quiet'));
+      rows.appendChild(it.tr);
+      items.push(it);
+      var fd = new FormData();
+      fd.append('file', f);
+      fetch(box.dataset.match, {method: 'POST', body: fd, credentials: 'same-origin', headers: {'X-CSRFToken': csrf()}})
+        .then(function (r) { return r.json(); })
+        .catch(function () { return {ok: false, error: 'не вдалося надіслати файл'}; })
+        .then(function (res) { show(it, res); refresh(); });
+    });
+    box.hidden = false;
+  }
+  input.addEventListener('change', function () { if (input.files.length) add(input.files); input.value = ''; });
+  document.getElementById('jlc-og-close').addEventListener('click', function () { box.hidden = true; rows.textContent = ''; items = []; refresh(); });
+  go.addEventListener('click', function () {
+    var send = items.filter(function (it) { return it.ref && it.sel && it.sel.value; }).map(function (it) {
+      return {ref: it.ref, pks: it.sel.value.split(',').map(Number)};
+    });
+    if (!send.length) return;
+    go.disabled = true;
+    go.textContent = '⏳ Зберігаю…';
+    fetch(box.dataset.assign, {method: 'POST', credentials: 'same-origin',
+                               headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+                               body: JSON.stringify({items: send})})
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        var msg = '📤 Збережено файлів при замовленнях: ' + (res.saved || 0) + '.';
+        if (res.queued) msg += ' 🖼 Картинки робляться по черзі — хід над списком.';
+        else if (res.running) msg += ' Зараз уже йде інша черга картинок — коли закінчиться, натисніть «🖼 Картинки плат».';
+        if (res.failed && res.failed.length) msg += '\n\n' + res.failed.join('\n');
+        alert(msg);
+        location.reload();
+      })
+      .catch(function () { go.disabled = false; go.textContent = "✓ Прив'язати й зробити картинки"; alert('Не вдалося зберегти — спробуйте ще раз.'); });
+  });
+  function hasFiles(e) { return e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; }
+  var depth = 0;
+  document.addEventListener('dragenter', function (e) { if (hasFiles(e)) { depth++; drop.hidden = false; } });
+  document.addEventListener('dragleave', function (e) { if (hasFiles(e) && --depth <= 0) { depth = 0; drop.hidden = true; } });
+  document.addEventListener('dragover', function (e) { if (hasFiles(e)) e.preventDefault(); });
+  document.addEventListener('drop', function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    depth = 0;
+    drop.hidden = true;
+    add(e.dataTransfer.files);
+  });
+})();
+</script>
+{% endif %}
 
 {{ block.super }}
 {% endblock %}

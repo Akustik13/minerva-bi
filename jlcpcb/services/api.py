@@ -202,7 +202,7 @@ def _extract_gerber_images(pcb: dict, raw: dict) -> None:
 KEEP_RAW_KEYS = ('gerber_top', 'gerber_bottom', 'previews', 'previews_try', 'pcb_param', 'pcb_values', 'audit_notes',
                  'order_uuid', '_order_uuid', 'production_steps', 'reorder_of', 'reordered', 'created_in_minerva',
                  'quote', 'dhl_events', 'dhl_status', 'dhl_status_desc', 'dhl_origin', 'dhl_dest',
-                 'dhl_updated_at', 'v2', 'v2_at')
+                 'dhl_updated_at', 'v2', 'v2_at', 'own_gerbers')
 
 
 def merge_raw(old, new: dict) -> dict:

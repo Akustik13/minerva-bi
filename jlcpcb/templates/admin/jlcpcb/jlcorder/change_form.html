@@ -180,6 +180,12 @@
   color: var(--body-fg,#444);
   margin: 1px 2px 1px 0;
 }
+.jlc-own { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border-color,#ccc); }
+.jlc-own-pick { cursor: pointer; display: inline-block; }
+.jlc-own select { margin-left: 6px; }
+.jlc-own-help { color: var(--body-quiet-color,#888); margin-top: 4px; }
+.jlc-own-file { margin-top: 4px; }
+#jlc-pics.jlc-drop { outline: 2px dashed var(--primary,#4527a0); outline-offset: -6px; }
 </style>
 
 {% if jlc_order %}
@@ -275,8 +281,8 @@
 </div>
 
 {# ── Картинки плати: копія в MEDIA (services/previews.py); старі замовлення — посилання JLCPCB ── #}
-{% if gerber_top or gerber_bottom or can_get_previews %}
-<div class="jlc-detail-panel module" style="margin-bottom:16px">
+{% if gerber_top or gerber_bottom or can_get_previews or can_own_gerber or own_gerbers %}
+<div class="jlc-detail-panel module" style="margin-bottom:16px" id="jlc-pics">
   <div class="module-title">🖼 Картинки плати</div>
   <div style="display:flex;gap:16px;padding:14px 16px;flex-wrap:wrap;align-items:flex-start">
     {% if gerber_top %}
@@ -308,9 +314,32 @@
       {% if can_get_previews %}
       <form method="post" action="{{ previews_url }}" style="margin-top:6px">{% csrf_token %}
         <button type="submit" class="button">🖼 {% if gerber_top and not gerber_remote %}Оновити{% else %}Отримати{% endif %} картинки плати</button>
-        <div style="color:var(--body-quiet-color,#888);margin-top:4px">Minerva візьме Gerber цього замовлення в JLCPCB,
-          JLCPCB перевірить його й намалює плату — копія лишиться в Minerva.</div>
+        <div style="color:var(--body-quiet-color,#888);margin-top:4px">Minerva візьме свій Gerber цього замовлення
+          (якщо його додано нижче) або спробує взяти файл у JLCPCB; JLCPCB перевірить його й намалює плату — копія
+          лишиться в Minerva.</div>
       </form>
+      {% endif %}
+      {% if can_own_gerber %}
+      <form method="post" action="{{ own_gerber_url }}" enctype="multipart/form-data" id="jlc-own" class="jlc-own">{% csrf_token %}
+        <label class="button jlc-own-pick"><span id="jlc-own-text">📤 Свій Gerber з jlcpcb.com</span>
+          <input type="file" name="file" accept=".zip,.rar" hidden id="jlc-own-file"></label>
+        {% if own_boards|length > 1 %}
+        <select name="code" title="Яка плата партії">
+          {% for b in own_boards %}<option value="{{ b.code }}" translate="no">{{ b.code }}{% if b.name %} · {{ b.name }}{% endif %}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <div class="jlc-own-help">JLCPCB через API файлів замовлень не віддає. Відкрийте замовлення на jlcpcb.com →
+          My Orders → Order Details, натисніть назву файлу плати — і додайте завантажений архів сюди (або перетягніть
+          його на цей блок). Minerva збереже його при замовленні й зробить картинки; «✏️ Зі змінами» теж братиме його.</div>
+        {% for g in own_gerbers %}
+        <div class="jlc-own-file">📎 <a href="{{ g.url }}" translate="no">{{ g.name }}</a>{% if g.code %} · <span translate="no">{{ g.code }}</span>{% endif %}
+          · {{ g.size|filesizeformat }} · {{ g.at|slice:":10" }}{% if g.by %} · <span translate="no">{{ g.by }}</span>{% endif %}</div>
+        {% endfor %}
+      </form>
+      {% elif own_gerbers %}
+        {% for g in own_gerbers %}
+        <div class="jlc-own-file">📎 <a href="{{ g.url }}" translate="no">{{ g.name }}</a>{% if g.code %} · <span translate="no">{{ g.code }}</span>{% endif %}</div>
+        {% endfor %}
       {% endif %}
     </div>
   </div>
@@ -714,5 +743,33 @@ function renderWip(stages) {
 
 {% endif %}
 
+{% if can_own_gerber %}
+<script>
+/* 📤 свій Gerber: вибір файлу або перетягування на блок «🖼 Картинки плати» — одразу надсилається */
+(function () {
+  var form = document.getElementById('jlc-own'), box = document.getElementById('jlc-pics');
+  var input = document.getElementById('jlc-own-file');
+  if (!form || !box || !input) return;
+  function send() {
+    if (!input.files || !input.files.length) return;
+    document.getElementById('jlc-own-text').textContent = '⏳ Зберігаю й прошу JLCPCB намалювати плату…';
+    form.submit();
+  }
+  input.addEventListener('change', send);
+  function hasFiles(e) { return e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; }
+  box.addEventListener('dragover', function (e) { if (!hasFiles(e)) return; e.preventDefault(); box.classList.add('jlc-drop'); });
+  box.addEventListener('dragleave', function (e) { if (!box.contains(e.relatedTarget)) box.classList.remove('jlc-drop'); });
+  box.addEventListener('drop', function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    box.classList.remove('jlc-drop');
+    var dt = new DataTransfer();
+    dt.items.add(e.dataTransfer.files[0]);
+    input.files = dt.files;
+    send();
+  });
+})();
+</script>
+{% endif %}
 {{ block.super }}
 {% endblock %}

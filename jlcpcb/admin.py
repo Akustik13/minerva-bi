@@ -433,6 +433,16 @@ class JLCOrderAdmin(GerberOrderMixin, admin.ModelAdmin):
             path('previews/status/',
                  self.admin_site.admin_view(self.previews_status_view),
                  name='jlcpcb_jlcorder_previews_status'),
+            # 📤 свій Gerber з jlcpcb.com (Open API файлів замовлень не віддає) — services/own_gerber.py
+            path('<int:pk>/own-gerber/',
+                 self.admin_site.admin_view(self.own_gerber_view),
+                 name='jlcpcb_jlcorder_own_gerber'),
+            path('own-gerber/match/',
+                 self.admin_site.admin_view(self.own_gerber_match_view),
+                 name='jlcpcb_jlcorder_own_gerber_match'),
+            path('own-gerber/assign/',
+                 self.admin_site.admin_view(self.own_gerber_assign_view),
+                 name='jlcpcb_jlcorder_own_gerber_assign'),
             # 🟩 «Нове PCB замовлення» — форма як на jlcpcb.com (admin_gerber.GerberOrderMixin)
             *self.gerber_urls(),
             path('gerber/<int:pk>/reorder/',
@@ -1098,6 +1108,122 @@ class JLCOrderAdmin(GerberOrderMixin, admin.ModelAdmin):
         out['missing'] = previews.missing().count()
         return JsonResponse(out)
 
+    # ── 📤 Свій Gerber з jlcpcb.com ──────────────────────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _upload(request):
+        """(байти, назва) файлу з форми; завеликий — OwnGerberError ще до читання."""
+        from .services import own_gerber
+        f = request.FILES.get('file')
+        if f is None:
+            raise own_gerber.OwnGerberError('Виберіть файл Gerber (.zip / .rar).')
+        if f.size > own_gerber.MAX_BYTES:
+            raise own_gerber.OwnGerberError('Файл більший за 50 МБ.')
+        return f.read(), f.name
+
+    def own_gerber_view(self, request, pk):
+        """«📤 Свій Gerber» у картці (POST, право змінювати): файл з jlcpcb.com → при замовленні → картинки плати
+        (перевірка JLCPCB); «✏️ Зі змінами» далі бере цей файл."""
+        order = get_object_or_404(JLCOrder, pk=pk)
+        back = redirect('admin:jlcpcb_jlcorder_change', pk)
+        if request.method != 'POST':
+            return back
+        if not self.has_change_permission(request, order):
+            raise PermissionDenied
+        from .services import own_gerber, previews, wizard
+        try:
+            data, name = self._upload(request)
+            codes = [b['code'] for b in own_gerber.boards(order) if b['code']]
+            code = (request.POST.get('code') or '').strip().upper()
+            if code not in {c.upper() for c in codes}:
+                hits = [c for c in own_gerber.codes_in(name) if c in {x.upper() for x in codes}]
+                code = hits[0] if hits else (codes[0].upper() if len(codes) == 1 else '')
+            entry = own_gerber.store(order, data, name, code, request.user)
+        except own_gerber.OwnGerberError as e:
+            messages.error(request, f'📤 {e}')
+            return back
+        except OSError as e:
+            logger.exception('JLC order %s: own Gerber not saved', pk)
+            messages.error(request, f'📤 Не вдалося зберегти файл: {e}')
+            return back
+        client = wizard.client_or_none()
+        if client is None:
+            messages.warning(request, f'📤 Файл «{entry["name"]}» збережено. Картинки — коли будуть ключі JLCPCB API.')
+            return back
+        try:
+            previews.fill_one(order, client)
+        except Exception as e:  # noqa: BLE001 — відмова JLCPCB, мережа: файл уже збережено
+            logger.info('JLC order %s: previews from own Gerber failed', pk, exc_info=True)
+            messages.warning(request, f'📤 Файл «{entry["name"]}» збережено, але картинки не вийшли: {previews.why(e)}')
+        else:
+            messages.success(request, f'📤 Файл «{entry["name"]}» збережено, 🖼 картинки плати — теж.')
+        return back
+
+    def own_gerber_match_view(self, request):
+        """Файл, кинутий на список (POST, по одному): перевірити й покласти у «вхідні» → до яких замовлень підходить
+        (за кодом плати в назві або за назвою Gerber). JSON {ok, ref, name, size, candidates, error}."""
+        if request.method != 'POST':
+            return JsonResponse({'ok': False, 'error': 'POST'}, status=405)
+        if not self.has_change_permission(request):
+            return JsonResponse({'ok': False, 'error': 'Немає права змінювати замовлення JLCPCB.'}, status=403)
+        from .services import own_gerber, previews
+        try:
+            data, name = self._upload(request)
+            name = own_gerber.check(data, name)
+            ref = own_gerber.inbox_put(data, name)
+        except own_gerber.OwnGerberError as e:
+            return JsonResponse({'ok': False, 'name': getattr(request.FILES.get('file'), 'name', ''),
+                                 'error': str(e)})
+        with_pictures = previews.saved_pks()
+        cands = [dict(c, pictures=c['pk'] in with_pictures,
+                      url=reverse('admin:jlcpcb_jlcorder_change', args=[c['pk']]))
+                 for c in own_gerber.match(name)]
+        return JsonResponse({'ok': True, 'ref': ref, 'name': name, 'size': len(data), 'candidates': cands})
+
+    def own_gerber_assign_view(self, request):
+        """«✓ Прив'язати» (POST JSON {items: [{ref, pks}]}): кожен файл — до вибраних замовлень (код плати — заново
+        на сервері), потім черга «🖼 Картинки плат» для них."""
+        if request.method != 'POST':
+            return JsonResponse({'ok': False, 'error': 'POST'}, status=405)
+        if not self.has_change_permission(request):
+            return JsonResponse({'ok': False, 'error': 'Немає права змінювати замовлення JLCPCB.'}, status=403)
+        from .services import own_gerber, previews, wizard
+        try:
+            body = json.loads(request.body or b'{}')
+        except ValueError:
+            return JsonResponse({'ok': False, 'error': 'Незрозумілий запит.'}, status=400)
+        items = body.get('items') if isinstance(body, dict) else None
+        if not isinstance(items, list):
+            return JsonResponse({'ok': False, 'error': 'Незрозумілий запит.'}, status=400)
+        kinds = (JLCOrder.OrderType.PCB, JLCOrder.OrderType.PCBA)
+        saved, failed, pks = 0, [], []
+        for it in items[:200]:
+            if not isinstance(it, dict):
+                continue
+            ref = str(it.get('ref') or '')
+            got = own_gerber.inbox_take(ref)
+            if got is None:
+                failed.append('Файл уже не чекає — киньте його ще раз.')
+                continue
+            data, name = got
+            want = {int(x) for x in (it.get('pks') or []) if str(x).isdigit()}
+            orders = list(JLCOrder.objects.filter(pk__in=want, order_type__in=kinds))
+            codes = {c['pk']: c['code'] for c in own_gerber.match(name, orders)}
+            for order in orders:
+                try:
+                    own_gerber.store(order, data, name, codes.get(order.pk, ''), request.user)
+                except (own_gerber.OwnGerberError, OSError) as e:
+                    failed.append(f'{order.jlc_order_number or order.pk}: {e}')
+                    continue
+                saved += 1
+                pks.append(order.pk)
+            own_gerber.inbox_drop(ref)
+        queued, pks = False, list(dict.fromkeys(pks))         # замовлення з кількома файлами — у черзі раз
+        if pks and wizard.client_or_none() is not None and not previews.state().get('running'):
+            queued = previews.start(request.user, pks)
+        return JsonResponse({'ok': True, 'saved': saved, 'failed': failed, 'queued': bool(queued),
+                             'running': bool(previews.state().get('running'))})
+
     def reorder_view(self, request, pk):
         """🔁 Повторне замовлення JLCPCB: GET — що можна замовити знову (V2), POST action=place — repeatOrder,
         action=changes — чернетка «по кроках» з Gerber цього замовлення, action=cancel — скасувати партію."""
@@ -1543,6 +1669,8 @@ class JLCOrderAdmin(GerberOrderMixin, admin.ModelAdmin):
         extra['jlc_previews_fill_url']   = reverse('admin:jlcpcb_jlcorder_previews_fill')
         extra['jlc_previews_stop_url']   = reverse('admin:jlcpcb_jlcorder_previews_stop')
         extra['jlc_previews_status_url'] = reverse('admin:jlcpcb_jlcorder_previews_status')
+        extra['jlc_own_match_url']       = reverse('admin:jlcpcb_jlcorder_own_gerber_match')
+        extra['jlc_own_assign_url']      = reverse('admin:jlcpcb_jlcorder_own_gerber_assign')
         return super().changelist_view(request, extra_context=extra)
 
     # ── change_view: inject action buttons ────────────────────────────────────
@@ -1613,6 +1741,14 @@ class JLCOrderAdmin(GerberOrderMixin, admin.ModelAdmin):
                 extra['has_api_keys'] and self.has_change_permission(request, obj)
                 and obj.order_type in (JLCOrder.OrderType.PCB, JLCOrder.OrderType.PCBA)
             )
+            # 📤 свій Gerber з jlcpcb.com (services/own_gerber.py)
+            from django.conf import settings as _settings
+            from .services import own_gerber as _own
+            extra['can_own_gerber'] = (self.has_change_permission(request, obj)
+                                       and obj.order_type in (JLCOrder.OrderType.PCB, JLCOrder.OrderType.PCBA))
+            extra['own_gerber_url'] = reverse('admin:jlcpcb_jlcorder_own_gerber', args=[obj.pk])
+            extra['own_gerbers']    = [dict(g, url=_settings.MEDIA_URL + g['file']) for g in _own.own_list(obj)]
+            extra['own_boards']     = [b for b in _own.boards(obj) if b['code']]
             extra['jlc_shipping_method'] = raw.get('shippingMethod', '')
             extra['jlc_total_money']   = raw.get('totalDummyMoney')  # merchandise cost
             extra['jlc_paid_money']    = raw.get('totalMoney')       # actually charged (after credits)
