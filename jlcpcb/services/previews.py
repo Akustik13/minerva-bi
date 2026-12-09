@@ -55,6 +55,7 @@ AUTO_PER_RUN = 3                    # синхронізація: стільки
 RETRY_DAYS = 7                      # не вдалося — автоматично знову не раніше
 MAX_TRIES = 3                       # після стількох невдач автоматично більше не пробує (лише кнопкою)
 PAUSE = 1.0                         # секунд між замовленнями — не навантажувати JLCPCB
+AUDIT_WAITS = (3, 5, 8, 12, 15, 20)  # картинки: JLCPCB інколи перевіряє Gerber до хвилини (2501 — ще не готово)
 BACKGROUND = True                   # тести — False: одразу в тому самому потоці
 STATE_KEY, LOCK_KEY = "jlc-previews", "jlc-previews-lock"
 STALE_SECONDS = 600                 # без руху довше — черга зупинилась (перезапуск сервера), можна знову
@@ -264,7 +265,7 @@ def from_gerber(order, client) -> dict:
     except JLCAPIError as e:
         from jlcpcb.services import jlc_errors
         raise reorder.ReorderError("JLCPCB не прийняв Gerber: " + jlc_errors.text(e)) from e
-    audit = wizard.audit(client, key)              # 2501 «ще перевіряє» — чекає й питає ще
+    audit = wizard.audit(client, key, AUDIT_WAITS)  # 2501 «ще перевіряє» — чекає й питає ще
     if audit.get("error"):
         raise reorder.ReorderError("JLCPCB не перевірив Gerber: " + audit["error"])
     info = save("order", order.pk, audit.get("gerberTop") or "", audit.get("gerberBottom") or "",

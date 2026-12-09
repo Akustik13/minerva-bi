@@ -20,7 +20,7 @@
 | Крок | Адреса (POST) | Що передаємо → що отримуємо |
 |---|---|---|
 | Файл | `pcb/uploadGerber` | ZIP / RAR (до 50 МБ) → `fileKey` (живе обмежено: Minerva зберігає файл і завантажує знову) |
-| Перевірка | `pcb/audit/get` | `key` → `stencilLayer` (шари), `setWidth` / `setLength` (мм), `technologyDiscernRecordResult` {red, yellow, blue, green}, `url` (переглядач), `gerberTop` / `gerberBottom`. Перші секунди — код 2501 «ще перевіряє»: Minerva чекає 2 і 4 с |
+| Перевірка | `pcb/audit/get` | `key` → `stencilLayer` (шари), `setWidth` / `setLength` (мм), `technologyDiscernRecordResult` {red, yellow, blue, green}, `url` (переглядач), `gerberTop` / `gerberBottom`. Перші секунди (буває й до хвилини) — код 2501 «ще перевіряє»: форма чекає до 20 с (`wizard.AUDIT_WAITS`), картинки плат — до хвилини (`previews.AUDIT_WAITS`) |
 | Матеріали | `pcb/getAvailablePlateBrandAndTg` | шари, товщина, мідь, матеріал, покриття → [{`orderPlateBrand` (бренд або NO), `orderPlateBrandModel`, `tagValue` (TG)}] |
 | Стекап | `pcb/getImpedanceTemplateSettingList` | шари, товщина, мідь → [{`impedanceTemplateCode`, `templateName`, `iaminationList` (1 мідь / 2 препрег / 3 ядро)}] |
 | Ціна | `pcb/calculate` | `fileKey`, `pcbParam`, `achieveDate` (год), `country`, `postCode`, `customerOrderType` person / company → `priceWithoutFreight`, `orderTotalWeight` (г), `pcbCostInfo` (статті ціни), `shipList` [{`options` — код доставки для create, `showOptions`, `cost`, `day`}], `achieveDateList` [{`achieveName`, `achieveDate`, `achievePrice`, `achieveChecked`}], `serviceConfigInfoList` (опції для цих параметрів), `gerberTop` / `gerberBottom` |

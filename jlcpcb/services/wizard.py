@@ -42,7 +42,7 @@ BOM_EXT = (".xlsx", ".xlsm", ".csv", ".txt", ".tsv")
 CPL_EXT = (".csv", ".txt", ".xlsx", ".xlsm", ".pos", ".tsv")
 FILE_KEY_TTL = timedelta(hours=12)      # JLCPCB не каже, скільки живе fileKey; старіший — завантажуємо знову
 FILE_KEY_LOST = ("2500", "filekey", "file key")
-AUDIT_WAITS = (2, 4)                    # JLCPCB перевіряє Gerber кілька секунд: 2501 — ще не готово, чекаємо й питаємо ще
+AUDIT_WAITS = (2, 4, 6, 8)              # JLCPCB перевіряє Gerber від кількох секунд до хвилини: 2501 — ще не готово
 PAY_URL = "https://jlcpcb.com/user-center/orders/"     # «My Orders» — там кнопка оплати
 
 
@@ -120,12 +120,13 @@ def set_gerber(d: JLCDraft, upload, client=None) -> dict:
     return {"found": found, "audit": d.audit}
 
 
-def audit(client, key: str) -> dict:
+def audit(client, key: str, waits=None) -> dict:
     """Перевірка Gerber JLCPCB (audit/get): шари, розмір, зауваги, картинки, переглядач. Поки JLCPCB ще читає файл
-    (2501) — чекаємо AUDIT_WAITS секунд і питаємо ще; не вийшло — {"error", "code"} (параметри людина впише сама)."""
+    (2501) — чекаємо `waits` (інакше AUDIT_WAITS) секунд і питаємо ще; не вийшло — {"error", "code"} (параметри
+    людина впише сама)."""
     import time
     from jlcpcb.services import jlc_errors
-    for wait in (*AUDIT_WAITS, None):
+    for wait in (*(AUDIT_WAITS if waits is None else waits), None):
         try:
             res = client.get_pcb_audit(key)
             return res if isinstance(res, dict) else {}

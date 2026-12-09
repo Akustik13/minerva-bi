@@ -139,6 +139,9 @@ class RichBase(Base):
         old = wizard.AUDIT_WAITS
         wizard.AUDIT_WAITS = (0, 0)
         self.addCleanup(setattr, wizard, "AUDIT_WAITS", old)
+        old_p = previews.AUDIT_WAITS
+        previews.AUDIT_WAITS = (0,) * len(old_p)
+        self.addCleanup(setattr, previews, "AUDIT_WAITS", old_p)
 
     def viewer(self):
         u = User.objects.create_user("vera", "v@x.y", "p", is_staff=True)
@@ -643,6 +646,9 @@ class OwnGerberTests(RichBase):
             info = previews.from_gerber(o, self.jlc)
         self.assertTrue(info["top"])
         self.assertEqual(own_gerber.stored(o, "Y449")[0][:2], b"PK")
+        self.jlc.busy = 5                                    # перевірка JLCPCB інколи йде до хвилини
+        self.assertTrue(previews.from_gerber(o, self.jlc)["top"])
+        self.jlc.busy = 0
         own_gerber.store(o, gerber_zip(), "new.zip", "Y449")
         self.assertFalse(os.path.exists(os.path.join(self.media, entry["file"])), "старий файл тієї плати прибрано")
         self.assertEqual([g["name"] for g in own_gerber.own_list(o)], ["new.zip"])
