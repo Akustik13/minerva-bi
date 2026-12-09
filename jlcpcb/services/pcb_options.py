@@ -19,6 +19,8 @@ configOptionShow}]. Ними користуються форма «Нове PCB 
 """
 from __future__ import annotations
 
+import math
+
 LEARN = "https://jlcpcb.com/capabilities/pcb-capabilities"
 STACKUP_URL = "https://jlcpcb.com/impedance"
 IMPEDANCE_CALC_URL = "https://jlcpcb.com/pcb-impedance-calculator"
@@ -235,8 +237,17 @@ def qty_at_least(n) -> int:
 def _int(x, default=0):
     try:
         return int(float(x))
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def _float(x, default):
+    """Число з відповіді JLCPCB ("1.6", 1.6, "1,6"); не число, 0 або порожньо — default."""
+    try:
+        v = float(str(x).replace(",", "."))
     except (TypeError, ValueError):
         return default
+    return v if v and math.isfinite(v) else default
 
 
 def _num(o, raw):
@@ -588,20 +599,20 @@ def _from_v2(v2: dict) -> dict:
     bestrow = _int(v2.get("adornBestrow"), 0)
     out.update({
         "layer": _int(v2.get("stencilLayer"), 2) or 2,
-        "width": float(v2.get("stencilWidth") or out["width"]),
-        "length": float(v2.get("stencilLength") or out["length"]),
+        "width": _float(v2.get("stencilWidth"), out["width"]),
+        "length": _float(v2.get("stencilLength"), out["length"]),
         "qty": _int(v2.get("stencilCounts"), 5) or 5,
-        "thickness": float(v2.get("stencilPly") or 1.6),
+        "thickness": _float(v2.get("stencilPly"), 1.6),
         "pcbColor": COLOR_BY_NAME.get(str(v2.get("adornColor") or "").lower(), 0),
         "surfaceFinish": FINISH_BY_NAME.get(str(v2.get("adornPut") or "").lower(), HASL_FREE),
         "flyingProbeTest": 6 if str(v2.get("testProduct")) == "6" else 2,
-        "copperWeight": 2 if float(v2.get("cuprumThickness") or 1) >= 2 else 1,
+        "copperWeight": 2 if _float(v2.get("cuprumThickness"), 1) >= 2 else 1,
         "goldFinger": {"0": 0, "1": 1, "2": 1, "3": 2}.get(str(v2.get("goldFingerBevel") or "0"), 0),
         "castellatedHoles": min(max(_int(v2.get("halfHoleNumber"), 1), 1), 4)
         if str(v2.get("halfHole")).lower() == "yes" else 0,
         "plateType": plate if plate in (FR4, ALUMINUM, COPPER_CORE, ROGERS, TEFLON, FLEX) else FR4,
-        "remark": (v2.get("orderRemark") or "")[:400],
-        "impedanceTemplateCode": v2.get("impedanceTemplateCode") or "",
+        "remark": str(v2.get("orderRemark") or "")[:400],
+        "impedanceTemplateCode": str(v2.get("impedanceTemplateCode") or ""),
         "panelFlag": {1: 0, 2: 2, 3: 1}.get(_int(v2.get("customerSestencilType"), 1), 0),
         "panelX": _int(v2.get("stencilCountX"), 1) or 1,
         "panelY": _int(v2.get("stencilCountY"), 1) or 1,
@@ -610,8 +621,9 @@ def _from_v2(v2: dict) -> dict:
         out["viaCovering"] = bestrow
     elif out["layer"] >= 4:
         out["viaCovering"] = 3
-    if v2.get("insideCuprumThickness") not in (None, "", 0):
-        out["innerCopper"] = float(v2["insideCuprumThickness"])
+    inner = _float(v2.get("insideCuprumThickness"), None)
+    if inner:
+        out["innerCopper"] = inner
     if str(v2.get("goldThickness")) in ("1", "2"):
         out["goldThickness"] = int(v2["goldThickness"])
     mark = v2.get("markOnPcb") if isinstance(v2.get("markOnPcb"), dict) else {}
@@ -638,13 +650,13 @@ def _from_v1(p: dict) -> dict:
     out = defaults()
     out.update({
         "layer": _int(p.get("layer"), 2) or 2,
-        "width": float(p.get("width") or out["width"]),
-        "length": float(p.get("length") or out["length"]),
+        "width": _float(p.get("width"), out["width"]),
+        "length": _float(p.get("length"), out["length"]),
         "qty": _int(p.get("count"), 5) or 5,
-        "thickness": float(p.get("thickness") or 1.6),
+        "thickness": _float(p.get("thickness"), 1.6),
         "pcbColor": COLOR_BY_NAME.get(str(p.get("pcbColor") or "").lower(), 0),
         "surfaceFinish": FINISH_BY_NAME.get(str(p.get("surfaceFinish") or "").lower(), HASL_FREE),
-        "copperWeight": 2 if float(p.get("copperWeight") or 1) >= 2 else 1,
+        "copperWeight": 2 if _float(p.get("copperWeight"), 1) >= 2 else 1,
         "goldFinger": {"2": 2, "1": 1}.get(str(p.get("goldFinger")), 0),
         "panelFlag": _int(p.get("panelFlag"), 0) if _int(p.get("panelFlag"), 0) in (0, 1, 2) else 0,
         "panelX": _int(p.get("panelByJLCPCB_X"), 1) or 1,

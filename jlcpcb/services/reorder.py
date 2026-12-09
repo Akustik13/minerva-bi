@@ -18,7 +18,6 @@ from __future__ import annotations
 import logging
 import os
 import urllib.parse
-import urllib.request
 from datetime import datetime, timedelta
 
 from django.core.files.base import ContentFile
@@ -68,6 +67,9 @@ def _fresh(order, client=None) -> tuple:
         raw = fetch_order_raw(client, _batch(order), raw)
     except JLCAPIError as e:
         return raw, jlc_errors.text(e)
+    except Exception as e:  # noqa: BLE001 — незвична відповідь JLCPCB: сторінка показує причину, а не 500
+        logger.exception("JLC %s: order details not read", _batch(order))
+        return raw, f"Не вдалося прочитати деталі замовлення з JLCPCB: {e}"[:300]
     if raw.get("v2_error") and not v2_orders(raw):
         return raw, "JLCPCB не віддав деталі замовлення V2 (без них повторити не можна): " + raw["v2_error"]
     return raw, ""
@@ -95,21 +97,38 @@ def _address_from(raw) -> dict:
 
 
 def plan(order, client=None) -> dict:
+    """Що можна замовити знову. Незвична відповідь JLCPCB не ламає сторінку: причина — у problem."""
+    try:
+        return _plan(order, client)
+    except Exception as e:  # noqa: BLE001 — остання межа: сторінка відкривається з причиною, а не 500
+        logger.exception("JLC %s: reorder plan failed", _batch(order))
+        return _plan_dict([], {}, f"Не вдалося прочитати замовлення з JLCPCB: {e}"[:300])
+
+
+def _plan(order, client=None) -> dict:
     raw, problem = _fresh(order, client)
     items = []
     for x in v2_orders(raw):
         st = _status(x)
         qty = pcb_options.qty_at_least(x.get("stencilCounts") or 5)
-        values = pcb_options.from_order(raw, {"produceCode": x.get("orderCode")})
+        try:
+            params = pcb_options.describe(pcb_options.from_order(raw, {"produceCode": x.get("orderCode")}))
+        except Exception:  # noqa: BLE001 — незвичні параметри однієї плати не ламають сторінку
+            logger.warning("JLC %s: parameters of %s not read", _batch(order), x.get("orderCode"), exc_info=True)
+            params = ""
         items.append({
-            "access_id": x.get("orderAccessId") or "", "code": x.get("orderCode") or "",
-            "name": x.get("gerberName") or x.get("orderCode") or "", "qty": qty,
+            "access_id": str(x.get("orderAccessId") or ""), "code": str(x.get("orderCode") or ""),
+            "name": str(x.get("gerberName") or x.get("orderCode") or ""), "qty": qty,
             "status": V2_STATUS.get(st, str(st if st is not None else "?")),
-            "params": pcb_options.describe(values), "type": _order_type(x),
+            "params": params, "type": _order_type(x),
             "pick": bool(x.get("orderAccessId")) and st not in (-2,),
         })
+    return _plan_dict(items, raw, problem)
+
+
+def _plan_dict(items: list, raw: dict, problem: str) -> dict:
     v2 = raw.get("v2") if isinstance(raw.get("v2"), dict) else {}
-    method = v2.get("shippingMethod") or raw.get("shippingMethod") or ""
+    method = str(v2.get("shippingMethod") or raw.get("shippingMethod") or "")[:60]
     methods = methods_seen()
     if method and method not in methods:
         methods.insert(0, method)
@@ -118,7 +137,7 @@ def plan(order, client=None) -> dict:
             "address_fields": [{"key": k, "label": wizard.ADDRESS_LABELS[k],
                                 "required": k in wizard.ADDRESS_REQUIRED, "max": wizard.ADDRESS_LIMITS.get(k)}
                                for k in wizard.ADDRESS_FIELDS],
-            "can_cancel": can_cancel(raw), "raw": raw}
+            "can_cancel": bool(items) and can_cancel(raw), "raw": raw}
 
 
 def _lock(order, user) -> None:
@@ -171,10 +190,10 @@ def place(order, user, picks: dict, address: dict, shipping_method: str, vat: st
     raw, problem = _fresh(order, client)
     if problem:
         raise ReorderError(problem)
-    known = {x.get("orderAccessId"): x for x in v2_orders(raw) if x.get("orderAccessId")}
+    known = {str(x.get("orderAccessId")): x for x in v2_orders(raw) if x.get("orderAccessId")}
     items, qty_total = [], 0
     for aid, qty in (picks or {}).items():
-        x = known.get(aid)
+        x = known.get(str(aid))
         if x is None:
             raise ReorderError("Позиції з таким ID у замовленні вже немає — оновіть сторінку.")
         try:
@@ -184,7 +203,7 @@ def place(order, user, picks: dict, address: dict, shipping_method: str, vat: st
         if q not in pcb_options.QTY_CHOICES:
             raise ReorderError(f"{x.get('gerberName') or x.get('orderCode')}: кількість — лише зі списку JLCPCB "
                                f"(найближча — {pcb_options.qty_at_least(q)} шт.).")
-        items.append({"orderType": _order_type(x), "orderAccessId": aid, "pcbStencilCount": q})
+        items.append({"orderType": _order_type(x), "orderAccessId": x.get("orderAccessId"), "pcbStencilCount": q})
         qty_total += q
     if not items:
         raise ReorderError("Виберіть хоча б одну плату.")
@@ -205,19 +224,24 @@ def place(order, user, picks: dict, address: dict, shipping_method: str, vat: st
     res = res if isinstance(res, dict) else {}
     new_batch = str(res.get("newBatchNum") or "").strip()
     results = [r for r in (res.get("resultList") or []) if isinstance(r, dict)]
-    failed = [{"name": (known.get(r.get("originalOrderAccessId")) or {}).get("gerberName") or "",
-               "error": r.get("errorMessage") or r.get("status") or ""}
+    failed = [{"name": str((known.get(str(r.get("originalOrderAccessId"))) or {}).get("gerberName") or ""),
+               "error": str(r.get("errorMessage") or r.get("status") or "")}
               for r in results if not r.get("successFlag")]
-    _unlock(order, new_batch=new_batch, ok=int(res.get("successCount") or 0), failed=len(failed),
+    _unlock(order, new_batch=new_batch, ok=pcb_options._int(res.get("successCount")), failed=len(failed),
             errors=[f["error"][:200] for f in failed][:10])
     if not new_batch:
         raise ReorderError("JLCPCB нічого не замовив: " + ("; ".join(f"{f['name']}: {f['error']}" for f in failed)
                                                            or "без пояснення"))
-    new = _new_order(order, new_batch, qty_total, raw, client)
     msg = f"🔁 Нове замовлення {new_batch} створено в JLCPCB. Оплатіть його на сайті JLCPCB (My Orders)."
+    try:
+        new = _new_order(order, new_batch, qty_total, raw, client)
+    except Exception:  # noqa: BLE001 — у JLCPCB замовлення вже є: не 500 (повтор створив би ще одне)
+        logger.exception("JLC reorder %s → %s: not saved in Minerva", batch, new_batch)
+        new = None
+        msg += " У Minerva воно з'явиться після синхронізації з JLCPCB."
     if failed:
         msg += " Не замовлено: " + "; ".join(f"{f['name']} — {f['error']}" for f in failed)
-    return {"new_batch": new_batch, "order": new, "results": results, "failed": failed, "message": msg}
+    return {"new_batch": new_batch, "order": new or order, "results": results, "failed": failed, "message": msg}
 
 
 def _new_order(order, new_batch: str, qty: int, old_raw: dict, client):
@@ -258,39 +282,57 @@ def _gerber_url(raw: dict, code: str = "") -> tuple:
     for x in v2_orders(raw):
         if code and x.get("orderCode") != code:
             continue
-        if x.get("gerberFileUrl"):
-            return x["gerberFileUrl"], (x.get("gerberName") or x.get("orderCode") or "gerber")
+        if isinstance(x.get("gerberFileUrl"), str) and x["gerberFileUrl"].strip():
+            return x["gerberFileUrl"].strip(), str(x.get("gerberName") or x.get("orderCode") or "gerber")
     for item in raw.get("orderItem") or []:
-        pcb = (item or {}).get("pcbItem") or {}
+        pcb = item.get("pcbItem") if isinstance(item, dict) else None
+        pcb = pcb if isinstance(pcb, dict) else {}
         if code and pcb.get("produceCode") and pcb.get("produceCode") != code:
             continue
-        if pcb.get("orderFileUrl"):
-            return pcb["orderFileUrl"], (pcb.get("fileName") or "gerber")
+        if isinstance(pcb.get("orderFileUrl"), str) and pcb["orderFileUrl"].strip():
+            return pcb["orderFileUrl"].strip(), str(pcb.get("fileName") or "gerber")
     return "", ""
 
 
 def download(client, url: str) -> bytes:
-    """Файл з JLCPCB: відносна адреса — з підписом API, повна https — як є (підписане посилання діє кілька годин)."""
+    """Файл з JLCPCB: відносна адреса — з підписом API, повна https — як є (підписане посилання діє кілька годин).
+    Будь-який збій — ReorderError з причиною (сторінка показує її, а не 500)."""
+    url = str(url or "").strip()
+    if url.startswith("//"):               # адреса без схеми — https
+        url = "https:" + url
     if url.startswith("/"):
-        data, _ctype, _name = client.download_file(url, timeout=90)
+        try:
+            data, _ctype, _name = client.download_file(url, timeout=90)
+        except JLCAPIError as e:
+            raise ReorderError("Не вдалося завантажити Gerber з JLCPCB: " + jlc_errors.text(e)) from e
         return data
-    parsed = urllib.parse.urlparse(url)
-    if parsed.scheme != "https" or not parsed.netloc:
-        raise ReorderError("JLCPCB віддав незрозуміле посилання на файл.")
-    req = urllib.request.Request(url, headers={"Accept": "*/*"})
-    try:
-        with urllib.request.urlopen(req, timeout=90) as resp:      # noqa: S310 — лише https від JLCPCB
-            data = resp.read(GERBER_MAX + 1)
-    except Exception as e:  # noqa: BLE001
-        raise ReorderError(f"Не вдалося завантажити Gerber з JLCPCB: {e}") from e
-    if len(data) > GERBER_MAX:
-        raise ReorderError("Файл Gerber більший за 50 МБ.")
-    return data
+    import requests
+    from jlcpcb.services.previews import _public
+    for _ in range(4):                     # переадресації — кожна теж лише на публічний https
+        parsed = urllib.parse.urlparse(url)
+        if parsed.scheme != "https" or not parsed.hostname or not _public(parsed.hostname):
+            raise ReorderError("JLCPCB віддав незрозуміле посилання на файл.")
+        try:
+            with requests.get(url, timeout=90, allow_redirects=False, stream=True,
+                              headers={"Accept": "*/*"}) as resp:
+                if resp.is_redirect:
+                    url = urllib.parse.urljoin(url, resp.headers.get("Location", ""))
+                    continue
+                if resp.status_code != 200:
+                    raise ReorderError(f"Не вдалося завантажити Gerber з JLCPCB: HTTP {resp.status_code}")
+                data = b""
+                for chunk in resp.iter_content(65536):
+                    data += chunk
+                    if len(data) > GERBER_MAX:
+                        raise ReorderError("Файл Gerber більший за 50 МБ.")
+                return data
+        except (requests.RequestException, OSError) as e:   # обрив, тайм-аут під час читання
+            raise ReorderError(f"Не вдалося завантажити Gerber з JLCPCB: {e}") from e
+    raise ReorderError("Не вдалося завантажити Gerber з JLCPCB: забагато переадресацій.")
 
 
 def draft_with_changes(order, user, code: str = "", client=None):
     """Чернетка майстра з Gerber і параметрами цього замовлення → людина змінює й замовляє як нове."""
-    from jlcpcb.services.api import extract_pcb_item
     client = wizard.need_client(client)
     raw, problem = _fresh(order, client)
     url, name = _gerber_url(raw, code)
@@ -305,9 +347,13 @@ def draft_with_changes(order, user, code: str = "", client=None):
         base += ".rar" if data[:2] == b"Ra" else ".zip"
     pcb = None
     if code:
-        pcb = next((((it or {}).get("pcbItem") or {}) for it in raw.get("orderItem") or []
-                    if ((it or {}).get("pcbItem") or {}).get("produceCode") == code), None)
-    values = pcb_options.from_order(raw, pcb or ({"produceCode": code} if code else None))
+        pcbs = [it.get("pcbItem") for it in raw.get("orderItem") or [] if isinstance(it, dict)]
+        pcb = next((p for p in pcbs if isinstance(p, dict) and p.get("produceCode") == code), None)
+    try:
+        values = pcb_options.from_order(raw, pcb or ({"produceCode": code} if code else None))
+    except Exception:  # noqa: BLE001 — незвичні параметри: форма відкриється з типовими, Gerber — той самий
+        logger.warning("JLC %s: parameters of %s not read", _batch(order), code, exc_info=True)
+        values = pcb_options.defaults()
     d = wizard.new(user, name=os.path.splitext(base)[0][:200], product=order.product)
     upload = ContentFile(data, name=base)
     try:
@@ -321,7 +367,7 @@ def draft_with_changes(order, user, code: str = "", client=None):
     if d.step == "gerber" and d.gerber_file:
         d.step = "pcb"
     d.save()
-    if not extract_pcb_item(raw) and not v2_orders(raw):
+    if not v2_orders(raw) and not raw.get("orderItem"):
         logger.info("JLC %s: draft with changes without order details", _batch(order))
     return d
 

@@ -417,6 +417,14 @@ class Command(BaseCommand):
         except Exception as e:  # noqa: BLE001 — прив'язка чернеток не зупиняє синхронізацію
             self.stdout.write(self.style.WARNING(f'  Draft auto-link failed: {e}'))
 
+        # 🖼 картинки плати для замовлень без них — нові одразу, старі поступово (services/previews.auto)
+        try:
+            from jlcpcb.services import previews
+            got = previews.auto(client)
+            if got['ok'] or got['failed']:
+                self.stdout.write(f'  Board pictures: saved {got["ok"]}, failed {got["failed"]}')
+        except Exception as e:  # noqa: BLE001 — картинки не зупиняють синхронізацію
+            self.stdout.write(self.style.WARNING(f'  Board pictures failed: {e}'))
 
         # ── Phase 1.5: WIP production progress for in-production orders ─────────
         self._check_wip(client)

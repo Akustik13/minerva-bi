@@ -153,7 +153,7 @@ def extract_pcb_item(raw: dict) -> dict:
     orderType: 0=batch PCB, 1=prototype/sample PCB, 3=Stencil
     Returns pcbItem dict or {}.
     """
-    items = raw.get('orderItem', [])
+    items = [i for i in (raw.get('orderItem') or []) if isinstance(i, dict)]
     # Prefer a live item (not cancelled in JLCPCB), then prototype (1) before batch (0), skip stencil (3):
     # a prototype cancelled for a file problem must not stand for a running batch of the same order
     for only_live in (True, False):
@@ -199,7 +199,7 @@ def _extract_gerber_images(pcb: dict, raw: dict) -> None:
 # ── Дані замовлення: V1 + V2, збережене Minerva не губиться ───────────────────
 
 # Ключі raw_data, які додає Minerva (не з відповіді order/detail): оновлення з JLCPCB їх не стирає
-KEEP_RAW_KEYS = ('gerber_top', 'gerber_bottom', 'previews', 'pcb_param', 'pcb_values', 'audit_notes',
+KEEP_RAW_KEYS = ('gerber_top', 'gerber_bottom', 'previews', 'previews_try', 'pcb_param', 'pcb_values', 'audit_notes',
                  'order_uuid', '_order_uuid', 'production_steps', 'reorder_of', 'reordered', 'created_in_minerva',
                  'quote', 'dhl_events', 'dhl_status', 'dhl_status_desc', 'dhl_origin', 'dhl_dest',
                  'dhl_updated_at', 'v2', 'v2_at')
@@ -757,9 +757,11 @@ class JLCAPIClient:
                 disp         = resp.headers.get('Content-Disposition', '')
         except urllib.error.HTTPError as e:
             body_err = e.read().decode('utf-8', errors='replace')
-            raise JLCAPIError(f'HTTP {e.code} — {body_err[:300]}') from e
+            raise JLCAPIError(f'HTTP {e.code} — {body_err[:300]}', code=e.code) from e
         except urllib.error.URLError as e:
             raise JLCAPIError(f'Connection error: {e.reason}') from e
+        except Exception as e:  # noqa: BLE001 — тайм-аут під час читання, обрив з'єднання
+            raise JLCAPIError(f'Download failed: {e}') from e
 
         # Extract filename from Content-Disposition or fallback to uuid
         filename = ''

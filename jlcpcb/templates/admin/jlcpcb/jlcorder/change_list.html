@@ -139,6 +139,28 @@
   cursor: pointer;
 }
 .jlc-date-go:hover { opacity: .85; }
+
+/* ── 🖼 картинки плат: кнопка й смуга ходу ── */
+.jlc-inline-form { display: inline-flex; margin: 0; }
+.jlc-inline-form[hidden] { display: none; }
+.btn-previews { background: #4527a0; font-family: inherit; }
+.jlc-pv {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  padding: 8px 12px; border-radius: 6px; font-size: 12.5px;
+  border: 1px solid var(--border-color, #ccc); background: var(--body-bg, #fff);
+}
+.jlc-pv[hidden] { display: none; }
+.jlc-pv-bar { flex: 0 1 260px; height: 8px; border-radius: 4px; background: var(--darkened-bg, #eee); overflow: hidden; }
+.jlc-pv-bar > i { display: block; height: 100%; width: 0; background: #4527a0; transition: width .4s; }
+.jlc-pv-text { flex: 1 1 260px; }
+.jlc-pv-btn {
+  padding: 3px 10px; border-radius: 4px; border: 1px solid var(--border-color, #ccc); cursor: pointer;
+  background: var(--darkened-bg, #f4f4f4); color: var(--body-fg, #333); font: inherit; font-size: 12px;
+}
+.jlc-pv details { width: 100%; }
+.jlc-pv summary { cursor: pointer; color: var(--body-quiet-color, #666); }
+.jlc-pv ul { margin: 6px 0 0; padding-left: 18px; }
+.jlc-pv li { margin: 2px 0; list-style: disc; }
 </style>
 
 <div class="jlc-toolbar">
@@ -151,6 +173,15 @@
     <a href="add/"                 class="jlc-tb-btn btn-add">➕ Додати замовлення</a>
     <a href="{{ gerber_url }}"     class="jlc-tb-btn btn-gerber" title="Форма як на jlcpcb.com: Gerber, параметри, ціна, доставка">🟩 Нове замовлення плати</a>
     <a href="{% url 'admin:jlcpcb_jlcdraft_add' %}" class="jlc-tb-btn btn-gerber">🧭 По кроках: плата й монтаж</a>
+    {% if jlc_can_change and jlc_previews_missing and not jlc_previews_running %}
+      <form method="post" action="{{ jlc_previews_fill_url }}" class="jlc-inline-form"
+            data-ask="Minerva по черзі попросить JLCPCB перевірити Gerber замовлень без картинок ({{ jlc_previews_missing }}) і збереже картинки плати. Нічого не замовляється й не оплачується. Почати?"
+            onsubmit="return confirm(this.dataset.ask)">{% csrf_token %}
+        <input type="hidden" name="qs" value="{{ request.GET.urlencode }}">
+        <button type="submit" class="jlc-tb-btn btn-previews"
+                title="Картинки плати для старих замовлень і замовлень з сайту JLCPCB — у фоні, по черзі">🖼 Картинки плат: {{ jlc_previews_missing }} без картинок</button>
+      </form>
+    {% endif %}
 
     {% if jlc_unmatched_count %}
       <span class="jlc-warn-badge">⚠️ {{ jlc_unmatched_count }} не прив'язано</span>
@@ -202,7 +233,91 @@
     </form>
   </div>
 
+  {# ── Row 3: 🖼 хід черги картинок плат (services/previews; опитує status) ── #}
+  <div id="jlc-pv" class="jlc-pv" hidden data-status="{{ jlc_previews_status_url }}">
+    <span>🖼</span>
+    <span class="jlc-pv-bar"><i id="jlc-pv-fill"></i></span>
+    <span class="jlc-pv-text" id="jlc-pv-text"></span>
+    {% if jlc_can_change %}
+    <form method="post" action="{{ jlc_previews_stop_url }}" class="jlc-inline-form" id="jlc-pv-stop" hidden>{% csrf_token %}
+      <input type="hidden" name="qs" value="{{ request.GET.urlencode }}">
+      <button type="submit" class="jlc-pv-btn">⏹ Зупинити</button>
+    </form>
+    {% endif %}
+    <button type="button" class="jlc-pv-btn" id="jlc-pv-reload" hidden>🔄 Показати картинки</button>
+    <button type="button" class="jlc-pv-btn" id="jlc-pv-close" hidden title="Сховати">✕</button>
+    <details id="jlc-pv-errs" hidden><summary id="jlc-pv-errs-sum"></summary><ul id="jlc-pv-errs-list"></ul></details>
+  </div>
+
 </div>
+
+<script>
+(function () {
+  var box = document.getElementById('jlc-pv');
+  if (!box || !window.fetch) return;
+  var url = box.dataset.status, wasRunning = false, last = null;
+  function el(id) { return document.getElementById(id); }
+  function seen(st) { try { return st.finished && localStorage.getItem('jlc-pv-seen') === st.finished; } catch (e) { return false; } }
+  function show(st) {
+    last = st;
+    var total = st.total || 0, done = st.done || 0;
+    var recent = st.finished && (Date.now() - Date.parse(st.finished)) < 3 * 3600 * 1000;
+    if (!st.running && (!total || (!recent && !st.stalled) || seen(st))) { box.hidden = true; return; }
+    box.hidden = false;
+    el('jlc-pv-fill').style.width = (total ? Math.round(100 * done / total) : 0) + '%';
+    var parts = [];
+    if (st.running) {
+      parts.push('Картинки плат з JLCPCB: ' + done + ' / ' + total);
+      if (st.current) parts.push('зараз ' + st.current);
+    } else if (st.stalled) {
+      parts.push('Отримання картинок перервалось: ' + done + ' / ' + total);
+      parts.push('можна запустити знову');
+    } else {
+      parts.push((st.stopped ? 'Зупинено' : 'Готово') + ' — збережено: ' + (st.ok || 0) + ' / ' + total);
+    }
+    if (st.failed) parts.push('не вдалося: ' + st.failed);
+    if (st.error) parts.push(st.error);
+    el('jlc-pv-text').textContent = parts.join(' · ');
+    var stop = el('jlc-pv-stop');
+    if (stop) stop.hidden = !st.running;
+    el('jlc-pv-reload').hidden = !!st.running || !st.ok || !wasRunning;
+    el('jlc-pv-close').hidden = !!st.running;
+    var errs = st.errors || [];
+    el('jlc-pv-errs').hidden = !errs.length;
+    el('jlc-pv-errs-sum').textContent = 'Чому не вдалося (' + errs.length + ')';
+    var ul = el('jlc-pv-errs-list');
+    ul.textContent = '';
+    errs.forEach(function (e) {
+      var li = document.createElement('li'), a = document.createElement('a');
+      a.href = e.url;
+      a.textContent = e.number;
+      a.setAttribute('translate', 'no');
+      li.appendChild(a);
+      li.appendChild(document.createTextNode(' — ' + e.error));
+      ul.appendChild(li);
+    });
+  }
+  function poll() {
+    fetch(url, {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (st) {
+        if (!st) return;
+        show(st);
+        if (st.running) { wasRunning = true; setTimeout(poll, 3000); }
+        else if (wasRunning && st.ok && !document.querySelector('#result_list input.action-select:checked')) {
+          location.reload();
+        }
+      })
+      .catch(function () { setTimeout(poll, 10000); });
+  }
+  el('jlc-pv-reload').addEventListener('click', function () { location.reload(); });
+  el('jlc-pv-close').addEventListener('click', function () {
+    try { if (last && last.finished) localStorage.setItem('jlc-pv-seen', last.finished); } catch (e) { /* приватний режим */ }
+    box.hidden = true;
+  });
+  poll();
+})();
+</script>
 
 {{ block.super }}
 {% endblock %}

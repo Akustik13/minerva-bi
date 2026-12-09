@@ -5,6 +5,7 @@ import base64
 import io
 import json
 import os
+import time
 import zipfile
 from datetime import timedelta
 from unittest import mock
@@ -16,7 +17,7 @@ from django.utils import timezone
 
 from jlcpcb.models import JLCConfig, JLCDraft, JLCOrder
 from jlcpcb.services import calc, jlc_errors, pcb_options, previews, reorder, selftest, tracking, wizard
-from jlcpcb.services.api import JLCAPIError, fetch_order_raw, merge_raw
+from jlcpcb.services.api import KEEP_RAW_KEYS, JLCAPIError, fetch_order_raw, merge_raw
 from jlcpcb.tests_wizard import Base, FakeJLC, gerber
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
@@ -586,6 +587,81 @@ class ReorderTests(RichBase):
         d = JLCDraft.objects.latest("pk")
         self.assertRedirects(r, reverse("admin:jlcpcb_jlcdraft_change", args=[d.pk]), fetch_redirect_response=False)
 
+    def test_refused_gerber_file_is_a_message_not_500(self):
+        o = self.order()
+
+        def refused(path, timeout=60):
+            raise JLCAPIError("HTTP 404 — not found", code=404)
+        self.jlc.download_file = refused
+        self.client.force_login(self.user)
+        r = self.client.post(reverse("admin:jlcpcb_jlcorder_reorder", args=[o.pk]), {"action": "changes",
+                                                                                    "code": "Y3423"})
+        self.assertContains(r, "Не вдалося завантажити Gerber з JLCPCB")
+        self.assertFalse(JLCDraft.objects.exists())
+
+    def test_unexpected_failure_is_shown_on_the_page(self):
+        o = self.order()
+        url = reverse("admin:jlcpcb_jlcorder_reorder", args=[o.pk])
+        self.client.force_login(self.user)
+        with mock.patch.object(reorder, "draft_with_changes", side_effect=RuntimeError("boom")), \
+                self.assertLogs("jlcpcb.admin", "ERROR"):
+            r = self.client.post(url, {"action": "changes", "code": "Y3423"})
+        self.assertContains(r, "Не вдалося: boom")
+        data = {"action": "place", "pick": "acc-1", "qty_acc-1": "10", "shipping_method": "DHL_EXPRESS",
+                "confirm": "1", **{f"addr_{k}": v for k, v in ADDRESS.items()}}
+        with mock.patch.object(reorder, "place", side_effect=RuntimeError("boom")), \
+                self.assertLogs("jlcpcb.admin", "ERROR"):
+            r = self.client.post(url, data)
+        self.assertContains(r, "My Orders")
+        self.assertContains(r, 'value="Str. 1"', msg_prefix="введена адреса лишається")
+
+    def test_odd_v2_values_do_not_break_the_page(self):
+        real = self.jlc.get_pcb_order_v2
+
+        def odd(batch):
+            out = real(batch)
+            out["pcbOrderInfoDataList"][0].update({
+                "stencilPly": "1.6mm", "insideCuprumThickness": "1oz", "stencilWidth": None, "cuprumThickness": "two",
+                "orderRemark": {"note": 1}, "orderAccessId": 12345})
+            return out
+        self.jlc.get_pcb_order_v2 = odd
+        o = self.order()
+        p = reorder.plan(o, self.jlc)
+        self.assertEqual(p["problem"], "")
+        self.assertEqual(p["items"][0]["access_id"], "12345")
+        self.assertIn("1,6 мм", p["items"][0]["params"])
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(reverse("admin:jlcpcb_jlcorder_reorder", args=[o.pk])), "LNA_4L")
+        reorder.place(o, self.user, {"12345": 10}, ADDRESS, "DHL_EXPRESS", confirm=True, client=self.jlc)
+        self.assertEqual(self.jlc.repeats[0]["items"][0]["orderAccessId"], 12345, "шифр — як віддав JLCPCB")
+
+    def test_page_opens_with_the_reason_whatever_fails(self):
+        o = self.order()
+        self.client.force_login(self.user)
+        with mock.patch.object(reorder, "_fresh", side_effect=RuntimeError("odd answer")), \
+                self.assertLogs("jlcpcb.services.reorder", "ERROR"):
+            r = self.client.get(reverse("admin:jlcpcb_jlcorder_reorder", args=[o.pk]))
+        self.assertContains(r, "Не вдалося прочитати замовлення з JLCPCB: odd answer")
+        self.assertNotContains(r, "Скасувати в JLCPCB")
+
+    def test_unreadable_order_details_are_a_problem_not_500(self):
+        self.jlc.get_pcb_order = lambda batch: ["not", "a", "dict"]
+        with self.assertLogs("jlcpcb.services.reorder", "ERROR"):
+            p = reorder.plan(self.order(), self.jlc)
+        self.assertIn("Не вдалося прочитати деталі замовлення", p["problem"])
+        self.assertEqual(p["items"], [])
+
+    def test_new_order_in_jlcpcb_is_reported_even_if_minerva_cannot_save_it(self):
+        o = self.order()
+        with mock.patch.object(reorder, "_new_order", side_effect=RuntimeError("db down")), \
+                self.assertLogs("jlcpcb.services.reorder", "ERROR"):
+            res = reorder.place(o, self.user, {"acc-1": 10}, ADDRESS, "DHL_EXPRESS", confirm=True, client=self.jlc)
+        self.assertEqual(res["order"].pk, o.pk)
+        self.assertIn("W2026120900000099", res["message"])
+        self.assertIn("після синхронізації", res["message"])
+        o.refresh_from_db()
+        self.assertEqual(o.raw_data["reordered"][-1]["new_batch"], "W2026120900000099")
+
 
 # ── 🧪 Перевірка замовлення плати ────────────────────────────────────────────
 
@@ -626,3 +702,209 @@ class SelftestTests(RichBase):
         self.assertIn("🧪 Перевірка замовлення плати", cfg.connection_log)
         self.client.force_login(self.viewer())
         self.assertEqual(self.client.post(url).status_code, 403)
+
+
+# ── 🖼 Картинки для старих замовлень: черга, автоматично після синхронізації ─────
+
+class BulkPreviewTests(RichBase):
+    def setUp(self):
+        super().setUp()
+        for name, value in (("BACKGROUND", False), ("PAUSE", 0)):
+            old = getattr(previews, name)
+            setattr(previews, name, value)
+            self.addCleanup(setattr, previews, name, old)
+
+    def test_missing_skips_saved_ignored_and_not_boards(self):
+        new, done = self.order("W1"), self.order("W2")
+        self.order("W3", order_type=JLCOrder.OrderType.STENCIL)
+        self.order("W4", mapping_status=JLCOrder.MappingStatus.IGNORED)
+        previews.fill_one(done, self.jlc)
+        self.assertEqual(list(previews.missing().values_list("pk", flat=True)), [new.pk])
+
+    def test_files_on_disk_count_even_when_raw_data_forgot_them(self):
+        o = self.order()
+        previews.fill_one(o, self.jlc)
+        JLCOrder.objects.filter(pk=o.pk).update(raw_data={"batchNum": "W"})   # синхронізація записала своє
+        o.refresh_from_db()
+        self.assertTrue(previews.for_order(o)["top"].startswith(f"/media/jlcpcb/previews/order/{o.pk}/top.png"))
+        self.assertFalse(previews.missing().filter(pk=o.pk).exists())
+
+    def test_old_link_that_still_works_is_copied_without_gerber(self):
+        o = self.order(raw_data={"gerber_top": PNG_URI})
+        previews.fill_one(o, self.jlc)
+        self.assertEqual(self.jlc.downloads, [], "посилання ще діє — Gerber не потрібен")
+        o.refresh_from_db()
+        self.assertEqual(o.raw_data["previews"]["top"], f"jlcpcb/previews/order/{o.pk}/top.png")
+
+    def test_failure_is_noted_and_auto_retries_only_later(self):
+        o = self.order()
+        self.jlc.v2_fail = True                    # без деталей V2 файлу Gerber немає
+        with self.assertRaises(reorder.ReorderError):
+            previews.fill_one(o, self.jlc)
+        o.refresh_from_db()
+        self.assertEqual(o.raw_data["previews_try"]["n"], 1)
+        self.assertIn("Gerber", o.raw_data["previews_try"]["error"])
+        self.assertEqual(previews.auto(self.jlc), {"ok": 0, "failed": 0, "busy": False}, "ще не минуло RETRY_DAYS")
+        old = (timezone.now() - timedelta(days=previews.RETRY_DAYS + 1)).isoformat()
+        JLCOrder.objects.filter(pk=o.pk).update(raw_data={**o.raw_data, "previews_try": {"at": old, "n": 1}})
+        self.jlc.v2_fail = False
+        self.assertEqual(previews.auto(self.jlc), {"ok": 1, "failed": 0, "busy": False})
+        o.refresh_from_db()
+        self.assertNotIn("previews_try", o.raw_data)
+        self.assertIn("previews_try", KEEP_RAW_KEYS, "синхронізація не стирає спроби")
+
+    def test_auto_gives_up_after_max_tries_and_respects_the_limit(self):
+        old = (timezone.now() - timedelta(days=previews.RETRY_DAYS + 1)).isoformat()
+        tired = self.order("W0", raw_data={"previews_try": {"at": old, "n": previews.MAX_TRIES}})
+        for i in range(previews.AUTO_PER_RUN + 2):
+            self.order(f"W{i + 1}")
+        got = previews.auto(self.jlc)
+        self.assertEqual(got, {"ok": previews.AUTO_PER_RUN, "failed": 0, "busy": False})
+        self.assertEqual(previews.missing().count(), 3, "не більше AUTO_PER_RUN за раз; W0 — лише кнопкою")
+        self.assertTrue(previews.missing().filter(pk=tired.pk).exists())
+
+    def test_auto_waits_while_the_queue_runs(self):
+        from core.shared_cache import cache
+        self.order()
+        cache.set(previews.LOCK_KEY, "other", 60)
+        self.assertTrue(previews.auto(self.jlc)["busy"])
+        self.assertEqual(self.jlc.downloads, [])
+
+    def test_queue_runs_all_missing_and_reports_failures(self):
+        self.order("W1")
+        bad = self.order("W2", raw_data={})
+
+        def from_gerber(order, client):
+            if order.pk == bad.pk:
+                raise reorder.ReorderError("JLCPCB не віддав файл Gerber цього замовлення.")
+            return {"top": "x"}
+
+        with mock.patch.object(previews, "from_gerber", side_effect=from_gerber):
+            self.assertTrue(previews.start(self.user))
+        st = previews.state()
+        self.assertEqual((st["running"], st["total"], st["done"], st["ok"], st["failed"]), (False, 2, 2, 1, 1))
+        self.assertEqual([(e["number"], e["error"]) for e in st["errors"]],
+                         [("W2", "JLCPCB не віддав файл Gerber цього замовлення.")])
+        self.assertEqual(st["by"], "slava")
+        from core.shared_cache import cache
+        self.assertIsNone(cache.get(previews.LOCK_KEY), "замок знято")
+
+    def test_queue_refuses_second_start_and_stop_is_kept(self):
+        from core.shared_cache import cache
+        self.order()
+        cache.set(previews.LOCK_KEY, "other", 60)
+        cache.set(previews.STATE_KEY, {"running": True, "token": "other", "beat": time.time()}, 60)
+        self.assertFalse(previews.start(self.user), "черга вже йде")
+        self.assertTrue(previews.stop())
+        st = {"running": True, "token": "other"}
+        self.assertTrue(previews._put(st, "other"))
+        self.assertTrue(st["stop"], "«⏹ Зупинити», натиснуте тим часом, не губиться")
+
+    def test_stalled_queue_can_be_started_again(self):
+        from core.shared_cache import cache
+        self.order()
+        cache.set(previews.LOCK_KEY, "dead", 60)
+        cache.set(previews.STATE_KEY, {"running": True, "token": "dead", "beat": 0}, 60)
+        self.assertTrue(previews.state()["stalled"])
+        self.assertTrue(previews.start(self.user))
+        self.assertEqual(previews.state()["ok"], 1)
+
+    def test_list_button_status_and_rights(self):
+        o = self.order()
+        changelist = reverse("admin:jlcpcb_jlcorder_changelist")
+        fill = reverse("admin:jlcpcb_jlcorder_previews_fill")
+        status = reverse("admin:jlcpcb_jlcorder_previews_status")
+        self.client.force_login(self.user)
+        page = self.client.get(changelist)
+        self.assertContains(page, "🖼 Картинки плат: 1 без картинок")
+        self.assertEqual(self.client.get(fill).status_code, 302)
+        self.assertEqual(self.jlc.downloads, [], "GET нічого не запускає")
+        r = self.client.post(fill, {"qs": "o=-1&p=x"})
+        self.assertRedirects(r, changelist + "?o=-1&p=x", fetch_redirect_response=False)
+        self.assertEqual(self.jlc.downloads, ["/file/gerber/LNA_4L"])
+        self.assertNotContains(self.client.get(changelist), "без картинок")
+        self.assertContains(self.client.get(changelist), f"/media/jlcpcb/previews/order/{o.pk}/top.png")
+        data = self.client.get(status).json()
+        self.assertEqual((data["ok"], data["missing"], data["running"]), (1, 0, False))
+        viewer = self.viewer()
+        self.client.force_login(viewer)
+        self.assertNotContains(self.client.get(changelist), "🖼 Картинки плат:")
+        self.assertEqual(self.client.get(status).status_code, 200)
+        self.assertEqual(self.client.post(fill).status_code, 403)
+        self.assertEqual(self.client.post(reverse("admin:jlcpcb_jlcorder_previews_stop")).status_code, 403)
+
+    def test_action_for_selected_orders_only(self):
+        a, b = self.order("W1"), self.order("W2")
+        self.client.force_login(self.user)
+        self.client.post(reverse("admin:jlcpcb_jlcorder_changelist"),
+                         {"action": "action_previews", "_selected_action": [b.pk]})
+        self.assertEqual(previews.state()["total"], 1)
+        self.assertTrue(previews.missing().filter(pk=a.pk).exists())
+        self.assertFalse(previews.missing().filter(pk=b.pk).exists())
+
+    def test_list_thumbnail_dead_link_falls_back_to_tile(self):
+        from django.contrib import admin as django_admin
+        ma = django_admin.site._registry[JLCOrder]
+        o = self.order(raw_data={"gerber_top": "https://jlcpcb.com/quote/downImg?type=top",
+                                 "orderItem": [{"pcbItem": {"layer": 2, "width": 22.5, "length": 55}}]})
+        html = str(ma.gerber_thumb(o))
+        self.assertIn("2L", html)
+        self.assertIn('onerror="this.remove()"', html)
+        self.assertNotIn("<img", str(ma.gerber_thumb(self.order("W9", raw_data={}))))
+
+
+class GerberDownloadTests(SimpleTestCase):
+    """Gerber за повною адресою — лише https у публічному інтернеті, кожна переадресація теж."""
+
+    def resp(self, status=200, location="", body=b"PK\x03\x04zip"):
+        r = mock.MagicMock()
+        r.status_code, r.is_redirect = status, status in (301, 302, 303, 307, 308)
+        r.headers = {"Location": location}
+        r.iter_content.return_value = [body]
+        r.__enter__.return_value = r
+        r.__exit__.return_value = False          # як у requests: помилки всередині не ковтає
+        return r
+
+    def test_relative_link_refused_by_jlcpcb_is_a_reorder_error(self):
+        client = mock.Mock()
+        client.download_file.side_effect = JLCAPIError("HTTP 403 — forbidden", code=403)
+        with self.assertRaisesMessage(reorder.ReorderError, "Не вдалося завантажити Gerber з JLCPCB"):
+            reorder.download(client, "/file/gerber/x")
+
+    def test_broken_stream_and_link_without_scheme(self):
+        import requests
+        bad = self.resp()
+        bad.iter_content.side_effect = requests.ConnectionError("connection reset")
+        with mock.patch.object(previews, "_public", lambda host: True), \
+                mock.patch("requests.get", return_value=bad) as get:
+            with self.assertRaisesMessage(reorder.ReorderError, "connection reset"):
+                reorder.download(None, "//cdn.jlcpcb.com/g.zip")
+        self.assertEqual(get.call_args.args[0], "https://cdn.jlcpcb.com/g.zip")
+        with mock.patch.object(previews, "_public", lambda host: True), \
+                mock.patch("requests.get", return_value=self.resp(404)):
+            with self.assertRaisesMessage(reorder.ReorderError, "HTTP 404"):
+                reorder.download(None, "https://jlcpcb.com/g.zip")
+
+    def test_api_download_timeout_is_an_api_error(self):
+        from jlcpcb.services.api import JLCAPIClient
+        c = JLCAPIClient("app", "access", "secret")
+        with mock.patch("urllib.request.urlopen", side_effect=TimeoutError("timed out")):
+            with self.assertRaisesMessage(JLCAPIError, "timed out"):
+                c.download_file("/file/x")
+
+    def test_public_https_and_redirect_checked(self):
+        with mock.patch.object(previews, "_public", lambda host: host != "10.0.0.5"), \
+                mock.patch("requests.get", side_effect=[self.resp(302, "https://cdn.jlcpcb.com/g.zip"),
+                                                        self.resp()]) as get:
+            self.assertEqual(reorder.download(None, "https://jlcpcb.com/g.zip"), b"PK\x03\x04zip")
+        self.assertEqual([c.args[0] for c in get.call_args_list],
+                         ["https://jlcpcb.com/g.zip", "https://cdn.jlcpcb.com/g.zip"])
+        with mock.patch.object(previews, "_public", lambda host: host != "10.0.0.5"), \
+                mock.patch("requests.get", side_effect=[self.resp(302, "https://10.0.0.5/admin")]) as get:
+            with self.assertRaises(reorder.ReorderError):
+                reorder.download(None, "https://jlcpcb.com/g.zip")
+        self.assertEqual(get.call_count, 1, "на внутрішню адресу не ходить")
+        with mock.patch("requests.get") as get:
+            with self.assertRaises(reorder.ReorderError):
+                reorder.download(None, "http://jlcpcb.com/g.zip")
+        get.assert_not_called()

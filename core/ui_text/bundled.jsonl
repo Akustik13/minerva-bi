@@ -2194,6 +2194,7 @@
 {"uk": "Minerva перечитає ваші скриньки й складе листування з постачальником за темами: запити, пропозиції, PI / рахунки, файли (Gerber, BOM, Quotation…) — і запише віхи в «🕘 Історію».", "en": "Minerva re-reads your mailboxes and arranges the correspondence with the supplier by topic: requests, quotations, PI / invoices, files (Gerber, BOM, Quotation…) — and records the milestones in «🕘 History».", "de": "Minerva liest Ihre Postfächer neu und ordnet die Korrespondenz mit dem Lieferanten nach Themen: Anfragen, Angebote, PI / Rechnungen, Dateien (Gerber, BOM, Quotation…) — und trägt die Meilensteine in «🕘 Verlauf» ein."}
 {"uk": "Minerva питає Claude з каталогом магазину ключем Anthropic з «Minerva AI → Налаштування». Платно (рахунок у Claude Console), з денним лімітом; витрати — нижче.", "en": "Minerva asks Claude with the shop catalog using the Anthropic key from “Minerva AI → Settings”. Paid (billed in Claude Console), with a daily limit; costs are shown below.", "de": "Minerva fragt Claude mit dem Shop-Katalog über den Anthropic-Schlüssel aus „Minerva AI → Einstellungen“. Kostenpflichtig (Abrechnung in der Claude Console), mit Tageslimit; Kosten siehe unten."}
 {"uk": "Minerva питає лише пакування й життєвий цикл.", "en": "Minerva only asks for the packaging and lifecycle.", "de": "Minerva fragt nur nach Verpackung und Lebenszyklus."}
+{"uk": "Minerva по черзі бере картинки плат з JLCPCB — хід видно над списком. Нічого не замовляється.", "en": "Minerva is fetching board pictures from JLCPCB one by one — progress is shown above the list. Nothing is ordered.", "de": "Minerva holt die Platinenbilder nacheinander von JLCPCB — der Fortschritt steht über der Liste. Es wird nichts bestellt."}
 {"uk": "Minerva позначила посилки підтвердженими.", "en": "Minerva marked the parcels as confirmed.", "de": "Minerva hat die Pakete als bestätigt markiert."}
 {"uk": "Minerva працює з живими даними, тому повноцінна робота потребує з'єднання. Офлайн Service Worker лише відображає заглушку і повертає кешовані сторінки де можливо.", "en": "Minerva works with live data, so full operation requires a connection. The offline Service Worker only shows a placeholder and returns cached pages where possible.", "de": "Minerva arbeitet mit Live-Daten, daher ist für den vollen Betrieb eine Verbindung erforderlich. Der Offline-Service-Worker zeigt nur einen Platzhalter an und liefert, wo möglich, zwischengespeicherte Seiten."}
 {"uk": "Minerva пройде всі замовлення: створить клієнтів, яких ще немає, доповнить адреси й телефони наявних і прив'яже замовлення до клієнтів. Це може зайняти кілька секунд.", "en": "Minerva will go through all orders: create customers that do not exist yet, complete the addresses and phone numbers of existing ones and link orders to customers. This may take a few seconds.", "de": "Minerva geht alle Aufträge durch: legt noch nicht vorhandene Kunden an, ergänzt Adressen und Telefonnummern bestehender Kunden und verknüpft die Aufträge mit den Kunden. Das kann einige Sekunden dauern."}
@@ -10718,7 +10719,11 @@
 {"uk": "Картинка — PNG, JPG, GIF або WEBP.", "en": "Picture — PNG, JPG, GIF or WEBP.", "de": "Bild — PNG, JPG, GIF oder WEBP."}
 {"uk": "Картинки", "en": "Pictures", "de": "Bilder"}
 {"uk": "Картинки з файлу ({0})", "en": "Pictures from the file ({0})", "de": "Bilder aus der Datei ({0})"}
+{"uk": "Картинки плат з JLCPCB", "en": "Board pictures from JLCPCB", "de": "Platinenbilder von JLCPCB"}
+{"uk": "Картинки плат уже отримуються — хід видно над списком.", "en": "Board pictures are already being fetched — progress is shown above the list.", "de": "Platinenbilder werden bereits geholt — der Fortschritt steht über der Liste."}
+{"uk": "Картинки плат: {0} без картинок", "en": "Board pictures: {0} without pictures", "de": "Platinenbilder: {0} ohne Bilder"}
 {"uk": "Картинки плати", "en": "Board images", "de": "Platinenbilder"}
+{"uk": "Картинки плати для старих замовлень і замовлень з сайту JLCPCB — у фоні, по черзі", "en": "Board pictures for old orders and orders from the JLCPCB site — in the background, one by one", "de": "Platinenbilder für alte Aufträge und Aufträge von der JLCPCB-Website — im Hintergrund, nacheinander"}
 {"uk": "Картинки плати збережено в Minerva.", "en": "Board images saved in Minerva.", "de": "Platinenbilder in Minerva gespeichert."}
 {"uk": "Картинки — за посиланнями JLCPCB, вони діють недовго.", "en": "Images are JLCPCB links, they only work for a short time.", "de": "Die Bilder sind JLCPCB-Links, sie gelten nur kurz."}
 {"uk": "Картинок цієї плати в Minerva ще немає.", "en": "There are no images of this board in Minerva yet.", "de": "Für diese Platine gibt es in Minerva noch keine Bilder."}
@@ -13485,7 +13490,10 @@
 {"uk": "Не вдалося відкрити файл: {0}", "en": "Could not open file: {0}", "de": "Datei konnte nicht geöffnet werden: {0}"}
 {"uk": "Не вдалося відповісти: {0}", "en": "Could not reply: {0}", "de": "Antworten nicht möglich: {0}"}
 {"uk": "Не вдалося завантажити", "en": "Could not load", "de": "Laden fehlgeschlagen"}
+{"uk": "Не вдалося завантажити Gerber з JLCPCB", "en": "Could not download the Gerber file from JLCPCB", "de": "Gerber-Datei konnte nicht von JLCPCB geladen werden"}
+{"uk": "Не вдалося завантажити Gerber з JLCPCB: HTTP {0}", "en": "Could not download the Gerber file from JLCPCB: HTTP {0}", "de": "Gerber-Datei konnte nicht von JLCPCB geladen werden: HTTP {0}"}
 {"uk": "Не вдалося завантажити Gerber з JLCPCB: {0}", "en": "Could not download the Gerber from JLCPCB: {0}", "de": "Gerber-Daten konnten nicht von JLCPCB geladen werden: {0}"}
+{"uk": "Не вдалося завантажити Gerber з JLCPCB: забагато переадресацій.", "en": "Could not download the Gerber file from JLCPCB: too many redirects.", "de": "Gerber-Datei konnte nicht von JLCPCB geladen werden: zu viele Weiterleitungen."}
 {"uk": "Не вдалося завантажити бібліотеку графіків (Chart.js) — перевірте інтернет і оновіть сторінку.", "en": "Failed to load the charts library (Chart.js) — check your internet connection and refresh the page.", "de": "Die Diagrammbibliothek (Chart.js) konnte nicht geladen werden — prüfen Sie die Internetverbindung und aktualisieren Sie die Seite."}
 {"uk": "Не вдалося завантажити листи", "en": "Could not load emails", "de": "E-Mails konnten nicht geladen werden"}
 {"uk": "Не вдалося завантажити файл у JLCPCB — спробуйте ще раз.", "en": "Could not upload the file to JLCPCB — try again.", "de": "Die Datei konnte nicht zu JLCPCB hochgeladen werden — bitte erneut versuchen."}
@@ -13493,6 +13501,7 @@
 {"uk": "Не вдалося завантажити: {0}", "en": "Could not load: {0}", "de": "Laden fehlgeschlagen: {0}"}
 {"uk": "Не вдалося записати файл ({0}) — папка лише для читання або немає прав", "en": "Could not write the file ({0}) — the folder is read-only or permissions are missing", "de": "Datei konnte nicht geschrieben werden ({0}) – der Ordner ist schreibgeschützt oder Berechtigungen fehlen"}
 {"uk": "Не вдалося запустити", "en": "Could not start", "de": "Start nicht möglich"}
+{"uk": "Не вдалося запустити — спробуйте ще раз за хвилину.", "en": "Could not start — try again in a minute.", "de": "Start nicht möglich — versuchen Sie es in einer Minute erneut."}
 {"uk": "Не вдалося зберегти", "en": "Could not save", "de": "Speichern fehlgeschlagen"}
 {"uk": "Не вдалося зберегти картинку", "en": "Could not save the image", "de": "Bild konnte nicht gespeichert werden"}
 {"uk": "Не вдалося зберегти файл в документи: {0}", "en": "Could not save the file to the documents: {0}", "de": "Die Datei konnte nicht in den Dokumenten gespeichert werden: {0}"}
@@ -13529,6 +13538,8 @@
 {"uk": "Не вдалося показати цей блок.", "en": "Could not show this block.", "de": "Dieser Block konnte nicht angezeigt werden."}
 {"uk": "Не вдалося порахувати — спробуйте ще раз.", "en": "Could not calculate — please try again.", "de": "Berechnung fehlgeschlagen — bitte erneut versuchen."}
 {"uk": "Не вдалося прочитати «{0}» з пошти — завантажте файл з ПК.", "en": "Could not read «{0}» from the mail — upload the file from your PC.", "de": "«{0}» konnte nicht aus der E-Mail gelesen werden — laden Sie die Datei vom PC hoch."}
+{"uk": "Не вдалося прочитати деталі замовлення з JLCPCB: {0}", "en": "Could not read the order details from JLCPCB: {0}", "de": "Auftragsdetails von JLCPCB konnten nicht gelesen werden: {0}"}
+{"uk": "Не вдалося прочитати замовлення з JLCPCB: {0}", "en": "Could not read the order from JLCPCB: {0}", "de": "Auftrag von JLCPCB konnte nicht gelesen werden: {0}"}
 {"uk": "Не вдалося прочитати запит.", "en": "Could not read the request.", "de": "Die Anfrage konnte nicht gelesen werden."}
 {"uk": "Не вдалося прочитати зміни — оновіть сторінку й спробуйте ще раз.", "en": "Could not read the changes — refresh the page and try again.", "de": "Die Änderungen konnten nicht gelesen werden — aktualisieren Sie die Seite und versuchen Sie es erneut."}
 {"uk": "Не вдалося прочитати зображення", "en": "Could not read the image", "de": "Bild konnte nicht gelesen werden"}
@@ -15132,6 +15143,8 @@
 {"uk": "Отримав запрошення", "en": "Received the invitation", "de": "Einladung erhalten"}
 {"uk": "Отримайте Chat ID", "en": "Get the Chat ID", "de": "Ermitteln Sie die Chat ID"}
 {"uk": "Отримайте на minerva-bi.com після придбання", "en": "Get it at minerva-bi.com after purchase", "de": "Erhalten Sie nach dem Kauf auf minerva-bi.com"}
+{"uk": "Отримання картинок зупиниться після поточного замовлення.", "en": "Fetching pictures will stop after the current order.", "de": "Das Holen der Bilder endet nach dem aktuellen Auftrag."}
+{"uk": "Отримання картинок перервалось", "en": "Fetching pictures was interrupted", "de": "Das Holen der Bilder wurde unterbrochen"}
 {"uk": "Отримано", "en": "Received", "de": "Eingegangen"}
 {"uk": "Отримано (нове)", "en": "Received (new)", "de": "Empfangen (neu)"}
 {"uk": "Отримано (шт)", "en": "Received (pcs)", "de": "Erhalten (Stk.)"}
@@ -15147,6 +15160,7 @@
 {"uk": "Отримати", "en": "Get", "de": "Abrufen"}
 {"uk": "Отримати дані з DigiKey API", "en": "Get data from DigiKey API", "de": "Daten von der DigiKey API abrufen"}
 {"uk": "Отримати дані клієнта для формування стратегії комунікації.", "en": "Get customer data for building a communication strategy.", "de": "Kundendaten für die Erstellung einer Kommunikationsstrategie abrufen."}
+{"uk": "Отримати картинки плати (у фоні)", "en": "Get board pictures (in the background)", "de": "Platinenbilder holen (im Hintergrund)"}
 {"uk": "Отримати ключ", "en": "Get a key", "de": "Schlüssel erhalten"}
 {"uk": "Отримати на", "en": "Receive at", "de": "Empfangen unter"}
 {"uk": "Отримати у @BotFather", "en": "Get it from @BotFather", "de": "Bei @BotFather erhalten"}
@@ -16391,6 +16405,7 @@
 {"uk": "Показати закупівлі", "en": "Show purchase orders", "de": "Bestellungen anzeigen"}
 {"uk": "Показати знайдені листи без збереження", "en": "Show the found e-mails without saving", "de": "Gefundene E-Mails anzeigen, ohne zu speichern"}
 {"uk": "Показати й коробки без обліку", "en": "Show boxes without tracking too", "de": "Auch Kartons ohne Bestandsführung zeigen"}
+{"uk": "Показати картинки", "en": "Show pictures", "de": "Bilder anzeigen"}
 {"uk": "Показати колонки", "en": "Show columns", "de": "Spalten anzeigen"}
 {"uk": "Показати лист і надіслати лише йому", "en": "Show the e-mail and send to this one only", "de": "E-Mail anzeigen und nur an diesen senden"}
 {"uk": "Показати лише постачальників звідти", "en": "Show only suppliers from there", "de": "Nur Lieferanten von dort zeigen"}
@@ -18870,6 +18885,7 @@
 {"uk": "Сервіс помічника тимчасово недоступний.", "en": "The assistant service is temporarily unavailable.", "de": "Der Assistentendienst ist vorübergehend nicht verfügbar."}
 {"uk": "Сервіс трекінгу", "en": "Tracking service", "de": "Tracking-Dienst"}
 {"uk": "Сервіси та доставка", "en": "Services and delivery", "de": "Dienste und Lieferung"}
+{"uk": "Серед вибраних немає замовлень плат (PCB / PCBA).", "en": "There are no board orders (PCB / PCBA) among the selected ones.", "de": "Unter den ausgewählten sind keine Platinenaufträge (PCB / PCBA)."}
 {"uk": "Середа", "en": "Wednesday", "de": "Mittwoch"}
 {"uk": "Середня ціна", "en": "Average price", "de": "Durchschnittspreis"}
 {"uk": "Середнє замовлення", "en": "Average order", "de": "Durchschnittlicher Auftrag"}
@@ -20828,6 +20844,7 @@
 {"uk": "У Minerva · 🧠 AI", "en": "In Minerva · 🧠 AI", "de": "In Minerva · 🧠 AI"}
 {"uk": "У Minerva буде записано", "en": "The following will be recorded in Minerva", "de": "In Minerva wird eingetragen"}
 {"uk": "У Minerva вимкнено, а сайт ще показує кнопку — оновиться протягом хвилини.", "en": "Disabled in Minerva, but the site still shows the button — it will update within a minute.", "de": "In Minerva deaktiviert, aber die Website zeigt die Schaltfläche noch – sie wird sich innerhalb einer Minute aktualisieren."}
+{"uk": "У Minerva воно з'явиться після синхронізації з JLCPCB.", "en": "It will appear in Minerva after the sync with JLCPCB.", "de": "In Minerva erscheint er nach dem Abgleich mit JLCPCB."}
 {"uk": "У Minerva відкрито з {0} (ще не в askDANTE)", "en": "Opened in Minerva since {0} (not yet in askDANTE)", "de": "In Minerva seit {0} geöffnet (noch nicht in askDANTE)"}
 {"uk": "У Minerva зони не задані — сайт рахує доставку за своїми правилами з shop-config.php.", "en": "No zones are set in Minerva — the site calculates shipping by its own rules from shop-config.php.", "de": "In Minerva sind keine Zonen festgelegt – die Website berechnet den Versand nach eigenen Regeln aus shop-config.php."}
 {"uk": "У Minerva немає", "en": "Not in Minerva", "de": "Nicht in Minerva"}
@@ -21190,6 +21207,7 @@
 {"uk": "Усі закупівлі Mouser", "en": "All Mouser purchase orders", "de": "Alle Mouser-Bestellungen"}
 {"uk": "Усі закупівлі, будь-який статус", "en": "All purchase orders, any status", "de": "Alle Bestellungen, jeder Status"}
 {"uk": "Усі замовлення з сайту оплачені.", "en": "All website orders are paid.", "de": "Alle Bestellungen von der Website sind bezahlt."}
+{"uk": "Усі замовлення плат уже мають картинки.", "en": "All board orders already have pictures.", "de": "Alle Platinenaufträge haben bereits Bilder."}
 {"uk": "Усі записи відповіді", "en": "All records of the response", "de": "Alle Datensätze der Antwort"}
 {"uk": "Усі запити", "en": "All requests", "de": "Alle Anfragen"}
 {"uk": "Усі запити на сайті", "en": "All queries on the site", "de": "Alle Anfragen auf der Website"}
@@ -22251,6 +22269,7 @@
 {"uk": "Чому API не бачить staged продукти?", "en": "Why doesn't the API see staged products?", "de": "Warum sieht die API Staged-Artikel nicht?"}
 {"uk": "Чому дані на Dashboard не оновились після імпорту?", "en": "Why was the Dashboard data not updated after the import?", "de": "Warum wurden die Dashboard-Daten nach dem Import nicht aktualisiert?"}
 {"uk": "Чому не беремо", "en": "Why we are not taking them", "de": "Warum wir ihn nicht nehmen"}
+{"uk": "Чому не вдалося (", "en": "Why it failed (", "de": "Warum es fehlschlug ("}
 {"uk": "Чому не взяли", "en": "Why not taken", "de": "Warum nicht genommen"}
 {"uk": "Чому саме цей час: цитата з листа, зустріч, завдання", "en": "Why this exact time: a quote from an e-mail, a meeting, a task", "de": "Warum genau diese Zeit: Zitat aus einer E-Mail, Besprechung, Aufgabe"}
 {"uk": "Чому сторінка як на ПК і як повернути вигляд телефону", "en": "Why the page looks like on a PC and how to get the phone view back", "de": "Warum die Seite wie am PC aussieht und wie Sie die Handy-Ansicht zurückbekommen"}
@@ -25404,6 +25423,7 @@
 {"uk": "модулі ще не зареєстровано — усі працюють", "en": "modules are not registered yet — all are active", "de": "Module sind noch nicht registriert — alle sind aktiv"}
 {"uk": "можна відправляти", "en": "ready to ship", "de": "versandbereit"}
 {"uk": "можна з повним префіксом", "en": "may include the full prefix", "de": "auch mit vollständigem Präfix möglich"}
+{"uk": "можна запустити знову", "en": "you can start it again", "de": "Sie können es erneut starten"}
 {"uk": "можна зібрати", "en": "can be assembled", "de": "montierbar"}
 {"uk": "можна зібрати {0}", "en": "can build {0}", "de": "herstellbar: {0}"}
 {"uk": "можна кількома рядками — кожне побажання з нового рядка", "en": "several lines are fine — each wish on a new line", "de": "mehrere Zeilen möglich — jeder Wunsch in einer neuen Zeile"}
@@ -26477,6 +26497,7 @@
 {"uk": "перевірте й натисніть «Створити»", "en": "check and press «Create»", "de": "prüfen und «Anlegen» drücken"}
 {"uk": "перевірте його в «🔌 Підключення Mouser».", "en": "check it in «🔌 Mouser connection».", "de": "prüfen Sie ihn in «🔌 Mouser-Verbindung»."}
 {"uk": "перевірте логін і пароль (використовується звичайний пароль поштової скриньки, не App Password).", "en": "check the login and password (the regular mailbox password is used, not an App Password).", "de": "prüfen Sie Login und Passwort (es wird das normale Postfach-Passwort verwendet, kein App-Passwort)."}
+{"uk": "перевірте стан замовлення на jlcpcb.com (My Orders).", "en": "check the order status on jlcpcb.com (My Orders).", "de": "prüfen Sie den Auftragsstatus auf jlcpcb.com (My Orders)."}
 {"uk": "перевірте їх вручну та видаліть зайвий.", "en": "check them manually and delete the extra one.", "de": "prüfen Sie sie manuell und löschen Sie den überflüssigen."}
 {"uk": "перевірте, чи це не дубль.", "en": "check that this is not a duplicate.", "de": "prüfen Sie, ob es kein Duplikat ist."}
 {"uk": "перевіряє пароль персоналу й пише журнал сайту", "en": "checks the staff password and writes the website log", "de": "prüft das Passwort des Personals und schreibt das Website-Protokoll"}
@@ -26540,6 +26561,7 @@
 {"uk": "переходимо на Дзвінок.", "en": "we move on to the Call.", "de": "wir gehen zum Anruf über."}
 {"uk": "переходимо на Паузу 90 днів.", "en": "we move on to a 90-day Pause.", "de": "wir gehen zu einer Pause von 90 Tagen über."}
 {"uk": "перехідник", "en": "adapter", "de": "Adapter"}
+{"uk": "перш ніж натискати ще раз, перевірте My Orders на jlcpcb.com: замовлення могло створитися.", "en": "before pressing again, check My Orders on jlcpcb.com: the order may have been created.", "de": "bevor Sie erneut klicken, prüfen Sie My Orders auf jlcpcb.com: der Auftrag wurde eventuell angelegt."}
 {"uk": "перша літера імені", "en": "first letter of the first name", "de": "erster Buchstabe des Vornamens"}
 {"uk": "перше джерело продажів і товар. Увімкнені лишаються всі модулі — вимкнути модуль для всіх можна пізніше", "en": "the first sales source and product. All modules stay enabled — you can disable a module for everyone later", "de": "die erste Verkaufsquelle und den ersten Artikel vor. Alle Module bleiben aktiviert — ein Modul für alle zu deaktivieren ist später möglich"}
 {"uk": "перший запуск без запису в БД — побачиш результат без ризику.", "en": "the first run without writing to the DB — you'll see the result without risk.", "de": "der erste Lauf ohne Schreiben in die Datenbank — Sie sehen das Ergebnis ohne Risiko."}

@@ -11,10 +11,20 @@ https://jlcpcb.com/quote/downImg?…&uuid=…&type=top), а ще посилан�
   fetch(src)                 → (bytes, ext) | None: https-адреса з публічного інтернету (переадресації теж) або
                                data:image; лише PNG / JPEG / GIF / WEBP за першими байтами, ≤ 5 МБ;
   save(kind, pk, top, bottom, viewer) → {top, bottom, viewer, at}: шляхи в MEDIA (порожньо — не вдалося);
-  for_order(order) / for_draft(d) → {top, bottom, viewer}: адреси /media/… з ?v= (або порожньо);
+  for_order(order) / for_draft(d) → {top, bottom, viewer}: адреси /media/… з ?v= (або порожньо); файли на диску
+                               показуються, навіть коли raw_data їх уже не пам'ятає (`_files`);
   attach_to_order(order, info) — у raw_data['previews'];
   from_gerber(order, client)  → info: Gerber замовлення → uploadGerber → audit/get → save (кнопка «🖼 Отримати
-                               картинки плати» в картці й ліниво для нових замовлень).
+                               картинки плати» в картці).
+
+Замовлення без картинок (старі, з сайту JLCPCB):
+  missing(qs)                 — PCB / PCBA без збережених файлів, крім «Ігнорувати»;
+  fill_one(order, client)     — спершу збережені колись посилання JLCPCB (якщо ще діють), інакше from_gerber;
+                               спроба — у raw_data['previews_try'] {at, n, error};
+  auto(client)                — після синхронізації (sync_jlc_orders): до AUTO_PER_RUN замовлень, найновіші першими,
+                               невдалі — не частіше RETRY_DAYS і не більше MAX_TRIES разів;
+  start(user, ids) / stop() / state() — «🖼 Картинки плат» над списком і дія для вибраних: у фоні по черзі,
+                               стан — core.shared_cache (бачать усі процеси), одна черга одночасно (LOCK_KEY).
 """
 from __future__ import annotations
 
@@ -22,17 +32,33 @@ import base64
 import binascii
 import logging
 import os
+import threading
+import time
 import urllib.parse
+import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 logger = logging.getLogger(__name__)
 
 MAX_BYTES = 5 * 1024 * 1024
 TIMEOUT = 20
 FOLDER = "jlcpcb/previews"
+EXTS = ("png", "jpg", "gif", "webp")
 SIGNATURES = ((b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF87a", "gif"), (b"GIF89a", "gif"))
+
+WITH_PICTURES = ("pcb", "pcba")    # JLCOrder.OrderType: у трафарету, 3D-друку й «Інше» картинки плати немає
+AUTO_PER_RUN = 3                    # синхронізація: стільки замовлень без картинок за раз
+RETRY_DAYS = 7                      # не вдалося — автоматично знову не раніше
+MAX_TRIES = 3                       # після стількох невдач автоматично більше не пробує (лише кнопкою)
+PAUSE = 1.0                         # секунд між замовленнями — не навантажувати JLCPCB
+BACKGROUND = True                   # тести — False: одразу в тому самому потоці
+STATE_KEY, LOCK_KEY = "jlc-previews", "jlc-previews-lock"
+STALE_SECONDS = 600                 # без руху довше — черга зупинилась (перезапуск сервера), можна знову
+ERRORS_SHOWN = 40
 
 
 def _kind_of(data: bytes) -> str | None:
@@ -141,9 +167,26 @@ def view(info) -> dict:
             "viewer": info.get("viewer") or ""}
 
 
+def _files(kind: str, pk) -> dict:
+    """Збережені картинки на диску → {top, bottom} (шляхи в MEDIA). Так видно й ті, про які raw_data уже не
+    пам'ятає (синхронізація записала відповідь JLCPCB саме тоді, коли черга зберігала картинку)."""
+    out = {"top": "", "bottom": ""}
+    try:
+        names = sorted(os.listdir(os.path.join(settings.MEDIA_ROOT, *FOLDER.split("/"), kind, str(int(pk)))))
+    except (OSError, TypeError, ValueError):
+        return out
+    for name in names:
+        side, _, ext = name.partition(".")
+        if side in out and not out[side] and ext.lower() in EXTS:
+            out[side] = f"{FOLDER}/{kind}/{int(pk)}/{name}"
+    return out
+
+
 def for_order(order) -> dict:
     raw = order.raw_data if isinstance(order.raw_data, dict) else {}
     out = view(raw.get("previews"))
+    if not out["top"] and not out["bottom"]:
+        out = {**view(_files("order", order.pk)), "viewer": out["viewer"]}
     if not out["top"] and not out["bottom"]:
         # Старі замовлення: лише посилання JLCPCB (можуть уже не діяти) — показуємо як є
         out["top"] = raw.get("gerber_top") or ""
@@ -221,3 +264,212 @@ def from_gerber(order, client) -> dict:
         raise reorder.ReorderError("JLCPCB не віддав картинки плати (або їх не вдалося завантажити).")
     attach_to_order(order, info)
     return info
+
+
+# ── Замовлення без картинок: по одному, автоматично після синхронізації, усі разом у фоні ─────────────────────
+
+def saved_pks() -> set:
+    """pk замовлень, картинки яких уже лежать у MEDIA/jlcpcb/previews/order/<pk>/."""
+    root = os.path.join(settings.MEDIA_ROOT, *FOLDER.split("/"), "order")
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return set()
+    return {int(n) for n in names if n.isdigit() and any(_files("order", n).values())}
+
+
+def missing(qs=None):
+    """Замовлення PCB / PCBA без збережених картинок (крім «Ігнорувати»), найновіші першими."""
+    from jlcpcb.models import JLCOrder
+    qs = JLCOrder.objects.all() if qs is None else qs
+    return (qs.filter(order_type__in=WITH_PICTURES)
+              .exclude(mapping_status=JLCOrder.MappingStatus.IGNORED)
+              .exclude(pk__in=saved_pks())
+              .order_by("-order_date", "-pk"))
+
+
+def why(err) -> str:
+    """Причина невдачі людською мовою (коди JLCPCB — jlc_errors)."""
+    from jlcpcb.services import jlc_errors
+    from jlcpcb.services.api import JLCAPIError
+    if isinstance(err, JLCAPIError):
+        return jlc_errors.text(err)[:300]
+    return (str(err) or type(err).__name__)[:300]
+
+
+def _note(order, error: str = "") -> None:
+    """Спроба → raw_data['previews_try'] {at, n, error}; вдалося — запис прибирається. raw_data — свіжий з бази."""
+    from jlcpcb.models import JLCOrder
+    raw = JLCOrder.objects.filter(pk=order.pk).values_list("raw_data", flat=True).first()
+    raw = raw if isinstance(raw, dict) else {}
+    if error:
+        prev = raw.get("previews_try") if isinstance(raw.get("previews_try"), dict) else {}
+        raw["previews_try"] = {"at": timezone.now().isoformat(timespec="seconds"),
+                               "n": int(prev.get("n") or 0) + 1, "error": error[:300]}
+    elif "previews_try" in raw:
+        raw.pop("previews_try")
+    else:
+        order.raw_data = raw
+        return
+    JLCOrder.objects.filter(pk=order.pk).update(raw_data=raw)
+    order.raw_data = raw
+
+
+def fill_one(order, client) -> dict:
+    """Картинки одного замовлення: спершу посилання JLCPCB, які Minerva колись зберегла (поки ще діють), інакше
+    Gerber замовлення на перевірку JLCPCB (from_gerber). Помилка — далі вгору, причина — у previews_try."""
+    raw = order.raw_data if isinstance(order.raw_data, dict) else {}
+    top, bottom = str(raw.get("gerber_top") or ""), str(raw.get("gerber_bottom") or "")
+    try:
+        info = save("order", order.pk, top, bottom) if (top or bottom) else {}
+        if info.get("top") or info.get("bottom"):
+            attach_to_order(order, info)
+        else:
+            info = from_gerber(order, client)
+    except Exception as e:  # noqa: BLE001 — записати причину й віддати далі
+        _note(order, why(e))
+        raise
+    _note(order)
+    return info
+
+
+def _due(order, now) -> bool:
+    t = (order.raw_data or {}).get("previews_try") if isinstance(order.raw_data, dict) else None
+    if not isinstance(t, dict):
+        return True
+    if int(t.get("n") or 0) >= MAX_TRIES:
+        return False
+    at = parse_datetime(str(t.get("at") or ""))
+    return at is None or now - at >= timedelta(days=RETRY_DAYS)
+
+
+def auto(client, limit: int = AUTO_PER_RUN) -> dict:
+    """Після синхронізації (sync_jlc_orders): до `limit` замовлень без картинок — нові одразу, старі поступово.
+    Поки йде черга «🖼 Картинки плат» — нічого."""
+    if _cache().get(LOCK_KEY):
+        return {"ok": 0, "failed": 0, "busy": True}
+    now, ok, failed = timezone.now(), 0, 0
+    for order in missing().iterator():
+        if ok + failed >= max(0, int(limit)):
+            break
+        if not _due(order, now):
+            continue
+        if ok + failed and PAUSE:
+            time.sleep(PAUSE)
+        try:
+            fill_one(order, client)
+            ok += 1
+        except Exception:  # noqa: BLE001 — причина вже в previews_try
+            logger.info("JLC order %s: no board pictures", order.pk, exc_info=True)
+            failed += 1
+    return {"ok": ok, "failed": failed, "busy": False}
+
+
+def _cache():
+    from core.shared_cache import cache
+    return cache
+
+
+def _save_state(st: dict) -> None:
+    _cache().set(STATE_KEY, st, 7 * 24 * 3600)
+
+
+def state() -> dict:
+    """Стан черги «🖼 Картинки плат» для сторінки: running, total, done, ok, failed, current, errors, by, started,
+    finished, stalled (черга без руху понад STALE_SECONDS — сервер перезапускали)."""
+    st = dict(_cache().get(STATE_KEY) or {})
+    if st.get("running") and time.time() - float(st.get("beat") or 0) > STALE_SECONDS:
+        st["running"], st["stalled"] = False, True
+    return st
+
+
+def stop() -> bool:
+    """«⏹ Зупинити»: черга закінчить поточне замовлення й зупиниться."""
+    st = dict(_cache().get(STATE_KEY) or {})
+    if not st.get("running"):
+        return False
+    st["stop"] = True
+    _save_state(st)
+    return True
+
+
+def start(user, ids=None) -> bool:
+    """«🖼 Картинки плат»: у фоні по черзі вибрані замовлення (ids) або всі без картинок. False — черга вже йде або
+    немає ключів JLCPCB API. Нічого не замовляє: JLCPCB лише перевіряє Gerber і малює плату."""
+    from jlcpcb.services import wizard
+    client = wizard.client_or_none()
+    if client is None:
+        return False
+    pks = [int(x) for x in ids] if ids else list(missing().values_list("pk", flat=True))
+    if not pks:
+        return False
+    token = uuid.uuid4().hex
+    old = _cache().get(LOCK_KEY)
+    if old and state().get("running"):
+        return False
+    if old:                                   # черга зупинилась без прибирання (перезапуск) — знімаємо замок
+        _cache().delete(LOCK_KEY)
+    if not _cache().add(LOCK_KEY, token, STALE_SECONDS):
+        return False
+    who = (user.get_full_name() or user.get_username()) if getattr(user, "pk", None) else ""
+    _save_state({"running": True, "token": token, "total": len(pks), "done": 0, "ok": 0, "failed": 0,
+                 "current": "", "errors": [], "by": who, "stop": False, "beat": time.time(),
+                 "started": timezone.now().isoformat(timespec="seconds"), "finished": ""})
+    if BACKGROUND:
+        threading.Thread(target=_run, args=(client, pks, token), daemon=True,
+                         name="jlc-previews").start()
+    else:
+        _run(client, pks, token)
+    return True
+
+
+def _put(st: dict, token: str) -> bool:
+    """Хід черги → стан; «⏹ Зупинити», натиснуте тим часом, не губиться. False — стан уже іншої черги."""
+    cur = dict(_cache().get(STATE_KEY) or {})
+    if cur.get("token") != token:
+        return False
+    if cur.get("stop"):
+        st["stop"] = True
+    st["beat"] = time.time()
+    _save_state(st)
+    _cache().set(LOCK_KEY, token, STALE_SECONDS)
+    return True
+
+
+def _run(client, pks, token) -> None:
+    from django.db import close_old_connections
+    from jlcpcb.models import JLCOrder
+    st = dict(_cache().get(STATE_KEY) or {})
+    try:
+        for i, pk in enumerate(pks):
+            if not _put(st, token):
+                return                            # стан перезаписала інша черга
+            if st.get("stop"):
+                st["stopped"] = True
+                break
+            order = JLCOrder.objects.filter(pk=pk).first()
+            if order is not None:
+                st["current"] = order.jlc_order_number or order.jlc_order_id
+                if not _put(st, token):
+                    return
+                try:
+                    fill_one(order, client)
+                    st["ok"] += 1
+                except Exception as e:  # noqa: BLE001 — одне замовлення не зупиняє решту
+                    logger.info("JLC order %s: no board pictures", pk, exc_info=True)
+                    st["failed"] += 1
+                    st["errors"] = (st.get("errors") or [])[-(ERRORS_SHOWN - 1):] + [
+                        {"pk": pk, "number": order.jlc_order_number or order.jlc_order_id, "error": why(e)}]
+            st["done"] = i + 1
+            if PAUSE and i + 1 < len(pks):
+                time.sleep(PAUSE)
+    except Exception as e:  # noqa: BLE001 — показати людині, а не впасти мовчки
+        logger.exception("JLC board pictures queue")
+        st["error"] = why(e)
+    finally:
+        st.update(running=False, current="", finished=timezone.now().isoformat(timespec="seconds"))
+        _put(st, token)
+        if _cache().get(LOCK_KEY) == token:
+            _cache().delete(LOCK_KEY)
+        if BACKGROUND:
+            close_old_connections()

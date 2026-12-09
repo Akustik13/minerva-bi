@@ -423,6 +423,16 @@ class JLCOrderAdmin(GerberOrderMixin, admin.ModelAdmin):
             path('<int:pk>/previews/',
                  self.admin_site.admin_view(self.previews_view),
                  name='jlcpcb_jlcorder_previews'),
+            # 🖼 картинки плати для всіх замовлень без них — черга у фоні (services/previews.start)
+            path('previews/fill/',
+                 self.admin_site.admin_view(self.previews_fill_view),
+                 name='jlcpcb_jlcorder_previews_fill'),
+            path('previews/stop/',
+                 self.admin_site.admin_view(self.previews_stop_view),
+                 name='jlcpcb_jlcorder_previews_stop'),
+            path('previews/status/',
+                 self.admin_site.admin_view(self.previews_status_view),
+                 name='jlcpcb_jlcorder_previews_status'),
             # 🟩 «Нове PCB замовлення» — форма як на jlcpcb.com (admin_gerber.GerberOrderMixin)
             *self.gerber_urls(),
             path('gerber/<int:pk>/reorder/',
@@ -1014,21 +1024,79 @@ class JLCOrderAdmin(GerberOrderMixin, admin.ModelAdmin):
         if not self.has_change_permission(request, order):
             raise PermissionDenied
         from .services import previews, wizard
-        from .services.reorder import ReorderError
         client = wizard.client_or_none()
         if client is None:
             messages.error(request, 'Немає ключів JLCPCB API — впишіть їх у «⚙️ Налаштування JLCPCB».')
             return back
         try:
-            previews.from_gerber(order, client)
-        except ReorderError as e:
-            messages.error(request, f'🖼 {e}')
-        except Exception as e:  # noqa: BLE001 — мережа, диск
-            logger.warning('JLC order %s: previews failed', pk, exc_info=True)
-            messages.error(request, f'🖼 Не вдалося отримати картинки: {e}')
+            previews.fill_one(order, client)
+        except Exception as e:  # noqa: BLE001 — відмова JLCPCB, мережа, диск
+            logger.info('JLC order %s: previews failed', pk, exc_info=True)
+            messages.error(request, f'🖼 Не вдалося отримати картинки: {previews.why(e)}')
         else:
             messages.success(request, '🖼 Картинки плати збережено в Minerva.')
         return back
+
+    def _list_back(self, request):
+        """Назад до списку замовлень з тими самими фільтрами (qs — рядок запиту списку)."""
+        from django.http import QueryDict
+        url = reverse('admin:jlcpcb_jlcorder_changelist')
+        qs = QueryDict(request.POST.get('qs', '')).urlencode()
+        return redirect(f'{url}?{qs}' if qs else url)
+
+    def _previews_queue(self, request, ids=None):
+        """Запустити чергу «🖼 Картинки плат» (усі без картинок або вибрані) з повідомленням людині."""
+        from .services import previews, wizard
+        if wizard.client_or_none() is None:
+            messages.error(request, 'Немає ключів JLCPCB API — впишіть їх у «⚙️ Налаштування JLCPCB».')
+        elif previews.state().get('running'):
+            messages.info(request, '🖼 Картинки плат уже отримуються — хід видно над списком.')
+        elif ids is not None and not ids:
+            messages.info(request, '🖼 Серед вибраних немає замовлень плат (PCB / PCBA).')
+        elif ids is None and not previews.missing().exists():
+            messages.info(request, '🖼 Усі замовлення плат уже мають картинки.')
+        elif previews.start(request.user, ids):
+            messages.success(request, '🖼 Minerva по черзі бере картинки плат з JLCPCB — хід видно над списком. '
+                                      'Нічого не замовляється.')
+        else:
+            messages.error(request, '🖼 Не вдалося запустити — спробуйте ще раз за хвилину.')
+
+    def previews_fill_view(self, request):
+        """«🖼 Картинки плат» над списком (POST, право змінювати): усі замовлення плат без картинок — у фоні."""
+        back = self._list_back(request)
+        if request.method != 'POST':
+            return back
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        self._previews_queue(request)
+        return back
+
+    def previews_stop_view(self, request):
+        """«⏹ Зупинити» чергу картинок (POST, право змінювати): поточне замовлення закінчиться, решта — ні."""
+        back = self._list_back(request)
+        if request.method != 'POST':
+            return back
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        from .services import previews
+        if previews.stop():
+            messages.info(request, '⏹ Отримання картинок зупиниться після поточного замовлення.')
+        return back
+
+    def previews_status_view(self, request):
+        """Хід черги «🖼 Картинки плат» для смуги над списком (JSON, право переглядати замовлення)."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        from django.http import JsonResponse
+        from .services import previews
+        st = previews.state()
+        out = {k: st.get(k) for k in ('running', 'stalled', 'stopped', 'total', 'done', 'ok', 'failed', 'current',
+                                      'by', 'started', 'finished', 'error')}
+        out['errors'] = [{'number': e.get('number') or '', 'error': e.get('error') or '',
+                          'url': reverse('admin:jlcpcb_jlcorder_change', args=[e['pk']])}
+                         for e in (st.get('errors') or []) if isinstance(e, dict) and e.get('pk')]
+        out['missing'] = previews.missing().count()
+        return JsonResponse(out)
 
     def reorder_view(self, request, pk):
         """🔁 Повторне замовлення JLCPCB: GET — що можна замовити знову (V2), POST action=place — repeatOrder,
@@ -1067,6 +1135,16 @@ class JLCOrderAdmin(GerberOrderMixin, admin.ModelAdmin):
                 return redirect('admin:jlcpcb_jlcorder_change', res['order'].pk)
             except (reorder.ReorderError, wizard.WizardError) as e:
                 messages.error(request, f'❌ {e}')
+                posted = {'address': {k: request.POST.get(f'addr_{k}', '') for k in wizard.ADDRESS_FIELDS},
+                          'shipping_method': request.POST.get('shipping_method', ''),
+                          'vat': request.POST.get('vat', '')}
+            except Exception as e:  # noqa: BLE001 — незвична відповідь JLCPCB: причина на сторінці, а не 500
+                logger.exception('JLC reorder page %s: %s failed', pk, action)
+                messages.error(request, f'❌ Не вдалося: {e}'[:400] + {
+                    'changes': '',
+                    'cancel': ' — перевірте стан замовлення на jlcpcb.com (My Orders).',
+                }.get(action, ' — перш ніж натискати ще раз, перевірте My Orders на jlcpcb.com: замовлення могло '
+                              'створитися.'))
                 posted = {'address': {k: request.POST.get(f'addr_{k}', '') for k in wizard.ADDRESS_FIELDS},
                           'shipping_method': request.POST.get('shipping_method', ''),
                           'vat': request.POST.get('vat', '')}
@@ -1377,18 +1455,32 @@ class JLCOrderAdmin(GerberOrderMixin, admin.ModelAdmin):
 
     @admin.display(description='PCB')
     def gerber_thumb(self, obj):
+        """Картинка плати (копія в Minerva); старе посилання JLCPCB, що вже не діє, або без картинки — плашка
+        з шарами й розміром."""
         from .services import previews as _previews
         raw = obj.raw_data if isinstance(obj.raw_data, dict) else {}
-        top = _previews.for_order(obj)['top']
-        if top:
+        pv = _previews.for_order(obj)
+        src = pv['top'] or pv['bottom']
+        tile = self._pcb_tile(raw)
+        if src and not pv.get('remote'):
             return format_html(
-                '<img src="{}" width="52" height="52" '
+                '<img src="{}" width="52" height="52" loading="lazy" '
                 'style="object-fit:contain;border-radius:4px;'
-                'background:#0a1420;border:1px solid #243347;display:block" '
-                'alt="PCB" onerror="this.style.display=\'none\'">',
-                top,
+                'background:#0a1420;border:1px solid #243347;display:block" alt="PCB">',
+                src,
             )
-        # No render available — show PCB specs chip instead
+        if src:
+            return format_html(
+                '<span style="position:relative;display:block;width:52px;height:52px">{}'
+                '<img src="{}" width="52" height="52" loading="lazy" alt="PCB" onerror="this.remove()" '
+                'style="position:absolute;inset:0;object-fit:contain;border-radius:4px;background:#0a1420"></span>',
+                tile, src,
+            )
+        return tile
+
+    @staticmethod
+    def _pcb_tile(raw):
+        """Плашка без картинки: колір маски, шари, розмір."""
         pcb_item = {}
         for item in raw.get('orderItem', []):
             pcb_item = item.get('pcbItem') or {}
@@ -1443,6 +1535,14 @@ class JLCOrderAdmin(GerberOrderMixin, admin.ModelAdmin):
             for row in JLCOrder.objects.values('local_status').annotate(cnt=Count('id'))
         }
         extra['jlc_status_summary'] = summary
+        # 🖼 картинки плат: скільки замовлень без них, хід черги (смуга над списком опитує status)
+        from .services import previews as _previews
+        extra['jlc_can_change']          = self.has_change_permission(request)
+        extra['jlc_previews_missing']    = _previews.missing().count()
+        extra['jlc_previews_running']    = bool(_previews.state().get('running'))
+        extra['jlc_previews_fill_url']   = reverse('admin:jlcpcb_jlcorder_previews_fill')
+        extra['jlc_previews_stop_url']   = reverse('admin:jlcpcb_jlcorder_previews_stop')
+        extra['jlc_previews_status_url'] = reverse('admin:jlcpcb_jlcorder_previews_status')
         return super().changelist_view(request, extra_context=extra)
 
     # ── change_view: inject action buttons ────────────────────────────────────
@@ -1672,9 +1772,16 @@ class JLCOrderAdmin(GerberOrderMixin, admin.ModelAdmin):
         return super().change_view(request, object_id, form_url, extra_context=extra)
 
     # ── Bulk actions ──────────────────────────────────────────────────────────
-    actions = ['action_run_automatch', 'action_mark_track_only', 'action_mark_ignored']
+    actions = ['action_previews', 'action_run_automatch', 'action_mark_track_only', 'action_mark_ignored']
 
-    @admin.action(description="🔍 Авто-прив'язати до товарів на складі")
+    @admin.action(description='🖼 Отримати картинки плати (у фоні)', permissions=['change'])
+    def action_previews(self, request, queryset):
+        from .services import previews
+        ids = list(queryset.filter(order_type__in=previews.WITH_PICTURES)
+                   .order_by('-order_date', '-pk').values_list('pk', flat=True)[:1000])
+        self._previews_queue(request, ids)
+
+    @admin.action(description="🔍 Авто-прив'язати до товарів на складі", permissions=['change'])
     def action_run_automatch(self, request, queryset):
         from .services.api import find_product_for_jlc_name
         matched = 0
@@ -1688,12 +1795,12 @@ class JLCOrderAdmin(GerberOrderMixin, admin.ModelAdmin):
                 matched += 1
         self.message_user(request, f"✅ Прив'язано {matched} замовлень")
 
-    @admin.action(description='👁 Позначити як "Тільки трекінг"')
+    @admin.action(description='👁 Позначити як "Тільки трекінг"', permissions=['change'])
     def action_mark_track_only(self, request, queryset):
         n = queryset.update(mapping_status=JLCOrder.MappingStatus.TRACK_ONLY)
         self.message_user(request, f'👁 Оновлено {n} замовлень')
 
-    @admin.action(description='🚫 Позначити як "Ігнорувати"')
+    @admin.action(description='🚫 Позначити як "Ігнорувати"', permissions=['change'])
     def action_mark_ignored(self, request, queryset):
         n = queryset.update(mapping_status=JLCOrder.MappingStatus.IGNORED)
         self.message_user(request, f'🚫 Оновлено {n} замовлень')
