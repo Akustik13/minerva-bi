@@ -239,13 +239,17 @@ def from_gerber(order, client) -> dict:
     from jlcpcb.services import reorder
     from jlcpcb.services.api import JLCAPIError, fetch_order_raw
     raw = order.raw_data if isinstance(order.raw_data, dict) else {}
-    url, name = reorder._gerber_url(raw)
-    if not url:
+    # Завжди свіжі деталі: повне посилання V1 на Gerber підписане й діє лише кілька годин після запиту
+    try:
         raw = fetch_order_raw(client, order.jlc_order_number or order.jlc_order_id, raw)
-        url, name = reorder._gerber_url(raw)
-    if not url:
+    except JLCAPIError:
+        if not reorder.gerber_urls(raw):
+            raise
+        logger.info("JLC order %s: fresh details not read, trying the stored Gerber links", order.pk)
+    urls = reorder.gerber_urls(raw)
+    if not urls:
         raise reorder.ReorderError("JLCPCB не віддав файл Gerber цього замовлення.")
-    data = reorder.download(client, url)
+    data, name = reorder.download_gerber(client, urls)
     base = os.path.basename(urllib.parse.urlparse(name).path) or "gerber"
     if not base.lower().endswith((".zip", ".rar")):
         base += ".rar" if data[:2] == b"Ra" else ".zip"

@@ -363,6 +363,58 @@ class PreviewTests(RichBase):
         o.refresh_from_db()
         self.assertEqual(o.raw_data["previews"]["viewer"], "https://jlcpcb.com/viewer?id=1")
 
+    FRESH = "https://cdn.jlcpcb.com/new.zip?sig=1"
+
+    def fresh_v1(self):
+        self.jlc.get_pcb_order = lambda batch: {"batchNum": batch, "orderItem": [
+            {"pcbItem": {"produceCode": "Y3423", "orderFileUrl": self.FRESH, "fileName": "LNA_4L.zip"}}]}
+
+    def test_fresh_full_v1_link_is_tried_before_the_short_v2_path(self):
+        """Робоча установка: V2 gerberFileUrl «/file/…» → JLCPCB 401 «API not exists»; повне підписане посилання
+        V1 (діє кілька годин) — спершу, і завжди свіже, навіть коли в базі є старе."""
+        o = self.order(raw_data={"orderItem": [{"pcbItem": {"orderFileUrl": "https://cdn.jlcpcb.com/old.zip"}}]})
+        self.fresh_v1()
+        tried = []
+
+        def fake(client, url):
+            tried.append(url)
+            return gerber_zip()
+        with mock.patch.object(reorder, "download", side_effect=fake):
+            info = previews.from_gerber(o, self.jlc)
+        self.assertEqual(tried, [self.FRESH])
+        self.assertTrue(info["top"])
+        raw = dict(self.jlc.get_pcb_order("B"), v2=self.jlc.get_pcb_order_v2("B"))
+        self.assertEqual(reorder.gerber_urls(raw), [(self.FRESH, "LNA_4L.zip"), ("/file/gerber/LNA_4L", "LNA_4L")])
+        self.assertEqual(reorder.gerber_urls(raw, "OTHER"), [], "посилання іншої плати партії — ні")
+
+    def test_next_link_when_the_first_fails(self):
+        o = self.order()
+        self.fresh_v1()
+        tried = []
+
+        def fake(client, url):
+            tried.append(url)
+            if url.startswith("https"):
+                raise reorder.ReorderError("Не вдалося завантажити Gerber з JLCPCB: HTTP 403")
+            return gerber_zip()
+        with mock.patch.object(reorder, "download", side_effect=fake):
+            self.assertTrue(previews.from_gerber(o, self.jlc)["top"])
+        self.assertEqual(tried, [self.FRESH, "/file/gerber/LNA_4L"])
+
+    def test_short_path_refused_by_the_api_says_what_to_do(self):
+        o = self.order()
+
+        def refused(url, timeout=60):
+            raise JLCAPIError('HTTP 401 — {"code":401,"success":false,"message":"API not exists"}', code=401)
+        self.jlc.download_file = refused
+        with self.assertRaises(reorder.ReorderError) as cm:
+            previews.from_gerber(o, self.jlc)
+        self.assertIn("jlcpcb.com → My Orders", str(cm.exception))
+        self.assertIn("API not exists", str(cm.exception))
+        with mock.patch.object(reorder, "download", return_value=b"<html>login</html>"):
+            with self.assertRaisesMessage(reorder.ReorderError, "не архів Gerber"):
+                previews.from_gerber(o, self.jlc)
+
     def test_audit_waits_while_jlcpcb_reads_the_file(self):
         self.jlc.busy = 2
         self.assertEqual(wizard.audit(self.jlc, "fk")["stencilLayer"], 4)

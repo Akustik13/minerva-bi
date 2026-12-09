@@ -277,21 +277,64 @@ def _new_order(order, new_batch: str, qty: int, old_raw: dict, client):
 
 # ── ✏️ Замовити зі змінами ───────────────────────────────────────────────────
 
-def _gerber_url(raw: dict, code: str = "") -> tuple:
-    """(адреса Gerber, назва файлу): V2 gerberFileUrl потрібної позиції, інакше V1 orderFileUrl."""
+def gerber_urls(raw: dict, code: str = "") -> list:
+    """[(адреса Gerber, назва файлу)] потрібної позиції, у порядку спроб: спершу повні https-посилання (V1
+    orderFileUrl — підписане посилання, діє кілька годин після запиту деталей; потім V2 gerberFileUrl), коротка
+    адреса сайту («/file/…») — останньою: Open API JLCPCB таких часто не знає («API not exists»)."""
+    found = []
+    v2_name = ""
     for x in v2_orders(raw):
         if code and x.get("orderCode") != code:
             continue
+        v2_name = v2_name or str(x.get("gerberName") or x.get("orderCode") or "")
         if isinstance(x.get("gerberFileUrl"), str) and x["gerberFileUrl"].strip():
-            return x["gerberFileUrl"].strip(), str(x.get("gerberName") or x.get("orderCode") or "gerber")
+            found.append((x["gerberFileUrl"].strip(), str(x.get("gerberName") or x.get("orderCode") or "gerber")))
     for item in raw.get("orderItem") or []:
         pcb = item.get("pcbItem") if isinstance(item, dict) else None
         pcb = pcb if isinstance(pcb, dict) else {}
         if code and pcb.get("produceCode") and pcb.get("produceCode") != code:
             continue
         if isinstance(pcb.get("orderFileUrl"), str) and pcb["orderFileUrl"].strip():
-            return pcb["orderFileUrl"].strip(), str(pcb.get("fileName") or "gerber")
-    return "", ""
+            found.insert(0, (pcb["orderFileUrl"].strip(), str(pcb.get("fileName") or v2_name or "gerber")))
+    full = [x for x in found if not x[0].startswith("/") or x[0].startswith("//")]
+    short = [x for x in found if x not in full]
+    out, seen = [], set()
+    for url, name in full + short:
+        if url not in seen:
+            seen.add(url)
+            out.append((url, name))
+    return out
+
+
+def _gerber_url(raw: dict, code: str = "") -> tuple:
+    """(адреса Gerber, назва файлу) — перша з gerber_urls."""
+    urls = gerber_urls(raw, code)
+    return urls[0] if urls else ("", "")
+
+
+NOT_VIA_API = ("JLCPCB віддав лише коротке посилання на файл (/file/…), а через API такі файли не віддає. "
+               "Завантажте Gerber на jlcpcb.com → My Orders: з ним можна замовити й у «🟩 Нове замовлення плати».")
+
+
+def download_gerber(client, urls: list) -> tuple:
+    """(вміст архіву, назва файлу): перше посилання, що дало ZIP / RAR. Не вдалося жодне — ReorderError з
+    причиною першої невдачі (повне посилання важливіше за коротку адресу сайту)."""
+    errors = []
+    for url, name in urls:
+        try:
+            data = download(client, url)
+        except ReorderError as e:
+            errors.append((url, str(e)))
+            continue
+        if data[:2] in (b"PK", b"Ra"):
+            return data, name
+        errors.append((url, "JLCPCB віддав не архів Gerber (.zip / .rar)."))
+    if not errors:
+        raise ReorderError("JLCPCB не віддав файл Gerber цього замовлення.")
+    url, text = errors[0]
+    if url.startswith("/") and not url.startswith("//") and "not exist" in text.lower():
+        raise ReorderError(NOT_VIA_API + " (" + text + ")")
+    raise ReorderError(text)
 
 
 def download(client, url: str) -> bytes:
@@ -335,13 +378,11 @@ def draft_with_changes(order, user, code: str = "", client=None):
     """Чернетка майстра з Gerber і параметрами цього замовлення → людина змінює й замовляє як нове."""
     client = wizard.need_client(client)
     raw, problem = _fresh(order, client)
-    url, name = _gerber_url(raw, code)
-    if not url:
+    urls = gerber_urls(raw, code)
+    if not urls:
         raise ReorderError(problem or "JLCPCB не віддав файл Gerber цього замовлення — завантажте файл у "
                                       "«🧭 Нове замовлення по кроках» самі.")
-    data = download(client, url)
-    if data[:2] not in (b"PK", b"Ra"):
-        raise ReorderError("JLCPCB віддав не архів Gerber (.zip / .rar).")
+    data, name = download_gerber(client, urls)
     base = os.path.basename(urllib.parse.urlparse(name).path) or "gerber"
     if not base.lower().endswith((".zip", ".rar")):
         base += ".rar" if data[:2] == b"Ra" else ".zip"
