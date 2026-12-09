@@ -24,6 +24,7 @@ from . import category_badges, param_filters, thumbs
 from .admin_category import ProductCategoryAdminForm
 from .admin_currency import BaseCurrencyFilter
 from .admin_locations import LocationAdminForm
+from .po_suppliers import SupplierFilter, card_url as supplier_card_url, cell as supplier_cell
 from django.utils import timezone
 from django.utils.html import escape, format_html, format_html_join
 from django.utils.safestring import mark_safe
@@ -4758,11 +4759,13 @@ def _received_mark(ordered, received):
 @admin.register(PurchaseOrder)
 class PurchaseOrderAdmin(ProjectsBlockMixin, admin.ModelAdmin):
     projects_block_kind = "purchase"           # «📁 Проєкти» (projects/panels.py)
-    list_display  = ("code", "supplier", "status_badge", "ordered_col", "order_date",
+    list_display  = ("code", "supplier_col", "status_badge", "ordered_col", "order_date",
                      "expected_date", "received_date", "lines_count",
                      "total_price", "tracking_number", "docs_col", "external_col")
-    # статус — чипами над списком (inventory/po_views.py: «🔄 В роботі», «🛒 Замовлено»… і вибір людини)
-    list_filter   = ("supplier", PODocsFilter, "order_date", "external_source")
+    list_select_related = ("supplier",)
+    # статус — чипами над списком (inventory/po_views.py: «🔄 В роботі», «🛒 Замовлено»… і вибір людини);
+    # постачальник — лише ті, у кого є закупівлі в цьому виборі, з кількістю й пошуком (inventory/po_suppliers.py)
+    list_filter   = (SupplierFilter, PODocsFilter, "order_date", "external_source")
     search_fields = ("code", "tracking_number", "supplier__name", "notes", "external_id", "supplier_order_no",
                      "ordered_skus", "lines__product__sku", "lines__external_sku")
     change_list_template = "admin/inventory/purchaseorder/change_list.html"
@@ -4827,7 +4830,85 @@ class PurchaseOrderAdmin(ProjectsBlockMixin, admin.ModelAdmin):
                 path('<int:pk>/mail-docs/', self.admin_site.admin_view(self.mail_docs_view),
                      name='inventory_purchaseorder_mail_docs'),
                 path('<int:pk>/ordered-detect/', self.admin_site.admin_view(self.ordered_detect_view),
-                     name='inventory_purchaseorder_ordered_detect')] + super().get_urls()
+                     name='inventory_purchaseorder_ordered_detect'),
+                # 📷 перетягнути фото й файли на сторінку закупівлі (static/admin/js/po_drop.js)
+                path('<int:pk>/docs/upload/', self.admin_site.admin_view(self.docs_upload_view),
+                     name='inventory_purchaseorder_docs_upload'),
+                path('<int:pk>/docs/<int:doc>/delete/', self.admin_site.admin_view(self.docs_delete_view),
+                     name='inventory_purchaseorder_docs_delete'),
+                path('<int:pk>/docs/<int:doc>/thumb/', self.admin_site.admin_view(self.docs_thumb_view),
+                     name='inventory_purchaseorder_docs_thumb')] + super().get_urls()
+
+    # ── 📷 Перетягнути фото й файли (inventory/services/po_documents.py) ──
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        """Зона «📷 Перетягніть сюди фото й файли» — лише тим, хто може змінювати закупівлю."""
+        from inventory.services import po_documents
+        extra_context = dict(extra_context or {})
+        po = self.get_queryset(request).filter(pk=object_id).first() if str(object_id).isdigit() else None
+        if po is not None and self.has_change_permission(request, po):
+            extra_context["po_drop"] = po_documents.drop_config(po)
+        return super().change_view(request, object_id, form_url, extra_context)
+
+    def _doc_po(self, request, pk, change=True):
+        """(закупівля, None) або (None, JSON-відмова): лише POST для змін, право — як у картці."""
+        from django.http import JsonResponse
+        if change and request.method != "POST":
+            return None, JsonResponse({"ok": False, "error": _("Лише POST")}, status=405, headers={"Allow": "POST"})
+        po = self.get_queryset(request).filter(pk=pk).first()
+        if po is None:
+            return None, JsonResponse({"ok": False, "error": _("Закупівлю не знайдено")}, status=404)
+        allowed = self.has_change_permission(request, po) if change else self.has_view_or_change_permission(request, po)
+        if not allowed:
+            return None, JsonResponse({"ok": False, "error": _("Немає права змінювати закупівлю")}, status=403)
+        return po, None
+
+    def docs_upload_view(self, request, pk):
+        """POST {file, category: auto | категорія} → документ закупівлі (той самий вміст — наявний, created: false)."""
+        from django.http import JsonResponse
+        from inventory.services import po_documents
+        po, refused = self._doc_po(request, pk)
+        if refused:
+            return refused
+        f = request.FILES.get("file")
+        if f is None:
+            return JsonResponse({"ok": False, "error": _("Файл не отримано")}, status=400)
+        if f.size > po_documents.FILE_MAX_MB * 1024 * 1024:
+            return JsonResponse({"ok": False, "error": _("Файл більший за %(n)d МБ.") % {"n": po_documents.FILE_MAX_MB}},
+                                status=400)
+        try:
+            category = po_documents.upload_category(f.name, request.POST.get("category") or "auto")
+            doc, created = po_documents.add(po, f.name, f.read(), category, user=request.user,
+                                            source=PurchaseOrderDocument.UPLOAD)
+        except ValueError as e:
+            return JsonResponse({"ok": False, "error": str(e)}, status=400)
+        return JsonResponse({"ok": True, "created": created, "doc": po_documents.doc_info(doc)})
+
+    def docs_delete_view(self, request, pk, doc):
+        """POST — прибрати документ закупівлі (кнопка «✕» біля щойно доданого файлу); файл — сигнал post_delete."""
+        from django.http import JsonResponse
+        po, refused = self._doc_po(request, pk)
+        if refused:
+            return refused
+        deleted, _rows = po.documents.filter(pk=doc).delete()
+        if not deleted:
+            return JsonResponse({"ok": False, "error": _("Документ не знайдено")}, status=404)
+        return JsonResponse({"ok": True})
+
+    def docs_thumb_view(self, request, pk, doc):
+        """Мініатюра фото документа (96 px) для блоку «📎 Документи»."""
+        from django.http import Http404, HttpResponse
+        from inventory.services import po_documents
+        po, refused = self._doc_po(request, pk, change=False)
+        if refused:
+            raise Http404
+        d = po.documents.filter(pk=doc).first()
+        data = po_documents.thumb(d) if d else None
+        if data is None:
+            raise Http404
+        response = HttpResponse(data, content_type="image/jpeg")
+        response["Cache-Control"] = "private, max-age=86400"
+        return response
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("documents", "lines__product")
@@ -4855,36 +4936,65 @@ class PurchaseOrderAdmin(ProjectsBlockMixin, admin.ModelAdmin):
         cl = super().get_changelist_instance(request)
         from inventory import po_views
         cl.po_chips = po_views.chips(cl, request)
+        cl.po_sup_card = supplier_card_url(request.user)   # «Відкрити постачальника» в меню правого кліку
         from inventory.services.po_documents import ordered_codes
         codes = {c.upper() for po in cl.result_list for c in ordered_codes(po.ordered_skus)}
         self._ordered_products = {sku.upper(): pk for sku, pk in Product.objects.filter(
             sku__in=codes | {c.lower() for c in codes}).values_list("sku", "pk")} if codes else {}
         return cl
 
+    @admin.display(description=PurchaseOrder._meta.get_field("supplier").verbose_name, ordering="supplier__name")
+    def supplier_col(self, obj):
+        """Постачальник — правий клік: «Показати лише цього постачальника» (inventory/po_suppliers.py)."""
+        return supplier_cell(obj)
+
     def ordered_col(self, obj):
-        """Що замовляли: артикули з поля (з документів чи вписані) + товари позицій; товар каталогу — посилання."""
+        """Що замовляли: товари позицій і артикули з поля (з документів чи вписані) — кожен «× скільки замовили»
+        (сума позицій з цим товаром / артикулом); товар каталогу — посилання; позиція без товару — її артикул
+        постачальника чи опис. Перед артикулом — скільки отримано (`_received_mark`)."""
         from inventory.services.po_documents import ordered_codes
         links = getattr(self, "_ordered_products", {})
-        items, seen, got = [], set(), {}
+        items, seen, qty = [], set(), {}          # [(текст, pk товару | None, ключ)], ключ → (замовлено, отримано)
+
+        def put(key, line):
+            o, r = qty.get(key, (Decimal("0"), Decimal("0")))
+            qty[key] = (o + (line.qty_ordered or 0), r + (line.qty_received or 0))
+
         for line in obj.lines.all():
             if line.product_id:
-                o, r = got.get(line.product_id, (Decimal("0"), Decimal("0")))
-                got[line.product_id] = (o + (line.qty_ordered or 0), r + (line.qty_received or 0))
-            if line.product_id and line.product.sku.upper() not in seen:
-                seen.add(line.product.sku.upper())
-                items.append((line.product.sku, line.product_id))
-        for code in ordered_codes(obj.ordered_skus):
-            if code.upper() not in seen:
-                seen.add(code.upper())
-                items.append((code, links.get(code.upper())))
+                key = line.product.sku.upper()
+                put(key, line)
+                if key not in seen:
+                    seen.add(key)
+                    items.append((line.product.sku, line.product_id, key))
+        free = []
+        for line in obj.lines.all():
+            text = "" if line.product_id else (line.external_sku or line.description or "").strip()
+            if text:
+                put(text.upper(), line)
+                free.append((text if len(text) <= 40 else text[:39].rstrip() + "…", text.upper()))
+        for code, key in [(c, c.upper()) for c in ordered_codes(obj.ordered_skus)] + free:
+            if key not in seen:
+                seen.add(key)
+                items.append((code, links.get(key), key))
         if not items:
             return "—"
-        shown = format_html_join(", ", "{}{}", ((
-            _received_mark(*got[pk]) if pk in got else "",
-            format_html('<a href="{}" translate="no">{}</a>', reverse("admin:inventory_product_change", args=[pk]),
-                        code) if pk else format_html('<span translate="no">{}</span>', code),) for code, pk in items[:4]))
+
+        def amount(d):
+            return f"{Decimal(d).normalize():f}"
+
+        def one(code, pk, key):
+            name = format_html('<a href="{}" translate="no">{}</a>', reverse("admin:inventory_product_change", args=[pk]),
+                               code) if pk else format_html('<span translate="no">{}</span>', code)
+            if key not in qty or not qty[key][0]:
+                return name
+            return format_html('{}{}<span class="po-qty" title="{}"> × {}</span>', _received_mark(*qty[key]), name,
+                               _("Замовлено, шт."), amount(qty[key][0]))
+
+        shown = format_html_join(", ", "{}", ((one(*it),) for it in items[:4]))
         more = format_html(' <span style="opacity:.65" title="{}">+{}</span>', ", ".join(
-            ("✓ " if p in got and got[p][1] >= got[p][0] > 0 else "") + c for c, p in items[4:]),
+            ("✓ " if key in qty and qty[key][1] >= qty[key][0] > 0 else "") + code
+            + (f" × {amount(qty[key][0])}" if key in qty and qty[key][0] else "") for code, _pk, key in items[4:]),
                            len(items) - 4) if len(items) > 4 else ""
         return format_html("{}{}", shown, more)
     ordered_col.short_description = _("Що замовляли")
@@ -4949,7 +5059,7 @@ class PurchaseOrderAdmin(ProjectsBlockMixin, admin.ModelAdmin):
         if not s["groups"]:
             return format_html('<div>{}</div><div style="margin-top:6px">{} <span style="opacity:.75">{}</span></div>',
                                _("Документів ще немає."), mail,
-                               _("або файл — у таблиці «📎 Документи» нижче (категорія, файл, «Зберегти»)."))
+                               _("або перетягніть фото й файли в «📎 Документи» нижче — додаються одразу."))
         if s["unpaid"]:
             state = format_html('<div style="color:var(--warn,#d97706)">{}</div>',
                                 _("⚠️ Рахунок є — документа про оплату ще немає"))
@@ -4957,13 +5067,26 @@ class PurchaseOrderAdmin(ProjectsBlockMixin, admin.ModelAdmin):
             state = format_html('<div style="color:var(--ok,#16a34a)">{}</div>', _("✓ Оплату додано"))
         else:
             state = ""
-        groups = format_html_join("", '<div style="margin-top:6px"><b>{}</b>{}</div>', (
-            (label, format_html_join("", '<div style="margin-left:12px">• <a href="{}" target="_blank" '
-                                         'translate="no">{}</a>{}{}{} <span style="opacity:.65">{}</span></div>', (
+        def pictures(docs):
+            pics = [d for d in docs if po_documents.is_image(d)]
+            if not pics:
+                return ""
+            return format_html('<div class="po-pics">{}</div>', format_html_join("", (
+                '<a href="{}" target="_blank" title="{}"><img src="{}" alt="{}" loading="lazy" width="72" '
+                'height="72" translate="no"></a>'), (
                 (d.file.url if d.file else "#", d.title or d.file_name,
-                 f" · {d.doc_date:%d.%m.%Y}" if d.doc_date else "",
-                 f" · {d.amount} {d.currency}".rstrip() if d.amount is not None else "",
-                 f" — {d.note}" if d.note else "", d.get_source_display()) for d in docs)))
+                 reverse("admin:inventory_purchaseorder_docs_thumb", args=[obj.pk, d.pk]), d.title or d.file_name)
+                for d in pics)))
+
+        groups = format_html_join("", '<div style="margin-top:6px"><b>{}</b>{}{}</div>', (
+            (label, pictures(docs), format_html_join(
+                "", '<div style="margin-left:12px">• <a href="{}" target="_blank" '
+                    'translate="no">{}</a>{}{}{} <span style="opacity:.65">{}</span></div>', (
+                    (d.file.url if d.file else "#", d.title or d.file_name,
+                     f" · {d.doc_date:%d.%m.%Y}" if d.doc_date else "",
+                     f" · {d.amount} {d.currency}".rstrip() if d.amount is not None else "",
+                     f" — {d.note}" if d.note else "", d.get_source_display())
+                    for d in docs if not po_documents.is_image(d))))
             for _cat, label, docs in s["groups"]))
         return format_html('{}{}<div style="margin-top:8px">{}</div>', state, groups, mail)
     documents_view.short_description = _("📎 Документи")

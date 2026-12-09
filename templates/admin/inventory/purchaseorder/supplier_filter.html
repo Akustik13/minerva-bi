@@ -1,0 +1,24 @@
+{% load i18n %}
+{# 🏭 Фільтр «Постачальник» закупівель (inventory/po_suppliers.py): лише постачальники із закупівлями в цьому виборі, #}
+{# з кількістю; пошук назви й «За кількістю / А–Я» — static/admin/js/po_suppliers.js, правий клік на назві — MVMenu #}
+<details data-filter-title="{{ title }}" open class="po-sup-filter">
+  <summary title="Лише постачальники, у яких є закупівлі в цьому виборі (вигляд, рік, пошук). Правий клік на назві — меню.">🏭 {{ title }}</summary>
+  {% if spec.search %}
+  <div class="po-sup-tools">
+    <input type="search" class="po-sup-q" placeholder="🔎 Знайти постачальника…" aria-label="Знайти постачальника"
+           autocomplete="off" spellcheck="false">
+    <div class="po-sup-sort" role="group" aria-label="Порядок постачальників">
+      <button type="button" data-po-sup-sort="count" aria-pressed="true" title="Більше закупівель — вище">За кількістю</button>
+      <button type="button" data-po-sup-sort="name" aria-pressed="false" title="За назвою">А–Я</button>
+    </div>
+  </div>
+  {% endif %}
+  <ul class="po-sup-list" data-po-sup-list>
+  {% for choice in choices %}
+    <li{% if choice.selected %} class="selected"{% endif %}{% if choice.pk %} data-po-sup="{{ choice.pk }}" data-po-sup-n="{{ choice.count }}"{% endif %}>
+      <a href="{{ choice.query_string|iriencode }}"{% if choice.selected %} aria-current="true"{% endif %}><span class="po-sup-name"{% if choice.data %} translate="no"{% endif %}>{{ choice.display }}</span> <span class="po-sup-n">{{ choice.count }}</span></a>
+    </li>
+  {% endfor %}
+  </ul>
+  <p class="po-sup-none" hidden>Нікого не знайдено</p>
+</details>

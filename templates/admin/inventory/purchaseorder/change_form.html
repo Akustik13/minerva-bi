@@ -1,0 +1,73 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+{# 📷 Закупівля: перетягнути фото й файли в «📎 Документи» — static/admin/js/po_drop.js #}
+{# (сервер — PurchaseOrderAdmin.docs_upload_view, inventory/services/po_documents.py); фото — мініатюрами (.po-pics) #}
+
+{% block extrahead %}{{ block.super }}
+{% if po_drop %}{{ po_drop|json_script:"po-drop-cfg" }}
+<script src="{% static 'admin/js/po_drop.js' %}?v=1" defer></script>{% endif %}
+{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .po-pics { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px 12px; }
+  .po-pics a { display: block; line-height: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border, #30363d); }
+  .po-pics img { width: 72px; height: 72px; object-fit: cover; background: #fff; }
+  .po-pics a:hover, .po-pics a:focus-visible { border-color: var(--accent, #58a6ff); }
+
+  .po-drop {
+    margin: 8px 10px 10px; padding: 12px 14px; border-radius: 12px; cursor: pointer;
+    border: 2px dashed color-mix(in srgb, var(--accent, #58a6ff) 55%, transparent);
+    background: color-mix(in srgb, var(--accent, #58a6ff) 6%, transparent); color: var(--text, inherit);
+    transition: background-color .15s, border-color .15s;
+  }
+  .po-drop:hover, .po-drop:focus-visible, .po-drop.over {
+    border-color: var(--accent, #58a6ff); background: color-mix(in srgb, var(--accent, #58a6ff) 14%, transparent);
+  }
+  .po-drop:focus-visible { outline: 2px solid var(--focus-ring, var(--accent, #58a6ff)); outline-offset: 2px; }
+  .po-drop-main { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .po-drop-ico { font-size: 28px; line-height: 1; }
+  .po-drop-text { flex: 1 1 260px; min-width: 0; line-height: 1.45; }
+  .po-drop-text b { font-size: 14px; }
+  .po-drop-sub { color: var(--text-muted, #8b949e); font-size: 12px; }
+  .po-drop .po-drop-btn {
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; cursor: pointer; line-height: 1.4;
+    border: 1px solid var(--border, #30363d); background: var(--bg-card, var(--body-bg, #fff)); color: var(--text, inherit);
+  }
+  .po-drop .po-drop-btn:hover, .po-drop .po-drop-btn:focus-visible { border-color: var(--accent, #58a6ff); }
+  .po-drop .po-drop-cam { display: none; }
+  @media (pointer: coarse) { .po-drop .po-drop-cam { display: inline-block; } }
+  .po-drop-cat { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted, #8b949e); }
+  .po-drop-cat select { max-width: 260px; font-size: 12px; }
+  .po-drop-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .po-drop-list:empty { display: none; }
+  .po-drop-list li { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 0; margin: 0; }
+  .po-drop-list .po-drop-pv {
+    width: 36px; height: 36px; flex: none; border-radius: 6px; object-fit: cover; background: #fff;
+    border: 1px solid var(--border, #30363d); display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px; line-height: 1;
+  }
+  .po-drop-list .po-drop-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .po-drop-list .po-drop-st { flex: none; color: var(--text-muted, #8b949e); }
+  .po-drop-list .ok .po-drop-st { color: var(--ok, #2e7d32); }
+  .po-drop-list .err .po-drop-st { color: var(--err, #c62828); }
+  .po-drop-list .po-drop-x {
+    flex: none; border: 0; background: transparent; color: var(--text-muted, #8b949e); cursor: pointer; font-size: 13px;
+    padding: 2px 6px; border-radius: 6px;
+  }
+  .po-drop-list .po-drop-x:hover, .po-drop-list .po-drop-x:focus-visible { color: var(--err, #c62828); }
+  .po-drop-done { margin-top: 8px; font-size: 12px; color: var(--text-muted, #8b949e); }
+  .po-drop-done[hidden] { display: none; }
+  /* файли над сторінкою — підказка, куди вони підуть */
+  .po-drop-veil {
+    position: fixed; inset: 0; z-index: 9000; display: none; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--accent, #58a6ff) 14%, rgba(0, 0, 0, .35)); pointer-events: none;
+  }
+  .po-drop-veil > div {
+    padding: 22px 30px; border-radius: 16px; font-size: 17px; font-weight: 600; text-align: center;
+    border: 2px dashed var(--accent, #58a6ff); background: var(--bg-card, var(--body-bg, #fff)); color: var(--text, inherit);
+  }
+  body.po-dragging .po-drop-veil { display: flex; }
+  @media (prefers-reduced-motion: reduce) { .po-drop { transition: none; } }
+</style>
+{% endblock %}

@@ -4942,6 +4942,7 @@
 {"uk": "Автоматичний трекінг вимкнено. Використайте --force для ручного запуску.", "en": "Automatic tracking is disabled. Use --force for a manual run.", "de": "Die automatische Sendungsverfolgung ist deaktiviert. Verwenden Sie --force für einen manuellen Start."}
 {"uk": "Автоматичний імпорт вимкнено — увімкніть у «🔌 Підключення Mouser».", "en": "Automatic import is off — turn it on in «🔌 Mouser connection».", "de": "Der automatische Import ist aus — aktivieren Sie ihn in «🔌 Mouser-Verbindung»."}
 {"uk": "Автоматично", "en": "Automatic", "de": "Automatisch"}
+{"uk": "Автоматично (фото → 📷 Фото)", "en": "Automatic (photos → 📷 Photos)", "de": "Automatisch (Fotos → 📷 Fotos)"}
 {"uk": "Автоматично (як Minerva AI: Haiku 4.5, для аналітики — Sonnet 4.6)", "en": "Automatic (like Minerva AI: Haiku 4.5, Sonnet 4.6 for analytics)", "de": "Automatisch (wie Minerva AI: Haiku 4.5, für Analysen — Sonnet 4.6)"}
 {"uk": "Автоматично вставляти підпис", "en": "Insert signature automatically", "de": "Signatur automatisch einfügen"}
 {"uk": "Автоматично зараховано {0} позицій на склад.", "en": "{0} items were automatically received into stock.", "de": "{0} Positionen wurden automatisch ins Lager eingebucht."}
@@ -5375,6 +5376,7 @@
 {"uk": "Аутентифікація та авторизація", "en": "Authentication and authorization", "de": "Authentifizierung und Autorisierung"}
 {"uk": "Афганістан", "en": "Afghanistan", "de": "Afghanistan"}
 {"uk": "Африка", "en": "Africa", "de": "Afrika"}
+{"uk": "А–Я", "en": "A–Z", "de": "A–Z"}
 {"uk": "БД + медіа файли", "en": "DB + media files", "de": "DB + Mediendateien"}
 {"uk": "БД недоступна (таймаут 5с). Для бекапу налаштувань потрібна запущена PostgreSQL.", "en": "The DB is unavailable (5s timeout). A running PostgreSQL is required for the settings backup.", "de": "Die DB ist nicht erreichbar (Timeout 5 s). Für die Sicherung der Einstellungen muss PostgreSQL laufen."}
 {"uk": "БЕЛЬГІЯ", "en": "BELGIUM", "de": "BELGIEN"}
@@ -5553,6 +5555,7 @@
 {"uk": "Без позначки — лист як від вас", "en": "No mark — the email as if from you", "de": "Ohne Hinweis — E-Mail wie von Ihnen"}
 {"uk": "Без полів", "en": "No rails", "de": "Ohne Nutzenrand"}
 {"uk": "Без порівняння", "en": "No comparison", "de": "Ohne Vergleich"}
+{"uk": "Без постачальника", "en": "No supplier", "de": "Ohne Lieferant"}
 {"uk": "Без пошуку — лише те, що лежить на цьому складі; пошук за артикулом — на всіх складах, спершу цей.", "en": "Without a search — only what lies in this warehouse; searching by SKU covers all warehouses, this one first.", "de": "Ohne Suche — nur, was in diesem Lager liegt; die Suche nach Artikelnummer umfasst alle Lager, dieses zuerst."}
 {"uk": "Без права змінювати — пропущено оцінок: {0}.", "en": "No permission to change — estimates skipped: {0}.", "de": "Keine Änderungsberechtigung — übersprungene Kalkulationen: {0}."}
 {"uk": "Без пресету за замовчуванням", "en": "No default preset", "de": "Keine Standardvorlage"}
@@ -5609,6 +5612,7 @@
 {"uk": "Бланк Quotation: рядок-маркер таблиці — кожна кількість ступенів окремою позицією; далі {0} {1} {2} {3} {4} {5}", "en": "Quotation letterhead: table marker row — each price-break quantity as a separate line; then {0} {1} {2} {3} {4} {5}", "de": "Quotation-Briefbogen: Markierungszeile der Tabelle — jede Staffelmenge als eigene Position; danach {0} {1} {2} {3} {4} {5}"}
 {"uk": "Близький Схід", "en": "Middle East", "de": "Naher Osten"}
 {"uk": "Блок «Bankverbindung» у рахунку. Порожньо — з «Бухгалтерія → Налаштування компанії» (банк, IBAN, BIC).", "en": "The “Bankverbindung” block in the invoice. Empty — from “Accounting → Company settings” (bank, IBAN, BIC).", "de": "Block „Bankverbindung“ in der Rechnung. Leer — aus „Buchhaltung → Firmeneinstellungen“ (Bank, IBAN, BIC)."}
+{"uk": "Блок «📎 Документи» вгорі вже оновлено, у таблиці нижче вони з’являться після «Зберегти» або", "en": "The «📎 Documents» block above is already updated; the table below shows them after «Save» or", "de": "Der Block «📎 Dokumente» oben ist schon aktualisiert; in der Tabelle unten erscheinen sie nach «Sichern» oder"}
 {"uk": "Блок «📦 Фактична упаковка (статистика)» картки замовлення (заповнює «🤖 Застосувати рекомендацію» або людина). Це запис у замовленні, а не розміри відправлення — тому може не збігатися з відправленнями вище.", "en": "The «📦 Actual packaging (statistics)» block of the order card (filled by «🤖 Apply recommendation» or by a person). It is a record in the order, not the shipment dimensions — so it may differ from the shipments above.", "de": "Block «📦 Tatsächliche Verpackung (Statistik)» der Auftragskarte (füllt «🤖 Empfehlung übernehmen» oder ein Mensch). Das ist ein Eintrag im Auftrag, nicht die Maße der Sendung — daher kann er von den Sendungen oben abweichen."}
 {"uk": "Блок кнопок замовлення", "en": "Order button block", "de": "Schaltflächenblock des Auftrags"}
 {"uk": "Блок під умовами Angebot, жирним, кожне з нового рядка — напр. «Beneficiary: …», «Bank Name: …», «IBAN: …», «BIC / SWIFT: …». Порожньо — блоку немає.", "en": "Block below the Angebot terms, in bold, each on a new line — e.g. “Beneficiary: …”, “Bank Name: …”, “IBAN: …”, “BIC / SWIFT: …”. Empty — no block.", "de": "Block unter den Angebot-Konditionen, fett, jeweils in einer neuen Zeile — z. B. „Beneficiary: …“, „Bank Name: …“, „IBAN: …“, „BIC / SWIFT: …“. Leer — kein Block."}
@@ -5739,6 +5743,7 @@
 {"uk": "Білорусь", "en": "Belarus", "de": "Belarus"}
 {"uk": "Більша зміна (вгору чи вниз) чекає підтвердження людини навіть в режимі «Оновлювати самостійно». Рахується для кожної кількості: новий ступінь — від ціни DigiKey, що зараз діє на цю кількість, прибраний — до нової ціни для неї.", "en": "A larger change (up or down) waits for a person’s confirmation even in the “Update automatically” mode. It is calculated for each quantity: a new price break — from the DigiKey price currently in effect for that quantity, a removed one — to the new price for it.", "de": "Eine größere Änderung (nach oben oder unten) wartet auch im Modus „Selbstständig aktualisieren“ auf die Bestätigung durch eine Person. Sie wird für jede Menge berechnet: bei einer neuen Staffel ausgehend vom aktuell gültigen DigiKey-Preis für diese Menge, bei einer entfernten Staffel bis zum neuen Preis für sie."}
 {"uk": "Більше", "en": "More", "de": "Mehr"}
+{"uk": "Більше закупівель — вище", "en": "More purchase orders first", "de": "Mehr Bestellungen zuerst"}
 {"uk": "Більше замовлень до відправки немає.", "en": "No more orders waiting to ship.", "de": "Keine weiteren Aufträge zum Versand."}
 {"uk": "Більше не заносити в календар", "en": "Do not add to the calendar anymore", "de": "Nicht mehr in den Kalender eintragen"}
 {"uk": "Більше не заносити від нього", "en": "Do not add anything from this sender anymore", "de": "Von diesem Absender nichts mehr eintragen"}
@@ -7014,6 +7019,7 @@
 {"uk": "Відкрити останній лист", "en": "Open the latest e-mail", "de": "Letzte E-Mail öffnen"}
 {"uk": "Відкрити портфель", "en": "Open portfolio", "de": "Portfolio öffnen"}
 {"uk": "Відкрити посилку", "en": "Open parcel", "de": "Paket öffnen"}
+{"uk": "Відкрити постачальника", "en": "Open supplier", "de": "Lieferant öffnen"}
 {"uk": "Відкрити пошту", "en": "Open mail", "de": "Postfach öffnen"}
 {"uk": "Відкрити проєкт", "en": "Open project", "de": "Projekt öffnen"}
 {"uk": "Відкрити підтвердження оплат", "en": "Open payment confirmations", "de": "Zahlungsbestätigungen öffnen"}
@@ -7347,6 +7353,7 @@
 {"uk": "Відпустка цього місяця, днів", "en": "Vacation this month, days", "de": "Urlaub in diesem Monat, Tage"}
 {"uk": "Відпустка, лікарняний", "en": "Vacation, sick leave", "de": "Urlaub, Krankheit"}
 {"uk": "Відпустка: залишок, днів", "en": "Vacation: remaining, days", "de": "Urlaub: Rest, Tage"}
+{"uk": "Відпустіть — файли додадуться до закупівлі", "en": "Drop — the files will be added to purchase order", "de": "Loslassen — die Dateien werden zur Bestellung hinzugefügt"}
 {"uk": "Відрізняється", "en": "Different", "de": "Abweichend"}
 {"uk": "Відрізняється від коробок нижче", "en": "Differs from the boxes below", "de": "Weicht von den Kartons unten ab"}
 {"uk": "Відскануйте QR камерою телефона (або «⬇ Завантажити APK» на", "en": "Scan the QR with the phone camera (or «⬇ Завантажити APK» on the", "de": "Scannen Sie den QR mit der Handykamera (oder «⬇ Завантажити APK» auf der"}
@@ -8151,6 +8158,7 @@
 {"uk": "Додано нових", "en": "New added", "de": "Neu hinzugefügt"}
 {"uk": "Додано сторін: {0}", "en": "Parties added: {0}", "de": "Beteiligte hinzugefügt: {0}"}
 {"uk": "Додано у вашу базу знань {0} — бачите лише ви.", "en": "Added to your knowledge base {0} — only you can see it.", "de": "Zu Ihrer Wissensdatenbank hinzugefügt: {0} — nur Sie sehen es."}
+{"uk": "Додано файлів", "en": "Files added", "de": "Dateien hinzugefügt"}
 {"uk": "Додано фото: {0}", "en": "Photos added: {0}", "de": "Fotos hinzugefügt: {0}"}
 {"uk": "Додано! У кошику", "en": "Added! In the cart", "de": "Hinzugefügt! Im Bestellkorb"}
 {"uk": "Додано: {0}", "en": "Added: {0}", "de": "Hinzugefügt: {0}"}
@@ -8222,6 +8230,7 @@
 {"uk": "Додати фото", "en": "Add photos", "de": "Fotos hinzufügen"}
 {"uk": "Додати фото / візитку", "en": "Add photo / business card", "de": "Foto / Visitenkarte hinzufügen"}
 {"uk": "Додати фото й контакт", "en": "Add photo and contact", "de": "Foto und Kontakt hinzufügen"}
+{"uk": "Додати фото й файли до закупівлі", "en": "Add photos and files to the purchase order", "de": "Fotos und Dateien zur Bestellung hinzufügen"}
 {"uk": "Додати чат", "en": "Add chat", "de": "Chat hinzufügen"}
 {"uk": "Додати шаблон", "en": "Add template", "de": "Vorlage hinzufügen"}
 {"uk": "Додати ще", "en": "Add more", "de": "Weitere hinzufügen"}
@@ -8293,6 +8302,7 @@
 {"uk": "Документ замовлення {0}:{1}", "en": "Order document {0}:{1}", "de": "Auftragsdokument {0}:{1}"}
 {"uk": "Документ змінився — перечитайте його.", "en": "The document has changed — reload it.", "de": "Das Dokument hat sich geändert – lesen Sie es neu ein."}
 {"uk": "Документ на тестових даних: ступені 35 / 100, Deutsch + English", "en": "Document with test data: price breaks 35 / 100, Deutsch + English", "de": "Dokument mit Testdaten: Staffeln 35 / 100, Deutsch + English"}
+{"uk": "Документ не знайдено", "en": "Document not found", "de": "Dokument nicht gefunden"}
 {"uk": "Документ не знайдено.", "en": "Document not found.", "de": "Dokument nicht gefunden."}
 {"uk": "Документ не підлягає індексації.", "en": "The document cannot be indexed.", "de": "Das Dokument kann nicht indexiert werden."}
 {"uk": "Документ ще не в базі знань (індексацію вимкнено?)", "en": "The document is not in the knowledge base yet (indexing disabled?)", "de": "Das Dokument ist noch nicht in der Wissensdatenbank (Indexierung deaktiviert?)"}
@@ -9105,6 +9115,7 @@
 {"uk": "Закупівлю вносити самому", "en": "Create the purchase order by itself", "de": "Bestellung selbst anlegen"}
 {"uk": "Закупівлю вносити самому — нову закупівлю (PO) з листа постачальника, якщо такої ще немає", "en": "Create the purchase order by itself — a new purchase order (PO) from the supplier’s e-mail if there is none yet", "de": "Bestellung selbst anlegen — eine neue Bestellung (PO) aus der E-Mail des Lieferanten, falls es sie noch nicht gibt"}
 {"uk": "Закупівлю замовлено", "en": "Purchase ordered", "de": "Einkauf bestellt"}
+{"uk": "Закупівлю не знайдено", "en": "Purchase order not found", "de": "Bestellung nicht gefunden"}
 {"uk": "Закупівлю отримано", "en": "Purchase received", "de": "Einkauf eingegangen"}
 {"uk": "Закупівлю позначено «прибуло» — звірте кількість і оприбуткуйте на сторінці закупівлі.", "en": "The purchase order is marked «arrived» — check the quantity and receive it on the purchase order page.", "de": "Die Bestellung ist als «angekommen» markiert — Menge prüfen und auf der Bestellseite einbuchen."}
 {"uk": "Закупівлю скасовано — доставку не прийнято.", "en": "The purchase order is cancelled — the delivery was not accepted.", "de": "Die Bestellung ist storniert — die Lieferung wurde nicht angenommen."}
@@ -9366,6 +9377,7 @@
 {"uk": "Замовлення: останні, невідправлені, прострочені", "en": "Orders: latest, unshipped, overdue", "de": "Aufträge: letzte, unversendete, überfällige"}
 {"uk": "Замовлено", "en": "Ordered", "de": "Bestellt"}
 {"uk": "Замовлено в постачальника, ще нічого не отримано", "en": "Ordered from the supplier, nothing received yet", "de": "Beim Lieferanten bestellt, noch nichts eingegangen"}
+{"uk": "Замовлено, шт.", "en": "Ordered, pcs", "de": "Bestellt, Stk."}
 {"uk": "Замовлень", "en": "Orders", "de": "Aufträge"}
 {"uk": "Замовлень Mouser за цей період немає.", "en": "No Mouser orders in this period.", "de": "Keine Mouser-Bestellungen in diesem Zeitraum."}
 {"uk": "Замовлень Mouser: {0} · нових закупівель {1} · оновлено {2}", "en": "Mouser orders: {0} · new purchase orders {1} · updated {2}", "de": "Mouser-Bestellungen: {0} · neue Bestellungen {1} · aktualisiert {2}"}
@@ -10538,6 +10550,8 @@
 {"uk": "Знайти пов'язане", "en": "Find related", "de": "Zugehöriges finden"}
 {"uk": "Знайти поле", "en": "Find field", "de": "Feld suchen"}
 {"uk": "Знайти помилки розпізнавання", "en": "Find recognition errors", "de": "Erkennungsfehler finden"}
+{"uk": "Знайти постачальника", "en": "Find supplier", "de": "Lieferant suchen"}
+{"uk": "Знайти постачальника…", "en": "Find supplier…", "de": "Lieferant suchen…"}
 {"uk": "Знайти постачальників у пошті", "en": "Find suppliers in mail", "de": "Lieferanten in der Post finden"}
 {"uk": "Знайти про них в інтернеті", "en": "Find them on the internet", "de": "Im Internet über sie suchen"}
 {"uk": "Знайти про них в інтернеті (AI)…", "en": "Find them on the internet (AI)…", "de": "Im Internet über sie suchen (KI)…"}
@@ -10785,6 +10799,7 @@
 {"uk": "Календарів: {0}", "en": "Calendars: {0}", "de": "Kalender: {0}"}
 {"uk": "Калькулятор інвойсу", "en": "Invoice calculator", "de": "Rechnungsrechner"}
 {"uk": "Камбоджа", "en": "Cambodia", "de": "Kambodscha"}
+{"uk": "Камера", "en": "Camera", "de": "Kamera"}
 {"uk": "Камера з рамкою на візитці", "en": "Camera with the frame on a business card", "de": "Kamera mit dem Rahmen auf einer Visitenkarte"}
 {"uk": "Камера знімає на той бік, який вибрано", "en": "The camera captures the side that is selected", "de": "Die Kamera nimmt die gewählte Seite auf"}
 {"uk": "Камера не читає QR", "en": "The camera does not read the QR", "de": "Die Kamera liest den QR nicht"}
@@ -12198,6 +12213,7 @@
 {"uk": "Лише позначити «прибуло» — оприбуткує склад у Minerva", "en": "Only mark “arrived” — receives the stock in Minerva", "de": "Nur „eingetroffen“ markieren — bucht den Bestand in Minerva ein"}
 {"uk": "Лише покупці з країн активних зон, бо на сайті в списку країн тільки вони. Замовлення з інших країн Minerva відхилить і через API.", "en": "Only buyers from the countries of active zones, because only those are in the website’s country list. Minerva will also reject orders from other countries via the API.", "de": "Nur Käufer aus Ländern aktiver Zonen, da nur diese in der Länderliste der Website stehen. Aufträge aus anderen Ländern lehnt Minerva auch über die API ab."}
 {"uk": "Лише помилки й відмови", "en": "Errors and rejections only", "de": "Nur Fehler und Ablehnungen"}
+{"uk": "Лише постачальники, у яких є закупівлі в цьому виборі (вигляд, рік, пошук). Правий клік на назві — меню.", "en": "Only suppliers with purchase orders in this selection (view, year, search). Right-click a name for the menu.", "de": "Nur Lieferanten mit Bestellungen in dieser Auswahl (Ansicht, Jahr, Suche). Rechtsklick auf einen Namen — Menü."}
 {"uk": "Лише при помилках — попередження друк не зупиняють", "en": "Only on errors — warnings do not stop printing", "de": "Nur bei Fehlern — Warnungen stoppen den Druck nicht"}
 {"uk": "Лише продажі — без запитів пропозицій, скасованих і тестових; суми — у валюті Minerva.", "en": "Sales only — excluding quote requests, cancelled and test orders; amounts in the Minerva currency.", "de": "Nur Verkäufe — ohne Angebotsanfragen, stornierte und Testaufträge; Beträge in der Minerva-Währung."}
 {"uk": "Лише продажі: тип «Sale», не скасовані, «Впливає на склад» (без запитів пропозицій, зразків і тестового магазину). Сер. ціна — виручка рядків з ціною ÷ їхні штуки.", "en": "Sales only: type “Sale”, not cancelled, “Affects stock” (excluding quote requests, samples and the test shop). Avg. price — revenue of lines with a price ÷ their pieces.", "de": "Nur Verkäufe: Typ „Sale“, nicht storniert, „Wirkt sich auf den Bestand aus“ (ohne Angebotsanfragen, Muster und Testshop). Ø Preis — Umsatz der Positionen mit Preis ÷ deren Stückzahl."}
@@ -12376,6 +12392,7 @@
 {"uk": "МБ — це", "en": "MB — that is", "de": "MB — das sind"}
 {"uk": "МБ)", "en": "MB)", "de": "MB)"}
 {"uk": "МБ).", "en": "MB).", "de": "MB)."}
+{"uk": "МБ.", "en": "MB.", "de": "MB."}
 {"uk": "МГц", "en": "MHz", "de": "MHz"}
 {"uk": "МЕТА", "en": "PURPOSE", "de": "ZWECK"}
 {"uk": "МИТНА ДЕКЛАРАЦІЯ (CN23)", "en": "CUSTOMS DECLARATION (CN23)", "de": "ZOLLINHALTSERKLÄRUNG (CN23)"}
@@ -12646,6 +12663,7 @@
 {"uk": "Можна зібрати: {0} шт.", "en": "Can assemble: {0} pcs.", "de": "Kann zusammengebaut werden: {0} Stk."}
 {"uk": "Можна зібрати: {0} шт. (макс: {1} шт.)", "en": "Can assemble: {0} pcs (max: {1} pcs)", "de": "Montierbar: {0} Stk. (max.: {1} Stk.)"}
 {"uk": "Можна зібрати: {0} шт. (мало)", "en": "Can assemble: {0} pcs. (low)", "de": "Kann zusammengebaut werden: {0} Stk. (wenig)"}
+{"uk": "Можна кинути будь-де на сторінці або вставити знімок — Ctrl+V.", "en": "You can drop them anywhere on the page or paste a screenshot — Ctrl+V.", "de": "Sie können sie überall auf der Seite ablegen oder einen Screenshot einfügen — Strg+V."}
 {"uk": "Можна кілька файлів одночасно. Завантаження на сервер починається автоматично після вибору.", "en": "Several files at once are allowed. Uploading to the server starts automatically after selection.", "de": "Mehrere Dateien gleichzeitig möglich. Das Hochladen auf den Server beginnt nach der Auswahl automatisch."}
 {"uk": "Можна кілька; порожньо — загальні документи без проєкту. Документи джерела видно в картці кожного з цих проєктів, у RAG вони прив'язані до всіх", "en": "Several allowed; empty — general documents without a project. The source documents are visible on the card of each of these projects; in RAG they are linked to all of them", "de": "Mehrere möglich; leer – allgemeine Dokumente ohne Projekt. Die Dokumente der Quelle sind in der Karte jedes dieser Projekte sichtbar, in RAG sind sie allen zugeordnet"}
 {"uk": "Можна обрати кількох постачальників на різні партії — кожному своє «що доручаємо».", "en": "You can choose several suppliers for different batches — each with its own «what we assign».", "de": "Sie können mehrere Lieferanten für verschiedene Chargen wählen — jeder mit eigenem «was wir vergeben»."}
@@ -14663,6 +14681,7 @@
 {"uk": "Нідерланди", "en": "Netherlands", "de": "Niederlande"}
 {"uk": "Нікарагуа", "en": "Nicaragua", "de": "Nicaragua"}
 {"uk": "Нікого не вибрано.", "en": "Nobody selected.", "de": "Niemand ausgewählt."}
+{"uk": "Нікого не знайдено", "en": "No one found", "de": "Niemand gefunden"}
 {"uk": "Нікому надсилати — усім уже надіслано або отримувачів немає.", "en": "Nobody to send to — all already sent or no recipients.", "de": "Niemand zum Senden — alle bereits gesendet oder keine Empfänger."}
 {"uk": "Нікому писати.", "en": "No one to write to.", "de": "Niemand zum Anschreiben."}
 {"uk": "Німеччина", "en": "Germany", "de": "Deutschland"}
@@ -14983,6 +15002,7 @@
 {"uk": "Оновити стан зі Stripe", "en": "Refresh status from Stripe", "de": "Status von Stripe aktualisieren"}
 {"uk": "Оновити статус", "en": "Refresh status", "de": "Status aktualisieren"}
 {"uk": "Оновити статус з API", "en": "Update the status from the API", "de": "Status über die API aktualisieren"}
+{"uk": "Оновити сторінку", "en": "Reload page", "de": "Seite neu laden"}
 {"uk": "Оновити тарифи", "en": "Refresh rates", "de": "Tarife aktualisieren"}
 {"uk": "Оновити трекінг", "en": "Refresh tracking", "de": "Tracking aktualisieren"}
 {"uk": "Оновити фото на DigiKey", "en": "Update photo on DigiKey", "de": "Foto auf DigiKey aktualisieren"}
@@ -16064,6 +16084,7 @@
 {"uk": "Перетягнути", "en": "Drag", "de": "Ziehen"}
 {"uk": "Перетягніть смугу — нові дати, її правий край — тривалість; клік — вікно кроку.", "en": "Drag a bar — new dates, its right edge — duration; click — step window.", "de": "Balken ziehen — neue Daten, rechter Rand — Dauer; Klick — Schrittfenster."}
 {"uk": "Перетягніть сюди", "en": "Drag here", "de": "Hierher ziehen"}
+{"uk": "Перетягніть сюди фото й файли", "en": "Drag photos and files here", "de": "Fotos und Dateien hierher ziehen"}
 {"uk": "Перетягніть файл сюди або клацніть, щоб вибрати", "en": "Drag the file here or click to choose", "de": "Datei hierher ziehen oder klicken zum Auswählen"}
 {"uk": "Переходів ще не було.", "en": "No stage changes yet.", "de": "Noch keine Phasenwechsel."}
 {"uk": "Перехресні впливи", "en": "Cross-project impacts", "de": "Projektübergreifende Auswirkungen"}
@@ -16607,6 +16628,7 @@
 {"uk": "Показати лист і надіслати лише йому", "en": "Show the e-mail and send to this one only", "de": "E-Mail anzeigen und nur an diesen senden"}
 {"uk": "Показати лише постачальників звідти", "en": "Show only suppliers from there", "de": "Nur Lieferanten von dort zeigen"}
 {"uk": "Показати лише цей", "en": "Show only this one", "de": "Nur diesen anzeigen"}
+{"uk": "Показати лише цього постачальника", "en": "Show only this supplier", "de": "Nur diesen Lieferanten zeigen"}
 {"uk": "Показати лише цю категорію", "en": "Show only this category", "de": "Nur diese Kategorie anzeigen"}
 {"uk": "Показати лише цю фазу", "en": "Show only this phase", "de": "Nur diese Phase zeigen"}
 {"uk": "Показати лише час однієї фази", "en": "Show only the time of one phase", "de": "Nur den Zeitraum einer Phase zeigen"}
@@ -17048,6 +17070,7 @@
 {"uk": "Порядок груп як був", "en": "Group order as it was", "de": "Gruppenreihenfolge wie zuvor"}
 {"uk": "Порядок за кількістю — автоматично при збереженні", "en": "Order by quantity — automatically on save", "de": "Sortierung nach Menge — automatisch beim Speichern"}
 {"uk": "Порядок лівої колонки", "en": "Left column order", "de": "Reihenfolge der linken Spalte"}
+{"uk": "Порядок постачальників", "en": "Supplier order", "de": "Reihenfolge der Lieferanten"}
 {"uk": "Порядок рядків таблиці. Так само — клік по заголовку колонки: ще раз — у зворотний бік, утретє — знову як у BOM. Фільтр і порядок лишаються після змін у позиціях", "en": "Order of the table rows. The same — click a column header: again — reverse order, a third time — back as in the BOM. The filter and order stay after changes to lines", "de": "Reihenfolge der Tabellenzeilen. Ebenso — Klick auf eine Spaltenüberschrift: noch einmal — umgekehrt, beim dritten Mal — wieder wie in der Stückliste. Filter und Reihenfolge bleiben nach Änderungen an Positionen erhalten"}
 {"uk": "Порядок сортування", "en": "Sort order", "de": "Sortierreihenfolge"}
 {"uk": "Порядок шарів міді й ізоляції. Потрібен, коли рахуєте імпеданс доріжок.", "en": "The order of copper and insulation layers. Needed when you calculate trace impedance.", "de": "Reihenfolge der Kupfer- und Isolationslagen. Nötig für die Berechnung der Leiterbahnimpedanz."}
@@ -17409,6 +17432,7 @@
 {"uk": "Правий клік на пункті меню → «⭐ У Мої».", "en": "Right-click a menu item → “⭐ To My”.", "de": "Rechtsklick auf einen Menüpunkt → „⭐ In Meine“."}
 {"uk": "Правий клік на рядку або 🔁 біля групи — зробити заміною, основним, змінити черговість. Діє після «Зберегти».", "en": "Right-click a row or 🔁 next to the group — make it a replacement or the primary one, change the order. Takes effect after “Save”.", "de": "Rechtsklick auf eine Zeile oder 🔁 neben der Gruppe — als Ersatz oder Hauptteil festlegen, Reihenfolge ändern. Wirkt nach „Speichern“."}
 {"uk": "Правий клік на 🖨️ Друкувати → «🔍 Перевірити дані етикетки…» відкриває вікно завжди.", "en": "Right-click on 🖨️ Print → “🔍 Check label data…” always opens the window.", "de": "Rechtsklick auf 🖨️ Drucken → „🔍 Etikettendaten prüfen…“ öffnet das Fenster immer."}
+{"uk": "Правий клік — показати лише цього постачальника", "en": "Right-click — show only this supplier", "de": "Rechtsklick — nur diesen Lieferanten zeigen"}
 {"uk": "Правил немає — лише листи, віднесені вручну", "en": "There are no rules — only emails assigned manually", "de": "Keine Regeln vorhanden — nur manuell zugeordnete E-Mails"}
 {"uk": "Правил ще немає.", "en": "No rules yet.", "de": "Noch keine Regeln."}
 {"uk": "Правила", "en": "Rules", "de": "Regeln"}
@@ -17558,6 +17582,7 @@
 {"uk": "Прибрати фото", "en": "Remove photo", "de": "Foto entfernen"}
 {"uk": "Прибрати цей важливий момент?", "en": "Remove this key moment?", "de": "Diesen wichtigen Moment entfernen?"}
 {"uk": "Прибрати цей проєкт з наради? Його 🏷 позначки в розшифровці теж зникнуть. Уже додане в проєкт лишиться там.", "en": "Remove this project from the meeting? Its 🏷 marks in the transcript go too. What was already added to the project stays there.", "de": "Dieses Projekt aus der Besprechung entfernen? Seine 🏷 Markierungen im Transkript verschwinden ebenfalls. Bereits ins Projekt Übernommenes bleibt dort."}
+{"uk": "Прибрати цей файл із закупівлі", "en": "Remove this file from the purchase order", "de": "Diese Datei aus der Bestellung entfernen"}
 {"uk": "Прибрати цю висоту", "en": "Remove this height", "de": "Diese Höhe entfernen"}
 {"uk": "Прибрати цю колонку й усі її значення в усіх постачальників?", "en": "Remove this column and all its values for all suppliers?", "de": "Diese Spalte und alle ihre Werte bei allen Lieferanten entfernen?"}
 {"uk": "Прибрати цю кількість", "en": "Remove this quantity", "de": "Diese Menge entfernen"}
@@ -19107,6 +19132,7 @@
 {"uk": "Сер. час відправки", "en": "Avg. shipping time", "de": "Ø Versandzeit"}
 {"uk": "Сербія", "en": "Serbia", "de": "Serbien"}
 {"uk": "Сервер", "en": "Server", "de": "Server"}
+{"uk": "Сервер відповів з помилкою", "en": "The server replied with an error", "de": "Der Server hat mit einem Fehler geantwortet"}
 {"uk": "Сервер відхилив запит", "en": "The server rejected the request", "de": "Der Server hat die Anfrage abgelehnt"}
 {"uk": "Сервер не відповів. Перевірте адресу; якщо адреса правильна — на сервері ще не встановлено оновлення з підтримкою CORS (Оновлення системи → 🚀 Повне оновлення).", "en": "The server did not respond. Check the address; if the address is correct, the update with CORS support has not yet been installed on the server (System update → 🚀 Full update).", "de": "Der Server hat nicht geantwortet. Prüfen Sie die Adresse; ist sie korrekt, wurde das Update mit CORS-Unterstützung auf dem Server noch nicht installiert (Systemaktualisierung → 🚀 Vollständiges Update)."}
 {"uk": "Сервер не відповідає — спробуйте ще раз", "en": "The server is not responding — try again", "de": "Der Server antwortet nicht — bitte erneut versuchen"}
@@ -21623,6 +21649,7 @@
 {"uk": "Файл «{0}» недоступний: {1}", "en": "File «{0}» unavailable: {1}", "de": "Datei «{0}» nicht verfügbar: {1}"}
 {"uk": "Файл агенди наради", "en": "Meeting agenda file", "de": "Datei der Tagesordnung"}
 {"uk": "Файл бекапу (.sql / .zip / .mbackup)", "en": "Backup file (.sql / .zip / .mbackup)", "de": "Sicherungsdatei (.sql / .zip / .mbackup)"}
+{"uk": "Файл більший за", "en": "The file is larger than", "de": "Die Datei ist größer als"}
 {"uk": "Файл більший за 10 МБ — UPS його не прийме.", "en": "The file is larger than 10 MB — UPS will not accept it.", "de": "Die Datei ist größer als 10 MB — UPS nimmt sie nicht an."}
 {"uk": "Файл більший за 5 МБ.", "en": "The file is larger than 5 MB.", "de": "Die Datei ist größer als 5 MB."}
 {"uk": "Файл більший за {0} МБ", "en": "The file is larger than {0} MB", "de": "Die Datei ist größer als {0} MB"}
@@ -21791,6 +21818,7 @@
 {"uk": "Фото", "en": "Photo", "de": "Foto"}
 {"uk": "Фото (URL)", "en": "Photo (URL)", "de": "Foto (URL)"}
 {"uk": "Фото (адреса)", "en": "Photo (URL)", "de": "Foto (Adresse)"}
+{"uk": "Фото (плати, товар, коробки, упаковка)", "en": "Photos (boards, goods, boxes, packaging)", "de": "Fotos (Platinen, Ware, Kartons, Verpackung)"}
 {"uk": "Фото (посилання)", "en": "Photo (link)", "de": "Foto (Link)"}
 {"uk": "Фото / даташит", "en": "Photo / datasheet", "de": "Foto / Datenblatt"}
 {"uk": "Фото / даташит для сайту", "en": "Photo / datasheet for the site", "de": "Foto / Datenblatt für die Website"}
@@ -23305,6 +23333,7 @@
 {"uk": "або обидва канали вимкнені", "en": "or both channels are disabled", "de": "oder beide Kanäle sind deaktiviert"}
 {"uk": "або перетягніть сюди файли чи папку з ПК", "en": "or drag files or a folder from the PC here", "de": "oder ziehen Sie Dateien oder einen Ordner vom PC hierher"}
 {"uk": "або перетягніть файли сюди; ще раз «вибрати» — додає до списку", "en": "or drag files here; choosing again adds to the list", "de": "oder Dateien hierher ziehen; erneutes Auswählen ergänzt die Liste"}
+{"uk": "або перетягніть фото й файли в «📎 Документи» нижче — додаються одразу.", "en": "or drag photos and files into «📎 Documents» below — they are added at once.", "de": "oder Fotos und Dateien in «📎 Dokumente» unten ziehen — sie werden sofort hinzugefügt."}
 {"uk": "або потягніть лівий край", "en": "or drag the left edge", "de": "oder ziehen Sie den linken Rand"}
 {"uk": "або почніть вводити шлях — Minerva підкаже папки", "en": "or start typing a path — Minerva will suggest folders", "de": "oder beginnen Sie, einen Pfad einzugeben – Minerva schlägt Ordner vor"}
 {"uk": "або сайт (скасування через API)", "en": "or the website (cancellation via API)", "de": "oder die Website (Storno über API)"}
@@ -24631,6 +24660,7 @@
 {"uk": "завантажте файли з ПК вище", "en": "upload files from the PC above", "de": "laden Sie oben Dateien vom PC hoch"}
 {"uk": "завантажте, що маєте; AI знайде решту в інтернеті й заповнить поля (перевірите перед «Зберегти»)", "en": "upload what you have; AI finds the rest on the internet and fills in the fields (you check before «Save»)", "de": "laden Sie hoch, was Sie haben; die KI findet den Rest im Internet und füllt die Felder aus (Sie prüfen vor «Speichern»)"}
 {"uk": "завантажую з сервера…", "en": "downloading from the server…", "de": "vom Server wird heruntergeladen…"}
+{"uk": "завантажую…", "en": "uploading…", "de": "wird hochgeladen…"}
 {"uk": "завантажує", "en": "loading", "de": "lädt"}
 {"uk": "завантажує PDF-датащити та фото з вказаних URL на сервер — файли відкриваються швидше і доступні, навіть якщо зовнішній сервер недоступний.", "en": "downloads PDF datasheets and photos from the specified URLs to the server — files open faster and remain available even if the external server is unavailable.", "de": "lädt PDF-Datenblätter und Fotos von den angegebenen URLs auf den Server herunter — Dateien öffnen sich schneller und sind auch dann verfügbar, wenn der externe Server nicht erreichbar ist."}
 {"uk": "завдання", "en": "task", "de": "Aufgabe"}
@@ -26187,6 +26217,7 @@
 {"uk": "невідома відповідь", "en": "unknown reply", "de": "unbekannte Antwort"}
 {"uk": "невідома дія", "en": "unknown action", "de": "unbekannte Aktion"}
 {"uk": "невідома зміна", "en": "unknown change", "de": "unbekannte Änderung"}
+{"uk": "невідома категорія", "en": "unknown category", "de": "unbekannte Kategorie"}
 {"uk": "невідома помилка", "en": "unknown error", "de": "unbekannter Fehler"}
 {"uk": "невідома причина", "en": "unknown reason", "de": "unbekannter Grund"}
 {"uk": "невідома ціль", "en": "unknown target", "de": "unbekanntes Ziel"}
@@ -26270,6 +26301,7 @@
 {"uk": "немає зв'язку з {0}", "en": "no connection to {0}", "de": "keine Verbindung zu {0}"}
 {"uk": "немає зв'язку з сервером", "en": "no connection to the server", "de": "keine Verbindung zum Server"}
 {"uk": "немає зв'язку з сервером входу", "en": "no connection to the sign-in server", "de": "keine Verbindung zum Anmeldeserver"}
+{"uk": "немає зв’язку із сервером", "en": "no connection to the server", "de": "keine Verbindung zum Server"}
 {"uk": "немає зображення", "en": "no image", "de": "kein Bild"}
 {"uk": "немає ключа AI — «⚙️ Налаштування AI»", "en": "no AI key — “⚙️ AI settings”", "de": "kein KI-Schlüssel – „⚙️ KI-Einstellungen“"}
 {"uk": "немає ключа API сайту, прив'язаного до магазину", "en": "no site API key bound to the shop", "de": "kein dem Shop zugeordneter API-Schlüssel der Website"}
@@ -26896,6 +26928,7 @@
 {"uk": "плата — з Minerva", "en": "board — from Minerva", "de": "Platine — aus Minerva"}
 {"uk": "платежів", "en": "payments", "de": "Zahlungen"}
 {"uk": "плати", "en": "boards", "de": "Leiterplatten"}
+{"uk": "плати, товар, коробки, упаковка, рахунки… Додаються одразу.", "en": "boards, goods, boxes, packaging, invoices… Added at once.", "de": "Platinen, Ware, Kartons, Verpackung, Rechnungen… Sofort hinzugefügt."}
 {"uk": "платить RAG своїм ключем. Чим RAG відповідав востаннє — рядок «RAG відповідає» нижче.", "en": "paid by RAG with its own key. What RAG last answered with — the “RAG answers” line below.", "de": "bezahlt RAG mit seinem eigenen Schlüssel. Womit RAG zuletzt geantwortet hat — Zeile „RAG antwortet“ unten."}
 {"uk": "платник / отримувач", "en": "payer / payee", "de": "Zahler / Empfänger"}
 {"uk": "платно", "en": "paid", "de": "kostenpflichtig"}
@@ -28503,6 +28536,7 @@
 {"uk": "уже в закупівлі", "en": "already in the purchase order", "de": "bereits in der Bestellung"}
 {"uk": "уже в проєкті {0}", "en": "already in project {0}", "de": "bereits im Projekt {0}"}
 {"uk": "уже в цій групі", "en": "already in this group", "de": "bereits in dieser Gruppe"}
+{"uk": "уже вибрано", "en": "already selected", "de": "bereits ausgewählt"}
 {"uk": "уже внесено", "en": "already entered", "de": "bereits eingetragen"}
 {"uk": "уже все є", "en": "everything is already there", "de": "alles bereits vorhanden"}
 {"uk": "уже відповів {0}{1}: «{2}»", "en": "{0}{1} has already replied: “{2}”", "de": "{0}{1} hat bereits geantwortet: „{2}“"}
@@ -28520,6 +28554,7 @@
 {"uk": "уже так само", "en": "already the same", "de": "bereits gleich"}
 {"uk": "уже такий строк", "en": "already has this lead time", "de": "hat bereits diese Lieferzeit"}
 {"uk": "уже там", "en": "already there", "de": "bereits dort"}
+{"uk": "уже є", "en": "already there", "de": "schon vorhanden"}
 {"uk": "уже є в базі етикеток — можливо, його виправляли вручну.", "en": "already exists in the label database — it may have been corrected manually.", "de": "ist bereits in der Etikettendatenbank vorhanden — möglicherweise wurde sie manuell korrigiert."}
 {"uk": "уже є картка DigiKey ({0}", "en": "a DigiKey card already exists ({0}", "de": "es gibt bereits eine DigiKey-Karte ({0}"}
 {"uk": "уже є картка DigiKey ({0} {1}).", "en": "a DigiKey card already exists ({0} {1}).", "de": "es gibt bereits eine DigiKey-Karte ({0} {1})."}
@@ -28861,6 +28896,7 @@
 {"uk": "чекаємо відповідь до: {0}", "en": "waiting for a reply until: {0}", "de": "wir warten auf Antwort bis: {0}"}
 {"uk": "чекаємо до {0}", "en": "waiting until {0}", "de": "wir warten bis {0}"}
 {"uk": "чекаємо понад план", "en": "waiting longer than planned", "de": "Warten länger als geplant"}
+{"uk": "чекає…", "en": "waiting…", "de": "wartet…"}
 {"uk": "чер", "en": "Jun", "de": "Jun"}
 {"uk": "червень", "en": "June", "de": "Juni"}
 {"uk": "червня", "en": "June", "de": "Juni"}

@@ -881,10 +881,11 @@ def po_document_path(instance, filename):
 
 class PurchaseOrderDocument(models.Model):
     """📎 Документ закупівлі за категоріями: запит, пропозиція, наше замовлення, підтвердження, рахунок, оплата,
-    відвантаження, митниця, сертифікати, рекламація. Логіка — inventory/services/po_documents.py."""
+    відвантаження, митниця, сертифікати, рекламація, фото (плати, товар, коробки, упаковка). Логіка —
+    inventory/services/po_documents.py; перетягнути файли на сторінку закупівлі — static/admin/js/po_drop.js."""
     RFQ, QUOTE, ORDER, CONFIRMATION = "rfq", "quote", "order", "confirmation"
     INVOICE, PAYMENT, SHIPPING, CUSTOMS = "invoice", "payment", "shipping", "customs"
-    QUALITY, CLAIM, OTHER = "quality", "claim", "other"
+    QUALITY, CLAIM, PHOTO, OTHER = "quality", "claim", "photo", "other"
     CATEGORIES = [
         (RFQ, "💬 Наш запит (RFQ)"),
         (QUOTE, "📝 Пропозиція / ціни постачальника"),
@@ -896,6 +897,7 @@ class PurchaseOrderDocument(models.Model):
         (CUSTOMS, "🛃 Митниця"),
         (QUALITY, "📄 Сертифікати й якість"),
         (CLAIM, "↩️ Рекламація, повернення, кредит-нота"),
+        (PHOTO, "📷 Фото (плати, товар, коробки, упаковка)"),
         (OTHER, "📎 Інше"),
     ]
     UPLOAD, MAIL, AGENT = "upload", "mail", "agent"

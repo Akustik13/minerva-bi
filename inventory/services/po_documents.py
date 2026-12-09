@@ -12,6 +12,12 @@
 • `attach_message(po, msg, user, source)` — усі документи-вкладення листа (агент після ✓ закупівлі / посилки).
 • `summary(po)` — групи за категоріями й стан «🧾 рахунок є — 💳 оплати немає».
 
+📷 Перетягнути файли на сторінку закупівлі (static/admin/js/po_drop.js → `PurchaseOrderAdmin.docs_upload_view`):
+• `upload_category(name, chosen)` — «🤖 Автоматично»: фото / картинка → «📷 Фото», крім назв рахунку, оплати,
+  митниці, підтвердження, рекламації, сертифіката (скриншот оплати — оплата); інше — `guess_category`.
+• `drop_config(po)` — адреси й категорії для зони перетягування; `doc_info(doc)` — відповідь після завантаження.
+• `thumb(doc)` — JPEG-мініатюра фото документа (inventory/thumbs.render, кеш MEDIA_ROOT/thumbs/po_<sha256>.jpg).
+
 🔎 Що замовляли (`PurchaseOrder.ordered_skus`) — артикули з документів, без AI:
 • `detect(po, docs, catalog)` → [(артикул, звідки)]: назва документа й файлу, назви файлів у ZIP-архіві (Gerber —
   «TR240401-01.zip», «TR240401-01.GTL»), тема листа, з якого документ, текст PDF / DOCX / Excel / CSV / TXT (рахунок).
@@ -38,6 +44,10 @@ FILE_MAX_MB = 25
 ALLOWED = {'pdf', 'doc', 'docx', 'xls', 'xlsx', 'xlsm', 'odt', 'ods', 'rtf', 'csv', 'txt', 'xml', 'zip', 'rar', '7z',
            'png', 'jpg', 'jpeg', 'gif', 'webp', 'tif', 'tiff', 'heic', 'eml', 'msg'}
 IMAGES = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+PHOTOS = IMAGES | {'heic', 'tif', 'tiff'}       # «📷 Фото» за замовчуванням при перетягуванні
+THUMBS = IMAGES | {'tif', 'tiff'}               # мініатюру робить Pillow (HEIC — ні)
+# назва картинки, з якою це не фото товару, а документ (скриншот оплати, рахунок, декларація …)
+PHOTO_NOT = ('payment', 'invoice', 'customs', 'confirmation', 'claim', 'quality')
 LOGO_MAX = 20 * 1024            # картинка менша — логотип з підпису, не документ
 MAIL_DAYS = 120
 MAIL_MAX = 40
@@ -72,6 +82,66 @@ def guess_category(name, subject='') -> str:
             if rx.search(text):
                 return cat
     return D.OTHER
+
+
+def upload_category(name, chosen='auto') -> str:
+    """Категорія файлу, який перетягнули на сторінку закупівлі; `chosen` — вибір людини або «auto»."""
+    from inventory.models import PurchaseOrderDocument as D
+    if chosen and chosen != 'auto':
+        if chosen not in dict(D.CATEGORIES):
+            raise ValueError('невідома категорія')
+        return chosen
+    guess = guess_category(name)
+    if _ext(name) in PHOTOS and guess not in PHOTO_NOT:
+        return D.PHOTO
+    return guess
+
+
+def is_image(doc) -> bool:
+    return _ext(doc.file.name if doc.file else doc.title) in THUMBS
+
+
+def drop_config(po) -> dict:
+    """Для зони «📷 Перетягніть сюди фото й файли» на сторінці закупівлі (лише з правом змінювати)."""
+    from django.urls import reverse
+    from inventory.models import PurchaseOrderDocument as D
+    return {
+        'upload': reverse('admin:inventory_purchaseorder_docs_upload', args=[po.pk]),
+        'delete': reverse('admin:inventory_purchaseorder_docs_delete', args=[po.pk, 0]).replace('/0/', '/{doc}/', 1),
+        'categories': [[k, str(v)] for k, v in D.CATEGORIES],
+        'max_mb': FILE_MAX_MB,
+        'accept': ','.join('.' + e for e in sorted(ALLOWED)),
+        'code': po.code or f'#{po.pk}',
+    }
+
+
+def doc_info(doc) -> dict:
+    from django.urls import reverse
+    return {'pk': doc.pk, 'title': doc.title or os.path.basename(doc.file.name), 'url': doc.file.url if doc.file else '',
+            'category': doc.category, 'category_label': str(doc.get_category_display()), 'image': is_image(doc),
+            'thumb': reverse('admin:inventory_purchaseorder_docs_thumb', args=[doc.purchase_order_id, doc.pk])
+            if is_image(doc) else ''}
+
+
+def thumb(doc):
+    """JPEG-мініатюра фото документа або None (не картинка, файлу немає, Pillow не відкрив)."""
+    from django.core.files.storage import default_storage
+    from inventory import thumbs
+    if not doc.file or not is_image(doc):
+        return None
+    key = doc.sha256 or f'{doc.pk}-{doc.file.name}'
+    name = f"{thumbs.THUMB_DIR}/po_{hashlib.sha1(key.encode()).hexdigest()[:24]}.jpg"
+    if default_storage.exists(name):
+        with default_storage.open(name, 'rb') as f:
+            return f.read()
+    try:
+        with doc.file.open('rb') as f:
+            data = thumbs.render(f.read())
+    except Exception as e:  # noqa: BLE001 — файлу немає на диску або зіпсована картинка
+        logger.info('po doc %s: no thumbnail: %s', doc.pk, e)
+        return None
+    default_storage.save(name, ContentFile(data))
+    return data
 
 
 def _ext(name) -> str:

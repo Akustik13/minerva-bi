@@ -1,6 +1,11 @@
 {% extends "admin/change_list.html" %}
-{% load i18n %}
+{% load i18n static %}
 {# 🔄 Швидкі вигляди закупівель — чипи над списком (inventory/po_views.py; вибір людини — core/list_views.py) #}
+
+{% block extrahead %}{{ block.super }}
+{# 🏭 Постачальник: пошук і порядок у фільтрі, меню правого кліку (inventory/po_suppliers.py) #}
+<script src="{% static 'admin/js/po_suppliers.js' %}?v=1" defer></script>
+{% endblock %}
 
 {% block extrastyle %}{{ block.super }}
 <style>
@@ -40,10 +45,43 @@
   .po-got { font-weight: 700; font-size: 11px; white-space: nowrap; cursor: help; }
   .po-got-all { color: #2e7d32; }
   .po-got-part { color: #ef6c00; }
+  /* «× 2500» — скільки замовили цього товару (inventory/admin.PurchaseOrderAdmin.ordered_col) */
+  .po-qty { white-space: nowrap; font-weight: 600; color: var(--text-muted, #8b949e); }
+  #result_list td.field-ordered_col a { white-space: nowrap; }
+  /* 🏭 Постачальник (inventory/po_suppliers.py, static/admin/js/po_suppliers.js) */
+  .po-sup { cursor: context-menu; }
+  .po-sup-filter .po-sup-tools { display: flex; flex-direction: column; gap: 6px; margin: 6px 10px 8px; }
+  .po-sup-filter .po-sup-q {
+    width: 100%; box-sizing: border-box; padding: 6px 9px; border-radius: 8px; font-size: 13px;
+    border: 1px solid var(--border, #30363d); background: var(--bg-card, var(--body-bg, #fff)); color: var(--text, inherit);
+  }
+  .po-sup-filter .po-sup-q:focus-visible { outline: 2px solid var(--focus-ring, var(--accent, #58a6ff)); outline-offset: 1px; }
+  .po-sup-filter .po-sup-sort { display: inline-flex; gap: 0; align-self: flex-start; }
+  .po-sup-filter .po-sup-sort button {
+    padding: 3px 9px; font-size: 12px; cursor: pointer; line-height: 1.4;
+    border: 1px solid var(--border, #30363d); background: transparent; color: var(--text-muted, #8b949e);
+  }
+  .po-sup-filter .po-sup-sort button:first-child { border-radius: 999px 0 0 999px; }
+  .po-sup-filter .po-sup-sort button:last-child { border-radius: 0 999px 999px 0; border-left: 0; }
+  .po-sup-filter .po-sup-sort button[aria-pressed="true"] {
+    color: var(--text, inherit); font-weight: 600;
+    background: color-mix(in srgb, var(--accent, #58a6ff) 18%, transparent); border-color: var(--accent, #58a6ff);
+  }
+  .po-sup-filter .po-sup-sort button:focus-visible { outline: 2px solid var(--focus-ring, var(--accent, #58a6ff)); outline-offset: 1px; }
+  #changelist-filter .po-sup-filter .po-sup-list li a { display: flex; align-items: baseline; gap: 6px; }
+  .po-sup-filter .po-sup-list .po-sup-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .po-sup-filter .po-sup-list .po-sup-n {
+    flex: none; min-width: 18px; padding: 0 6px; border-radius: 999px; text-align: center; font-size: 11px;
+    font-weight: 600; color: var(--text-muted, #8b949e);
+    background: color-mix(in srgb, var(--text-muted, #8b949e) 16%, transparent);
+  }
+  .po-sup-filter .po-sup-list li.selected .po-sup-n { color: var(--text, inherit); background: color-mix(in srgb, var(--accent, #58a6ff) 30%, transparent); }
+  .po-sup-filter .po-sup-none { margin: 4px 12px 8px; color: var(--text-muted, #8b949e); font-size: 12px; }
 </style>
 {% endblock %}
 
 {% block search %}{{ block.super }}
+<span id="po-sup-card" data-po-sup-card="{{ cl.po_sup_card }}" hidden></span>
 {% if cl.po_chips %}
 <nav class="po-chips" aria-label="Показати закупівлі">
   {% for c in cl.po_chips %}
