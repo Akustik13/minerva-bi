@@ -5293,6 +5293,7 @@
 {"uk": "Аналіз запускається по одному (щоб не перевантажувати API). Максимум 20 лістингів за раз. Після завершення можна застосувати ціни прямо тут.", "en": "The analysis runs one at a time (to avoid overloading the API). Maximum 20 listings at once. Once finished, you can apply the prices right here.", "de": "Die Analyse läuft einzeln (um die API nicht zu überlasten). Maximal 20 Listings gleichzeitig. Nach Abschluss können Sie die Preise direkt hier übernehmen."}
 {"uk": "Аналіз клієнта", "en": "Customer analysis", "de": "Kundenanalyse"}
 {"uk": "Аналіз оплат", "en": "Payment analysis", "de": "Zahlungsanalyse"}
+{"uk": "Аналіз по ньому", "en": "Analysis for this one", "de": "Auswertung nur hierfür"}
 {"uk": "Аналіз пошти з цим постачальником", "en": "Mail analysis with this supplier", "de": "Postanalyse mit diesem Lieferanten"}
 {"uk": "Аналіз ще не запускали", "en": "The analysis has not been started yet", "de": "Die Analyse wurde noch nicht gestartet"}
 {"uk": "Аналіз: доходи й витрати", "en": "Analysis: income and expenses", "de": "Analyse: Einnahmen und Ausgaben"}
@@ -12220,6 +12221,7 @@
 {"uk": "Лише один розділ", "en": "Only one section", "de": "Nur ein Bereich"}
 {"uk": "Лише один — розгортаєте розділ, інші згортаються (його підрозділи лишаються як є)", "en": "Only one — expanding a section collapses the others (its subsections stay as they are)", "de": "Nur einer — beim Aufklappen eines Bereichs klappen die anderen zu (seine Unterbereiche bleiben, wie sie sind)"}
 {"uk": "Лише один — інші згортаються", "en": "Only one — the others collapse", "de": "Nur einer — die anderen klappen zu"}
+{"uk": "Лише операції з", "en": "Only transactions with", "de": "Nur Buchungen mit"}
 {"uk": "Лише останні ревізії даташитів", "en": "Only the latest datasheet revisions", "de": "Nur die neuesten Datenblatt-Revisionen"}
 {"uk": "Лише перевіряє наявність — нічого не змінює (тому досить права читання).", "en": "Only checks availability — changes nothing (so the read permission is enough).", "de": "Prüft nur die Verfügbarkeit — ändert nichts (daher genügt das Leserecht)."}
 {"uk": "Лише перегляд", "en": "View only", "de": "Nur Ansicht"}
@@ -16649,6 +16651,8 @@
 {"uk": "Показати картинки", "en": "Show pictures", "de": "Bilder anzeigen"}
 {"uk": "Показати колонки", "en": "Show columns", "de": "Spalten anzeigen"}
 {"uk": "Показати лист і надіслати лише йому", "en": "Show the e-mail and send to this one only", "de": "E-Mail anzeigen und nur an diesen senden"}
+{"uk": "Показати лише його", "en": "Show only this one", "de": "Nur diesen anzeigen"}
+{"uk": "Показати лише операції з ним", "en": "Show only transactions with this one", "de": "Nur Buchungen mit diesem anzeigen"}
 {"uk": "Показати лише постачальників звідти", "en": "Show only suppliers from there", "de": "Nur Lieferanten von dort zeigen"}
 {"uk": "Показати лише цей", "en": "Show only this one", "de": "Nur diesen anzeigen"}
 {"uk": "Показати лише цього постачальника", "en": "Show only this supplier", "de": "Nur diesen Lieferanten zeigen"}
@@ -29274,6 +29278,7 @@
 {"uk": "із посиланням на лист.", "en": "with a link to the e-mail.", "de": "mit Link zur E-Mail."}
 {"uk": "із поясненням кожного поля. Рядок 2 — назви колонок, рядок 3 — підказки, рядки 4+ — ваші дані.", "en": "with an explanation of each field. Row 2 — column names, row 3 — hints, rows 4+ — your data.", "de": "mit Erklärung jedes Feldes. Zeile 2 — Spaltennamen, Zeile 3 — Hinweise, Zeilen 4+ — Ihre Daten."}
 {"uk": "ім'я", "en": "name", "de": "Name"}
+{"uk": "ім'я або IBAN — лише з ним", "en": "name or IBAN — only this one", "de": "Name oder IBAN — nur dieser"}
 {"uk": "ім'я контактної особи (немає — назва фірми)", "en": "contact person's name (none — company name)", "de": "Name der Kontaktperson (keine — Firmenname)"}
 {"uk": "ім'я людини (FABIEN SANTOS тощо).", "en": "a person's name (FABIEN SANTOS, etc.).", "de": "Name einer Person (FABIEN SANTOS usw.)."}
 {"uk": "ім'я людини (FABIEN SANTOS).", "en": "person's name (FABIEN SANTOS).", "de": "Name der Person (FABIEN SANTOS)."}

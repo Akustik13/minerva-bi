@@ -121,12 +121,15 @@ def _filtered(request, entries):
         rows = [e for e in rows if not e.cat]
     elif cat.isdigit():
         rows = [e for e in rows if e.cat == int(cat)]
+    who = (request.GET.get("who") or "").strip()[:120]
+    if who:
+        rows = analysis.by_who(rows, who)
     q = store.norm(request.GET.get("q", ""))
     if q:
         rows = [e for e in rows if q in store.norm(" ".join([e.text, e.iban, " ".join(e.refs), e.note,
                                                              str(e.amount or "")]))]
     return rows, {"preset": preset, "start": start, "end": end, "dir": direction, "cat": cat,
-                  "q": request.GET.get("q", "")}
+                  "q": request.GET.get("q", ""), "who": who}
 
 
 @staff_member_required
@@ -149,7 +152,7 @@ def index_view(request):
     return _page(request, "accounting/payments/index.html", {
         "v": v, "rows": shown, "count": len(rows), "more": len(rows) - len(shown), "flt": flt, "cats": cats,
         "cat_list": list(cats.values()), "totals": t, "currency": cur, "links": refs.links(shown, request.user),
-        "all_count": len(entries)}, dek)
+        "all_count": len(entries), "who_list": analysis.counterparties(entries, flt["start"], flt["end"])}, dek)
 
 
 @staff_member_required
@@ -245,10 +248,12 @@ def analysis_view(request):
     start, end, preset = analysis.period(request.GET.get("p") or "this_year", request.GET.get("from"),
                                          request.GET.get("to"), entries=entries)
     cats = store.categories()
-    s = analysis.summary(entries, cats, start, end)
+    who = (request.GET.get("who") or "").strip()[:120]
+    s = analysis.summary(entries, cats, start, end, who=who)
     return _page(request, "accounting/payments/analysis.html", {
         "v": v, "s": s, "preset": preset, "chart_json": s["chart"], "page_title": "Аналіз оплат",
-        "flt": {"preset": preset, "start": start, "end": end}}, dek)
+        "who_list": analysis.counterparties(entries, start, end),
+        "flt": {"preset": preset, "start": start, "end": end, "who": who}}, dek)
 
 
 # ── категорії й правила ────────────────────────────────────────────────────────

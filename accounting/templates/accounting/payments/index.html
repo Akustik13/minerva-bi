@@ -25,10 +25,15 @@
       {% for c in cat_list %}<option value="{{ c.pk }}" {% if flt.cat == c.pk|stringformat:'s' %}selected{% endif %}>{{ c }}</option>{% endfor %}
     </select>
   </label>
+  <label>Хто <input type="search" name="who" value="{{ flt.who }}" list="pc-who-list" placeholder="ім'я або IBAN — лише з ним" autocomplete="off" translate="no"></label>
+  <datalist id="pc-who-list">{% for w in who_list %}<option value="{{ w.name }}">{{ w.n }}×</option>{% endfor %}</datalist>
   <label>Пошук <input type="search" name="q" value="{{ flt.q }}" placeholder="хто, призначення, IBAN, PO-…"></label>
   <button class="pc-btn main" type="submit">Показати</button>
   <span class="pc-muted">{{ flt.start|date:"d.m.Y" }} — {{ flt.end|date:"d.m.Y" }}</span>
 </form>
+{% if flt.who %}<div class="pc-who">👤 Лише операції з <b translate="no">{{ flt.who }}</b>
+  <a class="pc-btn" href="{% qs who='' %}">✕ Усі</a>
+  <a class="pc-btn" href="/accounting/payments/analysis/?p={{ flt.preset }}&amp;from={{ flt.start|date:'Y-m-d' }}&amp;to={{ flt.end|date:'Y-m-d' }}&amp;who={{ flt.who|urlencode }}">📊 Аналіз по ньому</a></div>{% endif %}
 
 <div class="pc-grid" style="margin-bottom:14px">
   <div class="pc-tile">Надходження (кредит)<b class="pc-in">{{ totals.income|money }} {{ currency }}</b></div>
@@ -47,7 +52,7 @@
   {% for e in rows %}
     <tr data-pk="{{ e.pk }}" translate="no">
       <td style="white-space:nowrap">{{ e.date|date:"d.m.Y" }}<div class="pc-small">{{ e.kind_label }}</div></td>
-      <td>{{ e.name|default:"—" }}{% if e.iban %}<div class="pc-small">{{ e.iban }}</div>{% endif %}</td>
+      <td><a class="pc-wlink" href="{% qs who=e.who_name %}" title="Показати лише операції з ним">{{ e.who_name }}</a>{% if e.iban %}<div class="pc-small">{{ e.iban }}</div>{% endif %}</td>
       <td style="max-width:420px">{{ e.purpose|default:e.posting }}{% if e.note %}<div class="pc-small">📝 {{ e.note }}</div>{% endif %}</td>
       <td class="num pc-in">{% if e.amount > 0 %}{{ e.amount|money }}{% if e.currency != currency %} {{ e.currency }}{% endif %}{% endif %}</td>
       <td class="num pc-out">{% if e.amount < 0 %}{{ e.amount|absval|money }}{% if e.currency != currency %} {{ e.currency }}{% endif %}{% endif %}</td>

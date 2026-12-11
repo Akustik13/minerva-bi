@@ -10,6 +10,8 @@ import collections
 import datetime as dt
 from decimal import Decimal
 
+from . import store
+
 PRESETS = [
     ("this_month", "Цей місяць"), ("last_month", "Минулий місяць"),
     ("this_quarter", "Цей квартал"), ("last_quarter", "Минулий квартал"),
@@ -114,9 +116,32 @@ def _delta(now: Decimal, before: Decimal):
     return round((now - before) / abs(before) * 100)
 
 
-def summary(entries, cats, start, end) -> dict:
-    rows = in_period(entries, start, end)
+def by_who(entries, who: str):
+    """Лише операції з цим «хто» (ім'я так, як у списку; або IBAN)."""
+    key = store.who_key(who)
+    if not key:
+        return list(entries)
+    iban = key.replace(" ", "")
+    return [e for e in entries
+            if store.who_key(store.who(e)) == key or (e.iban and store.norm(e.iban).replace(" ", "") == iban)]
+
+
+def counterparties(entries, start, end, limit: int = 400) -> list[dict]:
+    """Хто траплявся за період — для підказок у полі «Хто»: найбільший оборот першим."""
+    seen = {}
+    for e in in_period(entries, start, end):
+        name = store.who(e)
+        b = seen.setdefault(store.who_key(name), {"name": name, "n": 0, "volume": ZERO})
+        b["n"] += 1
+        b["volume"] += abs(e.amount)
+    return sorted(seen.values(), key=lambda b: (-b["volume"], b["name"]))[:limit]
+
+
+def summary(entries, cats, start, end, who: str = "") -> dict:
     cur = main_currency(entries)
+    if who:
+        entries = by_who(entries, who)
+    rows = in_period(entries, start, end)
     prev_s, prev_e = previous(start, end)
     t = totals(rows, cats, cur)
     p = totals(in_period(entries, prev_s, prev_e), cats, cur)
@@ -172,8 +197,7 @@ def summary(entries, cats, start, end) -> dict:
     for e in rows:
         if e.currency != cur or _is_transfer(e, cats):
             continue
-        name = (e.name or e.posting or "—").strip()[:60]
-        (who_in if e.amount > 0 else who_out)[name] += e.amount
+        (who_in if e.amount > 0 else who_out)[store.who(e)] += e.amount
     other = collections.defaultdict(lambda: {"in": ZERO, "out": ZERO, "n": 0})
     for e in rows:
         if e.currency != cur:
@@ -187,5 +211,5 @@ def summary(entries, cats, start, end) -> dict:
                   "result": _delta(t["result"], p["result"])},
         "categories": cat_rows, "chart": chart, "daily": daily,
         "top_in": who_in.most_common(10), "top_out": sorted(who_out.items(), key=lambda kv: kv[1])[:10],
-        "other": dict(other),
+        "other": dict(other), "who": who,
     }

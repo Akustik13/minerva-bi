@@ -10,10 +10,15 @@
   <span id="pc-custom" {% if preset != 'custom' %}hidden{% endif %} style="display:contents">
     <label>з <input type="date" name="from" value="{{ s.start|date:'Y-m-d' }}"></label>
     <label>по <input type="date" name="to" value="{{ s.end|date:'Y-m-d' }}"></label>
-    <button class="pc-btn main" type="submit">Показати</button>
   </span>
+  <label>Хто <input type="search" name="who" value="{{ flt.who }}" list="pc-who-list" placeholder="ім'я або IBAN — лише з ним" autocomplete="off" translate="no"></label>
+  <datalist id="pc-who-list">{% for w in who_list %}<option value="{{ w.name }}">{{ w.n }}×</option>{% endfor %}</datalist>
+  <button class="pc-btn main" type="submit">Показати</button>
   <span class="pc-muted">{{ s.start|date:"d.m.Y" }} — {{ s.end|date:"d.m.Y" }} · порівняння з {{ s.prev_start|date:"d.m.Y" }} — {{ s.prev_end|date:"d.m.Y" }} · {{ s.currency }}</span>
 </form>
+{% if flt.who %}<div class="pc-who">👤 Лише операції з <b translate="no">{{ flt.who }}</b>
+  <a class="pc-btn" href="{% qs who='' %}">✕ Усі</a>
+  <a class="pc-btn" href="/accounting/payments/?p=custom&amp;from={{ s.start|date:'Y-m-d' }}&amp;to={{ s.end|date:'Y-m-d' }}&amp;who={{ flt.who|urlencode }}">📋 Операції</a></div>{% endif %}
 
 <div class="pc-grid" style="margin-bottom:14px">
   <div class="pc-tile">💶 Надходження<b class="pc-in">{{ s.totals.income|money }}</b>
@@ -43,7 +48,7 @@
     <td class="num">{{ b.net|money }}</td>
     <td class="num">{% if b.out and not b.transfer %}{{ b.share_out }} %{% endif %}</td>
     <td class="num">{{ b.n }}</td>
-    <td><a href="/accounting/payments/?p=custom&amp;from={{ s.start|date:'Y-m-d' }}&amp;to={{ s.end|date:'Y-m-d' }}&amp;cat={% if b.key %}{{ b.key }}{% else %}none{% endif %}">→</a></td>
+    <td><a href="/accounting/payments/?p=custom&amp;from={{ s.start|date:'Y-m-d' }}&amp;to={{ s.end|date:'Y-m-d' }}&amp;cat={% if b.key %}{{ b.key }}{% else %}none{% endif %}{% if flt.who %}&amp;who={{ flt.who|urlencode }}{% endif %}">→</a></td>
   </tr>
   {% empty %}<tr><td colspan="7" class="pc-muted" style="padding:14px">За цей період операцій немає.</td></tr>{% endfor %}
   </tbody>
@@ -52,9 +57,9 @@
 
 <div class="pc-grid" style="grid-template-columns:repeat(auto-fill,minmax(360px,1fr))">
   <div class="pc-card"><h2>Найбільші надходження — від кого</h2>
-    <table class="pc-table">{% for name, sum in s.top_in %}<tr translate="no"><td>{{ name }}</td><td class="num pc-in">{{ sum|money }}</td></tr>{% empty %}<tr><td class="pc-muted">—</td></tr>{% endfor %}</table></div>
+    <table class="pc-table">{% for name, sum in s.top_in %}<tr translate="no"><td><a class="pc-wlink" href="{% qs who=name %}" title="Показати лише його">{{ name }}</a></td><td class="num pc-in">{{ sum|money }}</td></tr>{% empty %}<tr><td class="pc-muted">—</td></tr>{% endfor %}</table></div>
   <div class="pc-card"><h2>Найбільші витрати — кому</h2>
-    <table class="pc-table">{% for name, sum in s.top_out %}<tr translate="no"><td>{{ name }}</td><td class="num pc-out">{{ sum|absval|money }}</td></tr>{% empty %}<tr><td class="pc-muted">—</td></tr>{% endfor %}</table></div>
+    <table class="pc-table">{% for name, sum in s.top_out %}<tr translate="no"><td><a class="pc-wlink" href="{% qs who=name %}" title="Показати лише його">{{ name }}</a></td><td class="num pc-out">{{ sum|absval|money }}</td></tr>{% empty %}<tr><td class="pc-muted">—</td></tr>{% endfor %}</table></div>
 </div>
 {% if s.other %}<div class="pc-card"><h2>Інші валюти (не перераховано)</h2>
   {% for cur, o in s.other.items %}<p>{{ cur }}: надходження <span class="pc-in">{{ o.in|money }}</span>, витрати <span class="pc-out">{{ o.out|absval|money }}</span>, операцій {{ o.n }}</p>{% endfor %}</div>{% endif %}

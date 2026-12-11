@@ -247,6 +247,36 @@ class StoreTests(_Base):
         self.assertEqual(analysis.previous(dt.date(2026, 10, 1), dt.date(2026, 12, 31)),
                          (dt.date(2026, 7, 1), dt.date(2026, 9, 30)))
 
+    def test_iban_glued_to_name(self):
+        # приклад IBAN з документації, не справжній рахунок
+        e = store.make_entry(1, "fp", 0, {"row": booking("12-01", "D", "15.00", "DE89370400440532013000Max Muster",
+                                                          "Gehalt", iban="")})
+        self.assertEqual((e.name, e.iban), ("Max Muster", "DE89370400440532013000"))
+        self.assertEqual(store.split_name("DE89370400440532013001Max Muster"),
+                         ("DE89370400440532013001Max Muster", ""))           # не та контрольна сума — як є
+        self.assertEqual(store.split_name("Firma 24 GmbH"), ("Firma 24 GmbH", ""))
+        rule = {"cat": 1, "field": "name", "has": "DE89370400440532013000Max Muster", "dir": "any"}
+        self.assertEqual(store.match(e, [rule], {1: object()})[0], 1)          # старе правило з IBAN у назві діє
+
+    def test_who_filter(self):
+        dek = self.install()
+        store.ensure_defaults(dek)
+        rows = SAMPLE + [booking("11-03", "D", "-2300.00", "DE89370400440532013000Max Muster", "Gehalt Oktober", iban=""),
+                         booking("12-05", "C", "100.00", "Max Muster", "Rueckzahlung")]
+        self.add_file("20261204-073708.enc", statement(rows))
+        store.import_pending(dek)
+        import datetime as dt
+        entries, cats = store.load(dek), store.categories()
+        s = analysis.summary(entries, cats, dt.date(2026, 12, 1), dt.date(2026, 12, 31), who="max muster")
+        self.assertEqual(s["totals"]["n"], 2)
+        self.assertEqual(s["totals"]["income"], Decimal("100.00"))
+        self.assertEqual(s["totals"]["expense"], Decimal("-2400.00"))
+        self.assertEqual(s["prev"]["expense"], Decimal("-2300.00"))            # той самий, хоч IBAN був у назві
+        self.assertEqual(len(analysis.by_who(entries, "DE89 3704 0044 0532 0130 00")), 1)
+        names = [w["name"] for w in analysis.counterparties(entries, dt.date(2026, 11, 1), dt.date(2026, 12, 31))]
+        self.assertEqual(names[0], "Max Muster")
+        self.assertEqual(names.count("Max Muster"), 1)
+
     def test_other_key_file_waits(self):
         dek = self.install()
         _, foreign = make_key()
@@ -394,6 +424,23 @@ class PagesTests(_Base):
         self.assertContains(r, "lohnst")
         self.client.post("/accounting/payments/lock/")
         self.assertNotContains(self.client.get("/accounting/payments/?p=all"), "Muster Elektronik")
+
+    def test_who_filter_pages(self):
+        self.setup_all()
+        self.open_gate()
+        self.add_file("20261204-073708.enc", statement(SAMPLE))
+        self.client.post("/accounting/payments/unlock/", {"password": KEY_PASSWORD, "next": "/accounting/payments/"})
+        r = self.client.get("/accounting/payments/?p=all&who=Max+Muster")
+        self.assertContains(r, "Gehalt November")
+        self.assertNotContains(r, "Wareneinkauf Test")
+        self.assertContains(r, "Лише операції з")
+        self.assertContains(r, 'href="?p=all&amp;who=Lieferant+Test+Ltd"', count=0)
+        r = self.client.get("/accounting/payments/?p=all")
+        self.assertContains(r, "who=Lieferant+Test+Ltd")
+        r = self.client.get("/accounting/payments/analysis/?p=custom&from=2026-12-01&to=2026-12-31&who=Max+Muster")
+        self.assertContains(r, "2 400,00")
+        self.assertNotContains(r, "1 250,00")
+        self.assertContains(r, '<option value="Lieferant Test Ltd">')
 
     def _req_with_client(self):
         from django.contrib.sessions.backends.db import SessionStore

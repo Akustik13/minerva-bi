@@ -33,3 +33,21 @@ def get(mapping, key):
         return mapping.get(key)
     except AttributeError:
         return None
+
+
+@register.simple_tag(takes_context=True)
+def qs(context, **changes):
+    """Поточна адреса з іншими параметрами: {% qs who=name %} → «?p=…&who=…» (порожнє значення — прибрати)."""
+    request = context.get("request")
+    params = request.GET.copy() if request is not None else None
+    if params is None:
+        from django.http import QueryDict
+        params = QueryDict(mutable=True)
+    params.pop("all", None)
+    for key, value in changes.items():
+        if value in (None, ""):
+            params.pop(key, None)
+        else:
+            params[key] = str(value)
+    text = params.urlencode()
+    return "?" + text if text else "?"

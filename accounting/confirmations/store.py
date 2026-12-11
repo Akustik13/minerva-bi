@@ -149,8 +149,46 @@ class Entry:
         return "in" if self.amount > 0 else "out"
 
     @property
+    def who_name(self) -> str:
+        return who(self)
+
+    @property
     def text(self) -> str:
         return " ".join(str(self.row.get(k) or "") for k in TEXT_KEYS)
+
+
+_IBAN_HEAD = re.compile(r"^\s*([A-Z]{2}\d{2}\d{10,30})\s*(?=\D)")
+
+
+def _iban_ok(value: str) -> bool:
+    s = value[4:] + value[:4]
+    digits = "".join(str(int(ch, 36)) for ch in s)
+    return len(value) >= 15 and int(digits) % 97 == 1
+
+
+def split_name(name: str, iban: str = "") -> tuple[str, str]:
+    """Деякі записи мають IBAN, приклеєний до імені («DE33…827Max Muster»): → (ім'я, IBAN).
+    Лише IBAN з правильною контрольною сумою і лише з цифр після коду країни (DE, AT, PL…)."""
+    m = _IBAN_HEAD.match(name or "")
+    if not m:
+        return name, iban
+    head = m.group(1)
+    for size in range(len(head), 14, -1):           # довжину IBAN підбираємо за контрольною сумою
+        cand = head[:size]
+        if _iban_ok(cand):
+            rest = (head[size:] + name[m.end():]).strip()
+            if rest and not rest[0].isdigit():
+                return rest, iban or cand
+    return name, iban
+
+
+def who(e) -> str:
+    """Хто: ім'я з операції, без імені — текст операції (напр. «Entgelt»)."""
+    return (e.name or e.posting or "—").strip()[:80]
+
+
+def who_key(text: str) -> str:
+    return norm(text)
 
 
 def make_entry(pk, fp, seq, payload) -> Entry:
@@ -169,6 +207,7 @@ def make_entry(pk, fp, seq, payload) -> Entry:
               status=status, name=str(row.get("applicant_name") or ""), iban=str(row.get("applicant_iban") or ""),
               bic=str(row.get("applicant_bin") or ""), purpose=str(row.get("purpose") or ""),
               posting=str(row.get("posting_text") or ""))
+    e.name, e.iban = split_name(e.name, e.iban)
     e.refs = find(e.text)
     return e
 
@@ -249,8 +288,8 @@ def ensure_defaults(dek: bytes):
 
 
 def rule_value(e: Entry, fld: str) -> str:
-    if fld == "name":
-        return norm(e.name)
+    if fld == "name":   # ім'я як у файлі (з IBAN, якщо його приклеєно) — старі правила теж діють
+        return norm(e.row.get("applicant_name") or e.name)
     if fld == "purpose":
         return norm(e.purpose)
     if fld == "iban":
