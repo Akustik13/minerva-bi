@@ -538,6 +538,7 @@
 {"uk": "(у рядку 1 — назви колонок) → над колонками виберіть, що в них: Mouser-Teile-Nr., Menge, Kunden-Teile-Nr., Herst.-Teile-Nr. → у кошик. Customer Part Number (до 21 знака) Mouser друкує на пакетиках.", "en": "(row 1 holds the column names) → above the columns choose what they contain: Mouser-Teile-Nr., Menge, Kunden-Teile-Nr., Herst.-Teile-Nr. → into the cart. Mouser prints the Customer Part Number (up to 21 characters) on the bags.", "de": "(in Zeile 1 stehen die Spaltennamen) → über den Spalten auswählen, was sie enthalten: Mouser-Teile-Nr., Menge, Kunden-Teile-Nr., Herst.-Teile-Nr. → in den Warenkorb. Die Customer Part Number (bis 21 Zeichen) druckt Mouser auf die Beutel."}
 {"uk": "(у скриньках колег — {0}, без тексту)", "en": "(in colleagues' mailboxes — {0}, without text)", "de": "(in Postfächern von Kollegen – {0}, ohne Text)"}
 {"uk": "(у скриньці колеги — без тексту)", "en": "(in a colleague's mailbox — without text)", "de": "(im Postfach eines Kollegen – ohne Text)"}
+{"uk": "(увійшли як {0})", "en": "(signed in as {0})", "de": "(angemeldet als {0})"}
 {"uk": "(уже в зоні «", "en": "(already in zone “", "de": "(bereits in Zone „"}
 {"uk": "(уже є)", "en": "(already exists)", "de": "(bereits vorhanden)"}
 {"uk": "(унікально)", "en": "(unique)", "de": "(eindeutig)"}
@@ -702,6 +703,7 @@
 {"uk": ". Не так — виберіть «Хто це» й збережіть.", "en": ". Not right — choose «Who is it» and save.", "de": ". Stimmt nicht — «Wer ist das» wählen und speichern."}
 {"uk": ". Незакінчене лишається в", "en": ". Unfinished orders stay in the", "de": ". Unfertiges bleibt in den"}
 {"uk": ". Нова чернетка — propose_offer.", "en": ". New draft — propose_offer.", "de": ". Neuer Entwurf — propose_offer."}
+{"uk": ". Нові листи з’являться в пошті за хвилину-дві; «🔌 Перевірити підключення» — перевірка й SMTP.", "en": ". New emails will appear in the mailbox within a minute or two; «🔌 Check connection» also checks SMTP.", "de": ". Neue E-Mails erscheinen in ein bis zwei Minuten; «🔌 Verbindung prüfen» prüft auch SMTP."}
 {"uk": ". Нові: {0}", "en": ". New: {0}", "de": ". Neu: {0}"}
 {"uk": ". Оберіть клієнта → snapshot заповниться автоматично.", "en": ". Select a customer → the snapshot is filled in automatically.", "de": ". Wählen Sie einen Kunden → der Snapshot wird automatisch ausgefüllt."}
 {"uk": ". Обов'язкові поля", "en": ". Required fields", "de": ". Pflichtfelder"}
@@ -1351,6 +1353,7 @@
 {"uk": "Applications — застосування", "en": "Applications — uses", "de": "Applications — Anwendungen"}
 {"uk": "At Risk клієнти", "en": "At Risk customers", "de": "At-Risk-Kunden"}
 {"uk": "Atkinson Hyperlegible — безкоштовний шрифт для людей зі слабким зором; встановіть його на ПК, інакше Minerva візьме Verdana. Курсив — звичайним напівжирним.", "en": "Atkinson Hyperlegible is a free font for people with low vision; install it on your PC, otherwise Minerva will use Verdana. Italics are shown as regular semi-bold.", "de": "Atkinson Hyperlegible ist eine kostenlose Schriftart für Menschen mit Sehschwäche; installieren Sie sie auf Ihrem PC, sonst verwendet Minerva Verdana. Kursivschrift wird als normales Halbfett dargestellt."}
+{"uk": "Authentication → Web → Redirect URIs → додати", "en": "Authentication → Web → Redirect URIs → add", "de": "Authentication → Web → Redirect URIs → hinzufügen"}
 {"uk": "Authorization Form — форма доручення", "en": "Authorization Form", "de": "Authorization Form — Autorisierungsformular"}
 {"uk": "AutoImportProfile ||--o{ AutoImportLog : \"логи запусків\"", "en": "AutoImportProfile ||--o{ AutoImportLog : \"run logs\"", "de": "AutoImportProfile ||--o{ AutoImportLog : \"Laufprotokolle\""}
 {"uk": "B · стало", "en": "B · after", "de": "B · nachher"}
@@ -1442,6 +1445,7 @@
 {"uk": "Carrier відсутній", "en": "Carrier is missing", "de": "Carrier fehlt"}
 {"uk": "Carrier не налаштовано", "en": "Carrier not configured", "de": "Carrier nicht konfiguriert"}
 {"uk": "Certificate of Origin — сертифікат походження", "en": "Certificate of Origin", "de": "Certificate of Origin — Ursprungszeugnis"}
+{"uk": "Certificates & secrets → New client secret → скопіювати Value у «Client Secret» вище.", "en": "Certificates & secrets → New client secret → copy the Value into «Client Secret» above.", "de": "Certificates & secrets → New client secret → den Value oben in «Client Secret» kopieren."}
 {"uk": "Chart.js 4.4 (той самий, що на дашборді) підвантажується, лише коли графік уперше малюється.", "en": "Chart.js 4.4 (the same as on the dashboard) is loaded only when a chart is drawn for the first time.", "de": "Chart.js 4.4 (dasselbe wie im Dashboard) wird erst geladen, wenn ein Diagramm zum ersten Mal gezeichnet wird."}
 {"uk": "Chat ID по одному в рядку: особистий чат людини з ботом або група, куди доданий бот. Порожньо — ваш Telegram ID з «Мої налаштування». Бот — «Налаштування → Сповіщення».", "en": "One chat ID per line: a person’s private chat with the bot or a group the bot was added to. Empty — your Telegram ID from “My settings”. Bot — “Settings → Notifications”.", "de": "Eine Chat-ID pro Zeile: privater Chat einer Person mit dem Bot oder eine Gruppe, in die der Bot aufgenommen wurde. Leer — Ihre Telegram-ID aus „Meine Einstellungen“. Bot — „Einstellungen → Benachrichtigungen“."}
 {"uk": "Chat ID через кому (група, канал @назва або особистий чат з ботом). Порожньо — основний чат «Налаштування → Сповіщення».", "en": "Chat IDs separated by commas (group, channel @name or a personal chat with the bot). Empty — the main chat in «Settings → Notifications».", "de": "Chat-IDs durch Komma getrennt (Gruppe, Kanal @Name oder persönlicher Chat mit dem Bot). Leer — der Hauptchat aus «Einstellungen → Benachrichtigungen»."}
@@ -1476,6 +1480,8 @@
 {"uk": "Claude і RAG разом", "en": "Claude and RAG together", "de": "Claude und RAG zusammen"}
 {"uk": "Client ID не вказано", "en": "Client ID not specified", "de": "Client ID nicht angegeben"}
 {"uk": "Client ID та Secret не вказані.", "en": "Client ID and Secret are not specified.", "de": "Client ID und Secret sind nicht angegeben."}
+{"uk": "Client Secret застосунку не підходить — вставте значення секрету (Value), а не його ID.", "en": "The app's Client Secret does not match — paste the secret's value (Value), not its ID.", "de": "Das Client Secret der App passt nicht — fügen Sie den Wert des Geheimnisses (Value) ein, nicht dessen ID."}
+{"uk": "Client Secret застосунку прострочений — створіть новий у Microsoft Entra (Certificates & secrets) і вставте в ключі Microsoft.", "en": "The app's Client Secret has expired — create a new one in Microsoft Entra (Certificates & secrets) and paste it into the Microsoft keys.", "de": "Das Client Secret der App ist abgelaufen — erstellen Sie in Microsoft Entra ein neues (Certificates & secrets) und tragen Sie es bei den Microsoft-Schlüsseln ein."}
 {"uk": "Color — колір", "en": "Color — color", "de": "Color — Farbe"}
 {"uk": "Comment / номінал", "en": "Comment / value", "de": "Comment / Wert"}
 {"uk": "Commercial (продаж)", "en": "Commercial (sale)", "de": "Commercial (Verkauf)"}
@@ -1945,12 +1951,15 @@
 {"uk": "IMAP логін", "en": "IMAP login", "de": "IMAP-Benutzername"}
 {"uk": "IMAP пароль", "en": "IMAP password", "de": "IMAP-Passwort"}
 {"uk": "IMAP порт", "en": "IMAP port", "de": "IMAP-Port"}
+{"uk": "IMAP працює: папок {0}", "en": "IMAP works: {0} folders", "de": "IMAP funktioniert: {0} Ordner"}
 {"uk": "IMAP сервер", "en": "IMAP server", "de": "IMAP-Server"}
 {"uk": "IMAP увімкнено", "en": "IMAP enabled", "de": "IMAP aktiviert"}
 {"uk": "IMAP хост", "en": "IMAP host", "de": "IMAP-Host"}
 {"uk": "IMAP і SMTP значеннями з форми (ще не збереженими теж), лист не надсилається", "en": "IMAP and SMTP with the values from the form (unsaved ones too), no e-mail is sent", "de": "IMAP und SMTP mit den Werten aus dem Formular (auch ungespeicherten), es wird keine E-Mail gesendet"}
 {"uk": "IMAP — читання пошти", "en": "IMAP — reading mail", "de": "IMAP — E-Mails lesen"}
 {"uk": "IONOS — налаштування SMTP", "en": "IONOS — SMTP setup", "de": "IONOS — SMTP-Einrichtung"}
+{"uk": "IONOS: host=imap.ionos.de, port=993, SSL=✓ · Microsoft 365: outlook.office365.com, 993, SSL=✓ (вхід — 🔑 Microsoft). Логін порожній — адреса пошти.", "en": "IONOS: host=imap.ionos.de, port=993, SSL=✓ · Microsoft 365: outlook.office365.com, 993, SSL=✓ (sign-in — 🔑 Microsoft). Empty login — the email address.", "de": "IONOS: host=imap.ionos.de, port=993, SSL=✓ · Microsoft 365: outlook.office365.com, 993, SSL=✓ (Anmeldung — 🔑 Microsoft). Leerer Login — die E-Mail-Adresse."}
+{"uk": "IONOS: host=smtp.ionos.de, port=587, TLS=✓ · Microsoft 365: smtp.office365.com, 587, TLS=✓", "en": "IONOS: host=smtp.ionos.de, port=587, TLS=✓ · Microsoft 365: smtp.office365.com, 587, TLS=✓", "de": "IONOS: host=smtp.ionos.de, port=587, TLS=✓ · Microsoft 365: smtp.office365.com, 587, TLS=✓"}
 {"uk": "IP або ім'я, за яким сервер Minerva (NAS) бачить приватний API RAG: напряму, через тунель чи проксі на NAS. Без http:// і без порту. Порожньо — пошук RAG вимкнено.", "en": "IP or name by which the Minerva server (NAS) sees the private RAG API: directly, through a tunnel or a proxy on the NAS. Without http:// and without a port. Empty — RAG search is disabled.", "de": "IP oder Name, unter dem der Minerva-Server (NAS) die private RAG-API erreicht: direkt, über einen Tunnel oder einen Proxy auf dem NAS. Ohne http:// und ohne Port. Leer — RAG-Suche deaktiviert."}
 {"uk": "IP-адрес", "en": "IP addresses", "de": "IP-Adressen"}
 {"uk": "IP-адреса", "en": "IP address", "de": "IP-Adresse"}
@@ -2145,6 +2154,17 @@
 {"uk": "Marketplace не авторизовано", "en": "Marketplace is not authorized", "de": "Marketplace ist nicht autorisiert"}
 {"uk": "Marketplace не авторизовано. Натисніть 'Авторизувати Marketplace'.", "en": "Marketplace is not authorized. Click 'Authorize Marketplace'.", "de": "Marketplace ist nicht autorisiert. Klicken Sie auf 'Marketplace autorisieren'."}
 {"uk": "Message-ID листа", "en": "Email Message-ID", "de": "Message-ID der E-Mail"}
+{"uk": "Microsoft 365 / Outlook", "en": "Microsoft 365 / Outlook", "de": "Microsoft 365 / Outlook"}
+{"uk": "Microsoft 365 / Outlook — вхід через Microsoft", "en": "Microsoft 365 / Outlook — sign in with Microsoft", "de": "Microsoft 365 / Outlook — Anmeldung mit Microsoft"}
+{"uk": "Microsoft 365 admin center → Users → Active users → користувач → Mail → Manage email apps → ✓ IMAP і ✓ Authenticated SMTP.", "en": "Microsoft 365 admin center → Users → Active users → user → Mail → Manage email apps → ✓ IMAP and ✓ Authenticated SMTP.", "de": "Microsoft 365 admin center → Users → Active users → Benutzer → Mail → Manage email apps → ✓ IMAP und ✓ Authenticated SMTP."}
+{"uk": "Microsoft 365 і Outlook.com не приймають пароль для IMAP — лише «🔑 Увійти через Microsoft».", "en": "Microsoft 365 and Outlook.com do not accept a password for IMAP — only «🔑 Sign in with Microsoft».", "de": "Microsoft 365 und Outlook.com akzeptieren für IMAP kein Passwort — nur «🔑 Mit Microsoft anmelden»."}
+{"uk": "Microsoft відмовив у вході SMTP ({0}). {1}", "en": "Microsoft refused the SMTP sign-in ({0}). {1}", "de": "Microsoft hat die SMTP-Anmeldung abgelehnt ({0}). {1}"}
+{"uk": "Microsoft відмовив: {0}", "en": "Microsoft refused: {0}", "de": "Microsoft hat abgelehnt: {0}"}
+{"uk": "Microsoft від’єднано: вхід у скриньку — знову паролем (впишіть пароль IMAP і SMTP).", "en": "Microsoft disconnected: the mailbox signs in with a password again (enter the IMAP and SMTP password).", "de": "Microsoft getrennt: Das Postfach meldet sich wieder mit Passwort an (IMAP- und SMTP-Passwort eintragen)."}
+{"uk": "Microsoft завершив вхід (змінено пароль, відкликано доступ або довго не було роботи).", "en": "Microsoft ended the sign-in (password changed, access revoked or no activity for a long time).", "de": "Microsoft hat die Anmeldung beendet (Passwort geändert, Zugriff widerrufen oder lange keine Aktivität)."}
+{"uk": "Microsoft не пустив по IMAP. Перевірте: для скриньки увімкнено IMAP (Microsoft 365 admin center → Users → Active users → користувач → Mail → Manage email apps → IMAP); у застосунку Microsoft Entra є дозвіл IMAP.AccessAsUser.All; ви увійшли тим акаунтом Microsoft, який має доступ до цієї скриньки (логін IMAP — її адреса).", "en": "Microsoft refused IMAP access. Check: IMAP is enabled for the mailbox (Microsoft 365 admin center → Users → Active users → user → Mail → Manage email apps → IMAP); the Microsoft Entra app has the IMAP.AccessAsUser.All permission; you signed in with the Microsoft account that has access to this mailbox (the IMAP login is its address).", "de": "Microsoft hat den IMAP-Zugriff verweigert. Prüfen Sie: IMAP ist für das Postfach aktiviert (Microsoft 365 admin center → Users → Active users → Benutzer → Mail → Manage email apps → IMAP); die Microsoft-Entra-App hat die Berechtigung IMAP.AccessAsUser.All; Sie haben sich mit dem Microsoft-Konto angemeldet, das Zugriff auf dieses Postfach hat (IMAP-Login ist dessen Adresse)."}
+{"uk": "Microsoft не пустив по SMTP. Для скриньки має бути увімкнено Authenticated SMTP (Microsoft 365 admin center → Users → Active users → користувач → Mail → Manage email apps → Authenticated SMTP), а в застосунку Microsoft Entra — дозвіл SMTP.Send.", "en": "Microsoft refused SMTP access. Authenticated SMTP must be enabled for the mailbox (Microsoft 365 admin center → Users → Active users → user → Mail → Manage email apps → Authenticated SMTP), and the Microsoft Entra app needs the SMTP.Send permission.", "de": "Microsoft hat den SMTP-Zugriff verweigert. Für das Postfach muss Authenticated SMTP aktiviert sein (Microsoft 365 admin center → Users → Active users → Benutzer → Mail → Manage email apps → Authenticated SMTP), und die Microsoft-Entra-App braucht die Berechtigung SMTP.Send."}
+{"uk": "Microsoft — увійти знову", "en": "Microsoft — sign in again", "de": "Microsoft — erneut anmelden"}
 {"uk": "Migrate помилка", "en": "Migrate error", "de": "Migrate-Fehler"}
 {"uk": "Minerva (авто)", "en": "Minerva (auto)", "de": "Minerva (automatisch)"}
 {"uk": "Minerva 1 шт {0}{1}", "en": "Minerva 1 pc {0}{1}", "de": "Minerva 1 Stk. {0}{1}"}
@@ -2172,6 +2192,7 @@
 {"uk": "Minerva або сервіс сам, 👤 — людина, 🌐 — сайт. Покупець бачить статус у кабінеті на сайті.", "en": "Minerva or a service on its own, 👤 — a person, 🌐 — the website. The customer sees the status in their account on the website.", "de": "Minerva oder ein Dienst selbst, 👤 — ein Mensch, 🌐 — die Website. Der Kunde sieht den Status in seinem Kundenkonto auf der Website."}
 {"uk": "Minerva автоматично оновлює статуси всіх активних відправлень через Jumingo та DHL API за розкладом.", "en": "Minerva automatically updates the statuses of all active shipments via the Jumingo and DHL APIs on a schedule.", "de": "Minerva aktualisiert die Status aller aktiven Sendungen automatisch nach Zeitplan über die Jumingo- und DHL-API."}
 {"uk": "Minerva бере його сама з товарів DigiKey («📥 Стягнути поля», звірка фото й даташитів). Порожньо — даташит на DigiKey не надсилається.", "en": "Minerva takes it by itself from the DigiKey products (“📥 Pull fields”, photo and datasheet reconciliation). Empty — the datasheet is not sent to DigiKey.", "de": "Minerva übernimmt es selbst aus den DigiKey-Artikeln („📥 Felder abrufen“, Abgleich von Fotos und Datenblättern). Leer — das Datenblatt wird nicht an DigiKey gesendet."}
+{"uk": "Minerva більше не може читати й надсилати пошту {0}", "en": "Minerva can no longer read and send mail for {0}", "de": "Minerva kann E-Mails von {0} nicht mehr lesen und senden"}
 {"uk": "Minerva вгадала колонки за заголовками. Перевірте головне", "en": "Minerva guessed the columns from the headers. Check the main ones", "de": "Minerva hat die Spalten anhand der Überschriften erraten. Prüfen Sie das Wichtigste"}
 {"uk": "Minerva вже знає упаковку всіх товарів", "en": "Minerva already knows the packaging of all products", "de": "Minerva kennt die Verpackung aller Artikel bereits"}
 {"uk": "Minerva вже знає цю упаковку для всіх товарів", "en": "Minerva already knows this packaging for all products", "de": "Minerva kennt diese Verpackung bereits für alle Artikel"}
@@ -2791,6 +2812,7 @@
 {"uk": "Telegram: нові листи", "en": "Telegram: new emails", "de": "Telegram: neue E-Mails"}
 {"uk": "Telegram: статус посилки", "en": "Telegram: parcel status", "de": "Telegram: Paketstatus"}
 {"uk": "TemplateStep }o--o| TemplateStep : \"наступний крок\"", "en": "TemplateStep }o--o| TemplateStep : \"next step\"", "de": "TemplateStep }o--o| TemplateStep : \"nächster Schritt\""}
+{"uk": "Tenant: common — і робочі акаунти Microsoft 365, і особисті Outlook.com; або ID / домен вашої організації, якщо застосунок лише для неї. Ключі спільні з «🔗 Календарі → 🔄 Повне».", "en": "Tenant: common — both Microsoft 365 work accounts and personal Outlook.com; or your organization's ID / domain if the app is only for it. The keys are shared with «🔗 Calendars → 🔄 Full».", "de": "Tenant: common — sowohl Microsoft-365-Geschäftskonten als auch private Outlook.com-Konten; oder ID / Domain Ihrer Organisation, wenn die App nur für sie gilt. Die Schlüssel sind dieselben wie unter «🔗 Kalender → 🔄 Vollständig»."}
 {"uk": "TenantAccount — stub для майбутнього multi-tenant (поки що не підключений до MIDDLEWARE)", "en": "TenantAccount — stub for future multi-tenancy (not yet connected to MIDDLEWARE)", "de": "TenantAccount — Stub für künftige Mandantenfähigkeit (noch nicht in MIDDLEWARE eingebunden)"}
 {"uk": "Testnachricht / Тестовий лист — {0}", "en": "Test message — {0}", "de": "Testnachricht — {0}"}
 {"uk": "Timeout (>180 с)", "en": "Timeout (>180 s)", "de": "Timeout (>180 s)"}
@@ -3183,6 +3205,7 @@
 {"uk": "email1, email2 (через кому)", "en": "email1, email2 (comma-separated)", "de": "email1, email2 (durch Komma getrennt)"}
 {"uk": "email:{0} rev {1} {2} статус RAG {3} (rev {4}, фрагм. {5}) {6} {7}", "en": "email:{0} rev {1} {2} RAG status {3} (rev {4}, fragm. {5}) {6} {7}", "de": "email:{0} rev {1} {2} RAG-Status {3} (rev {4}, Fragm. {5}) {6} {7}"}
 {"uk": "email@example.com або @domain.com", "en": "email@example.com or @domain.com", "de": "email@example.com oder @domain.com"}
+{"uk": "entra.microsoft.com → App registrations → застосунок Outlook-календаря Minerva (або New registration, «Accounts in any organizational directory and personal Microsoft accounts»).", "en": "entra.microsoft.com → App registrations → the Minerva Outlook calendar app (or New registration, «Accounts in any organizational directory and personal Microsoft accounts»).", "de": "entra.microsoft.com → App registrations → die Minerva-App für den Outlook-Kalender (oder New registration, «Accounts in any organizational directory and personal Microsoft accounts»)."}
 {"uk": "entra.microsoft.com → «App registrations» → «New registration»: «Accounts in any organizational directory and personal Microsoft accounts»; Redirect URI (Web) — адреса вище.", "en": "entra.microsoft.com → “App registrations” → “New registration”: “Accounts in any organizational directory and personal Microsoft accounts”; Redirect URI (Web) — the address above.", "de": "entra.microsoft.com → „App registrations“ → „New registration“: „Accounts in any organizational directory and personal Microsoft accounts“; Redirect URI (Web) — die Adresse oben."}
 {"uk": "estimate — #id оцінки BOM", "en": "estimate — #id of the BOM estimate", "de": "estimate — #id der BOM-Kalkulation"}
 {"uk": "estimates — 2–3 оцінки", "en": "estimates — 2–3 estimates", "de": "estimates — 2–3 Kalkulationen"}
@@ -3758,6 +3781,7 @@
 {"uk": "{0} лист.", "en": "{0} emails.", "de": "{0} E-Mails."}
 {"uk": "{0} листами", "en": "as {0} e-mails", "de": "als {0} E-Mails"}
 {"uk": "{0} листів з ознаками проблем", "en": "{0} e-mails with signs of problems", "de": "{0} E-Mails mit Problemhinweisen"}
+{"uk": "{0} листів попереднього сервера лишаються в Minerva як історія", "en": "{0} emails from the previous server stay in Minerva as history", "de": "{0} E-Mails des bisherigen Servers bleiben als Verlauf in Minerva"}
 {"uk": "{0} лістинг(ів) пропущено — відсутній Offer ID.", "en": "{0} listing(s) skipped — Offer ID is missing.", "de": "{0} Listing(s) übersprungen — Offer ID fehlt."}
 {"uk": "{0} лістингів", "en": "{0} listings", "de": "{0} Listings"}
 {"uk": "{0} лістингів {1} локально", "en": "{0} listings {1} locally", "de": "{0} Listings {1} lokal"}
@@ -4421,6 +4445,7 @@
 {"uk": "«Лише ці поля»: ключ отримає {0} з {1}", "en": "“Only these fields”: the key will receive {0} of {1}", "de": "„Nur diese Felder“: Der Schlüssel erhält {0} von {1}"}
 {"uk": "«Мудрість — це не те, що ти накопичив.", "en": "“Wisdom is not what you have accumulated.", "de": "„Weisheit ist nicht das, was du angesammelt hast."}
 {"uk": "«Надбавка / знижка, %»: знижка має бути менша за 100 %.", "en": "“Surcharge / discount, %”: the discount must be less than 100 %.", "de": "„Aufschlag / Rabatt, %“: Der Rabatt muss kleiner als 100 % sein."}
+{"uk": "«Надіслані» — {0}", "en": "«Sent» — {0}", "de": "«Gesendet» — {0}"}
 {"uk": "«Надіслати зараз» — вікно «Кому» (config/admin_send.py): адреси з налаштувань підставлені, людина", "en": "“Send now” — the “To” window (config/admin_send.py): the addresses from the settings are pre-filled, the person", "de": "„Jetzt senden“ — Fenster „An“ (config/admin_send.py): Die Adressen aus den Einstellungen sind vorausgefüllt, die Person"}
 {"uk": "«Надіслати зараз» — вікно «Кому» (config/admin_send.py): адреси з налаштувань підставлені, людина міняє їх або вписує свою; Telegram — так / ні.", "en": "“Send now” — the “To” window (config/admin_send.py): the addresses from the settings are pre-filled, the person changes them or enters their own; Telegram — yes / no.", "de": "„Jetzt senden“ — Fenster „An“ (config/admin_send.py): Die Adressen aus den Einstellungen sind vorausgefüllt, die Person ändert sie oder trägt eine eigene ein; Telegram — ja / nein."}
 {"uk": "«Назва для покупців» не задана — у листах і на сторінці оплати буде «", "en": "“Name for customers” is not set — e-mails and the payment page will show “", "de": "„Name für Kunden“ ist nicht festgelegt – in E-Mails und auf der Zahlungsseite erscheint „"}
@@ -4536,6 +4561,7 @@
 {"uk": "«🔍 Що бачить DigiKey» (bots/admin_dk_tools.py): один лістинг (v) — офер і товар наживо у двох видах (перемикач, localStorage dv-mode): «🛒 Як бачить покупець» (v.buyer — картка, як на digikey.com) і «🔧 Усі поля» (поле за полем + v.hidden — службові); або звірка оферів багатьох (bulk).", "en": "“🔍 What DigiKey sees” (bots/admin_dk_tools.py): one listing (v) — the offer and product live in two views (switch, localStorage dv-mode): “🛒 As the buyer sees it” (v.buyer — a card, like on digikey.com) and “🔧 All fields” (field by field + v.hidden — internal fields); or a reconciliation of many offers (bulk).", "de": "„🔍 Was DigiKey sieht“ (bots/admin_dk_tools.py): ein Listing (v) — Offer und Artikel live in zwei Ansichten (Umschalter, localStorage dv-mode): „🛒 So sieht es der Käufer“ (v.buyer — eine Karte wie auf digikey.com) und „🔧 Alle Felder“ (Feld für Feld + v.hidden — interne Felder); oder ein Abgleich vieler Offers (bulk)."}
 {"uk": "«🔎 Доповнити через RAG» → чесне «недоступний»", "en": "“🔎 Supplement via RAG” → an honest “unavailable”", "de": "„🔎 Per RAG ergänzen“ → ehrliches „nicht verfügbar“"}
 {"uk": "«🔎 Підставити з даних проєкту» додасть замовника, нас, постачальників закупівель і JLCPCB; далі — «＋ Сторона» для виробника, підрядника, логістики.", "en": "«🔎 Fill in from project data» adds the customer, us, purchase suppliers and JLCPCB; then «＋ Party» for a manufacturer, contractor, logistics.", "de": "«🔎 Aus Projektdaten übernehmen» fügt den Kunden, uns, die Lieferanten der Bestellungen und JLCPCB hinzu; danach «＋ Beteiligter» für Hersteller, Auftragnehmer, Logistik."}
+{"uk": "«🔑 Увійти через Microsoft» — після того, як вписано ключі застосунку.", "en": "«🔑 Sign in with Microsoft» — once the app keys are entered.", "de": "«🔑 Mit Microsoft anmelden» — sobald die App-Schlüssel eingetragen sind."}
 {"uk": "«🔒 Лише я» — цю візитку не бачить ніхто, крім вас (і адміністратор теж)", "en": "«🔒 Лише я» — nobody but you sees this business card (not even an administrator)", "de": "«🔒 Лише я» — niemand außer Ihnen sieht diese Visitenkarte (auch kein Administrator)"}
 {"uk": "«🔒 Лише я» — цю візитку не бачить ніхто, крім вас (і адміністратор теж); змінити — потім на сторінці фото", "en": "«🔒 Лише я» — nobody but you sees this business card (not even an administrator); change it later on the photo page", "de": "«🔒 Лише я» — niemand außer Ihnen sieht diese Visitenkarte (auch kein Administrator); später auf der Fotoseite änderbar"}
 {"uk": "«🔗 Показати QR для підключення»", "en": "«🔗 Показати QR для підключення»", "de": "«🔗 Показати QR для підключення»"}
@@ -4866,6 +4892,7 @@
 {"uk": "Історії переходів ще немає", "en": "No stage history yet", "de": "Noch kein Phasenverlauf"}
 {"uk": "Італія", "en": "Italy", "de": "Italien"}
 {"uk": "Ієрархія · довідник", "en": "Hierarchy · reference list", "de": "Hierarchie · Verzeichnis"}
+{"uk": "Їх вписує адміністратор Minerva.", "en": "They are entered by the Minerva administrator.", "de": "Sie werden vom Minerva-Administrator eingetragen."}
 {"uk": "АВСТРІЯ", "en": "AUSTRIA", "de": "ÖSTERREICH"}
 {"uk": "АДРЕСАТ ЛИСТА: {0}. Пиши саме йому (якщо останній лист — внутрішнє пересилання від колеги, звертайся не до колеги, а до цього адресата).", "en": "ADDRESSEE OF THE EMAIL: {0}. Write specifically to this person (if the last email is an internal forward from a colleague, address this addressee, not the colleague).", "de": "EMPFÄNGER DER E-MAIL: {0}. Schreiben Sie genau an diese Person (ist die letzte E-Mail eine interne Weiterleitung eines Kollegen, sprechen Sie diesen Empfänger an, nicht den Kollegen)."}
 {"uk": "АДРЕСАТ ЛИСТА: {0}. Пиши саме йому.", "en": "ADDRESSEE OF THE EMAIL: {0}. Write specifically to this person.", "de": "EMPFÄNGER DER E-MAIL: {0}. Schreiben Sie genau an diese Person."}
@@ -5140,6 +5167,7 @@
 {"uk": "Адреса одним рядком (Billing address)", "en": "Address on one line (Billing address)", "de": "Adresse in einer Zeile (Billing address)"}
 {"uk": "Адреса отримувача (повна)", "en": "Recipient address (full)", "de": "Empfängeradresse (vollständig)"}
 {"uk": "Адреса повернення ({0}) не збігається з «Адреса сайту» магазину ({1}).", "en": "The return address ({0}) does not match the shop's “Site address” ({1}).", "de": "Die Rücksprungadresse ({0}) stimmt nicht mit der „Website-Adresse“ des Shops ({1}) überein."}
+{"uk": "Адреса повернення не збігається — додайте в застосунку Microsoft Entra (Authentication → Web → Redirect URIs) адресу, показану в картці скриньки.", "en": "The redirect address does not match — add the address shown in the mailbox card to the Microsoft Entra app (Authentication → Web → Redirect URIs).", "de": "Die Rückleitungsadresse stimmt nicht — tragen Sie die in der Postfachkarte angezeigte Adresse in der Microsoft-Entra-App ein (Authentication → Web → Redirect URIs)."}
 {"uk": "Адреса повернення не та, що програма зареєструвала.", "en": "The return address is not the one the app registered.", "de": "Die Rücksprungadresse ist nicht die, die die App registriert hat."}
 {"uk": "Адреса помічника (RAG)", "en": "Assistant address (RAG)", "de": "Adresse des Assistenten (RAG)"}
 {"uk": "Адреса приватного API RAG", "en": "Private RAG API address", "de": "Adresse der privaten RAG-API"}
@@ -6565,6 +6593,8 @@
 {"uk": "Вкажи публічний URL сайту — решта URL генеруються автоматично. Скопіюй", "en": "Enter the public site URL — the other URLs are generated automatically. Copy", "de": "Geben Sie die öffentliche Website-URL an — die übrigen URLs werden automatisch erzeugt. Kopieren Sie"}
 {"uk": "Вкажіть 'sku' або 'product'.", "en": "Specify 'sku' or 'product'.", "de": "Geben Sie 'sku' oder 'product' an."}
 {"uk": "Вкажіть --all або --profile", "en": "Specify --all or --profile", "de": "Geben Sie --all oder --profile an"}
+{"uk": "Вкажіть Application (client) ID.", "en": "Enter the Application (client) ID.", "de": "Geben Sie die Application (client) ID ein."}
+{"uk": "Вкажіть Client Secret (значення Value).", "en": "Enter the Client Secret (the Value).", "de": "Geben Sie das Client Secret ein (den Value)."}
 {"uk": "Вкажіть Linux-шлях до примонтованого тому, напр. /volume1/homes/...", "en": "Enter the Linux path to the mounted volume, e.g. /volume1/homes/...", "de": "Geben Sie den Linux-Pfad zum eingebundenen Volume an, z. B. /volume1/homes/..."}
 {"uk": "Вкажіть VAT та термін оплати", "en": "Specify VAT and payment due date", "de": "Geben Sie MwSt. und Zahlungsfrist an"}
 {"uk": "Вкажіть username бота", "en": "Enter the bot username", "de": "Geben Sie den Username des Bots an"}
@@ -6609,6 +6639,7 @@
 {"uk": "Вкажіть отримувача та текст листа", "en": "Specify the recipient and the email text", "de": "Geben Sie den Empfänger und den E-Mail-Text an"}
 {"uk": "Вкажіть отримувача, тему і час відправки", "en": "Enter the recipient, subject and send time", "de": "Geben Sie Empfänger, Betreff und Sendezeit an"}
 {"uk": "Вкажіть папку на ПК, куди автоматично копіюватимуться всі документи (завантажені файли та згенеровані PDF). Працює коли Django запущено локально або при монтуванні тому Docker → Windows.", "en": "Specify a folder on the PC where all documents (uploaded files and generated PDFs) will be copied automatically. Works when Django runs locally or when a Docker → Windows volume is mounted.", "de": "Geben Sie einen Ordner auf dem PC an, in den alle Dokumente (hochgeladene Dateien und erzeugte PDFs) automatisch kopiert werden. Funktioniert, wenn Django lokal läuft oder ein Docker-→-Windows-Volume eingebunden ist."}
+{"uk": "Вкажіть пароль — або виберіть «Вхід у скриньку» = Microsoft 365 / Outlook.", "en": "Enter the password — or choose «Mailbox sign-in» = Microsoft 365 / Outlook.", "de": "Geben Sie das Passwort ein — oder wählen Sie «Anmeldung am Postfach» = Microsoft 365 / Outlook."}
 {"uk": "Вкажіть перевізника.", "en": "Please enter the carrier.", "de": "Bitte den Versanddienst angeben."}
 {"uk": "Вкажіть період: від і до.", "en": "Specify the period: from and to.", "de": "Geben Sie den Zeitraum an: von und bis."}
 {"uk": "Вкажіть поріг безкоштовної доставки.", "en": "Enter the free shipping threshold.", "de": "Geben Sie die Schwelle für kostenlosen Versand an."}
@@ -6857,14 +6888,24 @@
 {"uk": "Входить у вироби", "en": "Used in assemblies", "de": "Verwendet in Baugruppen"}
 {"uk": "Входить у ціну, але окремо не назвали", "en": "Included in the price, but not stated separately", "de": "Im Preis enthalten, aber nicht separat angegeben"}
 {"uk": "Вхід", "en": "Login", "de": "Anmeldung"}
+{"uk": "Вхід Microsoft для цієї скриньки закінчився — відкрийте картку скриньки (Email → Акаунти) і натисніть «🔑 Увійти через Microsoft» ще раз.", "en": "The Microsoft sign-in for this mailbox has ended — open the mailbox card (Email → Accounts) and click «🔑 Sign in with Microsoft» again.", "de": "Die Microsoft-Anmeldung für dieses Postfach ist abgelaufen — öffnen Sie die Postfachkarte (E-Mail → Konten) und klicken Sie erneut auf «🔑 Mit Microsoft anmelden»."}
 {"uk": "Вхід в акаунт", "en": "Account sign-in", "de": "Kontoanmeldung"}
 {"uk": "Вхід заблоковано", "en": "Login blocked", "de": "Anmeldung gesperrt"}
 {"uk": "Вхід заблоковано до", "en": "Sign-in blocked until", "de": "Anmeldung gesperrt bis"}
 {"uk": "Вхід не налаштовано (SMTP Login порожній)", "en": "Login not set up (SMTP Login empty)", "de": "Anmeldung nicht eingerichtet (SMTP-Login leer)"}
+{"uk": "Вхід паролем. Скринька Microsoft 365 / Outlook.com — «🔑 Увійти через Microsoft» нижче.", "en": "Password sign-in. Microsoft 365 / Outlook.com mailbox — «🔑 Sign in with Microsoft» below.", "de": "Anmeldung mit Passwort. Postfach bei Microsoft 365 / Outlook.com — unten «🔑 Mit Microsoft anmelden»."}
+{"uk": "Вхід скасовано: дозволи застосунку не підтверджено.", "en": "Sign-in cancelled: the app's permissions were not approved.", "de": "Anmeldung abgebrochen: Die Berechtigungen der App wurden nicht bestätigt."}
+{"uk": "Вхід у скриньку", "en": "Mailbox sign-in", "de": "Anmeldung am Postfach"}
+{"uk": "Вхід через Microsoft не завершено: посилання застаріло або відкрите в іншому браузері — почніть ще раз з картки скриньки.", "en": "Microsoft sign-in was not completed: the link has expired or was opened in another browser — start again from the mailbox card.", "de": "Die Microsoft-Anmeldung wurde nicht abgeschlossen: Der Link ist abgelaufen oder wurde in einem anderen Browser geöffnet — beginnen Sie erneut in der Postfachkarte."}
+{"uk": "Вхід через Microsoft скасовано.", "en": "Microsoft sign-in cancelled.", "de": "Microsoft-Anmeldung abgebrochen."}
 {"uk": "Вхід як {0} — успішно", "en": "Login as {0} — successful", "de": "Anmeldung als {0} — erfolgreich"}
 {"uk": "Вхід як {0}: {1}", "en": "Login as {0}: {1}", "de": "Anmeldung als {0}: {1}"}
 {"uk": "Вхід як {0}: сервер відмовив ({1} {2})", "en": "Login as {0}: the server refused ({1} {2})", "de": "Anmeldung als {0}: der Server hat abgelehnt ({1} {2})"}
 {"uk": "Вхід як {0}: сервер відмовив ({1})", "en": "Sign-in as {0}: the server refused ({1})", "de": "Anmeldung als {0}: vom Server abgelehnt ({1})"}
+{"uk": "Вхід як {0}{1} — успішно", "en": "Signed in as {0}{1} — success", "de": "Anmeldung als {0}{1} — erfolgreich"}
+{"uk": "Вхід як {0}{1}: сервер відмовив ({2} {3})", "en": "Sign-in as {0}{1}: the server refused ({2} {3})", "de": "Anmeldung als {0}{1}: Der Server hat abgelehnt ({2} {3})"}
+{"uk": "Вхід як {0}{1}: сервер відмовив ({2})", "en": "Sign-in as {0}{1}: the server refused ({2})", "de": "Anmeldung als {0}{1}: Der Server hat abgelehnt ({2})"}
+{"uk": "Вхід є, але IMAP не відповів: {0}", "en": "Signed in, but IMAP did not respond: {0}", "de": "Angemeldet, aber IMAP antwortet nicht: {0}"}
 {"uk": "Вхідна посилка", "en": "Incoming parcel", "de": "Eingehendes Paket"}
 {"uk": "Вхідна посилка від постачальника: що в ній — позиції закупівлі; прибула — оприбуткуйте PO.", "en": "Incoming parcel from a supplier: its contents are the purchase order lines; once it arrives, receive the PO.", "de": "Eingehendes Paket vom Lieferanten: Inhalt sind die Bestellpositionen; angekommen — Bestellung einbuchen."}
 {"uk": "Вхідне відправлення", "en": "Incoming shipment", "de": "Eingehende Sendung"}
@@ -6965,6 +7006,7 @@
 {"uk": "Відкрийте замовлення → кнопка", "en": "Open the order → button", "de": "Öffnen Sie den Auftrag → Schaltfläche"}
 {"uk": "Відкрийте замовлення → кнопка «💰 Рахунок»", "en": "Open the order → “💰 Invoice” button", "de": "Öffnen Sie den Auftrag → Schaltfläche „💰 Rechnung“"}
 {"uk": "Відкрийте запис у списку — налаштування з’являться в панелі.", "en": "Open a record in the list — the settings will appear in the panel.", "de": "Öffnen Sie einen Datensatz in der Liste — die Einstellungen erscheinen im Panel."}
+{"uk": "Відкрийте картку скриньки й натисніть «🔑 Увійти через Microsoft».", "en": "Open the mailbox card and click «🔑 Sign in with Microsoft».", "de": "Öffnen Sie die Postfachkarte und klicken Sie auf «🔑 Mit Microsoft anmelden»."}
 {"uk": "Відкрийте картку товару", "en": "Open the product card", "de": "Öffnen Sie die Artikelkarte"}
 {"uk": "Відкрийте лист від", "en": "Open the e-mail from", "de": "Öffnen Sie die E-Mail von"}
 {"uk": "Відкрийте лист такого типу в пошті → правий клік → «🤖 Доручити агенту: відповідати на такі листи…»: умови, як відповідати, «🧪 Спробувати» покаже відповідь на цей лист. Спершу агент готує чернетки — надсилаєте ви.", "en": "Open an e-mail of this kind in the mail → right-click → “🤖 Assign to agent: reply to such e-mails…”: conditions, how to reply; “🧪 Try” will show the reply to this e-mail. At first the agent prepares drafts — you send them.", "de": "Öffnen Sie eine E-Mail dieser Art im Postfach → Rechtsklick → „🤖 An Agenten übergeben: auf solche E-Mails antworten…“: Bedingungen, wie zu antworten ist; „🧪 Ausprobieren“ zeigt die Antwort auf diese E-Mail. Zunächst bereitet der Agent Entwürfe vor – Sie senden sie."}
@@ -7040,6 +7082,7 @@
 {"uk": "Відкрити рахунок", "en": "Open invoice", "de": "Rechnung öffnen"}
 {"uk": "Відкрити рахунок · правий клік — PDF, лист, ще один рахунок", "en": "Open invoice · right-click — PDF, email, one more invoice", "de": "Rechnung öffnen · Rechtsklick — PDF, E-Mail, noch eine Rechnung"}
 {"uk": "Відкрити складені раніше листи — надіслати без нового складання AI", "en": "Open letters composed earlier — send without composing again with AI", "de": "Früher erstellte Briefe öffnen — ohne neue AI-Erstellung senden"}
+{"uk": "Відкрити скриньку", "en": "Open mailbox", "de": "Postfach öffnen"}
 {"uk": "Відкрити службу DYMO", "en": "Open the DYMO service", "de": "DYMO-Dienst öffnen"}
 {"uk": "Відкрити список відправлень на Jumingo — знайдіть за скопійованим ID", "en": "Open the shipment list on Jumingo — find it by the copied ID", "de": "Sendungsliste bei Jumingo öffnen — mit der kopierten ID suchen"}
 {"uk": "Відкрити сторінку й підсвітити «", "en": "Open the page and highlight “", "de": "Seite öffnen und hervorheben: „"}
@@ -7415,6 +7458,8 @@
 {"uk": "Відхід за замовчуванням", "en": "Default clock-out", "de": "Standard-Gehen"}
 {"uk": "Відхід має бути пізніше за прихід (той самий день; 00:00 — кінець доби).", "en": "Clock-out must be later than clock-in (same day; 00:00 — end of day).", "de": "Gehen muss später sein als Kommen (am selben Tag; 00:00 – Ende des Tages)."}
 {"uk": "Відібрали — оцінити: сайт, профіль, що роблять", "en": "Shortlisted — assess: website, profile, what they make", "de": "Vorausgewählt — bewerten: Website, Profil, was sie machen"}
+{"uk": "Від’єднати Microsoft", "en": "Disconnect Microsoft", "de": "Microsoft trennen"}
+{"uk": "Від’єднати Microsoft? Minerva перестане читати й надсилати пошту цієї скриньки, доки не ввійти знову.", "en": "Disconnect Microsoft? Minerva will stop reading and sending mail for this mailbox until you sign in again.", "de": "Microsoft trennen? Minerva liest und sendet keine E-Mails dieses Postfachs mehr, bis Sie sich erneut anmelden."}
 {"uk": "Візитка", "en": "Business card", "de": "Visitenkarte"}
 {"uk": "Візитка / флаєр", "en": "Business card / flyer", "de": "Visitenkarte / Flyer"}
 {"uk": "Візитка покупця — внести клієнтом у CRM", "en": "A buyer's business card — add as a CRM customer", "de": "Visitenkarte eines Käufers — als CRM-Kunden erfassen"}
@@ -9947,6 +9992,7 @@
 {"uk": "Застосувати ці права до інших…", "en": "Apply these rights to others…", "de": "Diese Rechte auf andere anwenden…"}
 {"uk": "Застосувати ціни", "en": "Apply prices", "de": "Preise übernehmen"}
 {"uk": "Застосувати і зберегти", "en": "Apply and save", "de": "Übernehmen und speichern"}
+{"uk": "Застосунок з цим Application (client) ID не знайдено в цій організації — перевірте ID і «Microsoft tenant» (common або ID / домен вашої організації).", "en": "No app with this Application (client) ID was found in this organization — check the ID and «Microsoft tenant» (common or your organization's ID / domain).", "de": "In dieser Organisation wurde keine App mit dieser Application (client) ID gefunden — prüfen Sie die ID und «Microsoft tenant» (common oder ID / Domain Ihrer Organisation)."}
 {"uk": "Затверджено", "en": "Approved", "de": "Freigegeben"}
 {"uk": "Затверджено DigiKey: {0}. Статус → published.", "en": "Approved by DigiKey: {0}. Status → published.", "de": "Von DigiKey genehmigt: {0}. Status → published."}
 {"uk": "Затверджено і опубліковано: {0} ({1})", "en": "Approved and published: {0} ({1})", "de": "Genehmigt und veröffentlicht: {0} ({1})"}
@@ -10004,6 +10050,7 @@
 {"uk": "Зберегти й перевірити вже внесені", "en": "Save and check those already added", "de": "Speichern und bereits Eingetragenes prüfen"}
 {"uk": "Зберегти й порахувати", "en": "Save and calculate", "de": "Speichern und berechnen"}
 {"uk": "Зберегти й сформувати", "en": "Save and generate", "de": "Speichern und erstellen"}
+{"uk": "Зберегти ключі", "en": "Save keys", "de": "Schlüssel speichern"}
 {"uk": "Зберегти листи на ПК або завантажити листи з файлу.", "en": "Save emails to your PC or upload emails from a file.", "de": "Speichern Sie E-Mails auf Ihrem PC oder laden Sie E-Mails aus einer Datei hoch."}
 {"uk": "Зберегти лог", "en": "Save log", "de": "Protokoll speichern"}
 {"uk": "Зберегти на ПК", "en": "Save to PC", "de": "Auf dem PC speichern"}
@@ -11073,6 +11120,10 @@
 {"uk": "Ключі для RAG-ПК (наради)", "en": "Keys for the RAG PC (meetings)", "de": "Schlüssel für den RAG-PC (Besprechungen)"}
 {"uk": "Ключі доступу для ботів та інтеграцій", "en": "Access keys for bots and integrations", "de": "Zugriffsschlüssel für Bots und Integrationen"}
 {"uk": "Ключі застосунку", "en": "App keys", "de": "App-Schlüssel"}
+{"uk": "Ключі застосунку Microsoft вписано (ті самі, що для Outlook-календаря).", "en": "Microsoft app keys are set (the same as for the Outlook calendar).", "de": "Microsoft-App-Schlüssel sind eingetragen (dieselben wie für den Outlook-Kalender)."}
+{"uk": "Ключі застосунку Microsoft не підходять (Application ID або Client Secret).", "en": "The Microsoft app keys do not match (Application ID or Client Secret).", "de": "Die Microsoft-App-Schlüssel passen nicht (Application ID oder Client Secret)."}
+{"uk": "Ключі застосунку Microsoft ще не вписано (Application ID і Client Secret) — їх вписує адміністратор у картці скриньки або в «🔗 Календарі → 🔄 Повне → Ключі».", "en": "Microsoft app keys are not set yet (Application ID and Client Secret) — the administrator enters them in the mailbox card or in «🔗 Calendars → 🔄 Full → Keys».", "de": "Microsoft-App-Schlüssel sind noch nicht eingetragen (Application ID und Client Secret) — der Administrator trägt sie in der Postfachkarte oder unter «🔗 Kalender → 🔄 Vollständig → Schlüssel» ein."}
+{"uk": "Ключі застосунку Microsoft ще не вписано.", "en": "Microsoft app keys are not set yet.", "de": "Microsoft-App-Schlüssel sind noch nicht eingetragen."}
 {"uk": "Ключі збережено.", "en": "Keys saved.", "de": "Schlüssel gespeichert."}
 {"uk": "Ключі знаходяться на", "en": "The keys are located at", "de": "Die Schlüssel befinden sich unter"}
 {"uk": "Ключі й секрети", "en": "Keys and secrets", "de": "Schlüssel und Secrets"}
@@ -12307,6 +12358,8 @@
 {"uk": "Логін або пароль не підходить. Gmail — потрібен App Password.", "en": "Login or password does not match. Gmail needs an App Password.", "de": "Login oder Passwort passt nicht. Gmail — App-Passwort nötig."}
 {"uk": "Логін не вдався. URL: {0}", "en": "Login failed. URL: {0}", "de": "Login fehlgeschlagen. URL: {0}"}
 {"uk": "Логін успішний. URL: {0}", "en": "Login successful. URL: {0}", "de": "Login erfolgreich. URL: {0}"}
+{"uk": "Логін і пароль", "en": "Login and password", "de": "Login und Passwort"}
+{"uk": "Логін і пароль — IONOS, Gmail (пароль застосунку) та інші. Microsoft 365 і Outlook.com пароля для IMAP не приймають — лише вхід через Microsoft.", "en": "Login and password — IONOS, Gmail (app password) and others. Microsoft 365 and Outlook.com do not accept a password for IMAP — only sign-in with Microsoft.", "de": "Login und Passwort — IONOS, Gmail (App-Passwort) und andere. Microsoft 365 und Outlook.com akzeptieren für IMAP kein Passwort — nur die Anmeldung mit Microsoft."}
 {"uk": "Логістика", "en": "Logistics", "de": "Logistik"}
 {"uk": "Локал. перевірки", "en": "Local checks", "de": "Lokale Prüfungen"}
 {"uk": "Локаль", "en": "Locale", "de": "Locale"}
@@ -14129,6 +14182,7 @@
 {"uk": "Немає зв'язку з askDANTE.", "en": "No connection to askDANTE.", "de": "Keine Verbindung zu askDANTE."}
 {"uk": "Немає зв'язку з помічником.", "en": "No connection to the assistant.", "de": "Keine Verbindung zum Assistenten."}
 {"uk": "Немає зв'язку з сервером", "en": "No connection to the server", "de": "Keine Verbindung zum Server"}
+{"uk": "Немає зв'язку з сервером входу Microsoft (login.microsoftonline.com).", "en": "No connection to the Microsoft sign-in server (login.microsoftonline.com).", "de": "Keine Verbindung zum Microsoft-Anmeldeserver (login.microsoftonline.com)."}
 {"uk": "Немає зв’язку", "en": "No connection", "de": "Keine Verbindung"}
 {"uk": "Немає зв’язку з Minerva — спробуйте ще раз.", "en": "No connection to Minerva — try again.", "de": "Keine Verbindung zu Minerva — versuchen Sie es erneut."}
 {"uk": "Немає зв’язку з Minerva — спробую ще.", "en": "No connection to Minerva — will try again.", "de": "Keine Verbindung zu Minerva — neuer Versuch folgt."}
@@ -14578,6 +14632,7 @@
 {"uk": "Нові листи доручення бере саме, а цей прийшов раніше за доручення. Агент обробить його зараз за теперішніми налаштуваннями (зі звітом і «✓ … вносити самому»). Інші зміни в картці при цьому не зберігаються.", "en": "The rule picks up new e-mails by itself, but this one arrived before the rule. The agent will process it now with the current settings (with the report and “✓ … by itself”). Other changes on this page are not saved by this.", "de": "Neue E-Mails übernimmt die Regel selbst, diese kam aber vor der Regel. Der Agent bearbeitet sie jetzt mit den aktuellen Einstellungen (mit Bericht und „✓ … selbst“). Andere Änderungen auf dieser Seite werden dabei nicht gespeichert."}
 {"uk": "Нові листи перевіряються автоматично. Щоб позначити листи, отримані раніше, виберіть глибину й збережіть — обробка йде у фоні.", "en": "New e-mails are checked automatically. To mark e-mails received earlier, choose the depth and save — processing runs in the background.", "de": "Neue E-Mails werden automatisch geprüft. Um früher empfangene E-Mails zu markieren, wählen Sie die Tiefe und speichern Sie — die Verarbeitung läuft im Hintergrund."}
 {"uk": "Нові листи перевіряються самі; зміни часу й скасування оновлюють ту саму зустріч.", "en": "New e-mails are checked automatically; time changes and cancellations update the same meeting.", "de": "Neue E-Mails werden automatisch geprüft; Zeitänderungen und Absagen aktualisieren denselben Termin."}
+{"uk": "Нові листи — з Microsoft; лист, перенесений туди разом зі скринькою, не задвоїться. Без цієї галочки нові листи можуть не завантажитись (номери листів на новому сервері починаються знову).", "en": "New emails come from Microsoft; an email moved there with the mailbox will not be duplicated. Without this checkbox new emails may not load (email numbers start over on the new server).", "de": "Neue E-Mails kommen von Microsoft; eine mit dem Postfach dorthin verschobene E-Mail wird nicht doppelt angezeigt. Ohne dieses Häkchen werden neue E-Mails eventuell nicht geladen (die Nummerierung beginnt auf dem neuen Server neu)."}
 {"uk": "Нові невиконані задачі", "en": "New open tasks", "de": "Neue offene Aufgaben"}
 {"uk": "Нові ризики за добу", "en": "New risks in the last 24 hours", "de": "Neue Risiken der letzten 24 Stunden"}
 {"uk": "Нові ціни", "en": "New prices", "de": "Neue Preise"}
@@ -17300,6 +17355,7 @@
 {"uk": "Потрібна авторизація", "en": "Authorization required", "de": "Autorisierung erforderlich"}
 {"uk": "Потрібна адреса http(s)://…", "en": "An address http(s)://… is required", "de": "Erforderlich ist eine Adresse http(s)://…"}
 {"uk": "Потрібна адреса на кшталт https://rag.example.com або http://192.168.2.68:8790 (без логіна й параметрів).", "en": "An address like https://rag.example.com or http://192.168.2.68:8790 is required (without login and parameters).", "de": "Erforderlich ist eine Adresse wie https://rag.example.com oder http://192.168.2.68:8790 (ohne Benutzernamen und Parameter)."}
+{"uk": "Потрібна згода адміністратора Microsoft 365 на дозволи застосунку (Microsoft Entra → App registrations → застосунок → API permissions → Grant admin consent).", "en": "Microsoft 365 administrator consent to the app's permissions is required (Microsoft Entra → App registrations → app → API permissions → Grant admin consent).", "de": "Die Zustimmung des Microsoft-365-Administrators zu den Berechtigungen der App ist erforderlich (Microsoft Entra → App registrations → App → API permissions → Grant admin consent)."}
 {"uk": "Потрібна оплата за посиланням Jumingo: {0}", "en": "Payment required via the Jumingo link: {0}", "de": "Zahlung über den Jumingo-Link erforderlich: {0}"}
 {"uk": "Потрібна повторна OAuth авторизація.", "en": "OAuth re-authorization required.", "de": "Erneute OAuth-Autorisierung erforderlich."}
 {"uk": "Потрібна хоча б одна умова: від кого, тема, текст або своя категорія", "en": "At least one condition is required: sender, subject, text or own category", "de": "Mindestens eine Bedingung ist erforderlich: Absender, Betreff, Text oder eigene Kategorie"}
@@ -17355,6 +17411,7 @@
 {"uk": "Почніть з короткого періоду (напр. 30 днів) і розширюйте після перевірки.", "en": "Start with a short period (e.g. 30 days) and extend it after checking.", "de": "Beginnen Sie mit einem kurzen Zeitraum (z. B. 30 Tage) und erweitern Sie ihn nach der Prüfung."}
 {"uk": "Пошта", "en": "Mail", "de": "E-Mail"}
 {"uk": "Пошта Minerva для Windows", "en": "Minerva Mail for Windows", "de": "Minerva Mail für Windows"}
+{"uk": "Пошта {0}: увійдіть через Microsoft ще раз", "en": "Mail {0}: sign in with Microsoft again", "de": "E-Mail {0}: erneut mit Microsoft anmelden"}
 {"uk": "Пошта для Windows", "en": "Mail for Windows", "de": "E-Mail für Windows"}
 {"uk": "Пошта й 📅 календар — у вас немає скриньки в Minerva", "en": "Mail and 📅 calendar — you have no mailbox in Minerva", "de": "Post und 📅 Kalender — Sie haben kein Postfach in Minerva"}
 {"uk": "Пошта магазину", "en": "Shop mail", "de": "Shop-E-Mail"}
@@ -18184,6 +18241,7 @@
 {"uk": "Підключено ({0}). Отримано тарифів: {1}.", "en": "Connected ({0}). Rates received: {1}.", "de": "Verbunden ({0}). Erhaltene Tarife: {1}."}
 {"uk": "Підключено {0}: календарів {1}.", "en": "Connected {0}: calendars {1}.", "de": "{0} verbunden: Kalender {1}."}
 {"uk": "Підключено «{0}» — подій: {1}. Видно в календарі Minerva й у «Повному вигляді»; оновлюється кожні 15 хв.", "en": "Connected “{0}” — events: {1}. Visible in the Minerva calendar and in the “Full view”; refreshed every 15 min.", "de": "„{0}“ verbunden — Termine: {1}. Sichtbar im Minerva-Kalender und in der „Vollansicht“; Aktualisierung alle 15 Min."}
+{"uk": "Підключено через Microsoft{0}{1}.{2}", "en": "Connected via Microsoft{0}{1}.{2}", "de": "Über Microsoft verbunden{0}{1}.{2}"}
 {"uk": "Підключено через «Дозволити» в Minerva — права змінити не можна: підключіть програму знову. Вимкнути — зніміть «Активний» (токени перестануть діяти одразу).", "en": "Connected through «Allow» in Minerva — the rights cannot be changed: connect the app again. To turn it off, untick «Active» (the tokens stop working at once).", "de": "Über „Erlauben“ in Minerva verbunden – die Rechte können nicht geändert werden: Verbinden Sie die App erneut. Ausschalten – „Aktiv“ abwählen (die Tokens gelten sofort nicht mehr)."}
 {"uk": "Підключені календарі", "en": "Connected calendars", "de": "Verbundene Kalender"}
 {"uk": "Підключені телефони", "en": "Connected phones", "de": "Verbundene Handys"}
@@ -18241,6 +18299,7 @@
 {"uk": "Підстава (цитата)", "en": "Basis (quote)", "de": "Begründung (Zitat)"}
 {"uk": "Підстава — точна цитата з листа / файлу постачальника чи завдання", "en": "Basis — an exact quote from the supplier's e-mail / file or from the task", "de": "Grundlage – ein genaues Zitat aus E-Mail / Datei des Lieferanten oder aus der Aufgabe"}
 {"uk": "Підставити з даних проєкту", "en": "Fill in from project data", "de": "Aus Projektdaten übernehmen"}
+{"uk": "Підставити сервери Microsoft 365 (outlook.office365.com:993 SSL, smtp.office365.com:587 TLS)", "en": "Fill in the Microsoft 365 servers (outlook.office365.com:993 SSL, smtp.office365.com:587 TLS)", "de": "Microsoft-365-Server eintragen (outlook.office365.com:993 SSL, smtp.office365.com:587 TLS)"}
 {"uk": "Підставити суму всіх посилок у поле замовлення (збережеться після «Зберегти»)", "en": "Put the total of all parcels into the order field (saved after “Save”)", "de": "Summe aller Pakete in das Feld des Auftrags übernehmen (wird nach „Speichern“ gespeichert)"}
 {"uk": "Підставити ці коробки", "en": "Insert these boxes", "de": "Diese Kartons übernehmen"}
 {"uk": "Підставлено автоматично з рекомендації, не зважено", "en": "Filled in automatically from the recommendation, not weighed", "de": "Automatisch aus der Empfehlung übernommen, nicht gewogen"}
@@ -19168,6 +19227,7 @@
 {"uk": "Сервер не приймає AUTH PLAIN / LOGIN — пароль не лише з латинських літер так не передати. Змініть пароль скриньки на латиницю й цифри.", "en": "The server does not accept AUTH PLAIN / LOGIN — a password with non-Latin characters cannot be sent this way. Change the mailbox password to Latin letters and digits.", "de": "Der Server akzeptiert kein AUTH PLAIN / LOGIN — ein Passwort mit nicht lateinischen Zeichen lässt sich so nicht übertragen. Ändern Sie das Postfach-Passwort auf lateinische Buchstaben und Ziffern."}
 {"uk": "Сервер не пропонує вхід (AUTH) у цьому режимі — спробуйте SSL / STARTTLS.", "en": "The server offers no login (AUTH) in this mode — try SSL / STARTTLS.", "de": "Der Server bietet in diesem Modus keine Anmeldung (AUTH) an — SSL / STARTTLS versuchen."}
 {"uk": "Сервер пошти та Telegram-бот налаштовуються в", "en": "The mail server and the Telegram bot are configured in", "de": "Mailserver und Telegram-Bot werden eingerichtet in"}
+{"uk": "Сервер скриньки змінено ({0} → {1}): {2} листів, що вже є в Minerva, лишаються як історія; нові завантажуються з нового сервера, лист, перенесений туди разом зі скринькою, не задвоїться.", "en": "The mailbox server was changed ({0} → {1}): {2} emails already in Minerva stay as history; new ones load from the new server, and an email moved there with the mailbox will not be duplicated.", "de": "Der Postfachserver wurde geändert ({0} → {1}): {2} E-Mails, die bereits in Minerva sind, bleiben als Verlauf; neue werden vom neuen Server geladen, und eine mit dem Postfach dorthin verschobene E-Mail wird nicht doppelt angezeigt."}
 {"uk": "Сервіс", "en": "Service", "de": "Service"}
 {"uk": "Сервіс помічника тимчасово недоступний.", "en": "The assistant service is temporarily unavailable.", "de": "Der Assistentendienst ist vorübergehend nicht verfügbar."}
 {"uk": "Сервіс трекінгу", "en": "Tracking service", "de": "Tracking-Dienst"}
@@ -19476,6 +19536,10 @@
 {"uk": "Скотч, бульбашкова плівка {0}", "en": "Tape, bubble wrap {0}", "de": "Klebeband, Luftpolsterfolie {0}"}
 {"uk": "Скринька", "en": "Mailbox", "de": "Postfach"}
 {"uk": "Скринька (організатор)", "en": "Mailbox (organizer)", "de": "Postfach (Organisator)"}
+{"uk": "Скринька {0} входить через Microsoft (без пароля) — сайт так надсилати не вміє і лишається на своїх налаштуваннях. Для листів сайту виберіть скриньку з паролем.", "en": "Mailbox {0} signs in with Microsoft (no password) — the website cannot send that way and keeps its own settings. Choose a mailbox with a password for website emails.", "de": "Postfach {0} meldet sich über Microsoft an (ohne Passwort) — die Website kann so nicht senden und behält ihre eigenen Einstellungen. Wählen Sie für Website-E-Mails ein Postfach mit Passwort."}
+{"uk": "Скринька {0} підключена через Microsoft", "en": "Mailbox {0} connected via Microsoft", "de": "Postfach {0} über Microsoft verbunden"}
+{"uk": "Скринька переїхала з {0}: {1} листів, що вже є в Minerva, лишаються як історія", "en": "The mailbox moved from {0}: {1} emails already in Minerva stay as history", "de": "Das Postfach ist von {0} umgezogen: {1} E-Mails, die bereits in Minerva sind, bleiben als Verlauf"}
+{"uk": "Скринька ще не підключена до Microsoft — «🔑 Увійти через Microsoft» у картці скриньки.", "en": "The mailbox is not connected to Microsoft yet — «🔑 Sign in with Microsoft» in the mailbox card.", "de": "Das Postfach ist noch nicht mit Microsoft verbunden — «🔑 Mit Microsoft anmelden» in der Postfachkarte."}
 {"uk": "Скринька: {0}", "en": "Mailbox: {0}", "de": "Postfach: {0}"}
 {"uk": "Скриньки", "en": "Mailboxes", "de": "Postfächer"}
 {"uk": "Скриньки пошти", "en": "Mailboxes", "de": "Postfächer"}
@@ -19600,6 +19664,8 @@
 {"uk": "Спершу збережіть магазин.", "en": "Save the shop first.", "de": "Speichern Sie zuerst den Shop."}
 {"uk": "Спершу збережіть правило. На сторінці видно для кожного товару, яке посилання буде, чи воно відповідає, і що зміниться; записуються лише вибрані рядки.", "en": "Save the rule first. The page shows for each product which link it will be, whether it matches, and what will change; only the selected rows are saved.", "de": "Speichern Sie zuerst die Regel. Die Seite zeigt für jeden Artikel, welcher Link entsteht, ob er passt und was sich ändert; es werden nur die ausgewählten Zeilen gespeichert."}
 {"uk": "Спершу збережіть пропозицію.", "en": "Save the quotation first.", "de": "Speichern Sie zuerst das Angebot."}
+{"uk": "Спершу збережіть скриньку (адреса пошти), потім тут з’явиться «🔑 Увійти через Microsoft».", "en": "Save the mailbox first (email address), then «🔑 Sign in with Microsoft» appears here.", "de": "Speichern Sie zuerst das Postfach (E-Mail-Adresse), dann erscheint hier «🔑 Mit Microsoft anmelden»."}
+{"uk": "Спершу збережіть скриньку й «🔑 Увійдіть через Microsoft».", "en": "Save the mailbox first and «🔑 Sign in with Microsoft».", "de": "Speichern Sie zuerst das Postfach und «🔑 Melden Sie sich mit Microsoft an»."}
 {"uk": "Спершу збережіть товар.", "en": "Save the product first.", "de": "Speichern Sie zuerst den Artikel."}
 {"uk": "Спершу крок 2 — інакше в листі не буде дати відправки.", "en": "Do step 2 first — otherwise the email has no shipping date.", "de": "Zuerst Schritt 2 — sonst fehlt das Versanddatum in der E-Mail."}
 {"uk": "Спершу напишіть текст — AI його виправить і покращить.", "en": "Write the text first — AI will correct and improve it.", "de": "Schreiben Sie zuerst den Text — AI korrigiert und verbessert ihn."}
@@ -21081,6 +21147,7 @@
 {"uk": "Тут нічого немає — виберіть іншу плитку.", "en": "There is nothing here — choose another tile.", "de": "Hier ist nichts — wählen Sie eine andere Kachel."}
 {"uk": "Тут цього змінити не можна — відкрийте картку.", "en": "This cannot be changed here — open the card.", "de": "Das lässt sich hier nicht ändern — öffnen Sie die Karte."}
 {"uk": "Тут — постачальники", "en": "Here — suppliers", "de": "Hier — Lieferanten"}
+{"uk": "Тут: «🔑 Увійти через Microsoft» і вхід тим акаунтом, чия це скринька; потім «🔌 Перевірити підключення».", "en": "Here: «🔑 Sign in with Microsoft» and sign in with the account that owns this mailbox; then «🔌 Check connection».", "de": "Hier: «🔑 Mit Microsoft anmelden» und mit dem Konto anmelden, dem das Postfach gehört; danach «🔌 Verbindung prüfen»."}
 {"uk": "Тягніть правий край заголовка — ширина колонки; двічі клацніть — як була.", "en": "Drag the right edge of a header — column width; double-click — as it was.", "de": "Rechten Rand der Überschrift ziehen — Spaltenbreite; Doppelklick — wie vorher."}
 {"uk": "Тягніть рамку — інший період · краї рамки — довший чи коротший · подвійний клік — увесь проєкт", "en": "Drag the frame — another period · its edges — longer or shorter · double-click — the whole project", "de": "Rahmen ziehen — anderer Zeitraum · Ränder — länger oder kürzer · Doppelklick — ganzes Projekt"}
 {"uk": "Тягніть смугу чи ◆ — нові дати, край смуги — тривалість · клік — вікно кроку · правий клік — меню", "en": "Drag a bar or ◆ — new dates, the bar edge — duration · click — step window · right-click — menu", "de": "Balken oder ◆ ziehen — neue Daten, Balkenrand — Dauer · Klick — Schrittfenster · Rechtsklick — Menü"}
@@ -21137,6 +21204,7 @@
 {"uk": "У BOM немає жодної позиції (не впізнано колонок MPN / кількості?).", "en": "The BOM has no lines (MPN / quantity columns not recognized?).", "de": "Die BOM hat keine Positionen (MPN- / Mengenspalten nicht erkannt?)."}
 {"uk": "У BOM цього товару ще немає компонентів — додайте їх у", "en": "This product's BOM has no components yet — add them in the", "de": "Die Stückliste dieses Artikels hat noch keine Komponenten — fügen Sie sie in der"}
 {"uk": "У CRM", "en": "To CRM", "de": "Ins CRM"}
+{"uk": "У Microsoft 365 вимкнено Authenticated SMTP для {0}: адміністратор Microsoft 365 → Users → Active users → користувач → Mail → Manage email apps → ✓ Authenticated SMTP (для всієї фірми — Exchange admin center → Settings → Mail flow → зняти «Turn off SMTP AUTH»).", "en": "Authenticated SMTP is turned off in Microsoft 365 for {0}: Microsoft 365 administrator → Users → Active users → user → Mail → Manage email apps → ✓ Authenticated SMTP (for the whole company — Exchange admin center → Settings → Mail flow → untick «Turn off SMTP AUTH»).", "de": "Authenticated SMTP ist in Microsoft 365 für {0} deaktiviert: Microsoft-365-Administrator → Users → Active users → Benutzer → Mail → Manage email apps → ✓ Authenticated SMTP (für die ganze Firma — Exchange admin center → Settings → Mail flow → «Turn off SMTP AUTH» abwählen)."}
 {"uk": "У Minerva", "en": "In Minerva", "de": "In Minerva"}
 {"uk": "У Minerva {0} зон, а сайт їх не отримав — стара версія сайту або ключу бракує права products:read.", "en": "Minerva has {0} zones, but the site did not receive them — an old site version or the key lacks the products:read permission.", "de": "Minerva hat {0} Zonen, die Website hat sie jedoch nicht erhalten – alte Website-Version, oder dem Schlüssel fehlt die Berechtigung products:read."}
 {"uk": "У Minerva · 🧠 AI", "en": "In Minerva · 🧠 AI", "de": "In Minerva · 🧠 AI"}
@@ -21347,6 +21415,10 @@
 {"uk": "Увійти в {0}", "en": "Sign in to {0}", "de": "Bei {0} anmelden"}
 {"uk": "Увійти в систему", "en": "Log in", "de": "Am System anmelden"}
 {"uk": "Увійти до системи", "en": "Sign in to the system", "de": "Am System anmelden"}
+{"uk": "Увійти через Microsoft", "en": "Sign in with Microsoft", "de": "Mit Microsoft anmelden"}
+{"uk": "Увійти через Microsoft ще раз", "en": "Sign in with Microsoft again", "de": "Erneut mit Microsoft anmelden"}
+{"uk": "Увійшли як", "en": "Signed in as", "de": "Angemeldet als"}
+{"uk": "Увійшли як {0}, а скринька — {1}: працюватиме, лише якщо цей акаунт має доступ до скриньки (спільна скринька).", "en": "Signed in as {0}, but the mailbox is {1}: this only works if that account has access to the mailbox (shared mailbox).", "de": "Angemeldet als {0}, das Postfach ist aber {1}: Das funktioniert nur, wenn dieses Konto Zugriff auf das Postfach hat (freigegebenes Postfach)."}
 {"uk": "Увімкнено", "en": "Enabled", "de": "Aktiviert"}
 {"uk": "Увімкнено в Minerva, але сайт його не бачить — ключу бракує прав accounts:read / accounts:write.", "en": "Enabled in Minerva, but the site does not see it — the key lacks the permissions accounts:read / accounts:write.", "de": "In Minerva aktiviert, aber die Website erkennt es nicht – dem Schlüssel fehlen die Berechtigungen accounts:read / accounts:write."}
 {"uk": "Увімкнено — кнопка «Minerva» на сайті", "en": "Enabled — “Minerva” button on the site", "de": "Aktiviert – Schaltfläche „Minerva“ auf der Website"}
@@ -22107,6 +22179,7 @@
 {"uk": "Цей BOM уже є на {0} — ось його оцінка.", "en": "This BOM already exists on {0} — here is its estimate.", "de": "Diese Stückliste gibt es schon auf {0} — hier ist ihre Kalkulation."}
 {"uk": "Цей Telegram уже прив'язаний до акаунту Minerva.", "en": "This Telegram is already linked to a Minerva account.", "de": "Dieses Telegram ist bereits mit einem Minerva-Konto verknüpft."}
 {"uk": "Цей Telegram ще не прив'язаний до акаунту Minerva.", "en": "This Telegram is not yet linked to a Minerva account.", "de": "Dieses Telegram ist noch nicht mit einem Minerva-Konto verknüpft."}
+{"uk": "Цей акаунт Microsoft не з організації застосунку — увійдіть робочим акаунтом або поставте tenant «common» і дозвольте акаунти інших організацій.", "en": "This Microsoft account is not from the app's organization — sign in with a work account or set tenant «common» and allow accounts of other organizations.", "de": "Dieses Microsoft-Konto gehört nicht zur Organisation der App — melden Sie sich mit einem Geschäftskonto an oder setzen Sie den Tenant auf «common» und erlauben Sie Konten anderer Organisationen."}
 {"uk": "Цей акаунт Minerva вимкнено або він не має доступу до пошти.", "en": "This Minerva account is disabled or has no access to mail.", "de": "Dieses Minerva-Konto ist deaktiviert oder hat keinen Zugriff auf die E-Mail."}
 {"uk": "Цей акаунт Minerva не активний.", "en": "This Minerva account is not active.", "de": "Dieses Minerva-Konto ist nicht aktiv."}
 {"uk": "Цей акаунт Minerva не може додавати візитки.", "en": "This Minerva account cannot add business cards.", "de": "Dieses Minerva-Konto kann keine Visitenkarten hinzufügen."}
@@ -23178,6 +23251,7 @@
 {"uk": "Як працює кожен розділ Minerva, де що натиснути, як налаштувати, приклади. Сторінок: {0}.", "en": "How each Minerva section works, what to click where, how to configure it, examples. Pages: {0}.", "de": "Wie jeder Bereich von Minerva funktioniert, wo man was anklickt, wie man ihn einrichtet, Beispiele. Seiten: {0}."}
 {"uk": "Як працює крок-рішення (🔀)", "en": "How a decision step works (🔀)", "de": "So funktioniert ein Entscheidungsschritt (🔀)"}
 {"uk": "Як проходить замовлення", "en": "How an order proceeds", "de": "Wie ein Auftrag abläuft"}
+{"uk": "Як підготувати Microsoft 365 (один раз, робить адміністратор)", "en": "How to prepare Microsoft 365 (once, done by the administrator)", "de": "So bereiten Sie Microsoft 365 vor (einmalig, durch den Administrator)"}
 {"uk": "Як підключити RAG", "en": "How to connect RAG", "de": "So binden Sie RAG an"}
 {"uk": "Як підключити зовнішній сайт або CRM: залишки складу, замовлення з магазину, закупівлі в постачальників з CRM (трекінг, «доставлено» без дублів), доставка, вебхуки, приклади коду і тестування.", "en": "How to connect an external site or CRM: stock levels, orders from the shop, purchases from suppliers from the CRM (tracking, “delivered” without duplicates), shipping, webhooks, code examples and testing.", "de": "So binden Sie eine externe Website oder ein CRM an: Lagerbestände, Aufträge aus dem Shop, Bestellungen bei Lieferanten aus dem CRM (Sendungsverfolgung, „zugestellt“ ohne Duplikate), Versand, Webhooks, Codebeispiele und Tests."}
 {"uk": "Як підключити сайт: залишки складу, замовлення, доставка, вебхуки, приклади коду PHP / Node.js / Python і як усе протестувати.", "en": "How to connect a site: stock levels, orders, shipping, webhooks, code examples in PHP / Node.js / Python and how to test everything.", "de": "So binden Sie eine Website an: Lagerbestände, Aufträge, Versand, Webhooks, Codebeispiele in PHP / Node.js / Python und wie Sie alles testen."}
@@ -23990,6 +24064,7 @@
 {"uk": "всі джерела", "en": "all sources", "de": "alle Quellen"}
 {"uk": "всі замовлення (always)", "en": "all orders (always)", "de": "alle Aufträge (always)"}
 {"uk": "всі кроки пройдено", "en": "all steps completed", "de": "alle Schritte abgeschlossen"}
+{"uk": "всієї організації", "en": "the whole organization", "de": "die gesamte Organisation"}
 {"uk": "вт", "en": "вт", "de": "вт"}
 {"uk": "вул. Хрещатик 22", "en": "Khreshchatyk St. 22", "de": "Chreschtschatyk-Str. 22"}
 {"uk": "вулиця", "en": "street", "de": "Straße"}
@@ -25079,6 +25154,7 @@
 {"uk": "знайшов пошук", "en": "found by the search", "de": "von der Suche gefunden"}
 {"uk": "знаків після коми.", "en": "decimal places.", "de": "Nachkommastellen."}
 {"uk": "значення змінилось після пропозиції (зараз «{0}») — запустіть завдання ще раз", "en": "the value changed after the proposal (now “{0}”) — run the task again", "de": "der Wert hat sich nach dem Vorschlag geändert (jetzt „{0}“) – starten Sie die Aufgabe erneut"}
+{"uk": "значення секрету", "en": "secret value", "de": "Wert des Geheimnisses"}
 {"uk": "значення ті самі, що в старому запиті.", "en": "the values are the same as in the old request.", "de": "die Werte sind dieselben wie in der alten Anfrage."}
 {"uk": "значення — від 1 до {0} символів", "en": "value — from 1 to {0} characters", "de": "Wert – von 1 bis {0} Zeichen"}
 {"uk": "значення.", "en": "values.", "de": "Werte."}
@@ -26825,6 +26901,7 @@
 {"uk": "параметри: {0}", "en": "parameters: {0}", "de": "Parameter: {0}"}
 {"uk": "параметрів в описі не знайдено", "en": "no parameters found in the description", "de": "keine Parameter in der Beschreibung gefunden"}
 {"uk": "параметрів: {0}", "en": "parameters: {0}", "de": "Parameter: {0}"}
+{"uk": "пароль", "en": "password", "de": "Passwort"}
 {"uk": "пароль не видно нікому", "en": "the password is visible to no one", "de": "das Passwort ist für niemanden sichtbar"}
 {"uk": "пароля не зберігає. Першого разу Minerva створить випадковий ключ даних бази й закриє його цим ключем.", "en": "does not store the password. The first time, Minerva creates a random database data key and locks it with this key.", "de": "speichert das Passwort nicht. Beim ersten Mal erzeugt Minerva einen zufälligen Datenschlüssel für die Datenbank und verschließt ihn mit diesem Schlüssel."}
 {"uk": "парсяться автоматично і записуються в", "en": "are parsed automatically and written to", "de": "werden automatisch ausgewertet und geschrieben in"}
@@ -27835,6 +27912,7 @@
 {"uk": "сервер не відповідає", "en": "the server is not responding", "de": "der Server antwortet nicht"}
 {"uk": "сервер повернув HTML-сторінку, а не {0}", "en": "server returned an HTML page, not {0}", "de": "Server hat eine HTML-Seite statt {0} geliefert"}
 {"uk": "сервер пошти просить зачекати — повтор через {0} с", "en": "the mail server asks to wait — retrying in {0} s", "de": "der Mailserver bittet zu warten — neuer Versuch in {0} s"}
+{"uk": "сервери — Microsoft 365", "en": "servers — Microsoft 365", "de": "Server — Microsoft 365"}
 {"uk": "сервері", "en": "server", "de": "Server vorhanden ist"}
 {"uk": "сервісні сповіщення", "en": "service notifications", "de": "Service-Benachrichtigungen"}
 {"uk": "середа", "en": "Wednesday", "de": "Mittwoch"}
@@ -28563,6 +28641,7 @@
 {"uk": "увесь домен", "en": "entire domain", "de": "gesamte Domain"}
 {"uk": "увесь журнал ключа", "en": "the whole key log", "de": "das gesamte Schlüsselprotokoll"}
 {"uk": "увесь текст", "en": "all text", "de": "gesamter Text"}
+{"uk": "увійшли як", "en": "signed in as", "de": "angemeldet als"}
 {"uk": "увійшов як покупець", "en": "logged in as a buyer", "de": "hat sich als Käufer angemeldet"}
 {"uk": "увімк", "en": "on", "de": "ein"}
 {"uk": "увімк.", "en": "on", "de": "ein"}
@@ -28881,6 +28960,7 @@
 {"uk": "ціну доставки. Порогу безкоштовної доставки й терміну в API DigiKey немає, тож перевірте зони після імпорту.", "en": "the shipping price. The DigiKey API has no free-shipping threshold or lead time, so check the zones after the import.", "de": "den Versandpreis. Eine Schwelle für kostenlosen Versand und eine Lieferzeit gibt es in der DigiKey-API nicht, prüfen Sie die Zonen daher nach dem Import."}
 {"uk": "ціну за 1 шт. і будь-який ступінь можна змінити в рядку, видно «було → стало». «📐 Ступені за шаблоном…» — свої ступені для", "en": "the price per 1 pc and any price break can be changed in the row, with “before → after” shown. “📐 Price breaks from template…” — own price breaks for", "de": "der Preis pro 1 Stk. und jede Staffel lassen sich in der Zeile ändern, „vorher → nachher“ ist sichtbar. „📐 Staffeln nach Vorlage…“ — eigene Staffeln für"}
 {"uk": "ціну за шт. Minerva перерахувала з цієї суми", "en": "Minerva recalculated the unit price from this sum", "de": "Minerva hat den Stückpreis aus dieser Summe neu berechnet"}
+{"uk": "цієї скриньки", "en": "this mailbox", "de": "dieses Postfach"}
 {"uk": "час «{0}» — у форматі HH:MM", "en": "time “{0}” — in HH:MM format", "de": "Zeit „{0}“ — im Format HH:MM"}
 {"uk": "час в askDANTE записує лише сам працівник — той, хто дав завдання", "en": "time in askDANTE is recorded only by the employee themselves — the one who gave the task", "de": "Zeit in askDANTE bucht nur der Mitarbeiter selbst — derjenige, der die Aufgabe erteilt hat"}
 {"uk": "час за майбутній день записувати не можна", "en": "time cannot be recorded for a future day", "de": "für einen zukünftigen Tag kann keine Zeit gebucht werden"}
@@ -29308,6 +29388,7 @@
 {"uk": "інструкція з картинками", "en": "instructions with pictures", "de": "Anleitung mit Bildern"}
 {"uk": "інструмент агента", "en": "agent tool", "de": "Agenten-Werkzeug"}
 {"uk": "інструменти агента", "en": "agent tools", "de": "Agenten-Werkzeuge"}
+{"uk": "інша адреса: Microsoft дасть доступ, лише якщо цей акаунт має права на неї (спільна скринька).", "en": "a different address: Microsoft only grants access if this account has rights to it (shared mailbox).", "de": "eine andere Adresse: Microsoft gewährt nur Zugriff, wenn dieses Konto Rechte darauf hat (freigegebenes Postfach)."}
 {"uk": "інша валюта — × курс із «Налаштувань цін» магазину; ціна, введена вручну, — як є", "en": "another currency — × the rate from the web shop's “Price settings”; a manually entered price — as is", "de": "andere Währung — × Kurs aus den „Preiseinstellungen“ des Webshops; ein manuell eingegebener Preis — unverändert"}
 {"uk": "інша деталь (з вердиктом за параметрами: ✓ такі самі / ≈ схожа / ✗ відрізняється і чим саме), «≈ варіант", "en": "a different part (with a verdict by parameters: ✓ same / ≈ similar / ✗ differs and how exactly), «≈ variant", "de": "ein anderes Teil (mit Urteil nach Parametern: ✓ gleich / ≈ ähnlich / ✗ weicht ab und worin genau), «≈ Variante"}
 {"uk": "інша компанія з власним UPS-акаунтом; заповніть акаунт і адресу.", "en": "another company with its own UPS account; fill in the account and address.", "de": "ein anderes Unternehmen mit eigenem UPS-Konto; tragen Sie Konto und Adresse ein."}

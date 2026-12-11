@@ -456,8 +456,13 @@ class IMAPClient:
             self.conn.sock.settimeout(90)
         except Exception:
             pass
-        from core.smtp_utf8 import imap_login   # пароль не лише з латиниці
-        imap_login(self.conn, self.account.imap_username, self.account.imap_password)
+        # Пароль (не лише з латиниці — core/smtp_utf8.py) або 🔑 Microsoft 365 / Outlook (XOAUTH2)
+        from email_assistant.microsoft import imap_login
+        try:
+            imap_login(self.conn, self.account)
+        except Exception:
+            self.disconnect()
+            raise
         return self
 
     def disconnect(self):

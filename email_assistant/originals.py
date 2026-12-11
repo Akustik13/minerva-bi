@@ -26,7 +26,7 @@ Original = namedtuple("Original", "data rebuilt missing")
 
 NAME_MAX = 100               # символів у назві .eml (без розширення)
 _BAD_NAME_RE = re.compile(r'[\x00-\x1f\\/:*?"<>|]+')
-_LOCAL_PREFIXES = ("minerva:", "eml:")   # копії без листа на сервері
+_LOCAL_PREFIXES = ("minerva:", "eml:", "old:")   # копії без листа на сервері (sync.LOCAL_PREFIXES)
 
 
 def on_server(msg) -> bool:

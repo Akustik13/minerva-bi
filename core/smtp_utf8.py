@@ -87,8 +87,9 @@ def imap_login(conn, user, password):
 
 # ── 🔌 Перевірити з'єднання (без надсилання листа) ────────────────────────────
 
-def check_imap(host, port, *, use_ssl=True, user='', password='', timeout=15) -> dict:
+def check_imap(host, port, *, use_ssl=True, user='', password='', timeout=15, auth=None, auth_label='') -> dict:
     """IMAP: підключитись (SSL або STARTTLS), увійти, порахувати папки й листи у Вхідних — нічого не змінює.
+    auth(conn) — свій вхід замість пароля (🔑 Microsoft, email_assistant/microsoft.py), auth_label — як назвати.
     → {ok, steps: [(ok, text)], hint}."""
     import imaplib
     import socket
@@ -123,13 +124,21 @@ def check_imap(host, port, *, use_ssl=True, user='', password='', timeout=15) ->
         if not user:
             steps.append((False, 'Не вказано IMAP логін'))
             return {'ok': False, 'steps': steps, 'hint': ''}
+        how = f' ({auth_label})' if auth_label else ''
         try:
-            imap_login(conn, user, password)
-            steps.append((True, f'Вхід як {user} — успішно'))
+            if auth is not None:
+                auth(conn)
+            else:
+                imap_login(conn, user, password)
+            steps.append((True, f'Вхід як {user}{how} — успішно'))
         except imaplib.IMAP4.error as e:
             msg = e.args[0].decode('utf-8', 'replace') if e.args and isinstance(e.args[0], bytes) else str(e)
-            steps.append((False, f'Вхід як {user}: сервер відмовив ({msg[:150]})'))
-            return {'ok': False, 'steps': steps, 'hint': 'Логін або пароль не підходить (логін — зазвичай повна адреса).'}
+            if auth is not None and ' — ' in msg:      # «AUTHENTICATE failed — підказка» (microsoft.imap_xoauth)
+                msg, hint = msg.split(' — ', 1)
+            else:
+                hint = 'Логін або пароль не підходить (логін — зазвичай повна адреса).'
+            steps.append((False, f'Вхід як {user}{how}: сервер відмовив ({msg[:150]})'))
+            return {'ok': False, 'steps': steps, 'hint': hint}
         status, folders = conn.list()
         if status == 'OK':
             steps.append((True, f'Папок на сервері: {len(folders or [])}'))
@@ -149,8 +158,10 @@ def check_imap(host, port, *, use_ssl=True, user='', password='', timeout=15) ->
                 pass
 
 
-def check_smtp(host, port, *, use_ssl=False, use_tls=False, user='', password='', timeout=15) -> dict:
-    """Підключитись, увімкнути шифрування й увійти — без листа. → {ok, steps: [(ok, text)], hint}."""
+def check_smtp(host, port, *, use_ssl=False, use_tls=False, user='', password='', timeout=15,
+               auth=None, auth_label='', auth_hint=None) -> dict:
+    """Підключитись, увімкнути шифрування й увійти — без листа. auth(conn) — свій вхід замість пароля,
+    auth_hint(помилка) — підказка до відмови (🔑 Microsoft). → {ok, steps: [(ok, text)], hint}."""
     import socket
     import ssl
     steps, hint = [], ''
@@ -182,23 +193,28 @@ def check_smtp(host, port, *, use_ssl=False, use_tls=False, user='', password=''
             steps.append((False, f"{host} відхилив з'єднання на порту {port}"))
             return {'ok': False, 'steps': steps, 'hint': 'Перевірте порт: 465 — SSL, 587 — STARTTLS.'}
         conn.ehlo_or_helo_if_needed()
-        auth = conn.esmtp_features.get('auth', '').upper().split()
+        offered = conn.esmtp_features.get('auth', '').upper().split()   # методи входу, які пропонує сервер
         if not user:
             steps.append((True, 'Вхід не налаштовано (SMTP Login порожній)'))
             return {'ok': True, 'steps': steps, 'hint': ''}
+        how = f' ({auth_label})' if auth_label else ''
         try:
-            smtp_login(conn, user, password)
-            steps.append((True, f'Вхід як {user} — успішно'
-                                + ('' if is_ascii(user, password) else ' (пароль не лише з латиниці — вхід у UTF-8)')))
+            if auth is not None:
+                auth(conn)
+                steps.append((True, f'Вхід як {user}{how} — успішно'))
+            else:
+                smtp_login(conn, user, password)
+                steps.append((True, f'Вхід як {user} — успішно'
+                                    + ('' if is_ascii(user, password) else ' (пароль не лише з латиниці — вхід у UTF-8)')))
         except smtplib.SMTPAuthenticationError as e:
             msg = e.smtp_error.decode('utf-8', 'replace') if isinstance(e.smtp_error, bytes) else str(e.smtp_error)
-            steps.append((False, f'Вхід як {user}: сервер відмовив ({e.smtp_code} {msg[:150]})'))
-            hint = 'Логін або пароль не підходить. Gmail — потрібен App Password.'
+            steps.append((False, f'Вхід як {user}{how}: сервер відмовив ({e.smtp_code} {msg[:150]})'))
+            hint = auth_hint(e) if auth_hint else 'Логін або пароль не підходить. Gmail — потрібен App Password.'
             return {'ok': False, 'steps': steps, 'hint': hint}
         except (smtplib.SMTPNotSupportedError, smtplib.SMTPException) as e:
             steps.append((False, f'Вхід як {user}: {e}'))
             return {'ok': False, 'steps': steps,
-                    'hint': '' if auth else 'Сервер не пропонує вхід (AUTH) у цьому режимі — спробуйте SSL / STARTTLS.'}
+                    'hint': '' if offered else 'Сервер не пропонує вхід (AUTH) у цьому режимі — спробуйте SSL / STARTTLS.'}
         return {'ok': True, 'steps': steps, 'hint': f'Режим: {mode}. Листи надсилатимуться так само.'}
     except Exception as e:  # noqa: BLE001 — показати, а не впасти
         steps.append((False, f'{type(e).__name__}: {e}'[:300]))

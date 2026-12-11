@@ -196,10 +196,9 @@ EML_FOLDER_PREFIX = 'eml:'   # імпортовані .eml (без UID) — ко
 
 
 def _inbox_q(account):
-    """Листи «Вхідних»: папка INBOX, старі листи без папки і імпортовані .eml."""
-    from django.db.models import Q
-    return (Q(imap_folder_name='') | Q(imap_folder_name__iexact=account.imap_folder_inbox)
-            | Q(imap_folder_name__startswith=EML_FOLDER_PREFIX))
+    """Листи «Вхідних»: папка INBOX, старі листи без папки, імпортовані .eml і листи попереднього сервера."""
+    from email_assistant.sync import inbox_q
+    return inbox_q(account)
 
 
 def _build_qs(account, folder, q=''):
@@ -462,11 +461,12 @@ def _customer_sources(customers) -> list:
 def _attach_folder_tags(account, emails):
     """У пошуку по всіх папках — де лежить лист."""
     from email_assistant.imap_client import decode_mutf7
+    from email_assistant.sync import is_local_folder
     inbox = (account.imap_folder_inbox or 'INBOX').lower()
     for m in emails:
         if m.folder == 'sent':
             m.folder_tag = '📤 Надіслані'
-        elif m.imap_folder_name and m.imap_folder_name.lower() != inbox:
+        elif m.imap_folder_name and m.imap_folder_name.lower() != inbox and not is_local_folder(m.imap_folder_name):
             m.folder_tag = '📁 ' + decode_mutf7(m.imap_folder_name).replace('.', '/').rsplit('/', 1)[-1]
         else:
             m.folder_tag = '📥 Вхідні'

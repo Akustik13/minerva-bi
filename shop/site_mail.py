@@ -28,7 +28,7 @@ def public_config(shop: Shop, key=None) -> dict:
     from .mail import addresses
     out = {"shop": shop.slug, "managed": False}
     acc = sender_account(shop)
-    if not shop.site_mail_managed or acc is None or not key_is_bound(shop, key):
+    if not shop.site_mail_managed or acc is None or not key_is_bound(shop, key) or _oauth_only(acc):
         return out
     security = "ssl" if acc.smtp_use_ssl else ("tls" if acc.smtp_use_tls else "")
     out.update({
@@ -66,9 +66,19 @@ def problem(shop: Shop) -> str:
     """Чому сайт не бере пошту з Minerva, хоча увімкнено ('' — усе гаразд)."""
     if not shop.site_mail_managed:
         return ""
-    if sender_account(shop) is None:
+    acc = sender_account(shop)
+    if acc is None:
         return "Не вибрано «Відправник листів покупцям» (активний акаунт пошти з SMTP) — сайт лишається на своїх налаштуваннях."
+    if _oauth_only(acc):
+        return (f"Скринька {acc.email_address} входить через Microsoft (без пароля) — сайт так надсилати не вміє і "
+                "лишається на своїх налаштуваннях. Для листів сайту виберіть скриньку з паролем.")
     return ""
+
+
+def _oauth_only(acc) -> bool:
+    """🔑 Скринька Microsoft 365 (email_assistant/microsoft.py): пароля для SMTP сайту в неї немає."""
+    from email_assistant.microsoft import is_microsoft
+    return is_microsoft(acc)
 
 
 def record_report(shop: Shop, params, key=None) -> None:

@@ -181,24 +181,38 @@ class SMTPClient:
 
             conn = self._open()
 
-            from core.smtp_utf8 import smtp_login   # пароль з «§», «ä», кирилицею
-            smtp_login(conn, self.account.smtp_username, self.account.smtp_password)
+            # пароль з «§», «ä», кирилицею (core/smtp_utf8.py) або 🔑 Microsoft 365 / Outlook (XOAUTH2)
+            from email_assistant.microsoft import smtp_login
+            try:
+                smtp_login(conn, self.account)
+            except Exception:
+                try:
+                    conn.close()
+                except Exception:  # noqa: BLE001
+                    pass
+                raise
             conn.sendmail(self.account.email_address, all_recipients, msg_bytes)
             conn.quit()
 
-            # Save copy to IMAP Sent folder
-            try:
-                from email_assistant.imap_client import IMAPClient
-                with IMAPClient(self.account) as imap:
-                    imap.append_to_sent(msg_bytes)
-            except Exception as e:
-                logger.warning('Could not save to IMAP sent: %s', e)
+            # Save copy to IMAP Sent folder. Microsoft 365 / Outlook.com кладе лист, надісланий через
+            # свій SMTP, у «Sent Items» сам — друга копія від Minerva була б дублем.
+            from email_assistant.microsoft import is_microsoft
+            if not is_microsoft(self.account):
+                try:
+                    from email_assistant.imap_client import IMAPClient
+                    with IMAPClient(self.account) as imap:
+                        imap.append_to_sent(msg_bytes)
+                except Exception as e:
+                    logger.warning('Could not save to IMAP sent: %s', e)
 
             logger.info('Email sent: %s → %s via %s', subject[:50], to_emails, self.via())
             return {'ok': True, 'message_id': message_id, 'via': self.via(),
                     'mode_fixed': self.mode_fixed}
 
-        except smtplib.SMTPAuthenticationError:
+        except smtplib.SMTPAuthenticationError as e:
+            from email_assistant.microsoft import is_microsoft, smtp_hint
+            if is_microsoft(self.account):
+                return {'ok': False, 'error': f'Microsoft відмовив у вході SMTP ({e.smtp_code}). {smtp_hint(e)}'}
             return {'ok': False, 'error': 'Помилка автентифікації SMTP. Перевір логін і пароль.'}
         except ssl.SSLError as e:
             logger.error('SMTP SSL error: %s', e)

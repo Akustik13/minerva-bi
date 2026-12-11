@@ -142,17 +142,54 @@ def scheduled_locked(status, sent_at) -> bool:
 
 logger = logging.getLogger('email_assistant')
 
+PASSWORD_NEEDED = 'Вкажіть пароль — або виберіть «Вхід у скриньку» = Microsoft 365 / Outlook.'
+
+
+class EmailAccountForm(forms.ModelForm):
+    """Логіни можна не вписувати (беруться з адреси); паролі — лише для входу паролем (🔑 Microsoft — без них)."""
+
+    class Meta:
+        model = EmailAccount
+        fields = '__all__'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ('imap_username', 'smtp_username', 'imap_password', 'smtp_password'):
+            if name in self.fields:
+                self.fields[name].required = False
+
+    def clean(self):
+        data = super().clean()
+        address = (data.get('email_address') or '').strip()
+        if 'imap_username' in self.fields and not (data.get('imap_username') or '').strip():
+            data['imap_username'] = address
+        if 'smtp_username' in self.fields and not (data.get('smtp_username') or '').strip():
+            data['smtp_username'] = data.get('imap_username') or address
+        if data.get('auth_method', EmailAccount.AUTH_PASSWORD) == EmailAccount.AUTH_PASSWORD:
+            saved = self.instance if self.instance and self.instance.pk else None
+            for name in ('imap_password', 'smtp_password'):
+                if name in self.fields and not data.get(name) and not (saved and getattr(saved, name)):
+                    self.add_error(name, PASSWORD_NEEDED)
+        return data
+
 
 @admin.register(EmailAccount)
 class EmailAccountAdmin(admin.ModelAdmin):
-    list_display  = ('email_address', 'user', 'display_name', 'is_primary', 'is_active', 'last_sync_col')
-    list_filter   = ('is_active', 'is_primary')
+    form = EmailAccountForm
+    list_display  = ('email_address', 'user', 'display_name', 'auth_col', 'is_primary', 'is_active', 'last_sync_col')
+    list_filter   = ('is_active', 'is_primary', 'auth_method')
     search_fields = ('email_address', 'user__username', 'display_name')
-    readonly_fields = ('last_sync_at', 'last_seen_uid', 'sync_all_widget', 'export_import_widget', 'test_panel')
+    readonly_fields = ('last_sync_at', 'last_seen_uid', 'sync_all_widget', 'export_import_widget', 'test_panel',
+                       'microsoft_panel')
 
     fieldsets = (
         ("👤 Акаунт", {
             'fields': ('user', 'email_address', 'display_name', 'is_primary', 'is_active'),
+        }),
+        ("🔑 Вхід у скриньку", {
+            'fields': ('auth_method', 'microsoft_panel'),
+            'description': 'Логін і пароль — IONOS, Gmail (пароль застосунку) та інші. Microsoft 365 і Outlook.com '
+                           'пароля для IMAP не приймають — лише вхід через Microsoft.',
         }),
         ("✍️ Підпис", {
             'fields': ('signature', 'signature_position'),
@@ -165,12 +202,13 @@ class EmailAccountAdmin(admin.ModelAdmin):
                        'sync_days_back', 'sync_interval_minutes',
                        'sync_limit', 'sync_no_limit',
                        'sync_all_widget'),
-            'description': 'IONOS: host=imap.ionos.de, port=993, SSL=✓',
+            'description': 'IONOS: host=imap.ionos.de, port=993, SSL=✓ · Microsoft 365: outlook.office365.com, 993, '
+                           'SSL=✓ (вхід — 🔑 Microsoft). Логін порожній — адреса пошти.',
         }),
         ("📤 SMTP (відправка)", {
             'fields': ('smtp_host', 'smtp_port', 'smtp_use_tls', 'smtp_use_ssl',
                        'smtp_username', 'smtp_password'),
-            'description': 'IONOS: host=smtp.ionos.de, port=587, TLS=✓',
+            'description': 'IONOS: host=smtp.ionos.de, port=587, TLS=✓ · Microsoft 365: smtp.office365.com, 587, TLS=✓',
         }),
         ("🔌 Перевірка скриньки", {
             'fields': ('test_panel',),
@@ -259,7 +297,8 @@ class EmailAccountAdmin(admin.ModelAdmin):
             '        headers: {{"X-CSRFToken": csrf(), "Content-Type": "application/json"}}, body: JSON.stringify(body)}});'
             '      show(out, await r.json()); }} catch (e) {{ out.textContent = "❌ " + e; }} finally {{ btn.disabled = false; }} }}'
             '  document.getElementById("ea-check-btn").addEventListener("click", function () {{'
-            '    post(box.dataset.check, {{imap_host: v("id_imap_host"), imap_port: v("id_imap_port"), imap_use_ssl: v("id_imap_use_ssl"),'
+            '    post(box.dataset.check, {{auth_method: v("id_auth_method"),'
+            '      imap_host: v("id_imap_host"), imap_port: v("id_imap_port"), imap_use_ssl: v("id_imap_use_ssl"),'
             '      imap_username: v("id_imap_username"), imap_password: v("id_imap_password"),'
             '      smtp_host: v("id_smtp_host"), smtp_port: v("id_smtp_port"), smtp_use_tls: v("id_smtp_use_tls"),'
             '      smtp_use_ssl: v("id_smtp_use_ssl"), smtp_username: v("id_smtp_username"), smtp_password: v("id_smtp_password")}},'
@@ -303,12 +342,29 @@ class EmailAccountAdmin(admin.ModelAdmin):
             except (TypeError, ValueError):
                 return default
         saved = obj if obj is not None else EmailAccount()
+        imap_user = str(d.get('imap_username') or '').strip() or str(saved.email_address or '')
+        smtp_user = str(d.get('smtp_username') or '').strip() or imap_user
+        oauth = {}
+        if str(d.get('auth_method') or saved.auth_method) == EmailAccount.AUTH_MICROSOFT:
+            from email_assistant import microsoft
+            if obj is None:
+                return JsonResponse({'ok': False, 'error': 'Спершу збережіть скриньку й «🔑 Увійдіть через Microsoft».'})
+            try:
+                microsoft.access_token(obj)
+            except microsoft.MicrosoftError as e:
+                return JsonResponse({'ok': False, 'error': str(e)})
+            label = 'Microsoft'
+            oauth = {'imap': {'auth': lambda conn: microsoft.imap_xoauth(conn, obj), 'auth_label': label},
+                     'smtp': {'auth': lambda conn: microsoft.smtp_xoauth(conn, obj), 'auth_label': label,
+                              'auth_hint': microsoft.smtp_hint}}
         imap = check_imap(str(d.get('imap_host') or ''), num('imap_port', 993), use_ssl=bool(d.get('imap_use_ssl')),
-                          user=str(d.get('imap_username') or '').strip(),
-                          password=str(d.get('imap_password') or '') or (saved.imap_password or ''))
+                          user=imap_user,
+                          password=str(d.get('imap_password') or '') or (saved.imap_password or ''),
+                          **oauth.get('imap', {}))
         smtp = check_smtp(str(d.get('smtp_host') or ''), num('smtp_port', 587), use_ssl=bool(d.get('smtp_use_ssl')),
-                          use_tls=bool(d.get('smtp_use_tls')), user=str(d.get('smtp_username') or '').strip(),
-                          password=str(d.get('smtp_password') or '') or (saved.smtp_password or ''))
+                          use_tls=bool(d.get('smtp_use_tls')), user=smtp_user,
+                          password=str(d.get('smtp_password') or '') or (saved.smtp_password or ''),
+                          **oauth.get('smtp', {}))
         return JsonResponse({'ok': imap['ok'] and smtp['ok'],
                              'sections': [['📥 IMAP (читання)', imap], ['📤 SMTP (відправка)', smtp]]})
 
@@ -339,9 +395,33 @@ class EmailAccountAdmin(admin.ModelAdmin):
             return JsonResponse({'ok': True, 'message': f'Лист надіслано на {to} · {result.get("via", "")}'})
         return JsonResponse({'ok': False, 'error': result.get('error') or 'Лист не надіслано.'})
 
+    def microsoft_panel(self, obj):
+        from email_assistant.admin_microsoft import panel
+        return panel(self, obj)
+    microsoft_panel.short_description = _('Microsoft 365 / Outlook')
+
+    def auth_col(self, obj):
+        if obj.auth_method != EmailAccount.AUTH_MICROSOFT:
+            return '🔒 пароль'
+        return '⚠️ Microsoft — увійти знову' if obj.oauth_error else '🔑 Microsoft'
+    auth_col.short_description = _('Вхід')
+
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        from email_assistant.admin_microsoft import remember
+        remember(request)
+        return super().changeform_view(request, object_id, form_url, extra_context)
+
     def get_urls(self):
+        from email_assistant import admin_microsoft as ms
         urls = super().get_urls()
+        view = self.admin_site.admin_view
         custom = [
+            path('microsoft/callback/', view(lambda r: ms.callback_view(self, r)), name='emailaccount_ms_callback'),
+            path('microsoft/keys/', view(lambda r: ms.keys_view(self, r)), name='emailaccount_ms_keys'),
+            path('<int:pk>/microsoft/start/', view(lambda r, pk: ms.start_view(self, r, pk)),
+                 name='emailaccount_ms_start'),
+            path('<int:pk>/microsoft/disconnect/', view(lambda r, pk: ms.disconnect_view(self, r, pk)),
+                 name='emailaccount_ms_disconnect'),
             path('<int:pk>/check/', self.admin_site.admin_view(self._check_view), name='emailaccount_check'),
             path('<int:pk>/test-mail/', self.admin_site.admin_view(self._test_mail_view), name='emailaccount_test_mail'),
             path('<int:pk>/sync-all/',
@@ -551,7 +631,20 @@ class EmailAccountAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         if not request.user.is_superuser and not change:
             obj.user = request.user
+        old_host = ''
+        if change and 'imap_host' in form.changed_data:
+            old_host = EmailAccount.objects.filter(pk=obj.pk).values_list('imap_host', flat=True).first() or ''
+        if obj.auth_method == EmailAccount.AUTH_PASSWORD and obj.oauth_refresh_token:
+            obj.oauth_access_token = obj.oauth_refresh_token = obj.oauth_error = ''   # вхід знову паролем
+            obj.oauth_expires_at = None
         super().save_model(request, obj, form, change)
+        from email_assistant import server_move
+        if old_host and not server_move.same_server(old_host, obj.imap_host):
+            moved = server_move.move(obj, old_host)   # нові UID — інший сервер: старі листи — історія
+            if moved:
+                messages.info(request, f'🚚 Сервер скриньки змінено ({old_host} → {obj.imap_host}): {moved} листів, '
+                                       'що вже є в Minerva, лишаються як історія; нові завантажуються з нового '
+                                       'сервера, лист, перенесений туди разом зі скринькою, не задвоїться.')
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)

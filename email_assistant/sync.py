@@ -23,8 +23,27 @@ SKIP_FOLDER_NAMES = {
     'trash', 'inbox.trash', '[gmail]/trash', 'deleted items', 'deleted messages', 'papierkorb',
     'spam', 'junk', '[gmail]/spam', 'inbox.spam', 'junk email',
     'drafts', 'inbox.drafts', '[gmail]/drafts', 'entwürfe', 'entw&apw-rfe',
+    # Microsoft 365 / Exchange (англійська й німецька скринька; «ö» у сирій назві — &APY-)
+    'gesendete elemente', 'gelöschte elemente', 'gel&apy-schte elemente', 'junk-e-mail', 'outbox', 'postausgang',
+    'conversation history', 'unterhaltungsverlauf', 'sync issues', 'synchronisierungsprobleme',
 }
 SKIP_SPECIAL_USE = {'\\Sent', '\\Trash', '\\Junk', '\\Drafts', '\\All'}
+
+# Листи без копії на сервері (imap_uid = 0): надіслане з Minerva до синхронізації «Надісланих» (minerva:<Message-ID>),
+# імпортовані .eml (eml:…) і листи попереднього сервера після переїзду скриньки (old:<pk>, server_move.py)
+OLD_PREFIX = 'old:'
+LOCAL_PREFIXES = ('minerva:', 'eml:', OLD_PREFIX)
+
+
+def is_local_folder(name) -> bool:
+    return (name or '').startswith(LOCAL_PREFIXES)
+
+
+def inbox_q(account):
+    """Листи «Вхідних» (разом з folder='inbox'): папка INBOX, старі листи без папки, імпортовані .eml і листи
+    попереднього сервера скриньки."""
+    return (Q(imap_folder_name='') | Q(imap_folder_name__iexact=account.imap_folder_inbox or 'INBOX')
+            | Q(imap_folder_name__startswith='eml:') | Q(imap_folder_name__startswith=OLD_PREFIX))
 
 
 def default_imap_folder(account, em) -> str:
@@ -59,7 +78,7 @@ def trash_origin(account, em) -> str:
     name = em.imap_folder_name or ''
     if name.startswith('minerva:'):   # надіслано з Minerva, копія з «Надісланих» ще не синхронізована
         return EmailMessage.FOLDER_SENT
-    if name and not name.startswith('eml:'):
+    if name and not name.startswith(('eml:', OLD_PREFIX)):
         return folder_type_for(account, name)
     own = (account.email_address or '').lower()
     if not name and own and (em.from_email or '').lower() == own:
@@ -178,10 +197,15 @@ def save_message(account, msg_data, imap_folder, folder_type=None, persist_files
         return None
 
     # Лист, надісланий із Minerva, уже збережений локально (без UID) — це його копія з «Надісланих»:
-    # дописуємо UID/папку замість дубліката
+    # дописуємо UID/папку замість дубліката. Так само лист попереднього сервера скриньки (server_move.py),
+    # перенесений на новий сервер: той самий запис, новий UID — спершу той, що в тій самій папці Minerva
     if msg_data.get('message_id'):
-        local = EmailMessage.objects.filter(account=account, imap_uid=0,
-                                            message_id=msg_data['message_id']).first()
+        from django.db.models import Case, IntegerField, Value, When
+        ftype = folder_type or folder_type_for(account, imap_folder)
+        local = (EmailMessage.objects.filter(account=account, imap_uid=0, message_id=msg_data['message_id'])
+                 .order_by(Case(When(folder=ftype, then=Value(0)), default=Value(1), output_field=IntegerField()),
+                           'pk')
+                 .first())
         if local is not None:
             local.imap_uid, local.imap_folder_name = msg_data['uid'], imap_folder
             fields = ['imap_uid', 'imap_folder_name']

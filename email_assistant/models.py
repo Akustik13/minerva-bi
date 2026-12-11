@@ -21,7 +21,7 @@ class EmailAccount(models.Model):
     imap_port        = models.PositiveIntegerField(default=993, verbose_name='IMAP порт')
     imap_use_ssl     = models.BooleanField(default=True, verbose_name='SSL')
     imap_username    = models.CharField(max_length=200, verbose_name='IMAP логін')
-    imap_password    = models.CharField(max_length=500, verbose_name='IMAP пароль')
+    imap_password    = models.CharField(max_length=500, blank=True, verbose_name='IMAP пароль')
     imap_folder_inbox = models.CharField(max_length=200, default='INBOX', verbose_name='Папка вхідних')
     imap_folder_sent  = models.CharField(
         max_length=200, default='Gesendete Objekte',
@@ -34,7 +34,23 @@ class EmailAccount(models.Model):
     smtp_use_tls = models.BooleanField(default=True,  verbose_name='TLS')
     smtp_use_ssl = models.BooleanField(default=False, verbose_name='SSL')
     smtp_username = models.CharField(max_length=200, verbose_name='SMTP логін')
-    smtp_password = models.CharField(max_length=500, verbose_name='SMTP пароль')
+    smtp_password = models.CharField(max_length=500, blank=True, verbose_name='SMTP пароль')
+
+    # 🔑 Вхід: пароль або Microsoft 365 / Outlook (OAuth, XOAUTH2) — email_assistant/microsoft.py.
+    # Токени — лише на сервері (не показуються в адмінці й не віддаються браузеру)
+    AUTH_PASSWORD, AUTH_MICROSOFT = 'password', 'microsoft'
+    AUTH_CHOICES = [(AUTH_PASSWORD, 'Логін і пароль'),
+                    (AUTH_MICROSOFT, 'Microsoft 365 / Outlook — вхід через Microsoft')]
+    auth_method = models.CharField(
+        max_length=20, choices=AUTH_CHOICES, default=AUTH_PASSWORD, verbose_name='Вхід у скриньку',
+        help_text='Microsoft 365 і Outlook.com не приймають пароль для IMAP — лише «🔑 Увійти через Microsoft».')
+    oauth_account = models.CharField(max_length=254, blank=True, default='', editable=False,
+                                     verbose_name='Увійшли як')
+    oauth_access_token = models.TextField(blank=True, default='', editable=False)
+    oauth_refresh_token = models.TextField(blank=True, default='', editable=False)
+    oauth_expires_at = models.DateTimeField(null=True, blank=True, editable=False)
+    oauth_connected_at = models.DateTimeField(null=True, blank=True, editable=False)
+    oauth_error = models.CharField(max_length=500, blank=True, default='', editable=False)
 
     # Per-account signature (overrides UserProfile.smtp_signature if set)
     signature = models.TextField(

@@ -68,9 +68,12 @@ def smtp_settings(shop, purpose: str = "account") -> dict:
     """SMTP для листів магазину: скринька призначення або SMTP сповіщень Minerva."""
     acc = account_for(shop, purpose)
     if acc is not None:
+        from email_assistant.microsoft import is_microsoft
         return {"host": acc.smtp_host, "port": int(acc.smtp_port or 587), "username": acc.smtp_username,
                 "password": acc.smtp_password, "ssl": bool(acc.smtp_use_ssl),
                 "tls": bool(acc.smtp_use_tls) and not acc.smtp_use_ssl, "source": "акаунт пошти",
+                # 🔑 скринька Microsoft 365 — вхід XOAUTH2 (email_assistant/microsoft.py), не паролем
+                "oauth_account": acc if is_microsoft(acc) else None,
                 "from": formataddr((shop.mail_from_name or acc.display_name or shop.name, acc.email_address))}
     from config.models import NotificationSettings
     ns = NotificationSettings.get()
@@ -89,9 +92,14 @@ def _connection(cfg: dict, swap: bool = False):
     use_ssl, use_tls = cfg["ssl"], cfg["tls"]
     if swap:
         use_ssl, use_tls = not cfg["ssl"], cfg["ssl"]
-    return get_connection(backend=_backend(), host=cfg["host"], port=cfg["port"], username=cfg["username"],
+    backend, extra = _backend(), {}
+    if cfg.get("oauth_account") is not None:
+        extra["oauth_account"] = cfg["oauth_account"]
+        if backend == "core.smtp_utf8.EmailBackend":
+            backend = "email_assistant.microsoft.EmailBackend"
+    return get_connection(backend=backend, host=cfg["host"], port=cfg["port"], username=cfg["username"],
                           password=cfg["password"], use_ssl=use_ssl, use_tls=use_tls and not use_ssl,
-                          timeout=20, fail_silently=False)
+                          timeout=20, fail_silently=False, **extra)
 
 
 def sender(shop):
