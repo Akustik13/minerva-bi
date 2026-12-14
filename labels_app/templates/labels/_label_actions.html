@@ -41,6 +41,15 @@
 .svl-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
 .svl-chip{background:var(--bg-hover,#1e2d40);border:1px solid var(--border-strong,#243347);color:var(--text,#c9d8e4);border-radius:12px;padding:2px 9px;font-size:11px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .svl-chip.on{border-color:#ff6a00}
+.svl-paper mark.cf{background:rgba(46,160,67,.30)}
+.svl-cf-row{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.6fr) 30px;gap:5px 6px;align-items:center;margin-bottom:9px;padding-left:8px;border-left:3px solid rgba(46,160,67,.55)}
+.svl-cf-opts{grid-column:1/3;display:flex;flex-wrap:wrap;gap:6px}
+.svl-cf-opts select{flex:1 1 160px;min-width:0;padding:4px 6px;background:var(--bg-input,#141f2b);border:1px solid var(--border-strong,#243347);border-radius:6px;color:var(--text,#c9d8e4);font-size:12px}
+.svl-cf-opts select.svl-cf-place{flex:0 1 150px}
+.svl-cf-del{background:none;border:1px solid var(--border-strong,#243347);border-radius:6px;color:var(--text-muted,#9aafbe);cursor:pointer;height:30px}
+.svl-cf-fill{grid-column:1/-1;font-size:11px;color:var(--text-muted,#9aafbe)}
+.svl-cf-fill:empty{display:none}
+.svl-cf-foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .svl-issues{margin:12px 0 0;padding:0;list-style:none;font-size:12px}
 .svl-issues li{padding:5px 9px;border-radius:5px;margin-bottom:4px;border-left:4px solid transparent;color:var(--text,#c9d8e4)}
 .svl-issues .error{background:rgba(198,40,40,.12);border-left-color:#e53935;font-weight:600}
@@ -735,15 +744,18 @@
     return '<svg viewBox="0 0 21 21" shape-rendering="crispEdges">' + finder(0, 0) + finder(14, 0) + finder(0, 14) + cells + '</svg>';
   }
   function paper(d) {
-    var lines = d.lines.map(function (l) {
-      return '<p>' + esc(l[0]) + '<mark>' + esc(l[1]) + '</mark></p>';
+    var kinds = d.line_kinds || [];
+    var lines = d.lines.map(function (l, i) {     // свої поля — зеленим
+      return kinds[i] === 'custom' ? '<p><mark class="cf">' + esc(l[0] + l[1]) + '</mark></p>'
+                                   : '<p>' + esc(l[0]) + '<mark>' + esc(l[1]) + '</mark></p>';
     }).join('');
+    var small = d.fit ? ' style="font-size:calc(3.24cqw * ' + (d.font / 8) + ')"' : '';   // DYMO зменшить шрифт
     return '<div class="svl-pn">P/N: <mark>' + esc(d.pn) + '</mark></div>'
       + '<div class="svl-qty">QTY: <mark>' + esc(d.qty) + '</mark> PCS</div>'
       + '<div class="svl-logo">Sevskiy GmbH</div>'
       + '<div class="svl-bc"><div class="svl-bars" style="position:static"></div><span><mark>' + esc(d.pn) + '</mark></span></div>'
       + '<div class="svl-qr" title="QR: ' + esc(d.pn) + '">' + qrSvg(d.pn) + '</div>'
-      + '<div class="svl-text">' + lines
+      + '<div class="svl-text"' + small + '>' + lines
       + '<p>Copyright © 2009 - <mark>' + esc(d.year) + '</mark> Sevskiy GmbH.</p>'
       + '<p>All rights reserved. Reproduction prohibited.</p></div>';
   }
@@ -773,6 +785,9 @@
       + '<div class="svl-grid">'
       + '<label for="svl-qty">Кількість</label><div><input type="number" id="svl-qty" min="1" max="99999" style="max-width:120px"></div>'
       + fieldsHtml
+      + '<label>Свої поля</label><div><div id="svl-cf-rows"></div><div class="svl-cf-foot">'
+      + '<button type="button" class="svl-chip" id="svl-cf-add">＋ Додати поле</button>'
+      + '<span class="svl-src">Підставити: <span id="svl-cf-ph"></span></span></div></div>'
       + '<label>Рік</label><div style="padding-top:6px" id="svl-year"></div>'
       + '</div><ul class="svl-issues" id="svl-issues"></ul>'
       + '<div class="svl-foot-btns">'
@@ -798,10 +813,101 @@
     Object.keys(NAMES).forEach(function (f) { box.querySelector('#svl-f-' + f).value = d.fields[f].value; });
     var state = d, touched = {}, timer = null;
 
+    // ── ✍️ Свої поля (LabelField): рядки «Назва: значення»; для кого — артикул / артикул для клієнта / усі товари клієнта
+    var cfRows = (d.custom || []).map(function (c) {
+      return {id: c.id, name: c.name, value: c.value, scope: c.scope, place: c.place};
+    });
+    var cfTouched = false, cfFocus = null, cfBox = box.querySelector('#svl-cf-rows');
+    var who = d.customer ? d.customer.name : '';
+    function cfScopes(sel) {
+      var list = [['sku', 'для ' + d.pn]];
+      if (d.customer) list.push(['sku_customer', d.pn + ' лише для ' + who], ['customer', 'усі товари ' + who]);
+      return list.map(function (s) {
+        return '<option value="' + s[0] + '"' + (s[0] === sel ? ' selected' : '') + '>' + esc(s[1]) + '</option>';
+      }).join('');
+    }
+    function cfDraw() {
+      cfBox.innerHTML = cfRows.map(function (c, i) {
+        return '<div class="svl-cf-row" data-i="' + i + '">'
+          + '<input type="text" class="svl-cf-name" maxlength="60" placeholder="Назва (можна без неї)" value="' + esc(c.name) + '">'
+          + '<input type="text" class="svl-cf-value" maxlength="200" placeholder="Текст, напр. PO {order}" value="' + esc(c.value) + '">'
+          + '<button type="button" class="svl-cf-del" title="Прибрати поле">✕</button>'
+          + '<div class="svl-cf-opts">'
+          + '<select class="svl-cf-scope" title="' + esc(d.customer ? 'Для кого' : 'Лише для клієнта — коли етикетка із замовлення клієнта CRM') + '">'
+          + cfScopes(c.scope) + '</select>'
+          + '<select class="svl-cf-place" title="Де на етикетці">'
+          + '<option value="end"' + (c.place !== 'start' ? ' selected' : '') + '>↓ перед Copyright</option>'
+          + '<option value="start"' + (c.place === 'start' ? ' selected' : '') + '>↑ першим рядком</option></select></div>'
+          + '<div class="svl-cf-fill" id="svl-cf-fill-' + i + '"></div></div>';
+      }).join('') || '<div class="svl-src" style="margin:5px 0 6px">Немає. «＋ Додати поле» — свій рядок на етикетці, '
+        + 'напр. «Customer P/N: 4711», «PO: {order}» чи «To be soldered to the main PCB.»</div>';
+    }
+    function cfData() {
+      return cfRows.map(function (c) {
+        return {id: c.id || null, name: c.name, value: c.value, scope: c.scope || 'sku', place: c.place || 'end'};
+      });
+    }
+    function cfFills(d) {     // що вийшло з {order}, {customer}… — під рядком
+      var j = 0;
+      cfRows.forEach(function (c, i) {
+        var el = box.querySelector('#svl-cf-fill-' + i);
+        if (!(c.name || c.value).trim()) { if (el) el.textContent = ''; return; }
+        var item = (d.custom || [])[j++];
+        if (el) el.textContent = item && /\{\w+\}/.test(c.value) ? '→ ' + (item.text || '(порожньо)') : '';
+      });
+    }
+    function cfChanged(delay) { cfTouched = true; recheck(delay); }
+    cfBox.addEventListener('input', function (e) {
+      var row = e.target.closest('.svl-cf-row'); if (!row) return;
+      var c = cfRows[+row.dataset.i];
+      if (e.target.classList.contains('svl-cf-name')) c.name = e.target.value;
+      if (e.target.classList.contains('svl-cf-value')) c.value = e.target.value;
+      cfChanged(350);
+    });
+    cfBox.addEventListener('change', function (e) {
+      var row = e.target.closest('.svl-cf-row'); if (!row || e.target.tagName !== 'SELECT') return;
+      cfRows[+row.dataset.i][e.target.classList.contains('svl-cf-scope') ? 'scope' : 'place'] = e.target.value;
+      cfChanged(0);
+    });
+    cfBox.addEventListener('focusin', function (e) { if (e.target.classList.contains('svl-cf-value')) cfFocus = e.target; });
+    cfBox.addEventListener('click', function (e) {
+      var del = e.target.closest('.svl-cf-del'); if (!del) return;
+      cfRows.splice(+del.closest('.svl-cf-row').dataset.i, 1);
+      cfFocus = null; cfDraw(); cfChanged(0);
+    });
+    box.querySelector('#svl-cf-add').onclick = function () {
+      if (cfRows.length >= 6) { toast('Щонайбільше 6 своїх полів на етикетці.', true); return; }
+      cfRows.push({id: null, name: '', value: '', scope: 'sku', place: 'end'});
+      cfDraw();
+      var rows = cfBox.querySelectorAll('.svl-cf-name');
+      rows[rows.length - 1].focus();
+    };
+    var ph = box.querySelector('#svl-cf-ph');
+    Object.keys(d.placeholders || {}).forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'svl-chip'; b.textContent = '{' + k + '}';
+      b.title = d.placeholders[k];
+      b.onmousedown = function (e) { e.preventDefault(); };      // фокус лишається в полі
+      b.onclick = function () {
+        // куди: поле, де курсор → останнє поле → нове поле
+        var inp = cfFocus && document.body.contains(cfFocus) ? cfFocus : cfBox.querySelector('.svl-cf-row:last-child .svl-cf-value');
+        if (!inp) { box.querySelector('#svl-cf-add').click(); inp = cfBox.querySelector('.svl-cf-row:last-child .svl-cf-value'); }
+        if (!inp) return;
+        var at = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+        inp.value = inp.value.slice(0, at) + '{' + k + '}' + inp.value.slice(inp.selectionEnd == null ? at : inp.selectionEnd);
+        inp.focus();
+        inp.dispatchEvent(new Event('input', {bubbles: true}));
+      };
+      ph.appendChild(b);
+      ph.appendChild(document.createTextNode(' '));
+    });
+    cfDraw();
+
     function params() {
       var p = {sku: o.sku, qty: parseInt(qtyEl.value, 10) || 0, dk: dkEl.checked ? 1 : 0};
       if (o.order) p.order = o.order;
       Object.keys(NAMES).forEach(function (f) { if (touched[f]) p[f] = box.querySelector('#svl-f-' + f).value; });
+      if (cfTouched) p.custom = JSON.stringify(cfData());
       return p;
     }
     function show(d) {
@@ -834,8 +940,10 @@
         return '<li class="' + i.level + '">' + icon + ' ' + esc(i.text) + '</li>';
       }).join('') || '<li class="info">✓ Артикул, кількість і рік перевірено — зауважень немає.</li>';
       pr.disabled = dl.disabled = !d.can_print;
+      cfFills(d);
       box.querySelector('#svl-note').textContent =
         'Тексти запам\'ятаються для ' + d.pn + ' — наступного разу клік друкує одразу, поки дані на складі й DigiKey не зміняться.'
+        + ' Свої поля — для того, для кого вибрано.'
         + (d.checked_at ? ' Перевіряв: ' + (d.checked_by || '—') + ', ' + d.checked_at.slice(0, 10) + '.' : '');
     }
     function recheck(delay) {
@@ -856,6 +964,7 @@
       pr.disabled = dl.disabled = true;
       var p = params();
       Object.keys(NAMES).forEach(function (f) { p[f] = box.querySelector('#svl-f-' + f).value; });
+      p.custom = cfData();
       var done = function (d) {
         close();
         if (action === 'download') download(d.url, d.pn); else open(d.url, d.pn, d.qty, act === 'direct', {how: how, o: o});

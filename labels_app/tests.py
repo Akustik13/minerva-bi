@@ -172,14 +172,24 @@ class AntennaLabelTests(TestCase):
         data = product_label.build("AN220213-01C")
         self.assertFalse(data["can_print"])
 
-    def test_too_many_lines_blocks_print(self):
+    def test_five_lines_print_with_a_smaller_font(self):
+        """Понад 4 рядки над Copyright — DYMO зменшує шрифт блоку (AlwaysFit); понад 6 — помилка (CustomFieldTests)."""
         self.listing()
         long = "ISM, RFID, IoT (Sigfox, LoRa), LP-WAN, Bluetooth, Wi-Fi 2.4/5GHz, 5G NR, LTE"
         data = product_label.build("AN220213-01C", order=SalesOrder.objects.create(source="digikey", order_number="1"),
                              edits={"description": long})
         self.assertEqual(len(data["lines"]), 5)
-        self.assertFalse(data["can_print"])
-        self.assertTrue(product_label.build("AN220213-01C", show_dk=False, edits={"description": long})["can_print"])
+        self.assertTrue(data["can_print"] and data["fit"])
+        plain = product_label.build("AN220213-01C", show_dk=False, edits={"description": long})
+        self.assertTrue(plain["can_print"])
+        self.assertFalse(plain["fit"])
+
+        def fit_modes(d):
+            root = ET.fromstring(product_label.render(d).encode("utf-8"))
+            block = next(o for o in root.iter("TextObject") if o.findtext("Name") == "ITextObject1")
+            return [f.text for f in block.iter("FitMode")]
+        self.assertEqual(fit_modes(data), ["AlwaysFit", "AlwaysFit"])
+        self.assertEqual(fit_modes(plain), ["None", "None"])
 
     # ── Digi-Key P/N ──────────────────────────────────────────────────────────
 
@@ -1014,3 +1024,169 @@ class OrderLabelPhotoFileTests(TestCase):
             self.assertIsNone(order_label.label_photo(broken))
             self.assertIsNone(order_label.label_photo(broken))          # невдача запам'ятована
             self.assertEqual(fetch.call_count, 1)
+
+
+class CustomFieldTests(TestCase):
+    """✍️ Свої поля етикетки (LabelField): для артикула, артикула для клієнта, усіх товарів клієнта."""
+
+    def setUp(self):
+        from crm.models import Customer
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        patcher = mock.patch.object(label_views, "LABELS_DIR", self.dir)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        from config.models import SystemSettings
+        ss = SystemSettings.objects.get_or_create(pk=1)[0]
+        ss.is_onboarding_complete = True
+        ss.save()
+        self.user = User.objects.create_user("staff", password="x", is_staff=True, is_superuser=True)
+        self.client.force_login(self.user)
+        self.product = Product.objects.create(
+            sku="AN110206-01S", name_export="Internal PCB Antenna for LTE Applications", category="antenna")
+        self.brita = Customer.objects.create(name="Max", company="BRITA SE", email="max@brita.example")
+        self.other = Customer.objects.create(name="Anna", company="Other GmbH", email="anna@other.example")
+        self.order = SalesOrder.objects.create(source="other", order_number="BR-2026-06", email="max@brita.example",
+                                               order_date=timezone.localdate().replace(day=2))
+        self.foreign = SalesOrder.objects.create(source="other", order_number="OT-1", email="anna@other.example")
+        # сигнал CRM міг створити свого клієнта за email — прив'язуємо замовлення до потрібних
+        SalesOrder.objects.filter(pk=self.order.pk).update(customer_key=self.brita.external_key)
+        SalesOrder.objects.filter(pk=self.foreign.pk).update(customer_key=self.other.external_key)
+        self.order.refresh_from_db()
+        self.foreign.refresh_from_db()
+
+    def field(self, **kw):
+        from labels_app.models import LabelField
+        return LabelField.objects.create(**{"sku": "AN110206-01S", "value": "x", **kw})
+
+    def texts(self, data):
+        return [prefix + value for prefix, value in data["lines"]]
+
+    def test_article_field_goes_after_the_automatic_lines(self):
+        self.field(value="To be soldered to the main PCB.")
+        data = product_label.build("AN110206-01S", 200)
+        self.assertEqual(self.texts(data), ["Internal PCB Antenna for LTE Applications.",
+                                            "To be soldered to the main PCB."])
+        self.assertEqual(data["line_kinds"], ["", "custom"])
+        self.assertEqual(data["origin"], "edited")
+        self.assertEqual(data["custom"][0]["scope"], "sku")
+        root = ET.fromstring(product_label.render(data).encode("utf-8"))
+        self.assertIn("To be soldered to the main PCB.", [t.text for t in root.iter("Text")])
+
+    def test_start_place_and_name_prefix(self):
+        self.field(name="Customer P/N", value="4711", place="start")
+        data = product_label.build("AN110206-01S", 1)
+        self.assertEqual(self.texts(data)[0], "Customer P/N: 4711")
+
+    def test_customer_fields_only_on_that_customers_orders(self):
+        self.field(name="BRITA Mat.-Nr.", value="123456", customer=self.brita)
+        self.field(sku="", name="PO", value="{order}", customer=self.brita)
+        mine = product_label.build("AN110206-01S", 1, order=self.order)
+        self.assertIn("BRITA Mat.-Nr.: 123456", self.texts(mine))
+        self.assertIn("PO: BR-2026-06", self.texts(mine))
+        self.assertEqual({c["scope"] for c in mine["custom"]}, {"sku_customer", "customer"})
+        self.assertEqual(mine["customer"]["name"], "BRITA SE")
+        for data in (product_label.build("AN110206-01S", 1, order=self.foreign), product_label.build("AN110206-01S", 1)):
+            self.assertEqual(data["custom"], [])
+            self.assertNotIn("PO: BR-2026-06", self.texts(data))
+
+    def test_placeholders_are_filled_and_checked(self):
+        self.field(value="{customer} · {qty} pcs · {date} · {pn} · {order_date}")
+        data = product_label.build("AN110206-01S", 200, order=self.order)
+        today = timezone.localdate()
+        self.assertEqual(data["custom"][0]["text"],
+                         f"BRITA SE · 200 pcs · {today:%d.%m.%Y} · AN110206-01S · {self.order.order_date:%d.%m.%Y}")
+        self.field(value="PO {po} / {order}")
+        data = product_label.build("AN110206-01S", 1)
+        warns = " | ".join(i["text"] for i in data["issues"] if i["level"] == "warn")
+        self.assertIn("{po} — такої підстановки немає", warns)
+        self.assertIn("{order} — порожньо (етикетка не із замовлення)", warns)
+
+    def test_long_value_wraps_into_lines(self):
+        self.field(value="Store dry and away from direct sunlight, keep the antenna in its bag until assembly")
+        data = product_label.build("AN110206-01S", 1)
+        custom = [line for line, kind in zip(self.texts(data), data["line_kinds"]) if kind == "custom"]
+        self.assertEqual(len(custom), 2)
+        self.assertTrue(all(len(line) <= product_label.LINE_MAX for line in custom))
+
+    def test_more_than_four_lines_shrink_text_more_than_six_block(self):
+        for i in range(3):
+            self.field(value=f"Line {i}", position=i)
+        data = product_label.build("AN110206-01S", 1)           # опис + 3 своїх = 4: як було
+        self.assertFalse(data["fit"])
+        self.field(value="Line 3", position=3)
+        data = product_label.build("AN110206-01S", 1)           # 5 рядків — DYMO зменшить шрифт
+        self.assertTrue(data["fit"] and data["can_print"])
+        self.assertEqual(data["font"], 6.9)
+        self.assertTrue(any("зменшить шрифт" in i["text"] for i in data["issues"] if i["level"] == "info"))
+        root = ET.fromstring(product_label.render(data).encode("utf-8"))
+        block = next(o for o in root.iter("TextObject") if o.findtext("Name") == "ITextObject1")
+        self.assertEqual([f.text for f in block.iter("FitMode")], ["AlwaysFit", "AlwaysFit"])
+        others = [o for o in root.iter("TextObject") if o.findtext("Name") != "ITextObject1"]
+        self.assertTrue(all(f.text == "AlwaysFit" for o in others for f in o.iter("FitMode")))
+        for i in (4, 5):
+            self.field(value=f"Line {i}", position=i)
+        data = product_label.build("AN110206-01S", 1)           # 7 рядків — не вміщується
+        self.assertFalse(data["can_print"])
+
+    def test_clean_fields_without_customer_keeps_only_article_scope(self):
+        raw = [{"name": " Lot: ", "value": "  A  1 ", "scope": "customer", "place": "start", "id": "5"},
+               {"name": "", "value": ""}, "bad", {"value": "x", "place": "middle"}]
+        self.assertEqual(product_label.clean_fields(raw), [
+            {"id": 5, "name": "Lot", "value": "A 1", "place": "start", "scope": "sku"},
+            {"id": None, "name": "", "value": "x", "place": "end", "scope": "sku"}])
+        self.assertEqual(len(product_label.clean_fields([{"value": str(i)} for i in range(10)])),
+                         product_label.CUSTOM_MAX)
+
+    def test_field_needs_article_or_customer(self):
+        from django.db import IntegrityError, transaction
+        from labels_app.models import LabelField
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            LabelField.objects.create(sku="", value="x")
+
+    def test_check_shows_unsaved_fields_and_save_keeps_them(self):
+        from labels_app.models import LabelField
+        custom = [{"name": "", "value": "To be soldered to the main PCB.", "scope": "sku", "place": "end"},
+                  {"name": "PO", "value": "{order}", "scope": "customer", "place": "start"}]
+        r = self.client.get("/labels/product/check/", {"sku": "AN110206-01S", "qty": 200, "order": self.order.pk,
+                                                       "custom": json.dumps(custom)})
+        d = r.json()
+        self.assertEqual(d["lines"][0], ["", "PO: BR-2026-06"])
+        self.assertFalse(d["ready"])
+        self.assertFalse(LabelField.objects.exists())
+        r = self.client.post("/labels/product/save/", json.dumps(
+            {"sku": "AN110206-01S", "qty": 200, "order": self.order.pk, "custom": custom}), content_type="application/json")
+        self.assertTrue(r.json()["ok"], r.content)
+        fields = {(f.sku, f.customer_id, f.value) for f in LabelField.objects.all()}
+        self.assertEqual(fields, {("AN110206-01S", None, "To be soldered to the main PCB."),
+                                  ("", self.brita.pk, "{order}")})
+        # файл етикетки — з тими самими рядками без вікна
+        xml = self.client.get(f"/labels/product/AN110206-01S/?qty=200&order={self.order.pk}").content.decode("utf-8")
+        self.assertIn("<Text>PO: BR-2026-06</Text>", xml)
+        self.assertIn("<Text>To be soldered to the main PCB.</Text>", xml)
+        # прибрали поле у вікні — його немає й у базі; поле іншого клієнта не зачіпається
+        foreign = LabelField.objects.create(sku="", customer=self.other, value="Other")
+        saved = r.json()["custom"]
+        keep = [dict(c) for c in saved if c["scope"] == "sku"]
+        self.client.post("/labels/product/save/", json.dumps(
+            {"sku": "AN110206-01S", "qty": 200, "order": self.order.pk, "custom": keep}), content_type="application/json")
+        self.assertEqual(set(LabelField.objects.values_list("value", flat=True)),
+                         {"To be soldered to the main PCB.", "Other"})
+        self.assertTrue(LabelField.objects.filter(pk=foreign.pk).exists())
+
+    def test_customer_comes_from_the_order_not_from_the_window(self):
+        from labels_app.models import LabelField
+        custom = [{"value": "Lot 7", "scope": "customer"}]
+        r = self.client.post("/labels/product/save/", json.dumps(
+            {"sku": "AN110206-01S", "qty": 1, "custom": custom}), content_type="application/json")
+        self.assertTrue(r.json()["ok"])
+        f = LabelField.objects.get()
+        self.assertEqual((f.sku, f.customer_id), ("AN110206-01S", None))
+
+    def test_saving_without_custom_keeps_stored_fields(self):
+        from labels_app.models import LabelField
+        self.field(value="Keep me")
+        r = self.client.post("/labels/product/save/", json.dumps({"sku": "AN110206-01S", "qty": 1}),
+                             content_type="application/json")
+        self.assertTrue(r.json()["ok"])
+        self.assertEqual(list(LabelField.objects.values_list("value", flat=True)), ["Keep me"])

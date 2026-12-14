@@ -6,7 +6,9 @@
 shipping/templates_dymo/product_label_template.dymo (макет AN220213-01C), змінюється лише:
   {{PN}}   — артикул з рядка замовлення (саме той, що замовили): рядок P/N, штрихкод, QR;
   {{QTY}}  — кількість з рядка замовлення;
-  {{LINE}} — рядки над Copyright (блок <!--LINE--> повторюється): Digi-Key P/N, опис, частота, роз'єм;
+  {{LINE}} — рядки над Copyright (блок <!--LINE--> повторюється): Digi-Key P/N, опис, частота, роз'єм і свої поля
+           (LabelField: артикула, артикула для клієнта, усіх товарів клієнта; ↑ першим / ↓ перед Copyright);
+           понад 4 рядки — блок AlwaysFit (DYMO зменшує шрифт), понад 6 — помилка;
   {{YEAR}} — поточний рік у Copyright.
 Вид товару (KINDS: антена / фільтр / інший) визначає, які рядки обов'язкові й як підписана частота
 (антена — «Frequency range», фільтр — «Pass band» / «Stop band»); макет, джерела, вікно перевірки,
@@ -35,7 +37,22 @@ TEMPLATE_PATH = Path(settings.BASE_DIR) / "shipping" / "templates_dymo" / "produ
 
 LINE_MAX = 46          # символів у рядку (Arial 8, блок 2,31″, FitMode None) — довше DYMO обріже
 TEXT_LINES_MAX = 4     # рядків над Copyright: блок вміщує 6 разом із двома рядками Copyright
+TEXT_LINES_FIT = 6     # більше 4 — блок стає AlwaysFit, DYMO зменшує шрифт (6 рядків ≈ 6 pt); більше 6 — ні
+FONT_PT = 8            # шрифт блоку тексту в шаблоні
 DESC_LINES_MAX = 2     # антена й фільтр; інший товар — KINDS["generic"]["desc_lines"]
+CUSTOM_MAX = 6         # своїх полів у вікні
+
+# Свої поля (LabelField): для кого й що можна підставити в значення
+SCOPES = ("sku", "sku_customer", "customer")
+PLACEHOLDERS = {
+    "order": "номер замовлення",
+    "order_date": "дата замовлення",
+    "customer": "клієнт",
+    "date": "сьогодні",
+    "qty": "кількість",
+    "pn": "артикул",
+}
+_PH_RE = re.compile(r"\{(\w+)\}")
 
 FIELDS = ("description", "frequency", "connector")
 EDIT_FIELDS = FIELDS + ("digikey_pn",)
@@ -399,6 +416,119 @@ def label_settings() -> dict:
         return dict(DEFAULT_SETTINGS)
 
 
+# ── Свої поля (LabelField) ────────────────────────────────────────────────────
+
+def label_customer(order):
+    """Клієнт CRM замовлення — для полів «лише для клієнта»; без замовлення / клієнта — None."""
+    if order is None:
+        return None
+    try:
+        return order.crm_customer
+    except Exception:
+        return None
+
+
+def _scope_of(field) -> str:
+    if field.customer_id:
+        return "sku_customer" if field.sku else "customer"
+    return "sku"
+
+
+def _fields_q(pn, customer):
+    """Поля, що діють на етикетці pn: артикула, артикула для клієнта, усіх товарів клієнта."""
+    from django.db.models import Q
+    q = Q(sku__iexact=pn, customer__isnull=True)
+    if customer is not None:
+        q |= Q(sku__iexact=pn, customer=customer) | Q(sku="", customer=customer)
+    return q
+
+
+def stored_fields(pn, customer=None) -> list[dict]:
+    from labels_app.models import LabelField
+    if not pn:
+        return []
+    return [{"id": f.pk, "name": f.name, "value": f.value, "place": f.place, "scope": _scope_of(f)}
+            for f in LabelField.objects.filter(_fields_q(pn, customer))]
+
+
+def clean_fields(raw, customer=None) -> list[dict]:
+    """Поля з вікна (ще не збережено): відомі ключі, без зайвих пробілів; без клієнта — лише для артикула."""
+    out = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        name = " ".join(str(item.get("name") or "").split())[:60].rstrip(": ").strip()
+        value = " ".join(str(item.get("value") or "").split())[:200]
+        if not name and not value:
+            continue
+        scope = item.get("scope") if item.get("scope") in SCOPES and customer is not None else "sku"
+        place = item.get("place") if item.get("place") in ("start", "end") else "end"
+        fid = str(item.get("id") or "")
+        out.append({"id": int(fid) if fid.isdigit() else None, "name": name, "value": value,
+                    "place": place, "scope": scope})
+        if len(out) >= CUSTOM_MAX:
+            break
+    return out
+
+
+def field_context(pn, qty, order=None, customer=None) -> dict:
+    """Значення підстановок {order}, {customer}… для своїх полів."""
+    order_date = getattr(order, "order_date", None)
+    who = (customer.company or customer.name) if customer is not None else (getattr(order, "client", "") or "")
+    return {
+        "order": getattr(order, "order_number", "") or "",
+        "order_date": order_date.strftime("%d.%m.%Y") if order_date else "",
+        "customer": _clean(who),
+        "date": timezone.localdate().strftime("%d.%m.%Y"),
+        "qty": str(qty),
+        "pn": pn,
+    }
+
+
+def fill(value, ctx) -> tuple[str, list[str], list[str]]:
+    """(текст з підстановками, невідомі {…}, порожні {…})."""
+    unknown, empty = [], []
+
+    def sub(m):
+        key = m.group(1).lower()
+        if key not in ctx:
+            unknown.append(m.group(0))
+            return m.group(0)
+        if not ctx[key]:
+            empty.append(m.group(0))
+        return ctx[key]
+
+    return " ".join(_PH_RE.sub(sub, value or "").split()), unknown, empty     # як вписали, з крапкою
+
+
+def custom_lines(name, text) -> list[tuple[str, str]]:
+    """Рядки свого поля: «Назва: значення», довше LINE_MAX — переноситься по словах."""
+    full = f"{name}: {text}" if name else text
+    return [("", part) for part in textwrap.wrap(full, LINE_MAX, break_long_words=False, break_on_hyphens=False)]
+
+
+def save_fields(pn, items, customer=None, user=None):
+    """Поля з вікна → LabelField: наявні оновлюються, нові створюються, прибрані у вікні — видаляються.
+    Зачіпає лише поля цієї етикетки (_fields_q); клієнт — із замовлення, не з браузера."""
+    from labels_app.models import LabelField
+    existing = {f.pk: f for f in LabelField.objects.filter(_fields_q(pn, customer))}
+    keep, positions = set(), {"start": 0, "end": 0}
+    for item in items:
+        if not item["value"]:
+            continue
+        field = existing.get(item["id"]) or LabelField(created_by=getattr(user, "username", "") or "")
+        field.sku = "" if item["scope"] == "customer" else pn
+        field.customer = customer if item["scope"] != "sku" else None
+        field.name, field.value, field.place = item["name"], item["value"], item["place"]
+        field.position = positions[item["place"]]
+        positions[item["place"]] += 1
+        field.save()
+        keep.add(field.pk)
+    for pk, field in existing.items():
+        if pk not in keep:
+            field.delete()
+
+
 def _seen_key(field, value) -> str:
     """Для порівняння з `seen`: частота — без огляду на одиниці (старі записи «600MHz...7.2GHz»)."""
     return _norm(_fmt_frequency(value) if field == "frequency" else value)
@@ -420,10 +550,11 @@ def _freq_label(kind, frequency, product=None, listing=None, old=None, descripti
     return "Stop band: " if _STOP_RE.search(typed) else "Pass band: "
 
 
-def build(sku, qty=1, order=None, show_dk=None, edits=None) -> dict:
+def build(sku, qty=1, order=None, show_dk=None, edits=None, custom=None) -> dict:
     """Усе для вікна перевірки й для файлу: значення, джерела, рядки, зауваження.
 
-    edits — {поле: текст} з вікна (ще не збережено); show_dk — None = за джерелом замовлення."""
+    edits — {поле: текст} з вікна (ще не збережено); show_dk — None = за джерелом замовлення;
+    custom — свої поля з вікна (ще не збережено), None — збережені (LabelField)."""
     sku = (sku or "").strip()
     product = find_product(sku)
     kind = kind_of(sku, product.category if product is not None else "")
@@ -436,6 +567,7 @@ def build(sku, qty=1, order=None, show_dk=None, edits=None) -> dict:
     old = read_file(pn)
     prefs = label_settings()
     edits = {f: v for f, v in (edits or {}).items() if f in EDIT_FIELDS}
+    custom_raw = custom
     year = timezone.localdate().year
     issues = []
 
@@ -538,17 +670,50 @@ def build(sku, qty=1, order=None, show_dk=None, edits=None) -> dict:
         else:
             issues.append(_issue("info", f"Файл {old['name']} має інший макет — його можна надрукувати як є («📄 Старий файл»)."))
 
-    lines = label_lines(dk_pn if show_dk else "", fields["description"]["value"],
-                        fields["frequency"]["value"], fields["connector"]["value"], freq_label=freq_label)
-    desc_lines = sum(1 for prefix, _v in lines if prefix == "")
+    base = label_lines(dk_pn if show_dk else "", fields["description"]["value"],
+                       fields["frequency"]["value"], fields["connector"]["value"], freq_label=freq_label)
+    desc_lines = sum(1 for prefix, _v in base if prefix == "")
+
+    # свої поля: збережені для цієї етикетки або ще не збережені з вікна
+    customer = label_customer(order)
+    custom = stored_fields(pn, customer) if custom is None else clean_fields(custom, customer)
+    ctx = field_context(pn, qty, order, customer)
+    start, end = [], []
+    for item in custom:
+        label = f"Своє поле «{item['name'] or item['value']}»"
+        text, unknown, empty = fill(item["value"], ctx)
+        item["text"] = text
+        if unknown:
+            issues.append(_issue("warn", f"{label}: {', '.join(unknown)} — такої підстановки немає "
+                                         f"(є {', '.join('{' + k + '}' for k in PLACEHOLDERS)})."))
+        if empty:
+            issues.append(_issue("warn", f"{label}: {', '.join(empty)} — порожньо "
+                                         f"({'етикетка не із замовлення' if order is None else 'у замовленні немає'})."))
+        if not text:
+            issues.append(_issue("warn", f"{label} без значення — не друкується."))
+            item["lines"] = 0
+            continue
+        rows = custom_lines(item["name"], text)
+        item["lines"] = len(rows)
+        (start if item["place"] == "start" else end).extend(rows)
+    lines = start + base + end
+    line_kinds = ["custom"] * len(start) + [""] * len(base) + ["custom"] * len(end)
+
+    fit = TEXT_LINES_MAX < len(lines) <= TEXT_LINES_FIT
+    font = round(FONT_PT * (TEXT_LINES_MAX + 2) / (len(lines) + 2), 1) if fit else FONT_PT
     if desc_lines > prof["desc_lines"]:
         issues.append(_issue("error", f"Опис займає {desc_lines} рядки — вміщується {prof['desc_lines']}. Скоротіть."))
-    elif len(lines) > TEXT_LINES_MAX:
-        issues.append(_issue("error", f"Над Copyright {len(lines)} рядків — вміщується {TEXT_LINES_MAX}. "
-                                      "Скоротіть опис до одного рядка або приберіть Digi-Key P/N."))
+    elif len(lines) > TEXT_LINES_FIT:
+        issues.append(_issue("error", f"Над Copyright {len(lines)} рядків — вміщується {TEXT_LINES_MAX}, "
+                                      f"з меншим шрифтом — {TEXT_LINES_FIT}. Скоротіть опис, приберіть "
+                                      "Digi-Key P/N або своє поле."))
+    elif fit:
+        issues.append(_issue("info", f"Над Copyright {len(lines)} рядків — DYMO зменшить шрифт тексту "
+                                     f"до ≈ {font:g} pt, щоб усе вмістилось."))
     for prefix, value in lines:
         if len(prefix + value) > LINE_MAX:
-            issues.append(_issue("warn", f"Рядок «{prefix}{value}» довший за {LINE_MAX} символів — DYMO обріже кінець."))
+            issues.append(_issue("warn", f"Рядок «{prefix}{value}» довший за {LINE_MAX} символів — "
+                                         + ("DYMO зменшить шрифт." if fit else "DYMO обріже кінець.")))
 
     can_print = not any(i["level"] == "error" for i in issues)
     # позначка в куті (labels_app/mark.py): E — на етикетці текст людини, якого немає в жодному джерелі
@@ -556,19 +721,25 @@ def build(sku, qty=1, order=None, show_dk=None, edits=None) -> dict:
     edited = any(fields[f]["source"] in deliberate and not any(
         set(c["sources"]) - set(deliberate) for c in fields[f]["candidates"]
         if _norm(c["value"]) == _norm(fields[f]["value"])) for f in printed)
+    edited = edited or "custom" in line_kinds      # свої поля — теж текст людини
+    unsaved = bool(edits) or custom_raw is not None
     if prefs["window"] == "always":
         ready = False
     elif prefs["window"] == "errors":
-        ready = can_print and not edits
+        ready = can_print and not unsaved
     else:   # «тиснем і робить»: людина вже перевіряла, і з того часу немає зауважень — друк без вікна
-        ready = saved is not None and not edits and not any(i["level"] in ("error", "warn") for i in issues)
+        ready = saved is not None and not unsaved and not any(i["level"] in ("error", "warn") for i in issues)
     return {
         "sku": sku, "pn": pn, "qty": qty, "year": year,
         "kind": kind, "kind_title": prof["title"], "kind_name": prof["name"], "freq_label": freq_label,
         "field_names": {**_FIELD_NAMES, "frequency": prof["freq_name"]},
         "product": ({"pk": product.pk, "name": product.name, "sku": product.sku} if product is not None else None),
         "digikey_pn": dk_pn, "digikey_from": dk_why, "show_dk": bool(show_dk), "dk_reason": dk_reason,
-        "fields": fields, "lines": lines, "issues": issues, "file": old,
+        "fields": fields, "lines": lines, "line_kinds": line_kinds, "issues": issues, "file": old,
+        "fit": fit, "font": font,
+        "custom": custom, "placeholders": PLACEHOLDERS,
+        "customer": ({"pk": customer.pk, "name": _clean(customer.company or customer.name)}
+                     if customer is not None else None),
         "can_print": can_print,
         "ready": ready,
         "origin": "edited" if edited else "auto",
@@ -598,16 +769,27 @@ def render(data) -> str:
     xml = TEMPLATE_PATH.read_text(encoding="utf-8-sig")
     block = re.search(r"[ \t]*<!--LINE-->\r?\n(.*?)[ \t]*<!--/LINE-->\r?\n", xml, re.S)
     spans = "".join(block.group(1).replace("{{LINE}}", escape(prefix + value)) for prefix, value in data["lines"])
-    xml = xml[:block.start()] + spans + xml[block.end():]
+    head, tail = xml[:block.start()], xml[block.end():]
+    if len(data["lines"]) > TEXT_LINES_MAX:
+        # більше рядків, ніж вміщує блок шрифтом 8 pt: AlwaysFit — DYMO зменшує текст блоку, щоб усе вмістилось
+        start = head.rfind("<TextObject>")
+        end = tail.find("</TextObject>")
+        head = head[:start] + head[start:].replace("<FitMode>None</FitMode>", "<FitMode>AlwaysFit</FitMode>")
+        tail = tail[:end].replace("<FitMode>None</FitMode>", "<FitMode>AlwaysFit</FitMode>") + tail[end:]
+    xml = head + spans + tail
     for marker, value in (("{{PN}}", data["pn"]), ("{{QTY}}", str(data["qty"])), ("{{YEAR}}", str(data["year"]))):
         xml = xml.replace(marker, escape(value))
     return xml
 
 
-def save(sku, edits, user=None):
-    """Людина перевірила етикетку артикула: запам'ятовує тексти й те, що тоді давали склад / DigiKey / файл."""
+def save(sku, edits, user=None, custom=None, order=None):
+    """Людина перевірила етикетку артикула: запам'ятовує тексти й те, що тоді давали склад / DigiKey / файл;
+    custom (не None) — свої поля з вікна (клієнт — із замовлення)."""
     from labels_app.models import LabelText
-    data = build(sku, edits=edits)
+    data = build(sku, edits=edits, order=order)
+    if custom is not None:
+        customer = label_customer(order)
+        save_fields(data["pn"], clean_fields(custom, customer), customer, user)
     fields = data["fields"]
     text = LabelText.objects.filter(sku__iexact=data["pn"]).first() or LabelText(sku=data["pn"])
     text.product_id = data["product"]["pk"] if data["product"] else None

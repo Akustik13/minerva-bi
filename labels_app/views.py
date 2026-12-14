@@ -254,7 +254,9 @@ def list_labels(request):
 # ── Етикетки товарів з шаблону: антени, фільтри, інші (labels_app/product_label.py) ──
 
 def _label_args(params):
-    """sku, qty, замовлення, Digi-Key P/N (None — за джерелом замовлення), виправлення з вікна."""
+    """sku, qty, замовлення, Digi-Key P/N (None — за джерелом замовлення), виправлення з вікна,
+    свої поля з вікна (None — збережені; у GET — JSON-рядок)."""
+    import json as _json
     from labels_app import product_label
     from sales.models import SalesOrder
     order = None
@@ -264,7 +266,14 @@ def _label_args(params):
     dk = params.get('dk')
     show_dk = None if dk in (None, '') else str(dk).lower() in ('1', 'true', 'on')
     edits = {f: params.get(f) for f in product_label.EDIT_FIELDS if params.get(f) is not None}
-    return (params.get('sku') or '').strip(), params.get('qty') or 1, order, show_dk, edits
+    custom = params.get('custom')
+    if isinstance(custom, str):
+        try:
+            custom = _json.loads(custom)
+        except ValueError:
+            custom = None
+    custom = custom if isinstance(custom, list) else None
+    return (params.get('sku') or '').strip(), params.get('qty') or 1, order, show_dk, edits, custom
 
 
 def _label_json(data, order):
@@ -283,30 +292,31 @@ def _label_json(data, order):
 def product_check(request):
     """GET ?sku=&qty=&order=[&dk=&description=&frequency=&connector=] → дані для вікна перевірки."""
     from labels_app import product_label
-    sku, qty, order, show_dk, edits = _label_args(request.GET)
+    sku, qty, order, show_dk, edits, custom = _label_args(request.GET)
     if not sku:
         return JsonResponse({'ok': False, 'error': 'sku required'}, status=400)
-    return _label_json(product_label.build(sku, qty, order=order, show_dk=show_dk, edits=edits), order)
+    return _label_json(product_label.build(sku, qty, order=order, show_dk=show_dk, edits=edits, custom=custom), order)
 
 
 @staff_member_required
 @require_POST
 def product_save(request):
-    """POST JSON {sku, qty, order, dk, description, frequency, connector} — людина перевірила етикетку."""
+    """POST JSON {sku, qty, order, dk, description, frequency, connector, custom} — людина перевірила етикетку
+    (свої поля custom — зберігаються для того, для кого вибрано; клієнт — із замовлення)."""
     import json as _json
     from labels_app import product_label
     try:
         payload = _json.loads(request.body or b'{}')
     except ValueError:
         return JsonResponse({'ok': False, 'error': 'JSON required'}, status=400)
-    sku, qty, order, show_dk, edits = _label_args(payload)
+    sku, qty, order, show_dk, edits, custom = _label_args(payload)
     if not sku:
         return JsonResponse({'ok': False, 'error': 'sku required'}, status=400)
-    data = product_label.build(sku, qty, order=order, show_dk=show_dk, edits=edits)
+    data = product_label.build(sku, qty, order=order, show_dk=show_dk, edits=edits, custom=custom)
     if not data['can_print']:
         return JsonResponse({'ok': False, 'error': next(i['text'] for i in data['issues'] if i['level'] == 'error')},
                             status=400)
-    product_label.save(sku, edits, user=request.user)
+    product_label.save(sku, edits, user=request.user, custom=custom, order=order)
     return _label_json(product_label.build(sku, qty, order=order, show_dk=show_dk), order)
 
 
@@ -314,7 +324,7 @@ def product_save(request):
 def product_label_file(request, sku):
     """Готовий .dymo товару з шаблону з актуальними даними (?qty=&order=&dk=)."""
     from labels_app import mark, product_label
-    _sku, qty, order, show_dk, _edits = _label_args({**request.GET.dict(), 'sku': sku})
+    _sku, qty, order, show_dk, _edits, _custom = _label_args({**request.GET.dict(), 'sku': sku})
     data = product_label.build(sku, qty, order=order, show_dk=show_dk)
     if not data['can_print']:
         problems = '; '.join(i['text'] for i in data['issues'] if i['level'] == 'error')
