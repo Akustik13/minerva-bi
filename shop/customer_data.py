@@ -361,7 +361,7 @@ def orders(shop=None, *, status="", payment_status="", payment_method="", kind="
                      | Q(tracking_number__icontains=word) | Q(lines__product__sku__icontains=word))
         qs = qs.filter(cond).distinct()
     return (qs.select_related("shop_info__customer", "shop_info__shop")
-            .prefetch_related("lines__product", "shipments__carrier", "shop_payments")
+            .prefetch_related("lines__product", "shipments__carrier", "shop_payments", "shop_transfers")
             .order_by("-order_date", "-pk"))
 
 
@@ -448,12 +448,28 @@ def order_detail(o, *, money=True) -> dict:
                          "amount": p.amount if money else None, "currency": p.currency, "livemode": p.livemode,
                          "created_at": p.created_at, "paid_at": p.paid_at}
                         for p in o.shop_payments.all()]
+    data["transfers"] = transfers_of(o, money=money)
     data["shipments"] = [{"carrier": s.carrier.name if s.carrier_id else "", "tracking_number": s.tracking_number,
                           "status": s.status, "status_label": s.get_status_display(), "created_at": s.created_at,
                           "delivered_at": s.delivered_at}
                          for s in o.shipments.all() if s.status != "cancelled"]
     data["status_source"] = o.status_source
     return data
+
+
+TRANSFER_TONE = {"paid_auto": "ok", "accepted": "ok", "paid_before": "ok", "review": "warn", "unknown": "warn"}
+
+
+def transfers_of(o, *, money=True) -> list:
+    """💶 Перекази за цим замовленням, які розпізнав сайт (shop/transfers.py), — для порталу: дата, сума, стан
+    («✕ Не оплата цього замовлення» — ні)."""
+    from .models import ShopTransfer
+    labels = dict(ShopTransfer.STATES)
+    return [{"date": t.booked_on, "amount": t.amount if money else None, "currency": t.currency,
+             "state": t.state, "state_label": labels.get(t.state, t.state).lstrip("✓⚠️❔✕ ").strip(),
+             "tone": TRANSFER_TONE.get(t.state, "")}
+            for t in sorted(o.shop_transfers.all(), key=lambda t: (t.booked_on, t.pk))
+            if t.state != ShopTransfer.DISMISSED]
 
 
 def _detail_no_info(o, info) -> dict:

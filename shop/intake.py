@@ -73,11 +73,14 @@ def _has_info(o) -> bool:
 
 
 def paid_at(o) -> datetime | None:
-    """Коли оплатили: оплата Stripe (paid_at) або «💶 Оплачено» в порталі; позначку в картці Minerva без часу
-    не видно — тоді строк рахується від надходження."""
-    from .models import ShopPayment
+    """Коли оплатили: оплата Stripe (paid_at), «💶 Оплачено» в порталі або переказ, за яким Minerva позначила
+    «Оплачено» (shop/transfers.py — коли позначила); позначку в картці Minerva без часу не видно — тоді строк
+    рахується від надходження."""
+    from .models import ShopPayment, ShopTransfer
     times = [p.paid_at for p in o.shop_payments.all() if p.status == ShopPayment.PAID and p.paid_at]
     times += [a.at for a in o.portal_actions.all() if a.action == "paid"]
+    times += [t.decided_at or t.updated_at for t in o.shop_transfers.all()
+              if t.state in (ShopTransfer.PAID_AUTO, ShopTransfer.ACCEPTED)]
     return max(times) if times else None
 
 
@@ -113,7 +116,7 @@ def overdue_q(shop, now=None) -> Q:
                   .exclude(awaiting_payment_q())
                   .filter(Q(shop_info__created_at__lte=cutoff)
                           | Q(shop_info__isnull=True, order_date__lt=timezone.localdate(cutoff)))
-                  .select_related("shop_info").prefetch_related("shop_payments", "portal_actions"))
+                  .select_related("shop_info").prefetch_related("shop_payments", "portal_actions", "shop_transfers"))
     return Q(pk__in=[o.pk for o in candidates if (waiting(o, shop, now) or {}).get("overdue")])
 
 

@@ -252,7 +252,7 @@ class ShopAdmin(admin.ModelAdmin):
                        "accounts_tools",
                        "mail_tools", "mail_map_col", "order_flow_col", "intake_col", "publish_col",
                        "site_mail_col",
-                       "stripe_col", "transfers_col",
+                       "stripe_col", "transfers_col", "site_docs_col",
                        "assistant_col", "assistant_test_col", "site_admin_col"]
     inlines = [ShippingZoneInline, ShopStaffInline]
     autocomplete_fields = ["intake_notify", "intake_handover", "publish_notify"]
@@ -343,6 +343,12 @@ class ShopAdmin(admin.ModelAdmin):
                            "«Після оплати — статус»; сума інша, замовлення скасоване чи номера немає — сповіщення "
                            "команді й кнопки в картці замовлення. На сайті потрібен файл api/shop/payment-check.php.",
         }),
+        ("📄 Документи з сайту (Bestellbestätigung, Rechnung)", {
+            "fields": ["site_docs_col"],
+            "description": "Документи, які сайт сам формує й надсилає покупцю, Minerva кожні 30 хв забирає й кладе PDF "
+                           "у теку замовлення: їх видно в картці замовлення, у порталі магазину й у кабінеті "
+                           "покупця. На сайті потрібен файл api/shop/order-documents.php.",
+        }),
         ("💳 Оплата Stripe", {
             "fields": ["stripe_secret_key", "stripe_webhook_secret", "stripe_clear", "stripe_publishable_key",
                        "stripe_embedded", "stripe_poll_minutes", "stripe_col"],
@@ -397,6 +403,11 @@ class ShopAdmin(admin.ModelAdmin):
     @admin.display(description="Стан")
     def transfers_col(self, obj):
         from .admin_transfers import card_html
+        return card_html(obj)
+
+    @admin.display(description="Стан")
+    def site_docs_col(self, obj):
+        from .admin_site_documents import card_html
         return card_html(obj)
 
     def _stripe_check_view(self, request, pk):
@@ -1715,6 +1726,7 @@ from . import admin_media  # noqa: E402,F401  — фото й даташити �
 from . import admin_search  # noqa: E402,F401  — 🔎 хто що шукав на сайті
 from . import admin_portal_products  # noqa: E402,F401  — ⬆️ товари з порталу сайту
 from . import admin_transfers  # noqa: E402,F401  — 💶 перекази за замовленнями сайту
+from . import admin_site_documents  # noqa: E402,F401  — 📄 документи, які сайт надіслав покупцю
 
 
 

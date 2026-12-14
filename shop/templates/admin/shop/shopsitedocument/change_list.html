@@ -1,0 +1,28 @@
+{% extends "admin/change_list.html" %}
+{% block search %}
+{# 📄 Документи з сайту — стан на сайтах (shop/site_documents.py, shop/admin_site_documents.py) #}
+<div class="module" style="padding:10px 14px;margin:0 0 12px;border-left:4px solid #2e7d32">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+    <b>📄 Документи з сайту</b>
+    <span class="help">Bestellbestätigung і Rechnung, які сайт надіслав покупцю: Minerva кожні 30 хв забирає PDF і кладе в теку замовлення — їх видно в картці замовлення, у порталі магазину й у кабінеті покупця.</span>
+    {% if doc_can_check %}
+    <form method="post" action="{% url 'admin:shop_shopsitedocument_check' %}" style="margin:0 0 0 auto">{% csrf_token %}
+      <button type="submit" class="button">🔄 Забрати зараз</button>
+    </form>
+    {% endif %}
+  </div>
+  {% for t in doc_shops %}
+  <div style="margin-top:8px">
+    <b translate="no">{{ t.shop.name }}</b> · остання перевірка Minerva: {{ t.at|date:"d.m.Y H:i"|default:"—" }}
+    {% for line in t.sites %}
+    <div style="margin-left:14px">
+      <span translate="no">{{ line.host }}</span>:
+      {% if not line.ok %}<span style="color:#ef6c00">❌ {{ line.error|default:"сайт не відповів" }}</span>
+      {% else %}<span style="color:#2e7d32">✓ надісланих покупцям документів на сайті: {{ line.count }}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{{ block.super }}
+{% endblock %}

@@ -41,7 +41,7 @@ CART_MAX_LINES = 100
 CLAIM_DAYS = 14                             # реєстрація зі сторінки «Дякуємо»: замовлення не старше
 # Документи замовлення в кабінеті — PDF з media/orders/{джерело}/{номер}/ (їх створює Minerva), за назвою файлу
 DOC_PREFIXES = (
-    ("OC", ("orderconfirmation", "auftragsbest")),
+    ("OC", ("orderconfirmation", "auftragsbest", "bestellbest", "order_confirmation", "order confirmation")),
     ("PI", ("proformainvoice", "proforma")),
     ("CI", ("invoice_", "invoice-", "commercialinvoice", "commercial invoice", "rechnung")),
     ("PL", ("packinglist", "packing list", "packing_list", "lieferschein")),

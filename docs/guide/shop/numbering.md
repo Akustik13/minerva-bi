@@ -3,9 +3,9 @@ title: Kundennummer і номери документів
 order: 100
 summary: Як Minerva нумерує покупців веб-магазину (Kundennummer) і документи їхніх замовлень — PO, OC, CI, PI, PL — і де ці номери видно.
 where: 🏪 Інтернет-магазин → 🔢 Kundennummern; ⚙️ Налаштування цін → 🔢 Kundennummer і номери документів
-urls: /admin/shop/customernumber/, /admin/shop/shopsettings/
+urls: /admin/shop/customernumber/, /admin/shop/shopsettings/, /admin/shop/shopsitedocument/
 roles: адміністратор, менеджер
-keywords: Kundennummer, номер клієнта, customer number, Bestellnummer, номер замовлення, PO, Auftragsbestätigung, OC, Rechnung, CI, Proforma, PI, Lieferschein, PL, нумерація документів, номер документа
+keywords: документи з сайту, Bestellbestätigung, Rechnung з сайту, ZUGFeRD, order-documents, Kundennummer, номер клієнта, customer number, Bestellnummer, номер замовлення, PO, Auftragsbestätigung, OC, Rechnung, CI, Proforma, PI, Lieferschein, PL, нумерація документів, номер документа
 related: shop/customer-accounts, shop/test-shop, sales/order-documents, sales/invoices, sales/commercial-invoices, sales/packing-lists
 ---
 
@@ -56,6 +56,31 @@ B2B — на компанію), спільну для всіх магазині�
 
 Номери видає лише Minerva — додати номер вручну не можна. У картці номера можна змінити **«Клієнт CRM»** і
 **«Лічильники документів»** (останній виданий номер кожного виду, напр. `{"PO": 3, "OC": 1}`).
+
+## 📄 Документи, які надіслав сайт
+
+Сайт магазину сам формує й надсилає покупцю два документи: **Bestellbestätigung** (`OC-…`) і **Rechnung**
+(`CI-…`, з даними ZUGFeRD). Митних документів сайт не формує — Commercial Invoice, Packing List і документи для
+UPS робить Minerva.
+
+Minerva кожні 30 хв забирає з сайту PDF, які **справді пішли покупцю** (чернетки й AGB — ні), і кладе їх у теку
+замовлення під тією самою назвою, що на сайті, напр. `Rechnung_CI-31735-001.pdf`. Тож документ видно:
+
+- у картці замовлення Minerva — блок документів;
+- у порталі магазину [/marketplace/](guide:shop/marketplace-portal) — картка «Документи»;
+- у кабінеті покупця на сайті — один раз, без повторів.
+
+Сайт надіслав виправлену версію — остання лягає під звичайною назвою, попередня перейменовується на
+`Ersetzt_<дата>_Rechnung_CI-….pdf` і лишається в теці для історії (покупцю в кабінеті її не видно). Такий самий
+файл, що вже лежить у теці, удруге не з'являється; файл, який ви видалили з теки, Minerva не повертає.
+
+Усі документи — **🏪 Інтернет-магазин → 📄 Документи з сайту**: коли надіслано, замовлення, стан
+(«✓ У теці замовлення», «⏳ Замовлення ще немає в Minerva», «⚠️ Помилка» з причиною), назва файлу в теці.
+**«🔄 Забрати зараз»** — не чекати 30 хв. У картці магазину блок **«📄 Документи з сайту (Bestellbestätigung,
+Rechnung)»** показує, чи Minerva дістає сайт, і останні документи.
+
+> ℹ️ На сайті потрібен файл `api/shop/order-documents.php` (лише читання, з підписом Minerva — тим самим секретом,
+> що й вебхук сайту). Поки його немає, блок у картці магазину пише «файл не залито».
 
 ## Як налаштувати перший номер
 

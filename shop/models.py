@@ -347,6 +347,12 @@ class Shop(models.Model):
         help_text="Що Minerva востаннє забрала з сайту: коли, чи вдало, стан читання надходжень на сайті "
                   "(shop/transfers.py).",
     )
+    # ── Документи, які сайт надіслав покупцю (Bestellbestätigung, Rechnung): shop/site_documents.py ──
+    documents_check = models.JSONField(
+        "Документи з сайту: стан", default=dict, blank=True, editable=False,
+        help_text="Коли Minerva востаннє забирала з сайту надіслані покупцям документи й чи вдало "
+                  "(shop/site_documents.py).",
+    )
     # ── Помічник Minerva на сайті (чат RAG; shop/assistant.py, сайт читає GET /api/v1/shop/assistant/) ──
     ASSISTANT_SITE, ASSISTANT_ON, ASSISTANT_OFF = "site", "on", "off"
     assistant_mode = models.CharField(
@@ -808,6 +814,42 @@ class ShopTransfer(models.Model):
 
     def __str__(self):
         return f"{self.order_number} · {self.amount} {self.currency} · {self.booked_on:%d.%m.%Y}"
+
+
+class ShopSiteDocument(models.Model):
+    """📄 Документ, який сайт надіслав покупцю (Bestellbestätigung, Rechnung), — копія PDF у теці замовлення
+    Minerva (shop/site_documents.py). Один запис на квитанцію надсилання сайту."""
+    SAVED, WAITING, ERROR = "saved", "waiting", "error"
+    STATES = [(SAVED, "✓ У теці замовлення"), (WAITING, "⏳ Замовлення ще немає в Minerva"), (ERROR, "⚠️ Помилка")]
+    KINDS = [("confirmation", "Bestellbestätigung"), ("invoice", "Rechnung")]
+
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="site_documents", verbose_name="Магазин")
+    receipt_id = models.CharField("Квитанція сайту", max_length=64)
+    site = models.CharField("Сайт", max_length=200, blank=True, default="")
+    order_number = models.CharField("Номер замовлення", max_length=64, db_index=True)
+    order = models.ForeignKey("sales.SalesOrder", on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="site_documents", verbose_name="Замовлення")
+    kind = models.CharField("Документ", max_length=20, choices=KINDS)
+    number = models.CharField("Номер документа", max_length=64, blank=True, default="")
+    filename = models.CharField("Назва на сайті", max_length=200, blank=True, default="")
+    sent_at = models.DateTimeField("Надіслано покупцю", null=True, blank=True)
+    sha256 = models.CharField("SHA-256", max_length=64)
+    size = models.PositiveIntegerField("Розмір, байт", default=0)
+    latest = models.BooleanField("Остання версія", default=True)
+    state = models.CharField("Стан", max_length=10, choices=STATES, db_index=True)
+    saved_as = models.CharField("Файл у теці замовлення", max_length=200, blank=True, default="")
+    note = models.CharField("Примітка", max_length=300, blank=True, default="")
+    created_at = models.DateTimeField("Отримано з сайту", auto_now_add=True)
+    updated_at = models.DateTimeField("Змінено", auto_now=True)
+
+    class Meta:
+        verbose_name = "Документ з сайту"
+        verbose_name_plural = "📄 Документи з сайту"
+        ordering = ["-sent_at", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["shop", "receipt_id"], name="shop_site_document_unique")]
+
+    def __str__(self):
+        return f"{self.order_number} · {self.get_kind_display()} {self.number}".strip()
 
 
 class ShopMailTemplate(models.Model):

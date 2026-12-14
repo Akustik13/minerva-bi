@@ -32,6 +32,7 @@ echo "   poll_dk_status          interval controlled by DigiKeyConfig.poll_inter
 echo "   send_webhooks           every loop (~60s) — retries of API webhooks"
 echo "   check_stripe_payments   every loop — polls Stripe only while no webhook arrives (interval per shop)"
 echo "   shop_transfers --if-due every 30 min — transfers the website recognised by order number → order paid"
+echo "   shop_site_documents --if-due every 30 min — documents the website sent to the buyer → order folder"
 echo "   index_shop_media        every 5 min — product photos / datasheets for the shop site (when enabled)"
 echo "   send_digest             daily / weekly / monthly — day & time from NotificationSettings in DB, once per day"
 echo "   morning_briefing        daily at BriefingSettings.send_time (env BRIEFING_HOUR only as fallback)"
@@ -97,6 +98,7 @@ while true; do
 
   # ── Перекази за замовленнями сайту (Vorkasse, Rechnung): розпізнані сайтом → «Оплачено» (раз на 30 хв) ──
   python manage.py shop_transfers --if-due 2>&1 || true
+  python manage.py shop_site_documents --if-due 2>&1 || true
 
   # ── Фото й даташити для сайту: нові / змінені / давно не перевірені (сам стежить за інтервалом) ──
   python manage.py index_shop_media --if-due 2>&1 || true

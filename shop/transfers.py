@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone as dt_tz
 from decimal import Decimal
 from urllib.parse import urlsplit
 
@@ -135,26 +135,28 @@ def site_hooks(shop) -> list:
     return out
 
 
-def endpoint(hook) -> str:
+def endpoint(hook, name: str = ENDPOINT) -> str:
     url = hook.url.rstrip("/")
-    return url[: -len("webhook.php")] + ENDPOINT
+    return url[: -len("webhook.php")] + name
 
 
 def host_of(url: str) -> str:
     return urlsplit(url).netloc or url
 
 
-def _post(hook) -> dict:
+def site_request(hook, name: str, payload: dict, stream: bool = False):
+    """Підписаний POST до файлу сайту api/shop/<name> (як confirmations.php): → requests.Response з кодом 200 або
+    іншим, крім 401 / 404 / переадресації (для них — CheckError зі зрозумілим текстом)."""
     from api.webhooks import sign, unsafe_target
-    url = endpoint(hook)
+    url = endpoint(hook, name)
     if not url.startswith(("https://", "http://")):
         raise CheckError("Некоректна адреса сайту.")
     why = unsafe_target(url, allow_private=True)
     if why:
         raise CheckError(why)
-    body = json.dumps({"action": "status"}, separators=(",", ":"))
+    body = json.dumps(payload, separators=(",", ":"))
     try:
-        r = requests.post(url, data=body.encode("ascii"), timeout=TIMEOUT, allow_redirects=False,
+        r = requests.post(url, data=body.encode("ascii"), timeout=TIMEOUT, allow_redirects=False, stream=stream,
                           headers={"Content-Type": "application/json", "X-Minerva-Signature": sign(hook.secret, body),
                                    "User-Agent": "Minerva"})
     except requests.RequestException as e:
@@ -162,9 +164,14 @@ def _post(hook) -> dict:
     if r.status_code == 401:
         raise CheckError("Сайт не прийняв підпис: секрет вебхука в Minerva і на сайті різний.")
     if r.status_code == 404:
-        raise CheckError(f"На сайті ще немає api/shop/{ENDPOINT} — файл не залито.")
+        raise CheckError(f"На сайті ще немає api/shop/{name} — файл не залито.")
     if 300 <= r.status_code < 400:
         raise CheckError(f"Сайт переадресовує запит ({r.status_code}) — перевірте адресу вебхука (www?).")
+    return r
+
+
+def _post(hook) -> dict:
+    r = site_request(hook, ENDPOINT, {"action": "status"})
     try:
         data = r.json()
     except ValueError:
@@ -219,7 +226,7 @@ def _when(text) -> datetime | None:
         d = datetime.fromisoformat(str(text))
     except (TypeError, ValueError):
         return None
-    return d if timezone.is_aware(d) else timezone.make_aware(d, timezone.utc)
+    return d if timezone.is_aware(d) else d.replace(tzinfo=dt_tz.utc)
 
 
 def due(shop, now=None) -> bool:
