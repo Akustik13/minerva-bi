@@ -71,6 +71,31 @@
 
 {% block object-tools %}
 {{ block.super }}
+{% if shop_transfers and original %}
+<!-- ── 💶 Перекази з номером цього замовлення (shop/transfers.py) ── -->
+<div id="shop-transfers" style="margin:6px 0 4px;padding:10px 16px;border:1px solid rgba(46,125,50,.4);border-radius:8px;background:rgba(46,125,50,.06)">
+  {% for t in shop_transfers %}
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;{% if not forloop.first %}margin-top:6px{% endif %}">
+    <span style="font-size:18px">💶</span>
+    <div style="flex:1;min-width:240px">
+      <b>Переказ <span translate="no">{{ t.money }}</span> від {{ t.row.booked_on|date:"d.m.Y" }}</b>
+      — <span style="font-weight:600;color:{% if t.open %}#ef6c00{% else %}#2e7d32{% endif %}">{{ t.row.get_state_display }}</span>
+      {% if t.row.note %}<div style="font-size:12px;opacity:.85">{{ t.row.note }}</div>{% endif %}
+    </div>
+    {% if t.open and shop_transfers_can %}
+    <form method="post" action="{% url 'admin:shop_shoptransfer_accept' t.row.pk %}" style="margin:0">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="button">{{ t.label }}</button>
+    </form>
+    <form method="post" action="{% url 'admin:shop_shoptransfer_dismiss' t.row.pk %}" style="margin:0">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="button" title="Цей переказ — не оплата цього замовлення, не рахувати його">✕ Не оплата цього замовлення</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
 {% if digikey_not_confirmed and original %}
 <!-- ── DigiKey NOT confirmed warning ── -->
 <div id="dk-not-confirmed" style="margin:6px 0 4px;padding:12px 16px;border:1px solid rgba(255,152,0,.45);border-radius:8px;

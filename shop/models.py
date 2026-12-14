@@ -341,6 +341,12 @@ class Shop(models.Model):
     )
     stripe_poll_last_at = models.DateTimeField("Остання автоперевірка", null=True, blank=True)
     stripe_webhook_last_at = models.DateTimeField("Останній вебхук Stripe", null=True, blank=True)
+    # ── Перекази за замовленнями: що розпізнав сайт (shop/transfers.py) ──
+    transfer_check = models.JSONField(
+        "Перекази: стан перевірки", default=dict, blank=True, editable=False,
+        help_text="Що Minerva востаннє забрала з сайту: коли, чи вдало, стан читання надходжень на сайті "
+                  "(shop/transfers.py).",
+    )
     # ── Помічник Minerva на сайті (чат RAG; shop/assistant.py, сайт читає GET /api/v1/shop/assistant/) ──
     ASSISTANT_SITE, ASSISTANT_ON, ASSISTANT_OFF = "site", "on", "off"
     assistant_mode = models.CharField(
@@ -765,6 +771,45 @@ class ShopPayment(models.Model):
         return f"{self.order} · {self.amount} {self.currency} · {self.get_status_display()}"
 
 
+class ShopTransfer(models.Model):
+    """💶 Переказ, який сайт розпізнав за номером замовлення в призначенні (shop/transfers.py). Сайт передає лише
+    номер замовлення, дату, суму й відбиток запису — імен платників і рахунків тут немає."""
+    PAID_AUTO, PAID_BEFORE, REVIEW, UNKNOWN, ACCEPTED, DISMISSED = (
+        "paid_auto", "paid_before", "review", "unknown", "accepted", "dismissed")
+    STATES = [(PAID_AUTO, "✓ Оплачено автоматично"), (PAID_BEFORE, "✓ Уже було оплачено"),
+              (REVIEW, "⚠️ Перевірте"), (UNKNOWN, "❔ Немає такого замовлення"),
+              (ACCEPTED, "✓ Прийнято вручну"), (DISMISSED, "✕ Не оплата цього замовлення")]
+    OPEN = (REVIEW, UNKNOWN)
+
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="transfers", verbose_name="Магазин")
+    booking_id = models.CharField("Відбиток запису", max_length=64)
+    site = models.CharField("Сайт", max_length=200, blank=True, default="")
+    order_number = models.CharField("Номер у призначенні", max_length=40, db_index=True)
+    order = models.ForeignKey("sales.SalesOrder", on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="shop_transfers", verbose_name="Замовлення")
+    booked_on = models.DateField("Дата переказу")
+    amount = models.DecimalField("Сума", max_digits=12, decimal_places=2)
+    currency = models.CharField("Валюта", max_length=3, default="EUR")
+    expected = models.DecimalField("Сума замовлення", max_digits=12, decimal_places=2, null=True, blank=True)
+    state = models.CharField("Стан", max_length=12, choices=STATES, db_index=True)
+    note = models.CharField("Примітка", max_length=300, blank=True, default="")
+    notified_at = models.DateTimeField("Повідомлено команді", null=True, blank=True)
+    decided_by = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="+", verbose_name="Вирішив")
+    decided_at = models.DateTimeField("Вирішено", null=True, blank=True)
+    created_at = models.DateTimeField("Отримано з сайту", auto_now_add=True)
+    updated_at = models.DateTimeField("Змінено", auto_now=True)
+
+    class Meta:
+        verbose_name = "Переказ за замовленням"
+        verbose_name_plural = "💶 Перекази за замовленнями"
+        ordering = ["-booked_on", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["shop", "booking_id"], name="shop_transfer_unique")]
+
+    def __str__(self):
+        return f"{self.order_number} · {self.amount} {self.currency} · {self.booked_on:%d.%m.%Y}"
+
+
 class ShopMailTemplate(models.Model):
     """Власний текст листа магазину (shop/mail.py). Немає активного шаблону — стандартний текст Minerva."""
     KINDS = [
@@ -778,6 +823,8 @@ class ShopMailTemplate(models.Model):
         ("paid", "Оплату отримано — покупцю"),
         ("team_paid", "Оплату отримано — команді (email / Telegram)"),
         ("team_registered", "Новий акаунт покупця — команді"),
+        ("team_transfer", "Переказ отримано — команді (email / Telegram)"),
+        ("team_transfer_check", "Переказ або перевірку оплат треба перевірити — команді"),
         ("test", "Тестовий лист"),
     ]
     shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="mail_templates", verbose_name="Магазин")

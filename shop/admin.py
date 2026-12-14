@@ -252,7 +252,7 @@ class ShopAdmin(admin.ModelAdmin):
                        "accounts_tools",
                        "mail_tools", "mail_map_col", "order_flow_col", "intake_col", "publish_col",
                        "site_mail_col",
-                       "stripe_col",
+                       "stripe_col", "transfers_col",
                        "assistant_col", "assistant_test_col", "site_admin_col"]
     inlines = [ShippingZoneInline, ShopStaffInline]
     autocomplete_fields = ["intake_notify", "intake_handover", "publish_notify"]
@@ -335,6 +335,14 @@ class ShopAdmin(admin.ModelAdmin):
             "description": "Які способи оплати бачить покупець у касі. Minerva також перевіряє вибір у кожному "
                            "замовленні: вимкнений спосіб не приймається.",
         }),
+        ("💶 Перекази за замовленнями (Vorkasse, Rechnung)", {
+            "fields": ["transfers_col"],
+            "description": "Сайт сам читає надходження на рахунок і розпізнає перекази з номером замовлення в "
+                           "призначенні. Minerva кожні 30 хв забирає з сайту ці записи (номер, дата, сума — без імен і "
+                           "рахунків) і звіряє з усіма замовленнями магазину: сума збіглась — «Оплачено» і далі правило "
+                           "«Після оплати — статус»; сума інша, замовлення скасоване чи номера немає — сповіщення "
+                           "команді й кнопки в картці замовлення. На сайті потрібен файл api/shop/payment-check.php.",
+        }),
         ("💳 Оплата Stripe", {
             "fields": ["stripe_secret_key", "stripe_webhook_secret", "stripe_clear", "stripe_publishable_key",
                        "stripe_embedded", "stripe_poll_minutes", "stripe_col"],
@@ -385,6 +393,11 @@ class ShopAdmin(admin.ModelAdmin):
     @admin.display(description="Стан Stripe")
     def stripe_col(self, obj):
         return stripe_tools(obj)
+
+    @admin.display(description="Стан")
+    def transfers_col(self, obj):
+        from .admin_transfers import card_html
+        return card_html(obj)
 
     def _stripe_check_view(self, request, pk):
         from django.core.exceptions import PermissionDenied
@@ -1701,6 +1714,7 @@ from . import admin_templates  # noqa: E402,F401  — шаблони листі�
 from . import admin_media  # noqa: E402,F401  — фото й даташити для сайту
 from . import admin_search  # noqa: E402,F401  — 🔎 хто що шукав на сайті
 from . import admin_portal_products  # noqa: E402,F401  — ⬆️ товари з порталу сайту
+from . import admin_transfers  # noqa: E402,F401  — 💶 перекази за замовленнями сайту
 
 
 

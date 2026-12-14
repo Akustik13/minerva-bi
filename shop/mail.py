@@ -249,9 +249,20 @@ TEXTS["team_registered"] = {
     "en": ("👤 New customer account: {email} · {company}", "Name: {name}\nCompany: {company}\nE-mail: {email}\n"
            "The account becomes active once the e-mail address is confirmed.", "", ""),
 }
+TEXTS["team_transfer"] = {
+    "de": ("💶 Überweisung eingegangen: {number} · {amount} · {customer}",
+           "Überweisung vom {date} mit der Bestellnummer im Verwendungszweck. Die Bestellung ist in Minerva bezahlt.\n"
+           "{url}", "", ""),
+    "en": ("💶 Bank transfer received: {number} · {amount} · {customer}",
+           "Transfer of {date} with the order number in the reference. The order is paid in Minerva.\n{url}", "", ""),
+}
+TEXTS["team_transfer_check"] = {
+    "de": ("⚠️ Zahlungsabgleich prüfen: {problem}", "{problem}\n{details}", "", ""),
+    "en": ("⚠️ Check payment: {problem}", "{problem}\n{details}", "", ""),
+}
 GREETING = {"de": "Guten Tag {name},", "en": "Hello {name},"}
-NO_GREETING = ("team_paid", "team_registered")
-TEAM_KINDS = ("team_paid", "team_registered")
+NO_GREETING = ("team_paid", "team_registered", "team_transfer", "team_transfer_check")
+TEAM_KINDS = ("team_paid", "team_registered", "team_transfer", "team_transfer_check")
 SECRET_KINDS = ("verify", "reset", "invite")   # одноразові посилання — без копій
 
 # ── Копії кожного листа (Shop.mail_letters {лист: {"cc": "a@x, b@y", "bcc": "…"}}) ──
@@ -259,7 +270,8 @@ SECRET_KINDS = ("verify", "reset", "invite")   # одноразові посил
 # (sales/invoice_service.send_mail); листи сайту — ключі його /admin/ → «📨 Листи» (api/admin/index.php ADMIN_LETTERS).
 # Покупцю — копія (CC, адресу видно) і прихована копія (BCC); команді — лише копія. Таблиця — mail_map.py.
 CUSTOMER_LETTERS = ("exists", "welcome", "paid", "changed", "deleted", "invoice", "order_customer", "quote_customer")
-TEAM_LETTERS = ("team_paid", "team_registered", "order_team", "quote_team", "contact_team")
+TEAM_LETTERS = ("team_paid", "team_registered", "team_transfer", "team_transfer_check", "order_team", "quote_team",
+                "contact_team")
 SITE_LETTERS = ("order_customer", "quote_customer", "order_team", "quote_team", "contact_team")
 COPY_MAX = 10   # адрес у копії одного листа (кожне поле)
 LETTER_TITLES = {
@@ -267,6 +279,7 @@ LETTER_TITLES = {
     "changed": "«Passwort geändert»", "deleted": "«Konto gelöscht»", "invoice": "Рахунок (Rechnung)",
     "order_customer": "Підтвердження замовлення", "quote_customer": "Підтвердження запиту пропозиції",
     "team_paid": "Команді: оплату отримано", "team_registered": "Команді: новий акаунт покупця",
+    "team_transfer": "Команді: переказ отримано", "team_transfer_check": "Команді: переказ треба перевірити",
     "order_team": "Команді: нове замовлення з сайту", "quote_team": "Команді: новий запит пропозиції",
     "contact_team": "Контактна форма сайту",
 }
@@ -277,11 +290,16 @@ PLACEHOLDERS = {
     "changed": ["shop", "name"], "invite": ["shop", "name", "days"], "deleted": ["shop", "name"],
     "paid": ["shop", "name", "number", "amount"], "team_paid": ["shop", "number", "amount", "customer", "reference"],
     "welcome": ["shop", "name"], "team_registered": ["shop", "email", "company", "name"],
+    "team_transfer": ["shop", "number", "amount", "customer", "date", "url"],
+    "team_transfer_check": ["shop", "problem", "details"],
     "test": ["shop"],
 }
 SAMPLE = {"name": "Max Mustermann", "number": "WS-261021-ABC123", "amount": "123,45 EUR", "hours": 48,
           "minutes": 60, "days": 7, "customer": "Musterfirma GmbH", "reference": "pi_3Example",
-          "email": "einkauf@musterfirma.de", "company": "Musterfirma GmbH"}
+          "email": "einkauf@musterfirma.de", "company": "Musterfirma GmbH", "date": "08.12.2026",
+          "url": "https://minerva.example.com/admin/sales/salesorder/1/change/",
+          "problem": "PO-31728-001: eingegangen 33,00 EUR, erwartet 33,63 EUR",
+          "details": "https://minerva.example.com/admin/sales/salesorder/1/change/"}
 
 
 def addresses(value) -> list[str]:

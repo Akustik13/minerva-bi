@@ -84,7 +84,7 @@ def _get_app_list(self, request, app_label=None):
         'shipping': ['carrier', 'shippingsettings', 'packagingmaterial', 'shipment', 'orderpackaging'],
         'config':   ['systemsettings', 'documentsettings', 'notificationsettings', 'themesettings'],
         'api':          ['apikey', 'apirequestlog', 'webhook', 'webhookdelivery'],
-        'shop':         ['shop', 'shoplisting', 'shopproduct', 'productmedia', 'shopcustomer', 'shoppayment',
+        'shop':         ['shop', 'shoplisting', 'shopproduct', 'productmedia', 'shopcustomer', 'shoppayment', 'shoptransfer',
                          'shopproductrequest', 'shopmailtemplate', 'shopsettings'],
         'scraper_hub':  ['scrapersiteconfig', 'scraperrun', 'scraperdocument'],
         'bots':      ['digikeyconfig', 'digikeylisting', 'digikeypricerun', 'digikeypricesettings', 'bot', 'botlog'],

@@ -2425,6 +2425,19 @@ class SalesOrderAdmin(ProjectsBlockMixin, AuditableMixin, admin.ModelAdmin):
                     extra_context["digikey_messages_forward_to"] = ""
             # Листи клієнту, рахунок EU — лише тим, хто може змінювати замовлення (ті самі перевірки в самих view)
             can_change = bool(obj and obj.pk and self.has_change_permission(request, obj))
+            # 💶 Перекази з номером цього замовлення, які розпізнав сайт (shop/transfers.py)
+            if obj and obj.pk:
+                try:
+                    from shop import transfers as _transfers
+                    _rows = _transfers.order_rows(obj)
+                    if _rows:
+                        extra_context["shop_transfers"] = [
+                            {"row": r, "money": _transfers.money(r.amount, r.currency),
+                             "expected": (_transfers.money(r.expected, r.currency) if r.expected is not None else ""),
+                             "open": r.state in r.OPEN, "label": _transfers.settle_label(r)} for r in _rows]
+                        extra_context["shop_transfers_can"] = can_change and _transfers.can_settle(request.user)
+                except Exception:  # noqa: BLE001 — картка замовлення відкривається й без цього блоку
+                    pass
             # EU Invoice button — repurposed to open /invoices/ with order pre-filled
             if obj and obj.pk:
                 extra_context["eu_invoice_suggest_url"]  = f"/admin/sales/salesorder/{obj.pk}/eu-invoice/suggest/"

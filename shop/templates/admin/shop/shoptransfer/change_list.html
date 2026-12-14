@@ -1,0 +1,29 @@
+{% extends "admin/change_list.html" %}
+{% block search %}
+{# 💶 Перекази за замовленнями — стан перевірки на сайтах (shop/transfers.py, shop/admin_transfers.py) #}
+<div class="module" style="padding:10px 14px;margin:0 0 12px;border-left:4px solid #2e7d32">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+    <b>💶 Перекази за замовленнями</b>
+    <span class="help">Сайт розпізнає перекази з номером замовлення в призначенні, Minerva кожні 30 хв забирає їх і звіряє зі своїми замовленнями: сума збіглась — «Оплачено», інакше — «⚠️ Перевірте».</span>
+    {% if transfer_open %}<a class="button" href="?todo=1" style="color:#ef6c00;font-weight:700">⚠️ Треба розібрати · {{ transfer_open }}</a>{% endif %}
+    {% if transfer_can_check %}
+    <form method="post" action="{% url 'admin:shop_shoptransfer_check' %}" style="margin:0 0 0 auto">{% csrf_token %}
+      <button type="submit" class="button">🔄 Перевірити зараз</button>
+    </form>
+    {% endif %}
+  </div>
+  {% for t in transfer_shops %}
+  <div style="margin-top:8px">
+    <b translate="no">{{ t.shop.name }}</b> · остання перевірка Minerva: {{ t.at|date:"d.m.Y H:i"|default:"—" }}
+    {% for line in t.sites %}
+    <div style="margin-left:14px">
+      <span translate="no">{{ line.host }}</span>:
+      {% if not line.ok %}<span style="color:#ef6c00">❌ {{ line.error|default:"сайт не відповів" }}</span>{% if line.problem %} — {{ line.problem }}{% endif %}
+      {% else %}<span style="color:{% if line.reader_ok %}#2e7d32{% else %}#ef6c00{% endif %}">{{ line.reader }}</span>{% if line.reader_success %} · востаннє вдало: {{ line.reader_success|date:"d.m.Y H:i" }}{% endif %}{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{{ block.super }}
+{% endblock %}
