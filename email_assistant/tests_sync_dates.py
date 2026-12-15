@@ -2,9 +2,12 @@
 
 Microsoft 365 переносить архів старої скриньки вже тоді, коли нова пошта приходить на новий сервер: старі листи
 отримують більші UID, ніж нові. «Останні 200 за UID» давали лише старі листи (уже є в Minerva) — нові
-не завантажувались. Тут: IMAPClient.newest_uids / search_uids, sync_folder, «Остання синхронізація» в sync_email.
+не завантажувались. Дати шукає сам сервер (SEARCH SENTSINCE / SINCE), а не Minerva в кожному листі: Exchange
+віддає заголовки тисяч листів хвилинами, і сторінка «Синхронізувати все» обривалась («network error»).
+Тут: IMAPClient.newest_uids / search_uids, sync_folder, «Остання синхронізація» в sync_email.
 """
 import imaplib
+from datetime import datetime, timedelta
 from io import StringIO
 from unittest.mock import patch
 
@@ -12,48 +15,52 @@ from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.test import TestCase
 
-from email_assistant.imap_client import IMAPClient, message_time
+from email_assistant.imap_client import IMAPClient, imap_date
 from email_assistant.models import EmailAccount, EmailMessage, EmailSettings
 from email_assistant.sync import sync_folder
 from email_assistant.tests import FakeIMAP
 
-# UID → (INTERNALDATE, заголовок Date). 4–6 — архів IONOS, перенесений 13.12 (більші UID), 1–3 — нова пошта.
+TODAY = datetime.now().date()
+MONTHS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+
+# UID → (отримано днів тому — INTERNALDATE, надіслано днів тому — заголовок Date).
+# 4–6 — архів старого сервера, перенесений два дні тому (більші UID), 1–3 — нова пошта.
 MAILS = {
-    1: ('11-Dec-2026 08:00:00 +0000', 'Fri, 11 Dec 2026 08:00:00 +0000'),
-    2: ('12-Dec-2026 09:30:00 +0000', 'Sat, 12 Dec 2026 09:30:00 +0000'),
-    3: ('14-Dec-2026 15:00:00 +0000', 'Mon, 14 Dec 2026 15:00:00 +0000'),
-    4: ('13-Dec-2026 07:00:00 +0000', 'Wed, 18 Nov 2026 10:00:00 +0000'),   # сервер поставив час перенесення
-    5: ('09-Dec-2026 12:00:00 +0000', 'Wed, 09 Dec 2026 12:00:00 +0000'),
-    6: ('10-Dec-2026 09:15:00 +0000', 'Thu, 10 Dec 2026 09:15:00 +0000'),
+    1: (4, 4),
+    2: (3, 3),
+    3: (1, 1),
+    4: (2, 27),      # сервер поставив час перенесення, справжня дата — у заголовку
+    5: (6, 6),
+    6: (5, 5),
 }
 
 
-class DatedConn:
-    """imaplib-з'єднання в пам'яті: SELECT, UID SEARCH і UID FETCH дат, як відповідає Exchange."""
+def _parse(text):
+    day, mon, year = text.split('-')
+    return datetime(int(year), MONTHS.index(mon) + 1, int(day)).date()
 
-    def __init__(self, mails, fail_fetch=False):
-        self.mails, self.fail_fetch, self.fetches = mails, fail_fetch, []
+
+class DatedConn:
+    """imaplib-з'єднання в пам'яті: SELECT і UID SEARCH з SINCE / SENTSINCE, як відповідає сервер."""
+
+    def __init__(self, mails, refuse=()):
+        self.mails, self.refuse, self.searches = mails, set(refuse), []
 
     def select(self, folder, readonly=False):
         return 'OK', [str(len(self.mails)).encode()]
 
     def uid(self, command, *args):
-        if command == 'search':
-            return 'OK', [b' '.join(str(u).encode() for u in sorted(self.mails))]
-        if command == 'fetch':
-            if self.fail_fetch:
-                raise imaplib.IMAP4.error('FETCH BAD')
-            uid_set = args[0]
-            self.fetches.append(uid_set)
-            out = []
-            for i, u in enumerate(uid_set.split(b','), 1):
-                internal, date = self.mails[int(u)]
-                block = f'Date: {date}\r\n\r\n'.encode()
-                out.append((f'{i} (UID {int(u)} INTERNALDATE "{internal}" '
-                            f'BODY[HEADER.FIELDS (DATE)] {{{len(block)}}}'.encode(), block))
-                out.append(b')')
-            return 'OK', out
-        raise AssertionError(command)
+        if command != 'search':
+            raise AssertionError(command)
+        criteria = args[1]
+        self.searches.append(criteria)
+        key, value = criteria.split(' ', 1)
+        if key in self.refuse:
+            raise imaplib.IMAP4.error(f'{key} BAD')
+        since = _parse(value)
+        column = 1 if key == 'SENTSINCE' else 0
+        found = [u for u, days in sorted(self.mails.items()) if TODAY - timedelta(days=days[column]) >= since]
+        return 'OK', [b' '.join(str(u).encode() for u in found)]
 
 
 def client_for(conn):
@@ -62,54 +69,47 @@ def client_for(conn):
     return client
 
 
-class MessageTimeTests(TestCase):
-    def _t(self, internal, date):
-        return message_time(f'1 (UID 9 INTERNALDATE "{internal}"'.encode(), f'Date: {date}\r\n\r\n'.encode())
-
-    def test_earlier_of_the_two_dates(self):
-        moved = self._t('13-Dec-2026 07:00:00 +0000', 'Wed, 18 Nov 2026 10:00:00 +0000')
-        fresh = self._t('11-Dec-2026 08:00:00 +0000', 'Fri, 11 Dec 2026 08:00:00 +0000')
-        self.assertLess(moved, fresh)            # перенесений лист — за датою надсилання
-
-    def test_date_from_the_future_does_not_win(self):
-        spam = self._t('14-Dec-2026 10:00:00 +0000', 'Sat, 01 Jan 2033 00:00:00 +0000')
-        self.assertEqual(spam, self._t('14-Dec-2026 10:00:00 +0000', ''))
-
-    def test_no_dates(self):
-        self.assertIsNone(message_time(b'1 (UID 9)', b''))
-        self.assertIsNotNone(message_time(b'1 (UID 9)', b'Date: Fri, 11 Dec 2026 08:00:00 +0000\r\n\r\n'))
+def ints(uids):
+    return [int(u) for u in uids]
 
 
 class NewestUidsTests(TestCase):
+    def test_imap_date(self):
+        self.assertEqual(imap_date(datetime(2026, 12, 5).date()), '05-Dec-2026')
+
     def test_search_takes_newest_by_date_not_by_uid(self):
         client = client_for(DatedConn(MAILS))
-        uids = client.search_uids('INBOX', days_back=3650, limit=3)
-        self.assertEqual([int(u) for u in uids], [1, 2, 3])
+        self.assertEqual(ints(client.search_uids('INBOX', days_back=3650, limit=3)), [1, 2, 3])
         self.assertTrue(client.last_search_ok)
         self.assertEqual(client.last_search_cut, 6)      # архів поза вибором — не «нові» наступного разу
 
-    def test_within_the_limit_dates_are_not_read(self):
+    def test_few_server_searches(self):
+        conn = DatedConn(MAILS)
+        client_for(conn).search_uids('INBOX', days_back=3650, limit=3)
+        self.assertLessEqual(len(conn.searches), 15)    # не по листу, а ~log2(3650) пошуків
+
+    def test_within_the_limit_no_date_searches(self):
         conn = DatedConn(MAILS)
         client = client_for(conn)
         self.assertEqual(len(client.search_uids('INBOX', days_back=3650, limit=200)), 6)
-        self.assertEqual(conn.fetches, [])
+        self.assertEqual(len(conn.searches), 1)
         self.assertEqual(client.last_search_cut, 0)
 
     def test_since_uid_still_applies(self):
         client = client_for(DatedConn(MAILS))
-        self.assertEqual([int(u) for u in client.search_uids('INBOX', since_uid=4, limit=1)], [6])
+        self.assertEqual(ints(client.search_uids('INBOX', since_uid=4, limit=1)), [6])
 
-    def test_dates_in_chunks(self):
-        conn = DatedConn(MAILS)
-        client = client_for(conn)
-        client.DATE_CHUNK = 2
-        self.assertEqual([int(u) for u in client.newest_uids([str(u).encode() for u in MAILS], 2)], [2, 3])
-        self.assertEqual(len(conn.fetches), 3)
+    def test_sent_date_refused_received_date_used(self):
+        client = client_for(DatedConn(MAILS, refuse={'SENTSINCE'}))
+        self.assertEqual(ints(client.newest_uids([str(u).encode() for u in MAILS], 3)), [2, 3, 4])
 
-    def test_dates_unreadable_last_by_uid(self):
-        client = client_for(DatedConn(MAILS, fail_fetch=True))
-        self.assertEqual([int(u) for u in client.search_uids('INBOX', limit=2)], [5, 6])
-        self.assertEqual(client.last_search_cut, 6)
+    def test_no_date_search_last_by_uid(self):
+        client = client_for(DatedConn(MAILS, refuse={'SENTSINCE', 'SINCE'}))
+        self.assertEqual(ints(client.newest_uids([str(u).encode() for u in MAILS], 2)), [5, 6])
+
+    def test_one_busy_day_filled_by_uid(self):
+        client = client_for(DatedConn({7: (0, 0), 8: (0, 0), 9: (0, 0), 1: (40, 40)}))
+        self.assertEqual(ints(client.newest_uids([b'1', b'7', b'8', b'9'], 2)), [8, 9])
 
     def test_folder_not_selected(self):
         conn = DatedConn(MAILS)
