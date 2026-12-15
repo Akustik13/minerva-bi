@@ -1,0 +1,2 @@
+{# Ціни за кількістю стовпчиком: «від N шт» | ціна за 1 шт.; жирним — ступінь для вашої кількості (parts.tiers / shown) #}
+{% if tiers|length > 1 %}<div class="jw-tiers" title="{{ title }}" translate="no">{% for t in tiers %}<span class="tq{% if t.on %} on{% endif %}">{{ t.qty }}+</span><span class="tp{% if t.on %} on{% endif %}">{{ t.show|default:t.price }}</span>{% endfor %}</div>{% endif %}

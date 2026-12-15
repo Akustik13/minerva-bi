@@ -22748,6 +22748,7 @@
 {"uk": "Ціна DigiKey = ціна Minerva × курс × (100 + надбавка) % + фіксована добавка → округлення → не нижче закупівельної + %. Свої надбавка / добавка товару (⚙ у рядку) мають пріоритет.", "en": "DigiKey price = Minerva price × rate × (100 + markup) % + fixed surcharge → rounding → not below the purchase price + %. The product’s own markup / surcharge (⚙ in the row) takes priority.", "de": "DigiKey-Preis = Minerva-Preis × Kurs × (100 + Aufschlag) % + fester Zuschlag → Rundung → nicht unter dem Einkaufspreis + %. Der eigene Aufschlag / Zuschlag des Artikels (⚙ in der Zeile) hat Vorrang."}
 {"uk": "Ціна JLCPCB (USD): плата {0} · доставка {1} · разом ≈ ${2}", "en": "JLCPCB price (USD): board {0} · shipping {1} · total ≈ ${2}", "de": "JLCPCB-Preis (USD): Platine {0} · Versand {1} · gesamt ≈ ${2}"}
 {"uk": "Ціна JLCPCB о", "en": "JLCPCB price at", "de": "JLCPCB-Preis um"}
+{"uk": "Ціна Mouser за 1 шт. від N шт. Жирним — ступінь для вашої кількості.", "en": "Mouser price per piece from N pcs. Bold — the tier for your quantity.", "de": "Mouser-Preis pro Stück ab N Stk. Fett — die Staffel für Ihre Menge."}
 {"uk": "Ціна Mouser за 1 шт., {0}, від N шт.", "en": "Mouser price per piece, {0}, from N pcs.", "de": "Mouser-Preis pro Stück, {0}, ab N Stk."}
 {"uk": "Ціна в магазині (нетто)", "en": "Shop price (net)", "de": "Shop-Preis (netto)"}
 {"uk": "Ціна входу / місяць", "en": "Entry price / month", "de": "Einstiegspreis / Monat"}

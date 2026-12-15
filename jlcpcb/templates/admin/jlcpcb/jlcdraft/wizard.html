@@ -73,9 +73,10 @@
   .jw-lib.basic, .jw-lib.preferred { border-color: var(--success-fg, #2e7d32); }
   .jw-lib.extended { border-color: var(--warning-fg, #b06d00); }
   .jw-lib[title] { cursor: help; }
-  .jw-tiers { font-size: 11px; color: var(--text-muted, #888); line-height: 1.5; margin-top: 2px; }
-  .jw-tiers span { white-space: nowrap; margin-right: 7px; }
-  .jw-tiers span.on { font-weight: 700; color: var(--body-fg, inherit); }
+  .jw-tiers { display: grid; width: max-content; grid-template-columns: auto auto; column-gap: 10px; font-size: 11px; line-height: 1.45; margin-top: 3px; color: var(--text-muted, #888); text-align: right; font-variant-numeric: tabular-nums; }
+  .jw-tiers span { white-space: nowrap; }
+  .jw-num .jw-tiers { margin-left: auto; }
+  .jw-tiers .on { font-weight: 700; color: var(--body-fg, inherit); }
   .jw-cands summary { cursor: pointer; font-size: 11.5px; }
   .jw-cands table { font-size: 11.5px; margin-top: 4px; }
   .jw-v { font-weight: 600; white-space: nowrap; }
@@ -335,7 +336,7 @@
           {% if r.have %}<br><span class="jw-ok">у JLCPCB уже: {{ r.have }}</span>{% endif %}
           {% if r.p %}<br><span class="jw-muted">купити: {{ r.buy }}</span>{% endif %}</td>
         <td class="jw-num">{% if r.unit is not None %}{{ r.unit }}{% if r.total is not None %}<br><b>{{ r.total }}</b>{% endif %}{% else %}—{% endif %}
-          {% if r.tiers|length > 1 %}<div class="jw-tiers" title="Ціна за 1 шт., $, від N шт. Жирним — ступінь для вашої кількості." translate="no">{% for t in r.tiers %}<span{% if t.on %} class="on"{% endif %}>{{ t.qty }}+ {{ t.show|default:t.price }}</span>{% endfor %}</div>{% endif %}</td>
+          {% include "admin/jlcpcb/jlcdraft/_tiers.html" with tiers=r.tiers title="Ціна за 1 шт., $, від N шт. Жирним — ступінь для вашої кількості." %}</td>
         <td>
           <select class="jw-source" data-line="{{ r.ln.pk }}" {% if not can_change %}disabled{% endif %} aria-label="Звідки деталь">
             {% for k, v in sources %}<option value="{{ k }}" {% if k == r.ln.source %}selected{% endif %}>{{ v }}</option>{% endfor %}
@@ -354,7 +355,7 @@
               <tr><td><span class="jw-v {{ c.verdict }}">{{ c.verdict_text }}</span>{% include "admin/jlcpcb/jlcdraft/_checks.html" with checks=c.checks %}</td>
                 <td translate="no">{% if c.image %}<span class="jw-pic"><img class="jw-im" src="{{ c.image }}" alt="" loading="lazy"><img class="jw-big" src="{{ c.image }}" alt="" loading="lazy"></span>{% endif %}<a class="jw-mono" href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.code }}</a> {{ c.mpn }}<br><span class="jw-muted">{{ c.manufacturer }} {{ c.package }}</span></td>
                 <td class="jw-num">{{ c.stock }} шт{% if c.min and c.min > 1 %} <span class="jw-muted">· мін. {{ c.min }}</span>{% endif %}{% if c.unit %}<br>${{ c.unit }}{% endif %}
-                  {% if c.tiers|length > 1 %}<div class="jw-tiers" title="Ціна за 1 шт., $, від N шт. Жирним — ступінь для вашої кількості." translate="no">{% for t in c.tiers %}<span{% if t.on %} class="on"{% endif %}>{{ t.qty }}+ {{ t.show|default:t.price }}</span>{% endfor %}</div>{% endif %}
+                  {% include "admin/jlcpcb/jlcdraft/_tiers.html" with tiers=c.tiers title="Ціна за 1 шт., $, від N шт. Жирним — ступінь для вашої кількості." %}
                   {% if c.avail.state and c.avail.state != 'ok' %}<span class="jw-warn">⏳ {{ c.avail.text }}</span><br>{% endif %}
                   {% if c.lib %}<span class="jw-lib {{ c.library }}" title="{% if c.library == 'extended' %}{{ lib_hints.extended }}{% elif c.library == 'preferred' %}{{ lib_hints.preferred }}{% elif c.library == 'basic' %}{{ lib_hints.basic }}{% endif %}">{{ c.lib }}</span>{% endif %}
                   {% if 'buy' in c.origin %}<br><span class="jw-muted">🌍 JLCPCB докупить</span>{% endif %}
@@ -371,7 +372,7 @@
               {% if r.ext.min and r.ext.min > 1 %} · мін. {{ r.ext.min }} шт{% endif %}{% if r.ext.mult and r.ext.mult > 1 %} · кратність {{ r.ext.mult }}{% endif %}
               {% if r.ext_when %}<br>⏱ {{ r.ext_when }}{% endif %}
               {% if r.ext.verdict and r.ext.verdict != 'same' %}<span class="jw-warn">(схожа, перевірте)</span>{% endif %}
-              {% if r.ext_tiers|length > 1 %}<div class="jw-tiers" title="Ціна Mouser за 1 шт., {{ r.ext.currency }}, від N шт." translate="no">{% for t in r.ext_tiers %}<span{% if t.on %} class="on"{% endif %}>{{ t.qty }}+ {{ t.show|default:t.price }}</span>{% endfor %}</div>{% endif %}
+              {% include "admin/jlcpcb/jlcdraft/_tiers.html" with tiers=r.ext_tiers title="Ціна Mouser за 1 шт. від N шт. Жирним — ступінь для вашої кількості." %}
             {% else %}не знайдено{% endif %}</div>
           {% endif %}
         </td>
@@ -864,7 +865,10 @@
       if (p.tiers && p.tiers.length > 1) {
         var t = el('div', 'jw-tiers'); t.setAttribute('translate', 'no');
         t.title = 'Ціна за 1 шт. від N шт. Жирним — ступінь для вашої кількості.';
-        p.tiers.forEach(function(x){ t.appendChild(el('span', x.on ? 'on' : '', x.qty + '+ ' + (x.show || x.price))); });
+        p.tiers.forEach(function(x){
+          t.appendChild(el('span', 'tq' + (x.on ? ' on' : ''), x.qty + '+'));
+          t.appendChild(el('span', 'tp' + (x.on ? ' on' : ''), String(x.show || x.price)));
+        });
         c5.appendChild(t);
       }
       tr.appendChild(c5);
