@@ -8595,6 +8595,7 @@
 {"uk": "Друкувати на DYMO (служба DYMO Connect на цьому ПК)", "en": "Print on DYMO (DYMO Connect service on this PC)", "de": "Auf DYMO drucken (Dienst DYMO Connect auf diesem PC)"}
 {"uk": "Друкувати наклейки коробок", "en": "Print box labels", "de": "Kartonetiketten drucken"}
 {"uk": "Друкувати наклейку", "en": "Print label", "de": "Etikett drucken"}
+{"uk": "Друкувати пакувальний лист", "en": "Print packing list", "de": "Packliste drucken"}
 {"uk": "Друкувати рядок Digi-Key P/N", "en": "Print the Digi-Key P/N line", "de": "Zeile Digi-Key P/N drucken"}
 {"uk": "Друкувати файл з бази на DYMO", "en": "Print the file from the database on DYMO", "de": "Datei aus der Datenbank auf DYMO drucken"}
 {"uk": "Друкувати цей файл одразу на DYMO · правий клік — меню", "en": "Print this file straight to DYMO · right-click — menu", "de": "Diese Datei direkt auf DYMO drucken · Rechtsklick — Menü"}
@@ -12152,6 +12153,7 @@
 {"uk": "Лист: відповідь, клієнту замовлення або пересилання", "en": "Email: reply, to the order's customer or forward", "de": "E-Mail: Antwort, an den Kunden des Auftrags oder Weiterleitung"}
 {"uk": "Лист: склади його інструментом compose_email; юзер відкриє його в пошті кнопкою «✉️ Відкрити в пошті» під", "en": "E-mail: compose it with the compose_email tool; the user will open it in the mail with the “✉️ Open in mail” button under", "de": "E-Mail: Verfasse sie mit dem Werkzeug compose_email; der Benutzer öffnet sie im Postfach über die Schaltfläche „✉️ Im Postfach öffnen“ unter"}
 {"uk": "Листа немає у ваших скриньках.", "en": "The e-mail is not in your mailboxes.", "de": "Die E-Mail ist nicht in Ihren Postfächern."}
+{"uk": "Листа ще немає — Minerva створить його з даних цієї посилки (коробки, вага, вміст) і відкриє друк", "en": "No packing list yet — Minerva will create it from this parcel's data (boxes, weight, contents) and open printing", "de": "Noch keine Packliste — Minerva erstellt sie aus den Daten dieser Sendung (Kartons, Gewicht, Inhalt) und öffnet den Druck"}
 {"uk": "Листи", "en": "E-mails", "de": "E-Mails"}
 {"uk": "Листи {0}–{1} розкладаються у фоні — далі виберіть їм проєкт askDANTE.", "en": "E-mails {0}–{1} are being sorted in the background — then choose an askDANTE project for them.", "de": "Die E-Mails {0}–{1} werden im Hintergrund einsortiert – wählen Sie anschließend ein askDANTE-Projekt dafür."}
 {"uk": "Листи «📧 про відправку» і «📥 підтвердження замовлення»: SMTP сповіщень або скринька пошти Minerva.", "en": "E-mails «📧 shipped» and «📥 order confirmation»: notification SMTP or a Minerva mailbox.", "de": "E-Mails «📧 Versand» und «📥 Auftragsbestätigung»: Benachrichtigungs-SMTP oder ein Minerva-Postfach."}
@@ -20113,6 +20115,7 @@
 {"uk": "Створити замовлення", "en": "Create order", "de": "Auftrag anlegen"}
 {"uk": "Створити замовлення — лише після вашого «так»", "en": "Create an order — only after your “yes”", "de": "Auftrag anlegen – nur nach Ihrem „Ja“"}
 {"uk": "Створити замовлення. Потребує підтвердження (confirm=true).", "en": "Create an order. Requires confirmation (confirm=true).", "de": "Auftrag anlegen. Erfordert eine Bestätigung (confirm=true)."}
+{"uk": "Створити й друкувати пакувальний лист", "en": "Create and print packing list", "de": "Packliste erstellen und drucken"}
 {"uk": "Створити й прив'язати вибрані", "en": "Create and link the selected ones", "de": "Ausgewählte anlegen und verknüpfen"}
 {"uk": "Створити картки", "en": "Create cards", "de": "Karten erstellen"}
 {"uk": "Створити картку DigiKey зі складу", "en": "Create a DigiKey card from stock", "de": "DigiKey-Karte aus dem Lager erstellen"}
@@ -23022,6 +23025,7 @@
 {"uk": "Ще не пораховано", "en": "Not calculated yet", "de": "Noch nicht berechnet"}
 {"uk": "Ще не розпочато", "en": "Not started yet", "de": "Noch nicht begonnen"}
 {"uk": "Ще не складали. AI прочитає до 30 листів цього періоду (спершу — з ознаками проблем) і статистику закупівель; кожна проблема — з цитатою з листа.", "en": "Not created yet. AI reads up to 30 e-mails of this period (first those with signs of problems) and purchase statistics; every problem comes with a quote from the e-mail.", "de": "Noch nicht erstellt. Die KI liest bis zu 30 E-Mails dieses Zeitraums (zuerst die mit Problemhinweisen) und die Einkaufsstatistik; jedes Problem mit Zitat aus der E-Mail."}
+{"uk": "Ще не створено", "en": "Not created yet", "de": "Noch nicht erstellt"}
 {"uk": "Ще не сформовано — «📄 Сформувати документ».", "en": "Not generated yet — “📄 Generate document”.", "de": "Noch nicht erstellt — „📄 Dokument erstellen“."}
 {"uk": "Ще не час ({0})", "en": "Not yet time ({0})", "de": "Noch nicht an der Zeit ({0})"}
 {"uk": "Ще не час (налаштовано {0})", "en": "Not yet time (set to {0})", "de": "Noch nicht an der Zeit (eingestellt auf {0})"}
@@ -25126,6 +25130,7 @@
 {"uk": "заповнена і потрапляє в обраний період фільтра.", "en": "is filled in and falls within the selected filter period.", "de": "ausgefüllt ist und in den gewählten Filterzeitraum fällt."}
 {"uk": "заповни Client ID та Client Secret.", "en": "fill in the Client ID and Client Secret.", "de": "tragen Sie Client ID und Client Secret ein."}
 {"uk": "заповнити", "en": "fill in", "de": "ausfüllen"}
+{"uk": "заповнити вручну", "en": "fill in manually", "de": "manuell ausfüllen"}
 {"uk": "заповниться автоматично", "en": "will be filled in automatically", "de": "wird automatisch ausgefüllt"}
 {"uk": "заповниться з параметрів після «💾 Зберегти»", "en": "filled from the parameters after «💾 Save»", "de": "wird nach «💾 Speichern» aus den Parametern gefüllt"}
 {"uk": "заповнюються під час формування. Стандартні тексти міняються разом із мовою, ПДВ і «Текстом оплати»; змінені вручну лишаються.", "en": "are filled in when generating. Default texts change together with the language, VAT and “Payment text”; texts changed by hand stay.", "de": "werden beim Erstellen ausgefüllt. Standardtexte ändern sich mit Sprache, MwSt. und „Zahlungstext“; von Hand geänderte bleiben."}
@@ -25252,7 +25257,7 @@
 {"uk": "змінили там — шаблон рахунку перебудується сам. Дані фірми — з «Бухгалтерія → Налаштування компанії», тексти, строки, банк, підписант і лист — у «⚙️ Налаштування рахунків».", "en": "change it there and the invoice template rebuilds itself. Company data comes from “Accounting → Company settings”; texts, due dates, bank, signer and email — from “⚙️ Invoice settings”.", "de": "dort geändert — die Rechnungsvorlage baut sich selbst neu. Firmendaten stammen aus „Buchhaltung → Firmeneinstellungen“, Texte, Fristen, Bank, Unterzeichner und E-Mail — aus „⚙️ Rechnungseinstellungen“."}
 {"uk": "змінили там — шаблон рахунку перебудується сам. Тексти, строки, банк, підписант і лист — у «⚙️ Налаштування рахунків».", "en": "change it there and the invoice template rebuilds itself. Texts, due dates, bank, signer and email — in “⚙️ Invoice settings”.", "de": "dort geändert — die Rechnungsvorlage baut sich selbst neu. Texte, Fristen, Bank, Unterzeichner und E-Mail — in „⚙️ Rechnungseinstellungen“."}
 {"uk": "змінилось після пропозиції (зараз «{0}») — запустіть завдання ще раз", "en": "changed after the proposal (now “{0}”) — run the task again", "de": "hat sich nach dem Vorschlag geändert (jetzt „{0}“) – starten Sie die Aufgabe erneut"}
-{"uk": "змінити", "en": "change", "de": "ändern"}
+{"uk": "змінити", "en": "edit", "de": "ändern"}
 {"uk": "змінити %", "en": "change %", "de": "% ändern"}
 {"uk": "змінити курс", "en": "change rate", "de": "Wechselkurs ändern"}
 {"uk": "змінити поля", "en": "change fields", "de": "Felder ändern"}

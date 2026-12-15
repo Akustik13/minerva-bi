@@ -2184,6 +2184,11 @@ class ShipmentAdmin(AuditableMixin, admin.ModelAdmin):
                 name="shipping_shipment_print_all",
             ),
             path(
+                "<int:shipment_id>/packing-list/",
+                self.admin_site.admin_view(self.packing_list_print_view),
+                name="shipping_shipment_packing_list",
+            ),
+            path(
                 "<int:shipment_id>/shop-confirm/",
                 self.admin_site.admin_view(self.shop_confirm_view),
                 name="shipping_shipment_shop_confirm",
@@ -4205,6 +4210,8 @@ class ShipmentAdmin(AuditableMixin, admin.ModelAdmin):
             "jumingo_order":             jumingo_order,
             "label_display_url":         _label_display_url,
             "print_info":                self._print_info(shipment),
+            "packing_list":              self._shipment_packing_list(shipment),
+            "can_change_shipment":       self.has_change_permission(request, shipment),
             "label_a4_url":              _label_a4_url,
             "shop_confirm":              self._shop_confirm_context(shipment),
             "abd":                       self._ups_abd_context(request, shipment),
@@ -4705,6 +4712,78 @@ class ShipmentAdmin(AuditableMixin, admin.ModelAdmin):
             return JsonResponse({"ok": False, "error": str(e)})
         Shipment.objects.filter(pk=shipment.pk).update(customer_notified_at=timezone.now())
         return JsonResponse({"ok": True})
+
+    @staticmethod
+    def _shipment_packing_list(shipment):
+        """Останній пакувальний лист цього відправлення з PDF (`/packing-lists/`), інакше None."""
+        from .models import PackingList
+        return (PackingList.objects.filter(shipment=shipment).exclude(pdf_file="")
+                .exclude(pdf_file__isnull=True).order_by("-created_at").first())
+
+    def packing_list_print_view(self, request, shipment_id):
+        """«🖨️ Пакувальний лист» на сторінці відправлення.
+        GET — друк останнього пакувального листа цього відправлення (?file=1 — сам PDF для фрейму);
+        POST (право change) — листа ще немає: створює його з даних посилки (як форма /packing-lists/new/,
+        `packing_list_service.initial_data`) і одразу відкриває друк."""
+        from django.http import FileResponse, HttpResponse
+        from django.utils.html import escape as _esc
+        from .models import PackingList
+        from .services import packing_list_service as svc
+
+        shipment = get_object_or_404(Shipment, pk=shipment_id)
+        detail = reverse("admin:shipping_shipment_detail", args=[shipment.pk])
+        order = shipment.order
+        pl = self._shipment_packing_list(shipment)
+
+        if pl is None:
+            if request.method != "POST":
+                messages.info(request, "ℹ️ Пакувального листа для цього відправлення ще немає — "
+                                       "натисніть «🖨️ Створити й друкувати пакувальний лист».")
+                return redirect(detail)
+            if not self.has_change_permission(request, shipment):
+                messages.error(request, "❌ Немає права змінювати відправлення.")
+                return redirect(detail)
+            if order is None:
+                messages.error(request, "❌ Відправлення без замовлення — пакувальний лист заповніть у «Packing Lists».")
+                return redirect(detail)
+            form_url = f"{reverse('packing_list_new')}?order={order.pk}&shipment={shipment.pk}"
+            data = svc.initial_data(order, shipment.pk)
+            errors = svc.parcel_weight_errors(data["parcels"])
+            if errors:
+                messages.error(request, "❌ Вага нетто перевищує брутто — виправте у формі пакувального листа: "
+                                        + "; ".join(errors))
+                return redirect(form_url)
+            pl = PackingList(sales_order=order, shipment=shipment,
+                             number=data["number"] or order.order_number or f"S{shipment.pk}",
+                             pl_date=data["pl_date"], ship_to=data["ship_to"], parcels=data["parcels"],
+                             signer_name=data["signer_name"], signer_position=data["signer_position"],
+                             created_by=request.user)
+            pl.save()
+            try:
+                svc.generate_files(pl)
+            except Exception as e:
+                logger.exception("Packing list for shipment %s failed", shipment.pk)
+                messages.error(request, f"❌ Не вдалося згенерувати пакувальний лист: {e}")
+                return redirect(f"/packing-lists/{pl.pk}/edit/")
+            if not pl.pdf_file:
+                messages.warning(request, f"⚠️ Packing List #{pl.number} створено лише як DOCX "
+                                          "(PDF недоступний — немає LibreOffice).")
+                return redirect(detail)
+
+        if request.GET.get("file") == "1":
+            resp = FileResponse(pl.pdf_file.open("rb"), content_type="application/pdf",
+                                filename=f"Packing List_{pl.number}.pdf")
+            resp["Content-Disposition"] = f'inline; filename="Packing List_{pl.number}.pdf"'
+            resp["X-Frame-Options"] = "SAMEORIGIN"      # сторінка друку показує PDF у своєму фреймі
+            return resp
+        pdf = f"{request.path}?file=1"
+        return HttpResponse(
+            "<!doctype html><html><head><meta charset='utf-8'><title>Packing List</title>"
+            "<style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style></head>"
+            f"<body><iframe id='p' src='{_esc(pdf)}'></iframe><script>"
+            "var f=document.getElementById('p');f.addEventListener('load',function(){"
+            "setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print();}catch(e){}},400);});"
+            "</script></body></html>", content_type="text/html; charset=utf-8")
 
     def print_all_view(self, request, shipment_id):
         """

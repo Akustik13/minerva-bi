@@ -1081,6 +1081,33 @@ details.sd-card[open] summary.sd-card-title  { margin-bottom: 14px; }
             </span>
           </div>
           {% endif %}
+          {% if shipment.order_id %}
+          <div class="sd-info-row">
+            <span class="sd-info-key">{% trans "Пакувальний лист" %}</span>
+            <span class="sd-info-val">
+              {% if packing_list %}
+              <a href="{% url 'admin:shipping_shipment_packing_list' shipment.pk %}" target="_blank"
+                 style="display:inline-flex;align-items:center;gap:6px;background:#1565c0;color:#fff;padding:6px 16px;
+                        border-radius:6px;text-decoration:none;font-weight:600;font-size:13px">
+                🖨️ {% trans "Друкувати пакувальний лист" %}</a>
+              <span style="font-size:12px;margin-left:6px" translate="no">#{{ packing_list.number }}</span>
+              <a href="/packing-lists/{{ packing_list.pk }}/edit/" target="_blank" style="font-size:12px;margin-left:6px">✏️ {% trans "змінити" %}</a>
+              {% elif can_change_shipment %}
+              <form method="post" action="{% url 'admin:shipping_shipment_packing_list' shipment.pk %}" target="_blank"
+                    style="display:inline">{% csrf_token %}
+                <button type="submit" style="display:inline-flex;align-items:center;gap:6px;background:#1565c0;color:#fff;
+                        padding:6px 16px;border:0;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer">
+                  🖨️ {% trans "Створити й друкувати пакувальний лист" %}</button>
+              </form>
+              <a href="/packing-lists/new/?order={{ shipment.order_id }}&shipment={{ shipment.pk }}" target="_blank"
+                 style="font-size:12px;margin-left:6px">✏️ {% trans "заповнити вручну" %}</a>
+              <span style="font-size:11px;color:var(--text-dim);margin-left:8px">{% trans "Листа ще немає — Minerva створить його з даних цієї посилки (коробки, вага, вміст) і відкриє друк" %}</span>
+              {% else %}
+              <span style="font-size:12px;color:var(--text-dim)">{% trans "Ще не створено" %}</span>
+              {% endif %}
+            </span>
+          </div>
+          {% endif %}
           {% if shipment.selected_tariff_id %}
           <div class="sd-info-row">
             <span class="sd-info-key">{% trans "Тариф ID" %}</span>
