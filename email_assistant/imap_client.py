@@ -438,10 +438,42 @@ def decode_mutf7(name: str) -> str:
     return re.sub(r'&([A-Za-z0-9+,]*)-', _dec, name or '')
 
 
+def _uid_bytes(uid) -> bytes:
+    return uid if isinstance(uid, bytes) else str(int(uid)).encode()
+
+
+def message_time(head: bytes, header_block: bytes):
+    """Коли лист, у секундах від епохи: менша з дат INTERNALDATE (коли сервер його отримав) і заголовка Date
+    (коли надіслано). Лист, перенесений на новий сервер разом зі скринькою, — за Date (сервер міг поставити
+    час перенесення); спам із датою з майбутнього — за INTERNALDATE. None — жодної дати не прочитано."""
+    times = []
+    try:
+        t = imaplib.Internaldate2tuple(head or b'')
+        if t:
+            times.append(time.mktime(t))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        value = email_lib.message_from_bytes(header_block or b'').get('Date')
+        if value:
+            d = parsedate_to_datetime(str(value))
+            if d.tzinfo is None:
+                d = d.replace(tzinfo=dt_tz.utc)
+            times.append(d.timestamp())
+    except Exception:  # noqa: BLE001
+        pass
+    return min(times) if times else None
+
+
 class IMAPClient:
+    DATE_CHUNK = 500   # листів на один FETCH дат (newest_uids)
+
     def __init__(self, account):
         self.account = account
         self.conn    = None
+        # останній search_uids: чи вдався пошук і найбільший UID, який ліміт лишив поза вибором (0 — нічого)
+        self.last_search_ok = False
+        self.last_search_cut = 0
 
     def connect(self):
         if self.account.imap_use_ssl:
@@ -565,20 +597,54 @@ class IMAPClient:
 
     def search_uids(self, folder: str, days_back: int = 30,
                     since_uid: int = 0, limit=None) -> list:
-        """SEARCH only — fast, no body download. Returns list of UID bytes."""
+        """SEARCH only — fast, no body download. Returns list of UID bytes.
+        limit — найновіші за датою (newest_uids), не останні за UID. last_search_ok / last_search_cut — див. __init__."""
+        self.last_search_ok, self.last_search_cut = False, 0
         if not self.select_folder(folder):
             logger.warning('Cannot select folder: %s', folder)
             return []
         since = (datetime.now() - timedelta(days=days_back)).strftime('%d-%b-%Y')
         _, data = self.conn.uid('search', None, f'SINCE {since}')
+        self.last_search_ok = True
         if not data or not data[0]:
             return []
         uids = data[0].split()
         if since_uid > 0:
             uids = [u for u in uids if int(u) > since_uid]
-        if limit is not None:
-            uids = uids[-limit:]
+        if limit is not None and len(uids) > limit:
+            chosen = self.newest_uids(uids, limit)
+            self.last_search_cut = max(int(u) for u in uids)
+            uids = chosen
         return uids
+
+    def newest_uids(self, uids, limit: int) -> list:
+        """`limit` найновіших за датою листів вибраної папки (message_time), у порядку UID.
+        Номери UID ідуть за порядком, у якому листи потрапили на сервер, а не за датою: Microsoft 365 переносить
+        архів старої скриньки вже тоді, коли нова пошта приходить, — старі листи отримують більші UID, ніж нові,
+        і «останні N за UID» давали лише старі листи. Дати не вдалося прочитати — як раніше, останні за UID."""
+        uids = list(uids)
+        if limit is None or len(uids) <= limit:
+            return uids
+        when = {}
+        try:
+            for start in range(0, len(uids), self.DATE_CHUNK):
+                chunk = uids[start:start + self.DATE_CHUNK]
+                _, data = self.conn.uid('fetch', b','.join(_uid_bytes(u) for u in chunk),
+                                        '(INTERNALDATE BODY.PEEK[HEADER.FIELDS (DATE)])')
+                for item in data or []:
+                    head, block = (item[0], item[1]) if isinstance(item, tuple) else (item, b'')
+                    if not isinstance(head, bytes):
+                        continue
+                    m = re.search(rb'UID\s+(\d+)', head)
+                    if m:
+                        when[int(m.group(1))] = message_time(head, block if isinstance(block, bytes) else b'')
+        except Exception as e:  # noqa: BLE001
+            logger.warning('IMAP dates of %s messages: %s', len(uids), e)
+            return uids[-limit:]
+        if not any(v is not None for v in when.values()):
+            return uids[-limit:]
+        ranked = sorted(uids, key=lambda u: (when.get(int(u)) or 0, int(u)), reverse=True)[:limit]
+        return sorted(ranked, key=int)
 
     def _parse_one_message(self, header_part: bytes, raw_body: bytes) -> 'dict | None':
         """Parse a single (header, body) pair from an IMAP FETCH response."""

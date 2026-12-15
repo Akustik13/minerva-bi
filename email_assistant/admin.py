@@ -516,6 +516,9 @@ class EmailAccountAdmin(admin.ModelAdmin):
                                                'scanned': _scanned, 'created': _created,
                                                'total': _total})
                         inbox_new += _created
+                        if _ftype == EmailMessage.FOLDER_INBOX:
+                            from django.utils import timezone as _tz
+                            EmailAccount.objects.filter(pk=account.pk).update(last_sync_at=_tz.now())
                         yield _ev({'type': 'inbox_folder_done', 'folder': _fname,
                                    'created': _created, 'total': _total})
                     except BaseException as _e:

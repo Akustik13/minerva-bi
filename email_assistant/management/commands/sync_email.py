@@ -114,12 +114,18 @@ class Command(BaseCommand):
                         errors += 1
                         logger.error('save message uid=%s: %s', msg_data.get('uid'), e)
 
-                if not dry_run and messages and folder_type == EmailMessage.FOLDER_INBOX:
-                    max_uid = max(m['uid'] for m in messages)
-                    if max_uid > account.last_seen_uid:
-                        account.last_seen_uid = max_uid
-                        account.last_sync_at  = timezone.now()
-                        account.save(update_fields=['last_seen_uid', 'last_sync_at'])
+                if not dry_run and folder_type == EmailMessage.FOLDER_INBOX and client.last_search_ok:
+                    # «Остання синхронізація» — кожна вдала, а не лише з новими листами (раніше стояла дата
+                    # останнього нового листа, і здавалось, що пошта не синхронізується). Останній UID — і листів,
+                    # які ліміт лишив поза вибором: це старіші за датою (архів, перенесений на новий сервер разом зі
+                    # скринькою), вони не мають приходити наступними синхронізаціями як «нові»
+                    top = max([m['uid'] for m in messages] + [client.last_search_cut])
+                    fields = {'last_sync_at': timezone.now()}
+                    if top > account.last_seen_uid:
+                        fields['last_seen_uid'] = top
+                    type(account).objects.filter(pk=account.pk).update(**fields)
+                    for name, value in fields.items():
+                        setattr(account, name, value)
 
                 if not dry_run:
                     try:

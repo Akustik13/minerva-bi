@@ -284,8 +284,8 @@ def sync_folder(client, account, imap_folder, *, full=False, limit=None, persist
     if full:
         have = set(stored.values_list('imap_uid', flat=True))
         uids = [u for u in uids if int(u) not in have]
-    if limit:
-        uids = uids[-limit:]
+    if limit and len(uids) > limit:
+        uids = client.newest_uids(uids, limit)   # найновіші за датою — UID після переїзду скриньки не за датою
 
     created = []
     for msg_data in client.fetch_by_uids_iter(uids):

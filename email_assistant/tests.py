@@ -266,6 +266,8 @@ def _msg(uid, subject='Hello', seen=False, from_email='partner@example.org'):
 
 class FakeIMAP:
     """Сервер у пам'яті: {папка: {uid: прочитано?}}; записує виклики set_seen."""
+    last_search_ok = True
+    last_search_cut = 0
 
     def __init__(self, folders):
         self.folders = folders
@@ -295,6 +297,9 @@ class FakeIMAP:
         for u in uids:
             uid = int(u)
             yield _msg(uid, seen=self.folders[self._selected][uid])
+
+    def newest_uids(self, uids, limit):    # тут UID ідуть за датою
+        return list(uids)[-limit:]
 
     def fetch_messages(self, folder, days_back=30, since_uid=0, limit=None, keep_documents=False):
         return [_msg(u, seen=seen) for u, seen in sorted(self.folders.get(folder, {}).items()) if u > since_uid]
