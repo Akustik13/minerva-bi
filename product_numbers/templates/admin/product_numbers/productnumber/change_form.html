@@ -28,6 +28,20 @@
   .pn-table td, .pn-table th { padding:3px 14px 3px 0; text-align:left; }
 </style>
 <script>
+/* «🔀 Дати цьому запису новий номер» (дубль): окремий POST, не форма картки */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-pn-renumber]');
+  if (!b) return;
+  e.preventDefault();
+  if (!confirm('Дати цьому запису наступний вільний номер групи? Номер ' + b.getAttribute('data-pn-old') +
+               ' лишиться за іншим записом.')) return;
+  var t = document.querySelector('[name=csrfmiddlewaretoken]');
+  var f = document.createElement('form');
+  f.method = 'post'; f.action = b.getAttribute('data-pn-renumber');
+  var i = document.createElement('input');
+  i.type = 'hidden'; i.name = 'csrfmiddlewaretoken'; i.value = t ? t.value : '';
+  f.appendChild(i); document.body.appendChild(f); f.submit();
+});
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-pn-copy]');
   if (!b) return;

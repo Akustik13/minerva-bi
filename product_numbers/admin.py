@@ -142,6 +142,7 @@ class ProductNumberAdmin(admin.ModelAdmin):
         return () if obj is None else self.readonly_fields
 
     def get_fieldsets(self, request, obj=None):
+        self._pn_can_change = bool(obj and self.has_change_permission(request, obj))   # кнопка «🔀» у картці
         files = ("📁 Файли", {"fields": ["hfss_file", "altium_file", "gerber_files", "variants"]})
         if obj is None:
             return [(None, {"fields": ["number", "description", "status", "customer", "project", "modified_on"],
@@ -261,8 +262,14 @@ class ProductNumberAdmin(admin.ModelAdmin):
         suffix = format_html('<div class="pn-part"><b translate="no">{}</b> <span>Варіант</span></div>',
                              obj.suffix) if obj.suffix else ""
         dup = ProductNumber.objects.filter(number__iexact=obj.number).exclude(pk=obj.pk).count()
-        warn = format_html('<div class="pn-warn">⚠️ Цей номер має ще записів: {} — <a href="{}?q={}">показати</a></div>',
-                           dup, reverse("admin:product_numbers_productnumber_changelist"), obj.number) if dup else ""
+        fix = ""
+        if dup and getattr(self, "_pn_can_change", False):
+            # type=button (не submit: Enter у полях картки не має її натискати); POST — скрипт change_form.html
+            fix = format_html(' <button type="button" class="button" data-pn-renumber="{}" data-pn-old="{}">'
+                              '🔀 Дати цьому запису новий номер</button>',
+                              reverse("admin:product_numbers_renumber", args=[obj.pk]), obj.number)
+        warn = format_html('<div class="pn-warn">⚠️ Цей номер має ще записів: {} — <a href="{}?q={}">показати</a>{}</div>',
+                           dup, reverse("admin:product_numbers_productnumber_changelist"), obj.number, fix) if dup else ""
         return format_html('<div class="pn-head"><span class="pn-big" translate="no">{}</span> '
                            '<button type="button" class="pn-copy" data-pn-copy="{}">📋 Копіювати</button> '
                            '<span class="pn-st pn-st-{}">{}</span></div><div class="pn-parts">{}{}</div>{}',
@@ -305,6 +312,7 @@ class ProductNumberAdmin(admin.ModelAdmin):
             path("quick/take/", wrap(self.take_view), name="product_numbers_take"),
             path("quick/undo/<int:pk>/", wrap(self.undo_view), name="product_numbers_undo"),
             path("quick/add-me/", wrap(self.add_me_view), name="product_numbers_add_me"),
+            path("<int:pk>/renumber/", wrap(self.renumber_view), name="product_numbers_renumber"),
             path("lookup/", wrap(self.lookup_view), name="product_numbers_lookup"),
             path("import/", wrap(self.import_view), name="product_numbers_import"),
             path("export/", wrap(self.export_view), name="product_numbers_export"),
@@ -379,7 +387,8 @@ class ProductNumberAdmin(admin.ModelAdmin):
         if n > SUGGEST_LIMIT:
             return JsonResponse({"error": "Забагато підборів за 10 хвилин — зачекайте трохи."}, status=429)
         body = _json_body(request)
-        data = assist.suggest(body.get("text", ""), request.user, use_ai=str(body.get("ai", "1")) != "0")
+        data = assist.suggest(body.get("text", ""), request.user, use_ai=str(body.get("ai", "1")) != "0",
+                              creator=body.get("creator", ""))
         data.pop("guess", None)
         return JsonResponse(data)
 
@@ -396,6 +405,12 @@ class ProductNumberAdmin(admin.ModelAdmin):
         if customer and str(customer).isdigit():
             customer = f"#{customer}"
         source = ProductNumber.AI if str(b.get("from_ai", "")) in ("1", "true") else ProductNumber.MINERVA
+        if str(b.get("confirm", "")) not in ("1", "true"):
+            same = services.recent_same(request.user, b.get("description", ""), b.get("request", ""))
+            if same is not None:                       # подвійне «Взяти» з тим самим описом — спершу питаємо
+                return JsonResponse({"ok": False, "repeat": {"id": same.pk, "number": same.number,
+                                                            "url": services.admin_url(same)},
+                                     "error": f"Ви щойно взяли {same.number} з тим самим описом."}, status=409)
         try:
             obj = services.take(b.get("type"), b.get("application"), b.get("creator"),
                                 description=b.get("description", ""), customer=customer, project=project,
@@ -427,11 +442,30 @@ class ProductNumberAdmin(admin.ModelAdmin):
             return HttpResponseNotAllowed(["POST"])
         if not self.has_add_permission(request):
             return JsonResponse({"ok": False, "error": "Немає права."}, status=403)
-        try:
-            c = services.add_creator(request.user)
+        code = str(_json_body(request).get("code", "") or "").strip()
+        try:                                           # code — «👷 Це я» (наявний код), без нього — новий код
+            c = services.link_creator(request.user, code) if code else services.add_creator(request.user)
         except services.NumberError as e:
             return JsonResponse({"ok": False, "error": str(e)}, status=400)
         return JsonResponse({"ok": True, "code": c.code, "name": c.name})
+
+    def renumber_view(self, request, pk):
+        """«🔀 Дати цьому запису новий номер» — для дубля (той самий номер у різних виробів)."""
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        obj = get_object_or_404(ProductNumber, pk=pk)
+        if not self.has_change_permission(request, obj):
+            raise PermissionDenied
+        old = obj.number
+        try:
+            obj = services.renumber(obj, request.user)
+        except services.NumberError as e:
+            messages.error(request, str(e))
+        else:
+            self.log_change(request, obj, [{"changed": {"fields": ["number"]}}])
+            messages.success(request, f"Новий номер {obj.number} замість {old} — номер {old} лишився за іншим "
+                                      "записом. Якщо старий номер уже стоїть на платі чи в Altium, виправте й там.")
+        return redirect(services.admin_url(obj))
 
     def lookup_view(self, request):
         if not self.has_view_permission(request):

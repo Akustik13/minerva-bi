@@ -21,6 +21,7 @@ from django.utils import timezone
 from .models import Application, Creator, NumberCustomer, NumberSettings, ProductNumber, ProductType
 
 SERIAL_MAX = 99
+REPEAT_MINUTES = 30            # «Взяти» з тим самим описом за цей час — спершу питаємо
 LOOKUP_LIMIT = 30
 PRODUCTS_LIMIT = 30
 NUMBER_RE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]{2})(\d{2})(\d{2})(\d{2})((?:[-_][A-Za-z0-9][A-Za-z0-9._\-]*)?)")
@@ -179,13 +180,32 @@ def add_creator(user, name="") -> Creator:
     return Creator.objects.create(code=next_creator_code(), name=name, user=user)
 
 
+@transaction.atomic
+def link_creator(user, code) -> Creator:
+    """«👷 Це я»: прив'язати людину до наявного розробника (код з таблиці, ще без користувача Minerva)."""
+    NumberSettings.objects.select_for_update().get_or_create(pk=1)
+    c = Creator.objects.select_for_update().filter(code=str(code or "").strip().zfill(2)[:2]).first()
+    if c is None:
+        raise NumberError("Такого розробника немає в довіднику.")
+    mine = Creator.objects.filter(user=user).exclude(pk=c.pk).first()
+    if mine:
+        raise NumberError(f"Ви вже в довіднику розробників з кодом {mine.code} — змінити може адміністратор "
+                          "(«👷 Хто створив»).")
+    if c.user_id and c.user_id != user.pk:
+        raise NumberError(f"Код {c.code} уже прив'язаний до іншої людини.")
+    if c.user_id != user.pk:
+        c.user = user
+        c.save(update_fields=["user"])
+    return c
+
+
 def dictionaries(user=None) -> dict:
-    """Довідники для сторінки, API й MCP."""
+    """Довідники для сторінки, API й MCP. free — розробник ще не прив'язаний до користувача Minerva."""
     me = creator_for(user) if user is not None else None
     return {
         "types": [{"code": t.code, "name": t.name} for t in ProductType.objects.filter(is_active=True)],
         "applications": [{"code": a.code, "name": a.name} for a in Application.objects.filter(is_active=True)],
-        "creators": [{"code": c.code, "name": c.name, "me": bool(me and c.pk == me.pk)}
+        "creators": [{"code": c.code, "name": c.name, "me": bool(me and c.pk == me.pk), "free": c.user_id is None}
                      for c in Creator.objects.filter(is_active=True)],
         "customers": [{"id": c.pk, "name": c.name, "code": c.code}
                       for c in NumberCustomer.objects.filter(is_active=True)],
@@ -255,6 +275,47 @@ def take(type_, application, creator, *, description="", customer=None, project=
             description=str(description or "").strip(), customer=cust, project=project, status=status,
             modified_on=timezone.localdate(), source=source, request_text=str(request_text or "")[:2000],
             notes=str(notes or "").strip(), created_by=user if getattr(user, "is_authenticated", False) else None)
+
+
+def _same_text(s) -> str:
+    return " ".join(str(s or "").lower().split())
+
+
+def recent_same(user, description="", request_text="") -> ProductNumber | None:
+    """Номер, який людина щойно взяла з тим самим описом / запитом (подвійне «Взяти»), — інакше None."""
+    desc, req = _same_text(description), _same_text(request_text)
+    if user is None or not getattr(user, "is_authenticated", False) or not (desc or req):
+        return None
+    since = timezone.now() - datetime.timedelta(minutes=max(NumberSettings.load().undo_minutes, REPEAT_MINUTES))
+    for o in (ProductNumber.objects.filter(created_by=user, created_at__gte=since).exclude(source=ProductNumber.IMPORT)
+              .order_by("-created_at")[:20]):
+        if (desc and _same_text(o.description) == desc) or (req and _same_text(o.request_text) == req):
+            return o
+    return None
+
+
+@transaction.atomic
+def renumber(obj: ProductNumber, user=None) -> ProductNumber:
+    """Дубль (той самий номер має інший виріб): цьому запису — наступний вільний номер тієї самої групи.
+    Старий номер лишається за іншим записом; у примітках — звідки."""
+    NumberSettings.objects.select_for_update().get_or_create(pk=1)
+    obj = ProductNumber.objects.select_for_update().get(pk=obj.pk)
+    if not ProductNumber.objects.filter(number__iexact=obj.number).exclude(pk=obj.pk).exists():
+        raise NumberError("Цей номер не має дубля — номер не змінюється.")
+    prefix = obj.base[:6]
+    serial = next_serial(prefix)
+    if serial > SERIAL_MAX:
+        raise NumberError(f"У групі {prefix} зайняті всі номери 01–{SERIAL_MAX}.")
+    old = obj.number
+    obj.base = f"{prefix}{serial:02d}"
+    obj.serial = serial
+    obj.number = obj.base + obj.suffix
+    who = (user.get_full_name() or user.get_username()) if getattr(user, "is_authenticated", False) else ""
+    line = f"Раніше {old} (той самий номер мав інший виріб) → {obj.number}, {timezone.localdate():%d.%m.%Y}"
+    obj.notes = (obj.notes.rstrip() + "\n" if obj.notes.strip() else "") + line + (f" · {who}" if who else "")
+    obj.modified_on = timezone.localdate()
+    obj.save()
+    return obj
 
 
 def can_undo(obj: ProductNumber, user) -> bool:

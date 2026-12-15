@@ -30,7 +30,8 @@
     <div class="pn-pick">
       <label>Тип<select id="pn-type"></select></label>
       <label>Частота / застосування<select id="pn-app"></select></label>
-      <label>Хто створив<select id="pn-creator"></select></label>
+      <label>Хто створив<select id="pn-creator"></select>
+        <button type="button" class="pn-me" id="pn-its-me" hidden title="Запам’ятати: цей код розробника — ваш">👷 Це я</button></label>
     </div>
 
     <div class="pn-result">
@@ -116,6 +117,9 @@
   .pn-list h3 { font-size:13px; margin:10px 0 4px; color:var(--text); background:none; padding:0; text-transform:none; }
   .pn-row { display:flex; gap:8px; align-items:baseline; padding:4px 0; border-bottom:1px solid var(--border-strong); font-size:12px; }
   .pn-row:last-child { border-bottom:none; }
+  .pn-undo, .pn-me { background:none; border:1px solid var(--border-strong); border-radius:6px; cursor:pointer;
+    padding:0 6px; font-size:12px; color:var(--text); }
+  .pn-me { margin-top:4px; align-self:flex-start; }
   .pn-row .pn-n { font-family:ui-monospace,Consolas,monospace; font-weight:700; white-space:nowrap; }
   .pn-row .pn-d { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .pn-copy { background:none; border:none; cursor:pointer; padding:0 2px; font-size:13px; color:var(--text); }
@@ -307,7 +311,26 @@
     cfg.dicts.creators.forEach(function (c) { opt(selCreator, c.code, c.code + ' — ' + c.name + (c.me ? ' (я)' : ''), true); });
     if (!cfg.dicts.me) opt(selCreator, '__me', '＋ Додати мене до розробників');
     selCreator.value = cfg.dicts.me || '';
+    showItsMe();
   }
+  /* «👷 Це я»: людину ще не прив'язано, а вибрано код без користувача Minerva (з таблиці) */
+  var itsMe = $('pn-its-me');
+  function showItsMe() {
+    var c = cfg.dicts.creators.filter(function (x) { return x.code === selCreator.value; })[0];
+    itsMe.hidden = !!cfg.dicts.me || !c || !c.free;
+  }
+  itsMe.addEventListener('click', function () {
+    var code = selCreator.value;
+    postJSON(cfg.urls.addMe, {code: code}).then(function (d) {
+      if (!d.ok) { setError(d.error || 'Не вдалося запам’ятати.'); return; }
+      cfg.dicts.creators.forEach(function (c) { c.me = c.code === d.code; if (c.me) c.free = false; });
+      cfg.dicts.me = d.code;
+      fillCreators();
+      hintBox.textContent = '';
+      toast('👷 Запам’ятала: <b translate="no">' + esc(d.code) + ' — ' + esc(d.name) + '</b> — це ви.');
+      peek();
+    });
+  });
   fillCreators();
   opt(selCust, '', '—');
   cfg.dicts.customers.forEach(function (c) { opt(selCust, String(c.id), c.name + (c.code ? ' (' + c.code + ')' : ''), true); });
@@ -347,6 +370,7 @@
   }
   [selType, selApp].forEach(function (s) { s.addEventListener('change', function () { fromAi = false; peek(); }); });
   selCreator.addEventListener('change', function () {
+    showItsMe();
     if (selCreator.value !== '__me') { peek(); return; }
     postJSON(cfg.urls.addMe, {}).then(function (d) {
       if (!d.ok) { setError(d.error || 'Не вдалося додати.'); selCreator.value = ''; peek(); return; }
@@ -399,7 +423,8 @@
     simBox.innerHTML = (d.similar && d.similar.length) ? '<div class="pn-list"><h3>🗂 Схожі наявні номери — можливо, це нова версія одного з них?</h3>' +
       d.similar.map(recRow).join('') + '</div>' : '';
     if (d.creator_missing && !cfg.dicts.me) hintBox.textContent = (hintBox.textContent ? hintBox.textContent + ' ' : '') +
-      'Вас ще немає серед розробників — виберіть себе в «Хто створив» або «＋ Додати мене».';
+      'Вас ще не прив’язано до розробника — виберіть свій код у «Хто створив» і натисніть «👷 Це я» ' +
+      '(«＋ Додати мене» — лише якщо вашого коду ще немає).';
   }
   function suggest() {
     var t = text.value.trim();
@@ -407,7 +432,8 @@
     var btn = $('pn-suggest');
     btn.disabled = true;
     note.textContent = '⏳ Підбираю…';
-    postJSON(cfg.urls.suggest, {text: t}).then(function (d) {
+    var who = selCreator.value === '__me' ? '' : selCreator.value;
+    postJSON(cfg.urls.suggest, {text: t, creator: who}).then(function (d) {
       btn.disabled = false;
       if (d._status >= 400) { note.textContent = d.error || 'Не вдалося підібрати.'; return; }
       renderSuggest(d);
@@ -424,7 +450,12 @@
     row.dataset.id = r.id;
     row.innerHTML = '<span class="pn-n"><a href="' + esc(r.url) + '" translate="no">' + esc(r.number) + '</a></span>' +
       '<button type="button" class="pn-copy" data-pn-copy="' + esc(r.number) + '" title="Копіювати">📋</button>' +
-      '<span class="pn-d" translate="no">' + esc(r.description || '—') + '</span>';
+      '<span class="pn-d" translate="no">' + esc(r.description || '—') + '</span>' +
+      (r.undo ? '<button type="button" class="pn-undo" title="Повернути номер — запис видалиться, номер знову вільний">↶</button>' : '');
+    var ub = row.querySelector('.pn-undo');
+    if (ub) ub.addEventListener('click', function () {
+      if (confirm('Повернути ' + r.number + '? Запис видалиться, номер знову стане вільним.')) undo(r.id, r.number);
+    });
     if (first) list.insertBefore(row, list.firstChild); else list.appendChild(row);
   }
   (cfg.recent || []).forEach(function (r) { addRecent(r, false); });
@@ -438,22 +469,27 @@
       peek();
     });
   }
-  takeBtn.addEventListener('click', function () {
-    if (takeBtn.disabled) return;
+  function take(confirmed) {
     takeBtn.disabled = true;
     setError('');
     postJSON(cfg.urls.take, {type: selType.value, application: selApp.value, creator: selCreator.value,
       description: desc.value, customer: selCust.value, project: inProject.value, status: selStatus.value,
-      request: text.value, from_ai: fromAi ? '1' : '0'}).then(function (d) {
+      request: text.value, from_ai: fromAi ? '1' : '0', confirm: confirmed ? '1' : ''}).then(function (d) {
+      if (d.repeat) {                     // щойно взяли номер з тим самим описом — другий потрібен?
+        if (confirm('Ви щойно взяли ' + d.repeat.number + ' з тим самим описом. Взяти ще один номер?')) { take(true); return; }
+        takeBtn.disabled = false;
+        return;
+      }
       if (!d.ok) { setError(d.error || 'Не вдалося взяти номер.'); peek(); return; }
       copyText(d.number).then(function (ok) {
         toast('✅ <b translate="no">' + esc(d.number) + '</b> — ваш' + (ok ? ' і вже скопійований.' : '. Скопіюйте його кнопкою 📋.'),
           function () { undo(d.id, d.number); }, 15000);
       });
-      addRecent({id: d.id, number: d.number, url: d.url, description: desc.value}, true);
+      addRecent({id: d.id, number: d.number, url: d.url, description: desc.value, undo: true}, true);
       peek();
     }).catch(function () { setError('Не вдалося взяти номер — спробуйте ще раз.'); takeBtn.disabled = false; });
-  });
+  }
+  takeBtn.addEventListener('click', function () { if (!takeBtn.disabled) take(false); });
 
   peek();
   if (cfg.focus) text.focus();

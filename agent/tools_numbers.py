@@ -47,7 +47,9 @@ SUGGEST = {'name': 'suggest_product_number',
                           'кожного варіанта — наступний вільний номер. Нічого не бере (взяти — propose_product_number). '
                           'ai=false — лише за словами довідників, без витрат на AI.',
            'input_schema': {'type': 'object', 'properties': {
-               'text': {'type': 'string'}, 'ai': {'type': 'boolean'}}, 'required': ['text']}}
+               'text': {'type': 'string'}, 'ai': {'type': 'boolean'},
+               'creator': {'type': 'string', 'description': 'Код розробника, якщо людину ключа ще не прив’язано'}},
+               'required': ['text']}}
 PROPOSE = {'name': 'propose_product_number',
            'description': 'Запропонувати (людина підтвердить ✓): action take — взяти наступний вільний номер групи '
                           'type + application + creator (номер видається при ✓; якщо його тим часом хтось узяв — '
@@ -171,7 +173,8 @@ def suggest_product_number(ctx, args) -> str:
     text = str(args.get('text') or '').strip()
     if not text:
         raise ToolError('text — опис виробу')
-    d = assist.suggest(text, ctx.task.owner, use_ai=args.get('ai', True) is not False)
+    d = assist.suggest(text, ctx.task.owner, use_ai=args.get('ai', True) is not False,
+                       creator=str(args.get('creator') or ''))
     if not d.get('options'):
         return (d.get('note') or 'Не вдалося підібрати.') + ' ' + (d.get('new_code_hint') or '')
     src = 'AI' if d['source'] == 'ai' else 'слова довідників'

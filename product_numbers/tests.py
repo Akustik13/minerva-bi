@@ -5,6 +5,7 @@ python manage.py test product_numbers --settings=tabele.settings_test
 """
 import io
 import json
+import re
 from unittest import mock
 
 import openpyxl
@@ -545,3 +546,83 @@ class MCPTests(Base):
         _, err = tools.run(self.ctx(), "propose_product_number", {"action": "take", "type": "ZZ",
                                                                   "application": "24", "evidence": "x"})
         self.assertTrue(err)
+
+
+class DuplicatesAndMeTests(Base):
+    """«👷 Це я», повторне «Взяти» з тим самим описом, ↶ у «Ваших останніх», новий номер для дубля."""
+
+    def setUp(self):
+        super().setUp()
+        self.c = Client()
+        self.c.force_login(self.user)
+
+    def take(self, client=None, **body):
+        body = {"type": "TB", "application": "24", "creator": "04", **body}
+        return (client or self.c).post(reverse("admin:product_numbers_take"), json.dumps(body),
+                                       content_type="application/json")
+
+    def test_link_creator(self):
+        nina = person("nina", "manager")
+        self.assertTrue(next(c for c in services.dictionaries(nina)["creators"] if c["code"] == "02")["free"])
+        c = Client()
+        c.force_login(nina)
+        d = c.post(reverse("admin:product_numbers_add_me"), json.dumps({"code": "02"}),
+                   content_type="application/json").json()
+        self.assertEqual((d["ok"], d["code"]), (True, "02"))
+        self.assertEqual(Creator.objects.get(code="02").user, nina)
+        self.assertEqual(services.dictionaries(nina)["me"], "02")
+        self.assertEqual(services.link_creator(nina, "02").code, "02")                 # удруге — те саме
+        with self.assertRaises(services.NumberError):
+            services.link_creator(nina, "04")                                           # уже має код 02
+        oleh = person("oleh", "manager")
+        with self.assertRaises(services.NumberError):
+            services.link_creator(oleh, "02")                                           # код чужий
+        with self.assertRaises(services.NumberError):
+            services.link_creator(oleh, "77")                                           # такого немає
+
+    def test_take_twice_with_same_description_asks(self):
+        self.assertTrue(self.take(description="BLE anchor").json()["ok"])
+        r = self.take(description=" ble  ANCHOR ")
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(r.json()["repeat"]["number"], "TB240401")
+        self.assertEqual(ProductNumber.objects.count(), 1)
+        d = self.take(description="BLE anchor", confirm="1").json()
+        self.assertEqual((d["ok"], d["number"]), (True, "TB240402"))
+        self.assertTrue(self.take(description="UWB tag").json()["ok"])                 # інший опис — без питань
+
+    def test_recent_has_undo(self):
+        self.take(description="BLE anchor")
+        html = self.c.get(LIST).content.decode()
+        data = json.loads(re.search(r'id="pn-quick-data"[^>]*>(.*?)</script>', html, re.S).group(1))
+        self.assertEqual([(r["number"], r["undo"]) for r in data["recent"]], [("TB240401", True)])
+
+    def test_renumber_duplicate(self):
+        a = self.num("TB110401", description="Jammer")
+        b = self.num("TB110401", description="IoT EVB")
+        page = self.c.get(reverse("admin:product_numbers_productnumber_change", args=[b.pk]))
+        self.assertContains(page, 'data-pn-renumber="')
+        url = reverse("admin:product_numbers_renumber", args=[b.pk])
+        self.assertEqual(self.c.get(url).status_code, 405)
+        ro = person("ro", "readonly")
+        c = Client()
+        c.force_login(ro)
+        self.assertEqual(c.post(url).status_code, 403)
+        self.assertEqual(self.c.post(url).status_code, 302)
+        b.refresh_from_db()
+        a.refresh_from_db()
+        self.assertEqual((a.number, b.number, b.base, b.serial), ("TB110401", "TB110402", "TB110402", 2))
+        self.assertIn("Раніше TB110401", b.notes)
+        self.assertEqual(services.duplicate_numbers(), [])
+        with self.assertRaises(services.NumberError):
+            services.renumber(b, self.user)                                             # дубля вже немає
+        page = self.c.get(reverse("admin:product_numbers_productnumber_change", args=[b.pk]))
+        self.assertNotContains(page, 'data-pn-renumber="')
+
+    def test_suggest_uses_picked_creator_without_error(self):
+        nina = person("nina", "manager")
+        d = assist.suggest("антена 868", nina, use_ai=False)
+        self.assertTrue(d["creator_missing"])
+        self.assertEqual((d["options"][0]["number"], d["options"][0]["error"]), ("", ""))
+        d = assist.suggest("антена 868", nina, use_ai=False, creator="02")
+        self.assertEqual(d["options"][0]["number"], "AN080201")
+        self.assertTrue(d["creator_missing"])                                           # підказка «👷 Це я» лишається

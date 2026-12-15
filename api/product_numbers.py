@@ -197,6 +197,6 @@ class ProductNumberSuggestView(_Base):
         if n > SUGGEST_PER_10_MIN:
             return _fail("Забагато підборів за 10 хвилин.", "rate_limited", status.HTTP_429_TOO_MANY_REQUESTS)
         use_ai = str(d.get("ai", True)).lower() not in ("0", "false", "no")
-        data = assist.suggest(text, _person(request), use_ai=use_ai)
+        data = assist.suggest(text, _person(request), use_ai=use_ai, creator=str(d.get("creator") or ""))
         data.pop("guess", None)
         return Response(data)

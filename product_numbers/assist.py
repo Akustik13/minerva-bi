@@ -101,8 +101,7 @@ def _option(type_code, app_code, creator_code, reason="", main=False) -> dict | 
     out = {"type": t.code, "type_name": t.name, "application": a.code, "application_name": a.name,
            "creator": c.code if c else "", "creator_name": c.name if c else "", "reason": str(reason or "")[:400],
            "main": main, "number": "", "prefix": f"{t.code}{a.code}{c.code if c else '··'}", "error": ""}
-    if c is None:
-        out["error"] = "Виберіть, хто створив (або «＋ Додати мене»)."
+    if c is None:                      # номер покаже панель, коли вибрано «Хто створив»
         return out
     try:
         out.update({k: v for k, v in services.peek(t, a, c).items() if k in ("number", "prefix", "serial")})
@@ -187,15 +186,21 @@ def _record(model, usage) -> dict:
         return {}
 
 
-def suggest(text, user=None, use_ai=True) -> dict:
-    """Підбір номера за описом. Нічого не бере й не змінює."""
+def suggest(text, user=None, use_ai=True, creator="") -> dict:
+    """Підбір номера за описом. Нічого не бере й не змінює. creator — вибраний на сторінці «Хто створив»
+    (для людини, яку ще не прив'язано до розробника)."""
     text = " ".join(str(text or "").split())[:TEXT_MAX]
     if not text:
         return {"source": "none", "options": [], "similar": [], "note": "Напишіть, що розробляєте."}
     guessed = rules.guess(text, user)
+    extra = {"creator_missing": not guessed.get("creator"), "query": text}
+    picked = str(creator or "").strip()
+    if not guessed.get("creator") and picked.isdigit():
+        c = Creator.objects.filter(code=picked.zfill(2)[:2], is_active=True).first()
+        if c:
+            guessed["creator"] = c.code
     me = guessed.get("creator", "")
     s = NumberSettings.load()
-    extra = {"creator_missing": not me, "query": text}
     if not use_ai or not s.ai_enabled:
         return {**_rules_result(text, user, guessed, "AI-підбір вимкнено — лише за словами довідників."), **extra}
     from core.shared_cache import cache
