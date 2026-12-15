@@ -17718,6 +17718,7 @@
 {"uk": "Прибираю з календаря…", "en": "Removing from the calendar…", "de": "Wird aus dem Kalender entfernt…"}
 {"uk": "Прибрали з календаря", "en": "Removed from the calendar", "de": "Aus dem Kalender entfernt"}
 {"uk": "Прибрано", "en": "Removed", "de": "Entfernt"}
+{"uk": "Прибрано з Minerva записів календаря / контактів Exchange (це не листи; на сервері нічого не змінено): {0}", "en": "Removed from Minerva: Exchange calendar / contact entries (these are not e-mails; nothing changed on the server): {0}", "de": "Aus Minerva entfernt: Exchange-Kalender- / Kontakteinträge (das sind keine E-Mails; auf dem Server wurde nichts geändert): {0}"}
 {"uk": "Прибрано з календаря", "en": "Removed from the calendar", "de": "Aus dem Kalender entfernt"}
 {"uk": "Прибрано з копії листів", "en": "Removed from CC of letters", "de": "Aus CC der Briefe entfernt"}
 {"uk": "Прибрано зі списку", "en": "Removed from the list", "de": "Aus der Liste entfernt"}

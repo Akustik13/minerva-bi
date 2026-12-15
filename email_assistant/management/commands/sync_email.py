@@ -55,7 +55,7 @@ class Command(BaseCommand):
     def _sync_account(self, account, dry_run: bool, sync_all: bool = False, with_folders: bool = False):
         from email_assistant.imap_client import IMAPClient
         from email_assistant.models import EmailMessage, EmailSettings
-        from email_assistant.sync import (DOCUMENTS, folders_to_sync, last_uid, pull_read_flags, save_message,
+        from email_assistant.sync import (DOCUMENTS, folders_to_sync, forget_nonmail, last_uid, pull_read_flags, save_message,
                                           sync_folder)
 
         created = errors = 0
@@ -134,7 +134,9 @@ class Command(BaseCommand):
                         logger.warning('pull_read_flags %s: %s', folder, e)
 
             if with_folders and not dry_run:
-                for f in folders_to_sync(client.list_folders()):
+                server_folders = client.list_folders()
+                forget_nonmail(account, server_folders)   # календар / контакти Exchange, що вже потрапили
+                for f in folders_to_sync(server_folders, account):
                     try:
                         new = sync_folder(client, account, f['name'], limit=limit)
                         created += len(new or [])

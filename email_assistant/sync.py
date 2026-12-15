@@ -25,9 +25,25 @@ SKIP_FOLDER_NAMES = {
     'drafts', 'inbox.drafts', '[gmail]/drafts', 'entwürfe', 'entw&apw-rfe',
     # Microsoft 365 / Exchange (англійська й німецька скринька; «ö» у сирій назві — &APY-)
     'gesendete elemente', 'gelöschte elemente', 'gel&apy-schte elemente', 'junk-e-mail', 'outbox', 'postausgang',
-    'conversation history', 'unterhaltungsverlauf', 'sync issues', 'synchronisierungsprobleme',
+    'conversation history', 'unterhaltungsverlauf', 'verlauf der unterhaltung', 'sync issues',
+    'synchronisierungsprobleme',
 }
 SKIP_SPECIAL_USE = {'\\Sent', '\\Trash', '\\Junk', '\\Drafts', '\\All'}
+
+# Microsoft 365 / Exchange показує по IMAP і папки календаря, контактів, завдань, нотаток. Їх записи — не листи:
+# замість них Exchange віддає «Retrieval using the IMAP4 protocol failed…» (свята з «Kalender/Feiertage in
+# Deutschland» ставали «листами» від microsoft). Для скриньок Microsoft такі папки разом з підпапками не
+# синхронізуються й не показуються (is_nonmail_folder); що вже потрапило — прибирає forget_nonmail.
+EXCHANGE_NONMAIL = ('kalender', 'calendar', 'kontakte', 'contacts', 'aufgaben', 'tasks', 'notizen', 'notes',
+                    'journal')
+
+
+def is_nonmail_folder(name, account) -> bool:
+    """Папка Exchange, у якій не листи (EXCHANGE_NONMAIL або її підпапка), — лише для скриньок Microsoft."""
+    from email_assistant.microsoft import is_microsoft
+    if account is None or not is_microsoft(account):
+        return False
+    return (name or '').split('/')[0].strip().lower() in EXCHANGE_NONMAIL
 
 # Листи без копії на сервері (imap_uid = 0): надіслане з Minerva до синхронізації «Надісланих» (minerva:<Message-ID>),
 # імпортовані .eml (eml:…) і листи попереднього сервера після переїзду скриньки (old:<pk>, server_move.py)
@@ -103,12 +119,33 @@ def restore_from_trash(account, messages) -> dict:
     return {folder: len(pks) for folder, pks in by_folder.items()}
 
 
-def folders_to_sync(folders) -> list:
-    """Папки сервера, які синхронізуються окремо від Вхідних/Надісланих."""
+def forget_nonmail(account, folders) -> int:
+    """Записи з папок Exchange, де не листи (is_nonmail_folder), — геть з Minerva: до 12.2026 «Синхронізувати все»
+    брала й ці папки (свята календаря ставали «листами» від microsoft). folders — папки сервера (list_folders).
+    На сервері нічого не змінюється (видалення запису в Minerva на сервер не йде). → скільки листів прибрано."""
+    names = [f['name'] for f in folders if is_nonmail_folder(f.get('name'), account)]
+    if not names:
+        return 0
+    from email_assistant.models import EmailMessage, EmailThread
+    messages = EmailMessage.objects.filter(account=account, imap_folder_name__in=names)
+    pks = list(messages.values_list('pk', flat=True))
+    if not pks:
+        return 0
+    thread_ids = set(messages.exclude(thread=None).values_list('thread_id', flat=True))
+    EmailMessage.objects.filter(pk__in=pks).delete()
+    EmailThread.objects.filter(pk__in=thread_ids, messages__isnull=True).delete()
+    logger.info('Mailbox %s: %s records from non-mail Exchange folders removed (%s)', account.pk, len(pks), names)
+    return len(pks)
+
+
+def folders_to_sync(folders, account=None) -> list:
+    """Папки сервера, які синхронізуються окремо від Вхідних/Надісланих (account — без папок Exchange,
+    де не листи: is_nonmail_folder)."""
     return [f for f in folders
             if f.get('selectable')
             and f.get('special') not in SKIP_SPECIAL_USE
-            and f['name'].lower() not in SKIP_FOLDER_NAMES]
+            and f['name'].lower() not in SKIP_FOLDER_NAMES
+            and not is_nonmail_folder(f['name'], account)]
 
 
 # Префікси відповідей/пересилань різними мовами: Re:, AW:, Aw:, WG:, Fwd:, FW:, SV:, VS:, TR:, Antw:, Re[2]:

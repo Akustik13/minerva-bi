@@ -544,9 +544,15 @@ class EmailAccountAdmin(admin.ModelAdmin):
                     yield _ev({'type': 'error', 'msg': f'list_folders: {_imap_err(e)}'})
                     return
 
+                from email_assistant.sync import forget_nonmail, is_nonmail_folder
+                _gone = forget_nonmail(account, imap_folders)
+                if _gone:
+                    yield _ev({'type': 'step', 'msg': f'🧹 Прибрано з Minerva записів календаря / контактів Exchange '
+                                                      f'(це не листи; на сервері нічого не змінено): {_gone}'})
                 standard = {account.imap_folder_inbox.lower(), account.imap_folder_sent.lower()}
                 extra = [f for f in imap_folders
-                         if f.get('selectable') and f['name'].lower() not in standard]
+                         if f.get('selectable') and f['name'].lower() not in standard
+                         and not is_nonmail_folder(f['name'], account)]   # календар / контакти Exchange — не листи
                 yield _ev({'type': 'folders_found', 'count': len(extra),
                            'names': [f['name'] for f in extra]})
 

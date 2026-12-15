@@ -2178,9 +2178,9 @@ def list_imap_folders_view(request):
                 finally:
                     cache.delete(_folders_key(account) + ':busy')
             _start_background(_refresh)
-        return JsonResponse({'folders': cached.get('folders', [])})
+        return JsonResponse({'folders': _mail_folders(account, cached.get('folders', []))})
     try:
-        return JsonResponse({'folders': _fetch_imap_folders(account)})
+        return JsonResponse({'folders': _mail_folders(account, _fetch_imap_folders(account))})
     except Exception as e:
         logger.warning('list_imap_folders failed: %s', e)
         return JsonResponse({'folders': [], 'error': str(e)})
@@ -2205,6 +2205,12 @@ def _fetch_imap_folders(account) -> list:
     return folders
 
 
+def _mail_folders(account, folders) -> list:
+    """Без папок Exchange, де не листи (календар, контакти, завдання, нотатки — sync.is_nonmail_folder)."""
+    from email_assistant.sync import is_nonmail_folder
+    return [f for f in folders if not is_nonmail_folder(f.get('name'), account)]
+
+
 def _forget_imap_folders(account):
     """Папку створено / перейменовано / видалено — наступний «Папки сервера» одразу з сервера."""
     from core.shared_cache import cache
@@ -2221,6 +2227,9 @@ def sync_imap_folder_view(request):
     imap_folder = request.POST.get('imap_folder', '').strip()
     if not account or not imap_folder:
         return JsonResponse({'ok': False, 'error': 'Параметри відсутні'})
+    from email_assistant.sync import is_nonmail_folder
+    if is_nonmail_folder(imap_folder, account):   # календар / контакти Exchange: «листів» звідти не беремо
+        return JsonResponse({'ok': True, 'created': 0, 'total': 0})
 
     try:
         from email_assistant.imap_client import IMAPClient
@@ -2278,7 +2287,7 @@ def _sync_all_folders(account):
         two_way = EmailSettings.get_for_user(account.user).mark_read_on_server
         _lim = None if account.sync_no_limit else account.sync_limit
         with IMAPClient(account) as imap:
-            for f in folders_to_sync(imap.list_folders()):
+            for f in folders_to_sync(imap.list_folders(), account):
                 try:
                     new = sync_folder(imap, account, f['name'], full=True, limit=_lim)
                     if new is None:
