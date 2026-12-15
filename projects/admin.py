@@ -137,8 +137,8 @@ class ProjectAdmin(admin.ModelAdmin):
     list_filter = (AttentionFilter, "status", "owner")
     search_fields = ("code", "name", "customer__name", "participants__email")
     autocomplete_fields = ("customer", "products")
-    readonly_fields = ("code", "overview_panel", "mail_link", "timeline_html", "offers_panel", "dante_hours",
-                       "source_thread_link", "created_by", "created_at", "updated_at")
+    readonly_fields = ("code", "overview_panel", "mail_link", "timeline_html", "offers_panel", "numbers_panel",
+                       "dante_hours", "source_thread_link", "created_by", "created_at", "updated_at")
     fieldsets = [
         (None, {"fields": ["code", "name", "icon", "status", "customer", "owner", "start_date", "due_date",
                            "ai_mail_since", "next_action", "products"]}),
@@ -146,6 +146,7 @@ class ProjectAdmin(admin.ModelAdmin):
         ("Опис і вимоги", {"fields": ["description"]}),
         ("Листування й хронологія", {"fields": ["mail_link", "timeline_html"]}),
         ("📝 Angebote", {"fields": ["offers_panel"]}),
+        ("🔢 Номери продукції", {"fields": ["numbers_panel"]}),
         ("⏱ Час askDANTE", {"fields": ["dante_hours"]}),
         ("Службове", {"fields": ["source_thread_link", "created_by", "created_at", "updated_at"],
                       "classes": ["collapse"]}),
@@ -208,12 +209,18 @@ class ProjectAdmin(admin.ModelAdmin):
         return remember_viewer(super().get_object(request, object_id, from_field), request.user)
 
     def get_fieldsets(self, request, obj=None):
-        """«⏱ Час askDANTE» — лише з розділом «Робочий час» (worktime.panels.can_see)."""
+        """«⏱ Час askDANTE» — лише з розділом «Робочий час» (worktime.panels.can_see); «🔢 Номери продукції» —
+        лише з правом бачити номери (і не на сторінці «Додати»)."""
         from worktime.panels import can_see
         fieldsets = super().get_fieldsets(request, obj)
-        if can_see(request.user):
-            return fieldsets
-        return [(name, options) for name, options in fieldsets if "dante_hours" not in options.get("fields", ())]
+        hidden = set()
+        if not can_see(request.user):
+            hidden.add("dante_hours")
+        if obj is None or not request.user.has_perm("product_numbers.view_productnumber"):
+            hidden.add("numbers_panel")
+        self._numbers_add = request.user.has_perm("product_numbers.add_productnumber")
+        return [(name, options) for name, options in fieldsets
+                if not hidden.intersection(options.get("fields", ()))]
 
     def save_model(self, request, obj, form, change):
         if not change and not obj.created_by_id:
@@ -301,6 +308,25 @@ class ProjectAdmin(admin.ModelAdmin):
         add = reverse("admin:offers_offer_add") + f"?project={obj.pk}" + \
             (f"&customer={obj.customer_id}" if obj.customer_id else "")
         return format_html('<table>{}</table><a class="button" href="{}">📝 Новий Angebot</a>', rows, add)
+
+    @admin.display(description="Номери")
+    def numbers_panel(self, obj):
+        """Номери плат і виробів цього проєкту (product_numbers/) і «＋ Номер для цього проєкту»."""
+        if not obj or not obj.pk:
+            return "—"
+        try:
+            numbers = list(obj.product_numbers.select_related("type").order_by("base", "suffix"))
+        except AttributeError:
+            return "—"
+        rows = format_html_join("", '<tr><td style="padding:1px 12px 1px 0"><a href="{}" translate="no"><b>{}</b></a>'
+                                    '</td><td translate="no">{}</td><td style="padding-left:12px">{}</td></tr>',
+                                ((reverse("admin:product_numbers_productnumber_change", args=[n.pk]), n.number,
+                                  (n.description or "—")[:100], n.get_status_display()) for n in numbers))
+        link = ""
+        if getattr(self, "_numbers_add", False):
+            link = format_html('<a class="button" href="{}?new=1&for_project={}">🔢 Новий номер для цього проєкту</a>',
+                               reverse("admin:product_numbers_productnumber_changelist"), obj.pk)
+        return format_html("<table>{}</table>{}", rows, link) if numbers or link else "—"
 
     @admin.display(description="Години")
     def dante_hours(self, obj):

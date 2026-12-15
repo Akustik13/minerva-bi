@@ -1,0 +1,94 @@
+{% extends "admin/base_site.html" %}
+{# 📥 Імпорт таблиці Online_Product_Catalogue.xlsx (product_numbers/excel.py, ProductNumberAdmin.import_view) #}
+{% block title %}{{ title }} | Minerva{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Домівка</a>
+  &rsaquo; <a href="{% url 'admin:product_numbers_productnumber_changelist' %}">Номери продукції</a>
+  &rsaquo; Імпорт таблиці
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="pi-wrap">
+  <h1>📥 Імпорт таблиці номерів (Excel)</h1>
+  <div class="pi-muted">Ваша таблиця на кшталт <b translate="no">Online_Product_Catalogue.xlsx</b>: угорі довідники (Customer,
+    Product type, Frequency / Application, Created by, Product status), нижче — рядки з номерами. Спершу Minerva покаже, що
+    додасться, — нічого не запише, доки ви не натиснете «Імпортувати».</div>
+
+  {% if not result or done %}
+  <form method="post" enctype="multipart/form-data" class="pi-card">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="preview">
+    <p><input type="file" name="file" accept=".xlsx,.xlsm" required></p>
+    <p><label><input type="checkbox" name="update" value="1"> Оновити наявні номери даними з таблиці
+      (опис, стан, клієнт, файли; проєкт і варіанти з Minerva лишаються)</label></p>
+    <p class="pi-muted">Без галочки додаються лише номери, яких ще немає в Minerva, — правки, зроблені в Minerva, не
+      перезапишуться старою таблицею.</p>
+    <button type="submit" class="pi-btn main">🔍 Перевірити таблицю</button>
+  </form>
+  {% endif %}
+
+  {% if result %}
+  <div class="pi-card">
+    <h2>{% if done %}✅ Імпортовано{% else %}🔍 Що буде імпортовано{% if filename %} з <span translate="no">{{ filename }}</span>{% endif %}{% endif %}</h2>
+    <table class="pi-table">
+      <tr><td>Рядків з номерами в таблиці</td><td><b>{{ result.rows }}</b></td></tr>
+      <tr><td>Нових номерів</td><td><b>{{ result.created }}</b></td></tr>
+      <tr><td>Оновиться наявних</td><td><b>{{ result.updated }}</b></td></tr>
+      <tr><td>Без змін / уже є</td><td><b>{{ result.unchanged }}</b></td></tr>
+      <tr><td>Нових типів · частот · розробників · клієнтів</td>
+          <td><b>{{ result.types }} · {{ result.apps }} · {{ result.creators }} · {{ result.customers }}</b></td></tr>
+    </table>
+    {% if result.duplicates %}
+    <div class="pi-warn">⚠️ У таблиці той самий номер стоїть у кількох різних рядках (різні плати):
+      <span translate="no">{{ result.duplicates|join:", " }}</span>. Вони імпортуються окремими записами з позначкою
+      «⚠️ дубль» — розберіться, кому дати новий номер.</div>
+    {% endif %}
+    {% if result.errors %}
+    <div class="pi-warn">Пропущено рядків: {{ result.errors|length }}</div>
+    <ul class="pi-muted">{% for e in result.errors|slice:":20" %}<li>Рядок {{ e.row }}: <span translate="no">{{ e.number }}</span> — {{ e.reason }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    {% if sample %}
+    <h3>Перші рядки</h3>
+    <table class="pi-table pi-sample">
+      <thead><tr><th>Рядок</th><th>Номер</th><th>Клієнт</th><th>Стан</th><th>Опис</th></tr></thead>
+      <tbody>{% for r in sample %}<tr><td>{{ r.row }}</td><td translate="no"><b>{{ r.number }}</b></td>
+        <td translate="no">{{ r.customer|default:"—" }}</td><td translate="no">{{ r.status_text|default:"—" }}</td>
+        <td translate="no">{{ r.description|truncatechars:90|default:"—" }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+
+    {% if token and not done %}
+    <form method="post" style="margin-top:14px">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="apply">
+      <input type="hidden" name="token" value="{{ token }}">
+      {% if update %}<input type="hidden" name="update" value="1">{% endif %}
+      <button type="submit" class="pi-btn main">📥 Імпортувати</button>
+      <a class="pi-btn" href="{% url 'admin:product_numbers_import' %}">Інший файл</a>
+    </form>
+    {% endif %}
+    {% if done %}
+    <p><a class="pi-btn main" href="{% url 'admin:product_numbers_productnumber_changelist' %}">🔢 До номерів</a></p>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+<style>
+  .pi-wrap { padding:20px 28px 60px; color:var(--text); max-width:1000px; }
+  .pi-wrap h1 { margin:0 0 6px; font-size:22px; }
+  .pi-muted { color:var(--text-muted); font-size:12px; line-height:1.5; }
+  .pi-card { background:var(--bg-card); border:1px solid var(--border-strong); border-radius:10px; padding:14px 16px; margin:16px 0; }
+  .pi-card h2 { margin:0 0 10px; font-size:16px; background:none; color:var(--text); padding:0; text-transform:none; }
+  .pi-table { border-collapse:collapse; font-size:13px; }
+  .pi-table td, .pi-table th { padding:4px 16px 4px 0; text-align:left; border-bottom:1px solid var(--border-strong); }
+  .pi-warn { color:var(--warn); margin:10px 0; }
+  .pi-btn { display:inline-block; background:var(--bg-hover); border:1px solid var(--border-strong); color:var(--text);
+    border-radius:6px; padding:7px 14px; font-size:13px; cursor:pointer; text-decoration:none; }
+  .pi-btn.main { background:var(--link-fg); border-color:var(--link-fg); color:var(--bg-card); font-weight:700; }
+</style>
+{% endblock %}

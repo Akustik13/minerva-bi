@@ -1262,7 +1262,11 @@ window.MV_GROUPS = [
       /* 🎙 Наради — запис і розшифровка (meetings/): кожен бачить лише свої */
       { href:'/admin/meetings/meeting/',                    icon:'🎙', label:'Наради',          app:'meetings', model:'Meeting' },
       { href:'/admin/meetings/meetingsettings/',            icon:'⚙️', label:'Налаштування нарад', app:'meetings', model:'MeetingSettings' },
-    ], apps:['projects','meetings'] },
+      /* 🔢 Номери продукції — номери плат і виробів у розробці (product_numbers/) */
+      { href:'/admin/product_numbers/productnumber/',       icon:'🔢', label:'Номери продукції', app:'product_numbers', model:'ProductNumber' },
+      { href:'/admin/product_numbers/producttype/',         icon:'🏷', label:'Типи, частоти, розробники', app:'product_numbers', model:'ProductType' },
+      { href:'/admin/product_numbers/numbersettings/',      icon:'⚙️', label:'Налаштування номерів', app:'product_numbers', model:'NumberSettings' },
+    ], apps:['projects','meetings','product_numbers'] },
   { id:'sales', icon:'🛒', label:'🛒 Продажі',
     links:[
       { href:'/offers/',                                        icon:'📝', label:'📝 Angebote — огляд', app:'offers' },
@@ -1665,6 +1669,7 @@ document.addEventListener('DOMContentLoaded', function(){
     '/admin/crm/':            'crm',
     '/admin/projects/':       'projects',
     '/admin/meetings/':       'projects',
+    '/admin/product_numbers/': 'projects',
     '/admin/offers/':         'sales',
     '/offers/':               'sales',
     '/admin/strategy/':       'crm',

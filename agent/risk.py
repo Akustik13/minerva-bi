@@ -55,6 +55,9 @@ ACTIONS = {
     'jlc.draft':       Action('Чернетка JLCPCB, деталь і «Звідки» позицій, порівняння з Mouser, оцінка BOM Mouser — '
                               'застосовує людина (✓)', INTERNAL),
     'jlc.order':       Action('Замовлення й оплата в JLCPCB (JPay, сайт jlcpcb.com)', NEVER),
+    'pnumber.read':    Action('Номери продукції: пошук, що означає номер, коди, підбір за описом', READ),
+    'pnumber.take':    Action('Взяти номер продукції або змінити його опис / стан — застосовує людина (✓)',
+                              INTERNAL),
     'shipping.book':   Action('Оформити відправлення в перевізника (етикетка, оплата)', NEVER),
     'product.price':   Action('Базові ціни й ціна продажу товару, списання й коригування залишків', NEVER),
 }

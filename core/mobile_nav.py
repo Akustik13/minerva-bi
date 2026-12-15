@@ -31,6 +31,8 @@ ITEMS = {
     "portfolio": ("📊", "Портфель проєктів", "/admin/projects/project/portfolio/", "projects.view_project"),
     "risks":     ("⚠️", "Ризики проєктів", "/admin/projects/projectrisk/", "projects.view_projectrisk"),
     "meetings":  ("🎙", "Наради", "/admin/meetings/meeting/", "module:meetings"),
+    "pnumbers":  ("🔢", "Номери продукції", "/admin/product_numbers/productnumber/",
+                  "product_numbers.view_productnumber"),
     "worktime":  ("⏱", "Робочий час", "/admin/worktime/workday/", "worktime.view_workday"),
     "signals":   ("🚨", "Сигнали", "/dashboard/signals/", "module:dashboard"),
     "dashboard": ("📊", "Дашборд", "/dashboard/", "module:dashboard"),

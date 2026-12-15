@@ -39,6 +39,7 @@ NOT_DELETED = "Не підтримується (405) — через API це н�
 SECTIONS = [
     ("stock", "📦 Склад"), ("products", "🏷 Товари"), ("orders", "🧾 Замовлення"), ("shipments", "🚚 Доставка"),
     ("customers", "👥 Клієнти CRM"), ("purchases", "📥 Закупівлі"), ("packaging", "📦 Упаковка (коробки)"),
+    ("product_numbers", "🔢 Номери продукції"),
     ("shop", "🏪 Магазин і сайт"),
     ("account", "👤 Кабінет покупця"), ("payments", "💳 Оплати"), ("webhooks", "🔔 Вебхуки"),
     ("suppliers", "🏭 Постачальники й запити (RFQ)"), ("projects", "📁 Проєкти"),
@@ -73,6 +74,7 @@ def section_of(path: str) -> str:
                          ("categories", "products"), ("orders", "orders"), ("shipments", "shipments"),
                          ("customers", "customers"), ("purchase-orders", "purchases"), ("webhooks", "webhooks"),
                          ("knowledge", "knowledge"), ("meetings/", "meetings"), ("packaging", "packaging"),
+                         ("product-numbers", "product_numbers"),
                          ("supplier", "suppliers"), ("projects/", "projects")):
         if rest.startswith(prefix):
             return name
@@ -173,6 +175,13 @@ SUMMARIES = {
     "RequestDetailView.get": "📨 Запит постачальникам: поля, лист, файли, отримувачі й пропозиції",
     "AgentToolsView.get": "🤖 Інструменти агента (MCP), доступні ключу",
     "AgentToolCallView.post": "🤖 Виклик інструмента агента (MCP) звичайним REST",
+    "ProductNumbersView.get": "🔢 Номери продукції: пошук у реєстрі (номер, частина номера, слова, фільтри)",
+    "ProductNumbersView.post": "🔢 Взяти наступний вільний номер продукції",
+    "ProductNumberDetailView.get": "🔢 Що це за номер: розшифровка, записи, товари складу, група",
+    "ProductNumberDetailView.patch": "🔢 Змінити опис, стан, клієнта, проєкт, файли номера",
+    "ProductNumberNextView.get": "🔢 Який номер буде наступним у групі (нічого не бере)",
+    "ProductNumberDictionariesView.get": "🔢 Довідники: типи, частоти, розробники, клієнти, стани",
+    "ProductNumberSuggestView.suggest": "🔢 Підбір номера за описом виробу (AI або слова довідників)",
 }
 
 EFFECTS = {
@@ -192,6 +201,9 @@ EFFECTS = {
     "AgentToolCallView.post": "Читання нічого не змінює; propose_* — лише пропозиції в «🧩 Завдання агенту» (змінює "
                               "людина ✓); upload_* — зберігає файл для людини ключа.",
     "StockViewSet.check": "Лише перевіряє наявність — нічого не змінює (тому досить права читання).",
+    "ProductNumbersView.post": "Видає номер (наступний вільний у групі, атомарно) і записує його в реєстр.",
+    "ProductNumberDetailView.patch": "Змінює поля запису номера; сам номер не змінюється.",
+    "ProductNumberSuggestView.suggest": "Нічого не бере й не змінює (тому досить права читання); AI-підбір рахується в місячний бюджет AI.",
     "PackagingViewSet.create": "Додає коробку в «Пакувальні матеріали» (запас — лише через прихід / інвентаризацію).",
     "PackagingViewSet.partial_update": "Змінює поля коробки; is_active: false — в архів (нові відправлення її не "
                                        "списують, не пропонується в упаковці). Запас не змінюється.",

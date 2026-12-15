@@ -30,7 +30,7 @@ HREF_MAX = 300
 GROUPS = [
     ("sales", "Продажі", "🛒", ["orders", "offers", "invoices", "customers"]),
     ("stock", "Склад", "📦", ["stock", "purchases", "suppliers", "rfq", "labels"]),
-    ("projects", "Проєкти", "📁", ["portfolio", "projects", "risks", "meetings"]),
+    ("projects", "Проєкти", "📁", ["portfolio", "projects", "risks", "meetings", "pnumbers"]),
     ("comms", "Комунікації й час", "💬", ["mail", "mail_phone", "mail_desktop", "calendar", "worktime"]),
     ("more", "Ще", "⋯", ["shipments", "dashboard", "signals", "settings", "guide"]),
 ]
@@ -43,6 +43,7 @@ SEARCH = [
     ("customers", "Клієнти", "/admin/crm/customer/?q="),
     ("mail", "Пошта", "/email/?q="),
     ("offers", "Angebote", "/admin/offers/offer/?q="),
+    ("pnumbers", "Номери продукції", "/admin/product_numbers/productnumber/?q="),
     ("shipments", "Відправлення", "/admin/shipping/shipment/?q="),
 ]
 

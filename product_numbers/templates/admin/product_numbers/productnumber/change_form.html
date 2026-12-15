@@ -1,0 +1,50 @@
+{% extends "admin/change_form.html" %}
+{# Картка номера продукції: розшифровка, товари складу з цим номером, група (product_numbers/admin.py) #}
+
+{% block object-tools-items %}
+  <li><a href="{% url 'admin:product_numbers_productnumber_changelist' %}?new=1">🔢 Новий номер</a></li>
+  {{ block.super }}
+{% endblock %}
+
+{% block admin_change_form_document_ready %}
+{{ block.super }}
+<style>
+  .pn-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .pn-big { font:700 26px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:1px; }
+  .pn-parts { display:flex; flex-wrap:wrap; gap:6px 16px; margin:8px 0 0; font-size:13px; }
+  .pn-part b { font-family:ui-monospace,Consolas,monospace; }
+  .pn-part.pn-unknown { color:var(--warn); }
+  .pn-muted { color:var(--text-muted); font-size:12px; }
+  .pn-warn { margin:8px 0 0; color:var(--warn); }
+  .pn-copy { background:var(--bg-hover); border:1px solid var(--border-strong); border-radius:6px; cursor:pointer;
+    padding:3px 9px; font-size:12px; color:var(--text); }
+  .pn-st { display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; border:1px solid var(--border-strong);
+    background:var(--bg-hover); color:var(--text); }
+  .pn-st-ok { border-color:var(--ok); color:var(--ok); }
+  .pn-st-warn { border-color:var(--warn); color:var(--warn); }
+  .pn-st-bad { border-color:var(--err); color:var(--err); }
+  .pn-st-info { border-color:var(--link-fg); color:var(--link-fg); }
+  .pn-table { border-collapse:collapse; margin:0 0 8px; font-size:13px; }
+  .pn-table td, .pn-table th { padding:3px 14px 3px 0; text-align:left; }
+</style>
+<script>
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-pn-copy]');
+  if (!b) return;
+  e.preventDefault();
+  var n = b.getAttribute('data-pn-copy'), old = b.textContent;
+  function done(ok) { b.textContent = ok ? '✓ Скопійовано' : 'Виділіть вручну'; setTimeout(function () { b.textContent = old; }, 1500); }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(n).then(function () { done(true); }, function () { done(false); });
+    return;
+  }
+  var ta = document.createElement('textarea');
+  ta.value = n; ta.style.position = 'fixed'; ta.style.top = '-1000px';
+  document.body.appendChild(ta); ta.select();
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+  document.body.removeChild(ta);
+  done(ok);
+});
+</script>
+{% endblock %}

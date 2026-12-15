@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     'agent',            # 🤖 Агент Minerva — доручення («на такі листи відповідай так»), після email_assistant
     'suppliers',        # 🏭 Постачальники: категорії, контакти, візитки, аналіз, запити (RFQ) — після email_assistant і projects
     'meetings',         # 🎙 Наради — запис на RAG-ПК, розшифровка й ключові моменти (після projects, crm, calendar_app)
+    'product_numbers',  # 🔢 Номери продукції — реєстр номерів плат і виробів у розробці (після projects)
     'bots',             # 🤖 Боти та AI
     'jlcpcb',           # 🔬 JLCPCB виробництво
     'documents',        # 📄 Документи

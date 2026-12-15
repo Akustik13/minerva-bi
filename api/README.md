@@ -32,6 +32,7 @@
 | `webhooks:read` / `webhooks:write` | вебхуки, зареєстровані цим ключем |
 | `accounts:read` / `accounts:write` | особистий кабінет покупців магазину ключа (розділ 11a) |
 | `agent:read` / `agent:write` | MCP-сервер `POST /api/v1/mcp/` для Claude Code / Claude Desktop (JSON-RPC 2.0, `Authorization: Bearer <ключ>`): читання товарів, даташитів, магазинів, DigiKey / пропозиції змін — застосовує людина з поля ключа «🤖 Агент (MCP) — від імені кого» у «🧩 Завдання агенту» (гід `docs/guide/api/mcp.md`) |
+| `product_numbers:read` / `product_numbers:write` | номери продукції (плати й вироби в розробці): пошук, «що це за номер» (і за артикулом), наступний вільний, підбір за описом / взяти номер, змінити стан (розділ 5e). Ключ сайту магазину — 403 |
 | `meetings:write` | лише службовий ключ RAG-ПК для вікна запису нарад: квиток, стан запису, розшифровка, ключові моменти, звірка (розділ 13). Ключ — кнопкою «🔑 Створити ключ для RAG-ПК (наради)» у «⚙️ Налаштування нарад»; ключ магазину не діє |
 
 **Ліміт:** 120 запитів/хв на ключ (змінна оточення `API_RATE_LIMIT`, напр. `300/min`), або свій у ключа (нижче). При перевищенні — `429` + заголовок `Retry-After`.
@@ -459,6 +460,29 @@ ref: `order:<pk>:<файл>`, `invoice:<pk>`, `offer:<pk версії>`, `rfq:<p
 | GET | `/projects/<P-…\|id>/export/?fmt=pdf\|png\|xlsx\|json&lang=de\|en\|uk` | файл плану: PDF з діаграмою Ганта й таблицею (сервер, без браузера), PNG, Excel по тижнях, JSON |
 
 Зміни — `POST /agent/tools/propose_project…/` (`propose_project`, `_links`, `_plan` — шаблон / `phases` / `file` / `copy_from` / `baseline` / `save_template`, `_steps`, `_risks`, `_status`, `_parties`, `_send`) → людина ✓.
+
+## 5e. Номери продукції (`/product-numbers/`)
+
+Реєстр номерів плат і виробів у розробці (колишня таблиця Online Product Catalogue): тип (2 літери) + частота /
+застосування (2 цифри) + хто створив (2 цифри) + порядковий (2 цифри), напр. `TB240401`, варіант — `AN240202-04H`.
+Права ключа `product_numbers:read` / `product_numbers:write` (лише `POST /product-numbers/` і `PATCH`); ключ сайту
+магазину — `403`. Номер береться від імені людини ключа («🤖 Агент (MCP) — від імені кого», інакше власник ключа).
+Views — `api/product_numbers.py`, логіка — `product_numbers/services.py` (та сама, що на сторінці
+«🔢 Номери продукції»), гід — `docs/guide/crm/product-numbers.md`.
+
+| Метод | Адреса | Що |
+|---|---|---|
+| GET | `/product-numbers/?q=&type=&application=&creator=&status=&customer=&project=&limit=` | пошук у реєстрі (`q` — номер, початок номера `AN08`, слова опису, клієнт) |
+| GET | `/product-numbers/{номер \| артикул \| id}/` | довідка: розшифровка (`parts`), записи, товари складу з цим номером (доступно / на складі), група й наступний вільний, `duplicate`, `free`. `AN220213-01C-175-MHF1` → `AN220213` |
+| GET | `/product-numbers/next/?type=TB&application=24&creator=04` | який номер буде наступним (нічого не бере) |
+| GET | `/product-numbers/dictionaries/` | типи, частоти, розробники, клієнти, стани; `me` — код розробника людини ключа |
+| POST | `/product-numbers/suggest/` `{text, ai: true}` | підбір за описом: варіанти з наступними номерами, схожі наявні (нічого не бере; AI — як на сторінці, витрати — бюджет AI; ≤ 30 за 10 хв на ключ) |
+| POST | `/product-numbers/` `{type, application, creator, description, customer, project, status, request}` | **взяти** наступний вільний номер → `201` (атомарно: двоє одночасно отримають різні) |
+| PATCH | `/product-numbers/{id}/` | змінити `description`, `status`, `customer`, `project`, `modified_on`, `hfss_file`, `altium_file`, `gerber_files`, `variants`, `notes` |
+
+Помилки: `not_taken` (немає коду в довіднику, група заповнена до 99, невідомий клієнт), `bad_number`, `bad_field`,
+`not_found`. MCP — `find_product_numbers`, `get_product_number`, `product_number_codes`, `suggest_product_number`,
+`propose_product_number` (взяти / змінити — після ✓ людини); ті самі — `POST /agent/tools/<назва>/`.
 
 ## 6. Вебхуки (Minerva → магазин)
 

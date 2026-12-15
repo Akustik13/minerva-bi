@@ -109,7 +109,7 @@ ROLE_DEFAULTS = {
         'modules': ['crm', 'strategy', 'sales', 'shipping', 'dashboard', 'tasks',
                     'email_assistant', 'projects', 'offers', 'calendar_app', 'worktime', 'agent', 'faq',
                     'labels_app',
-                    'documents', 'meetings', 'suppliers'],
+                    'documents', 'meetings', 'suppliers', 'product_numbers'],
         'can_delete': False,
         'can_export': True,
         'can_import': False,
@@ -201,6 +201,8 @@ ROLE_OPERATIONS = {
         'meetings':        ['view', 'add', 'change'],
         # 📨 запити постачальникам (RFQ) — створити, надіслати, вести; картки постачальників — розділ «Склад»
         'suppliers':       ['view', 'add', 'change'],
+        # 🔢 номери продукції: взяти номер, записати опис і стан (видалення — лише «↶ Скасувати» свого щойно взятого)
+        'product_numbers': ['view', 'add', 'change'],
     },
     'warehouse': {
         'inventory':  ['view', 'add', 'change', 'import'],

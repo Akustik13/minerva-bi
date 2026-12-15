@@ -50,6 +50,7 @@ def _get_app_list(self, request, app_label=None):
         'agent',            # 🤖 Агент Minerva
         'projects',         # 📁 Проєкти з пошти
         'meetings',         # 🎙 Наради (запис і розшифровка)
+        'product_numbers',  # 🔢 Номери продукції
         'offers',           # 📝 Angebote
         'worktime',         # ⏱ Робочий час (askDANTE)
         'bots',             # 🤖 Боти та AI
@@ -71,6 +72,8 @@ def _get_app_list(self, request, app_label=None):
         'rag_assistant':   ['ragsettings', 'ragconversation', 'knowledgesettings', 'knowledgesource', 'knowledgeitem', 'knowledgedoc'],
         'projects':        ['project', 'projectrisk', 'projecttemplate', 'projectsettings', 'dismissedthread'],
         'meetings':        ['meeting', 'meetingsettings'],
+        'product_numbers': ['productnumber', 'producttype', 'application', 'creator', 'numbercustomer',
+                            'numbersettings'],
         'offers':         ['offer', 'offersettings', 'offerrevision'],
         'worktime':        ['workday', 'danteproject', 'workreport', 'danteuser', 'booking', 'dantesettings'],
         'email_assistant': ['emailaccount', 'emailsettings', 'mailcategory', 'emailmessage', 'emailthread'],

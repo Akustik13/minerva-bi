@@ -1,0 +1,462 @@
+{% extends "admin/change_list.html" %}
+{# 🔢 Номери продукції: швидка панель «Новий номер» / «Знайти номер» над реєстром (product_numbers/admin.py) #}
+
+{% block object-tools-items %}
+  {% if has_add_permission %}
+  <li><a href="{% url 'admin:product_numbers_productnumber_add' %}?manual=1" title="Номер, який уже використали поза Minerva">✍️ Записати наявний номер</a></li>
+  {% endif %}
+  {% if pn_can_export %}
+  <li><a href="{% url 'admin:product_numbers_export' %}{{ cl.get_query_string }}">⬇ Excel</a></li>
+  {% endif %}
+  {% if pn_can_import %}
+  <li><a href="{% url 'admin:product_numbers_import' %}">📥 Імпорт таблиці</a></li>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{{ pn_quick|json_script:"pn-quick-data" }}
+<div class="pn-quick" id="pn-quick">
+  {% if pn_quick.canAdd %}
+  <section class="pn-card pn-new">
+    <h2>🔢 Новий номер</h2>
+    <label class="pn-label" for="pn-text">Що розробляєте?</label>
+    <div class="pn-ask">
+      <input type="text" id="pn-text" maxlength="1500" autocomplete="off"
+             placeholder="напр. «BLE AoA анкер, тестова плата» або «антена LoRa 868 для Muster GmbH»">
+      <button type="button" class="pn-btn" id="pn-suggest">🧠 Підібрати номер</button>
+    </div>
+    <div class="pn-muted" id="pn-note">{% if pn_quick.aiOn %}AI вибере тип і частоту з довідників, номер порахує Minerva.{% else %}AI-підбір вимкнено — підбір за словами довідників.{% endif %}</div>
+
+    <div class="pn-pick">
+      <label>Тип<select id="pn-type"></select></label>
+      <label>Частота / застосування<select id="pn-app"></select></label>
+      <label>Хто створив<select id="pn-creator"></select></label>
+    </div>
+
+    <div class="pn-result">
+      <div>
+        <div class="pn-big" id="pn-number" translate="no">—</div>
+        <div class="pn-muted" id="pn-meaning"></div>
+      </div>
+      <button type="button" class="pn-btn main" id="pn-take" disabled>📋 Взяти й скопіювати</button>
+    </div>
+    <div class="pn-err" id="pn-error" hidden></div>
+    <div id="pn-options"></div>
+
+    <details class="pn-more" id="pn-more">
+      <summary>Опис, клієнт, проєкт, стан</summary>
+      <label class="pn-label" for="pn-desc">Опис (Version description)</label>
+      <textarea id="pn-desc" rows="2" maxlength="2000" placeholder="напр. 2.45 GHz BLE AoA anchor test board"></textarea>
+      <div class="pn-pick">
+        <label>Клієнт<select id="pn-customer"></select></label>
+        <label>Проєкт<input type="text" id="pn-project" list="pn-projects" placeholder="P-2026-…"></label>
+        <label>Стан<select id="pn-status"></select></label>
+      </div>
+      <datalist id="pn-projects"></datalist>
+    </details>
+
+    <div id="pn-hint" class="pn-muted"></div>
+    <div id="pn-similar"></div>
+    <div id="pn-recent"></div>
+  </section>
+  {% endif %}
+
+  <section class="pn-card pn-find">
+    <h2>🔍 Знайти номер</h2>
+    <input type="search" id="pn-q" autocomplete="off" value="{{ pn_quick.q }}"
+           placeholder="Номер, артикул (AN220213-01C-175) або слова з опису">
+    <div class="pn-muted" id="pn-find-note">Вставте номер — побачите, що він означає, опис, стан, товари на складі й проєкт.</div>
+    <div id="pn-found"></div>
+    <div class="pn-stats pn-muted">
+      У реєстрі: <b>{{ pn_stats.total }}</b> · у розробці: <b>{{ pn_stats.development }}</b>
+      {% if pn_stats.duplicates %} · <a href="?dup=1" class="pn-warn-link">⚠️ дублів: {{ pn_stats.duplicates }}</a>{% endif %}
+      {% if pn_last_import %} · імпорт таблиці: {{ pn_last_import|date:"d.m.Y H:i" }}{% endif %}
+      {% if not pn_stats.total and pn_can_import %} · <a href="{% url 'admin:product_numbers_import' %}">📥 Імпортуйте вашу таблицю Excel</a>{% endif %}
+    </div>
+  </section>
+</div>
+{{ block.super }}
+
+<style>
+  .pn-quick { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:16px; margin:0 0 18px; color:var(--text); }
+  @media (max-width:1100px) { .pn-quick { grid-template-columns:1fr; } }
+  .pn-card { background:var(--bg-card); border:1px solid var(--border-strong); border-radius:10px; padding:14px 16px; min-width:0; }
+  .pn-card h2 { margin:0 0 10px; font-size:16px; background:none; color:var(--text); padding:0; text-transform:none; letter-spacing:0; }
+  .pn-label { display:block; font-size:12px; color:var(--text-muted); margin:0 0 4px; }
+  .pn-muted { color:var(--text-muted); font-size:12px; line-height:1.45; }
+  .pn-ask { display:flex; gap:8px; }
+  .pn-ask input, #pn-q { flex:1; min-width:0; width:100%; box-sizing:border-box; font-size:14px; padding:8px 10px;
+    border:1px solid var(--border-strong); border-radius:6px; background:var(--bg-card); color:var(--text); }
+  .pn-pick { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 4px; }
+  .pn-pick label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--text-muted); flex:1 1 190px; min-width:0; }
+  .pn-pick select, .pn-pick input { font-size:13px; padding:6px 8px; border:1px solid var(--border-strong); border-radius:6px;
+    background:var(--bg-card); color:var(--text); max-width:100%; }
+  .pn-more textarea { width:100%; box-sizing:border-box; font-size:13px; padding:6px 8px; border:1px solid var(--border-strong);
+    border-radius:6px; background:var(--bg-card); color:var(--text); }
+  .pn-more { margin:10px 0 0; }
+  .pn-more summary { cursor:pointer; font-size:13px; color:var(--link-fg); }
+  .pn-result { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    margin:10px 0 0; padding:10px 12px; border:1px dashed var(--border-strong); border-radius:8px; }
+  .pn-big { font:700 26px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:1px; }
+  .pn-sfx { font:600 16px ui-monospace,Consolas,monospace; color:var(--text-muted); }
+  .pn-btn { display:inline-block; background:var(--bg-hover); border:1px solid var(--border-strong); color:var(--text);
+    border-radius:6px; padding:7px 12px; font-size:13px; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  .pn-btn:hover { border-color:var(--link-fg); }
+  .pn-btn.main { background:var(--link-fg); border-color:var(--link-fg); color:var(--bg-card); font-weight:700; font-size:14px; padding:9px 16px; }
+  .pn-btn[disabled] { opacity:.45; cursor:default; }
+  .pn-btn.small { padding:3px 8px; font-size:12px; }
+  .pn-err { margin:8px 0 0; color:var(--err); font-size:13px; }
+  .pn-warn { margin:8px 0 0; color:var(--warn); font-size:13px; }
+  .pn-opts { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0; }
+  .pn-opt { text-align:left; background:var(--bg-hover); border:1px solid var(--border-strong); border-radius:8px; padding:6px 10px;
+    cursor:pointer; color:var(--text); font-size:12px; max-width:100%; }
+  .pn-opt.on { border-color:var(--link-fg); box-shadow:0 0 0 1px var(--link-fg) inset; }
+  .pn-opt b { font-family:ui-monospace,Consolas,monospace; font-size:13px; }
+  .pn-list { margin:10px 0 0; border-top:1px solid var(--border-strong); }
+  .pn-list h3 { font-size:13px; margin:10px 0 4px; color:var(--text); background:none; padding:0; text-transform:none; }
+  .pn-row { display:flex; gap:8px; align-items:baseline; padding:4px 0; border-bottom:1px solid var(--border-strong); font-size:12px; }
+  .pn-row:last-child { border-bottom:none; }
+  .pn-row .pn-n { font-family:ui-monospace,Consolas,monospace; font-weight:700; white-space:nowrap; }
+  .pn-row .pn-d { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .pn-copy { background:none; border:none; cursor:pointer; padding:0 2px; font-size:13px; color:var(--text); }
+  .pn-hit { margin:12px 0 0; padding:10px 12px; border:1px solid var(--border-strong); border-radius:8px; }
+  .pn-hit .pn-big { font-size:22px; }
+  .pn-parts { display:flex; flex-wrap:wrap; gap:6px 14px; margin:6px 0; font-size:12px; }
+  .pn-part b { font-family:ui-monospace,Consolas,monospace; }
+  .pn-part.pn-unknown { color:var(--warn); }
+  .pn-rec { margin:8px 0 0; padding:8px 0 0; border-top:1px solid var(--border-strong); font-size:13px; line-height:1.5; }
+  .pn-st { display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; border:1px solid var(--border-strong);
+    background:var(--bg-hover); color:var(--text); white-space:nowrap; }
+  .pn-st-ok { border-color:var(--ok); color:var(--ok); }
+  .pn-st-warn { border-color:var(--warn); color:var(--warn); }
+  .pn-st-bad { border-color:var(--err); color:var(--err); }
+  .pn-st-info { border-color:var(--link-fg); color:var(--link-fg); }
+  .pn-stats { margin:12px 0 0; }
+  .pn-warn-link { color:var(--warn); }
+  .pn-num { font-family:ui-monospace,Consolas,monospace; font-weight:700; }
+  .pn-toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); z-index:9999; background:var(--bg-card);
+    color:var(--text); border:1px solid var(--link-fg); border-radius:8px; padding:10px 14px; font-size:14px;
+    box-shadow:0 6px 24px rgba(0,0,0,.35); display:flex; gap:10px; align-items:center; }
+</style>
+
+<script>
+(function () {
+  var cfg = JSON.parse(document.getElementById('pn-quick-data').textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+    });
+  }
+  function csrf() { return (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || ''; }
+  function getJSON(url) {
+    return fetch(url, {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function (r) { return r.json(); });
+  }
+  function postJSON(url, body) {
+    return fetch(url, {method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(body || {})})
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d._status = r.status; return d; }); });
+  }
+
+  /* Копіювання: на http:// (NAS у локальній мережі) navigator.clipboard недоступний — запасний шлях */
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallback(); });
+    }
+    return Promise.resolve(fallback());
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+  }
+  var toastBox = null;
+  function toast(html, undo, ms) {
+    if (toastBox) { toastBox.remove(); toastBox = null; }
+    var box = document.createElement('div');
+    box.className = 'pn-toast';
+    box.innerHTML = '<span>' + html + '</span>';
+    if (undo) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'pn-btn small'; b.textContent = '↶ Скасувати';
+      b.addEventListener('click', function () { box.remove(); undo(); });
+      box.appendChild(b);
+    }
+    document.body.appendChild(box);
+    toastBox = box;
+    setTimeout(function () { if (toastBox === box) { box.remove(); toastBox = null; } }, ms || 9000);
+  }
+
+  /* 📋 у рядках списку, у пошуку й у картці */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pn-copy]');
+    if (!b) return;
+    e.preventDefault();
+    var n = b.getAttribute('data-pn-copy');
+    copyText(n).then(function (ok) {
+      toast(ok ? '📋 Скопійовано: <b translate="no">' + esc(n) + '</b>' : 'Не вдалося скопіювати — виділіть номер вручну.');
+    });
+  });
+
+  /* ── 🔍 Знайти номер ── */
+  var qInput = $('pn-q'), found = $('pn-found'), qTimer = null, qSeq = 0;
+  function st(r) { return '<span class="pn-st pn-st-' + esc(r.tone) + '">' + esc(r.status_name) + '</span>'; }
+  function recRow(r) {
+    return '<div class="pn-row"><span class="pn-n"><a href="' + esc(r.url) + '" translate="no">' + esc(r.number) +
+      '</a></span><button type="button" class="pn-copy" data-pn-copy="' + esc(r.number) + '" title="Копіювати">📋</button>' +
+      '<span class="pn-d" translate="no" title="' + esc(r.description) + '">' + esc(r.description || '—') + '</span>' + st(r) + '</div>';
+  }
+  function partsHtml(parts) {
+    return '<div class="pn-parts">' + (parts || []).map(function (p) {
+      return '<span class="pn-part' + (p.known ? '' : ' pn-unknown') + '"><b translate="no">' + esc(p.code) + '</b> ' +
+        (p.name ? '<span translate="no">' + esc(p.name) + '</span>' : '<span>' + (p.part === 'serial' ? 'порядковий' : 'немає в довіднику') + '</span>') + '</span>';
+    }).join('') + '</div>';
+  }
+  function recordFull(r) {
+    var bits = [];
+    if (r.customer) bits.push('👥 <span translate="no">' + esc(r.customer) + '</span>');
+    if (r.project) bits.push('📁 <a href="' + esc(r.project.url) + '" translate="no">' + esc(r.project.code) + ' · ' + esc(r.project.name) + '</a>');
+    if (r.modified_on) bits.push('🗓 ' + esc(r.modified_on.split('-').reverse().join('.')));
+    if (r.creator_name) bits.push('👷 <span translate="no">' + esc(r.creator_name) + '</span>');
+    var files = [r.hfss_file, r.altium_file, r.gerber_files].filter(Boolean);
+    return '<div class="pn-rec"><div><a href="' + esc(r.url) + '" translate="no"><b>' + esc(r.number) + '</b></a> ' + st(r) +
+      ' <a class="pn-btn small" href="' + esc(r.url) + '">Відкрити →</a></div>' +
+      '<div translate="no">' + esc(r.description || '—') + '</div>' +
+      (bits.length ? '<div class="pn-muted">' + bits.join(' · ') + '</div>' : '') +
+      (files.length ? '<div class="pn-muted">📁 <span translate="no">' + esc(files.join(' · ')) + '</span></div>' : '') +
+      (r.variants ? '<div class="pn-muted">🔀 <span translate="no">' + esc(r.variants) + '</span></div>' : '') +
+      (r.notes ? '<div class="pn-muted">📝 <span translate="no">' + esc(r.notes) + '</span></div>' : '') + '</div>';
+  }
+  function productsHtml(list) {
+    if (!list) return '';
+    if (!list.length) return '<div class="pn-muted">📦 На складі ще немає товару з цим номером.</div>';
+    return '<div class="pn-list"><h3>📦 Товари складу</h3>' + list.map(function (p) {
+      return '<div class="pn-row"><span class="pn-n"><a href="' + esc(p.url) + '" translate="no">' + esc(p.sku) + '</a></span>' +
+        '<span class="pn-d" translate="no">' + esc(p.name) + '</span><span>' + esc(p.available) + ' / ' + esc(p.on_hand) + '</span></div>';
+    }).join('') + '<div class="pn-muted">доступно / на складі</div></div>';
+  }
+  function groupHtml(g) {
+    if (!g) return '';
+    return '<div class="pn-muted" style="margin-top:8px">🗂 Група <b translate="no">' + esc(g.prefix) + '</b>: номерів ' +
+      esc(g.count) + (g.next ? ' · наступний вільний <b translate="no">' + esc(g.next) + '</b>' : '') + '</div>';
+  }
+  function renderFound(d) {
+    if (!d || d.kind === 'empty') { found.innerHTML = ''; return; }
+    var h = '';
+    if (d.kind === 'number') {
+      h += '<div class="pn-hit"><div><span class="pn-big" translate="no">' + esc(d.base) + '</span>' +
+        (d.suffix ? '<span class="pn-sfx" translate="no">' + esc(d.suffix) + '</span>' : '') +
+        ' <button type="button" class="pn-copy" data-pn-copy="' + esc(d.number) + '" title="Копіювати">📋</button></div>' +
+        partsHtml(d.parts);
+      if (d.suffix) h += '<div class="pn-muted">Варіант / артикул: <b translate="no">' + esc(d.suffix) + '</b> — основа номера <b translate="no">' + esc(d.base) + '</b>.</div>';
+      if (d.found) {
+        if (d.duplicate) h += '<div class="pn-warn">⚠️ Цей номер має кілька різних записів (успадковано з таблиці) — розберіться, котрий правильний.</div>';
+        h += d.records.map(recordFull).join('');
+      } else {
+        h += '<div class="pn-warn">Такого номера в реєстрі немає' + (d.free ? ' — він ще вільний.' :
+          ' — хоча номери цієї групи вже далі: можливо, його взяли поза реєстром. Запишіть його: «✍️ Записати наявний номер».') + '</div>';
+      }
+      h += productsHtml(d.products) + groupHtml(d.group) + '</div>';
+    } else if (d.kind === 'prefix') {
+      h += '<div class="pn-hit">' + partsHtml(d.parts) + groupHtml(d.group) +
+        '<div class="pn-list"><h3>Номери (' + esc(d.total) + ')</h3>' + (d.records.length ? d.records.map(recRow).join('') : '<div class="pn-muted">Немає.</div>') + '</div></div>';
+    } else {
+      h += '<div class="pn-list"><h3>Знайдено: ' + esc(d.total) + '</h3>' +
+        (d.records.length ? d.records.map(recRow).join('') : '<div class="pn-muted">Нічого не знайдено.</div>') + '</div>';
+    }
+    found.innerHTML = h;
+  }
+  function runLookup() {
+    var q = qInput.value.trim();
+    if (!q) { renderFound(null); return; }
+    var my = ++qSeq;
+    getJSON(cfg.urls.lookup + '?q=' + encodeURIComponent(q)).then(function (d) { if (my === qSeq) renderFound(d); })
+      .catch(function () { if (my === qSeq) found.innerHTML = '<div class="pn-err">Не вдалося знайти — спробуйте ще раз.</div>'; });
+  }
+  qInput.addEventListener('input', function () { clearTimeout(qTimer); qTimer = setTimeout(runLookup, 300); });
+  qInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(qTimer); runLookup(); } });
+  if (qInput.value) runLookup();
+
+  if (!cfg.canAdd) return;
+
+  /* ── 🔢 Новий номер ── */
+  var selType = $('pn-type'), selApp = $('pn-app'), selCreator = $('pn-creator'), selCust = $('pn-customer'),
+      selStatus = $('pn-status'), inProject = $('pn-project'), desc = $('pn-desc'), text = $('pn-text'),
+      numBox = $('pn-number'), meaning = $('pn-meaning'), takeBtn = $('pn-take'), errBox = $('pn-error'),
+      note = $('pn-note'), optsBox = $('pn-options'), simBox = $('pn-similar'), hintBox = $('pn-hint'),
+      recentBox = $('pn-recent'), more = $('pn-more');
+  var fromAi = false;
+  function opt(sel, value, label, untranslated) {
+    var o = document.createElement('option');
+    o.value = value; o.textContent = label;
+    if (untranslated) o.setAttribute('translate', 'no');
+    sel.appendChild(o);
+  }
+  opt(selType, '', '— виберіть —');
+  cfg.dicts.types.forEach(function (t) { opt(selType, t.code, t.code + ' — ' + t.name, true); });
+  opt(selApp, '', '— виберіть —');
+  cfg.dicts.applications.forEach(function (a) { opt(selApp, a.code, a.code + ' — ' + a.name, true); });
+  function fillCreators() {
+    selCreator.innerHTML = '';
+    opt(selCreator, '', '— виберіть —');
+    cfg.dicts.creators.forEach(function (c) { opt(selCreator, c.code, c.code + ' — ' + c.name + (c.me ? ' (я)' : ''), true); });
+    if (!cfg.dicts.me) opt(selCreator, '__me', '＋ Додати мене до розробників');
+    selCreator.value = cfg.dicts.me || '';
+  }
+  fillCreators();
+  opt(selCust, '', '—');
+  cfg.dicts.customers.forEach(function (c) { opt(selCust, String(c.id), c.name + (c.code ? ' (' + c.code + ')' : ''), true); });
+  cfg.dicts.statuses.forEach(function (s) { opt(selStatus, s.code, s.name); });
+  selStatus.value = 'development';
+  var dl = $('pn-projects');
+  (cfg.projects || []).forEach(function (p) { var o = document.createElement('option'); o.value = p.label; dl.appendChild(o); });
+  if (cfg.project) {
+    inProject.value = cfg.project.label;
+    if (cfg.project.customer) selCust.value = String(cfg.project.customer);
+    more.open = true;
+    // з картки проєкту: назва проєкту — готовий опис для «🧠 Підібрати номер» (можна дописати)
+    if (!text.value) text.value = cfg.project.label.split(' · ').slice(1).join(' · ');
+    text.focus();
+  }
+
+  function setError(msg) { errBox.hidden = !msg; errBox.textContent = msg || ''; }
+  var peekSeq = 0;
+  function peek() {
+    setError('');
+    if (!selType.value || !selApp.value || !selCreator.value || selCreator.value === '__me') {
+      numBox.textContent = (selType.value || '··') + (selApp.value || '··') + (selCreator.value && selCreator.value !== '__me' ? selCreator.value : '··') + '··';
+      meaning.textContent = 'Виберіть тип, частоту й хто створив — або опишіть виріб і натисніть «🧠 Підібрати номер».';
+      takeBtn.disabled = true;
+      return;
+    }
+    var my = ++peekSeq;
+    getJSON(cfg.urls.peek + '?type=' + selType.value + '&application=' + selApp.value + '&creator=' + selCreator.value)
+      .then(function (d) {
+        if (my !== peekSeq) return;
+        if (!d.ok) { numBox.textContent = '—'; meaning.textContent = ''; setError(d.error); takeBtn.disabled = true; return; }
+        numBox.textContent = d.number;
+        meaning.textContent = d.meaning;
+        takeBtn.disabled = false;
+        markOptions(d.number);
+      });
+  }
+  [selType, selApp].forEach(function (s) { s.addEventListener('change', function () { fromAi = false; peek(); }); });
+  selCreator.addEventListener('change', function () {
+    if (selCreator.value !== '__me') { peek(); return; }
+    postJSON(cfg.urls.addMe, {}).then(function (d) {
+      if (!d.ok) { setError(d.error || 'Не вдалося додати.'); selCreator.value = ''; peek(); return; }
+      cfg.dicts.creators.push({code: d.code, name: d.name, me: true});
+      cfg.dicts.me = d.code;
+      fillCreators();
+      toast('👷 Вас додано до розробників з кодом <b translate="no">' + esc(d.code) + '</b>.');
+      peek();
+    });
+  });
+
+  var lastOptions = [];
+  function markOptions(number) {
+    optsBox.querySelectorAll('.pn-opt').forEach(function (b) {
+      var on = b.dataset.type === selType.value && b.dataset.app === selApp.value;
+      b.classList.toggle('on', on);
+      // номер варіанта — свіжий (після «Взяти» чи «Скасувати» група вже інша)
+      if (on && number) { var n = b.querySelector('b'); if (n) n.textContent = number; }
+    });
+  }
+  function pick(o) {
+    selType.value = o.type; selApp.value = o.application;
+    if (o.creator) selCreator.value = o.creator;
+    peek();
+  }
+  function renderSuggest(d) {
+    lastOptions = d.options || [];
+    var src = d.source === 'ai' ? '🧠 Підібрав AI' + (d.cached ? ' (з пам’яті)' : '') : '🔤 Підібрано за словами довідників';
+    var cost = d.cost_usd ? ' · $' + esc(d.cost_usd) : '';
+    note.innerHTML = esc(src) + cost + (d.note ? ' — ' + esc(d.note) : '');
+    if (lastOptions.length) {
+      pick(lastOptions[0]);
+      fromAi = d.source === 'ai';
+    }
+    optsBox.innerHTML = lastOptions.length ? '<div class="pn-opts">' + lastOptions.map(function (o, i) {
+      return '<button type="button" class="pn-opt" data-i="' + i + '" data-type="' + esc(o.type) + '" data-app="' + esc(o.application) + '">' +
+        '<b translate="no">' + esc(o.number || o.prefix + '··') + '</b> ' + (i === 0 ? '⭐ ' : '') +
+        '<span translate="no">' + esc(o.type_name) + ' · ' + esc(o.application_name) + '</span>' +
+        (o.reason ? '<div class="pn-muted">' + esc(o.reason) + '</div>' : '') +
+        (o.error ? '<div class="pn-err">' + esc(o.error) + '</div>' : '') + '</button>';
+    }).join('') + '</div>' : '';
+    optsBox.querySelectorAll('.pn-opt').forEach(function (b) {
+      b.addEventListener('click', function () { pick(lastOptions[+b.dataset.i]); });
+    });
+    if (d.description) desc.value = d.description;
+    if (d.customer && d.customer.id) selCust.value = String(d.customer.id);
+    if (d.status) selStatus.value = d.status;
+    if (d.description || (d.customer && d.customer.id)) more.open = true;
+    hintBox.textContent = d.new_code_hint || '';
+    simBox.innerHTML = (d.similar && d.similar.length) ? '<div class="pn-list"><h3>🗂 Схожі наявні номери — можливо, це нова версія одного з них?</h3>' +
+      d.similar.map(recRow).join('') + '</div>' : '';
+    if (d.creator_missing && !cfg.dicts.me) hintBox.textContent = (hintBox.textContent ? hintBox.textContent + ' ' : '') +
+      'Вас ще немає серед розробників — виберіть себе в «Хто створив» або «＋ Додати мене».';
+  }
+  function suggest() {
+    var t = text.value.trim();
+    if (!t) { text.focus(); return; }
+    var btn = $('pn-suggest');
+    btn.disabled = true;
+    note.textContent = '⏳ Підбираю…';
+    postJSON(cfg.urls.suggest, {text: t}).then(function (d) {
+      btn.disabled = false;
+      if (d._status >= 400) { note.textContent = d.error || 'Не вдалося підібрати.'; return; }
+      renderSuggest(d);
+    }).catch(function () { btn.disabled = false; note.textContent = 'Не вдалося підібрати — спробуйте ще раз.'; });
+  }
+  $('pn-suggest').addEventListener('click', suggest);
+  text.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); suggest(); } });
+
+  function addRecent(r, first) {
+    if (!recentBox.querySelector('h3')) recentBox.innerHTML = '<div class="pn-list"><h3>✅ Ваші останні номери</h3><div class="pn-rl"></div></div>';
+    var list = recentBox.querySelector('.pn-rl');
+    var row = document.createElement('div');
+    row.className = 'pn-row';
+    row.dataset.id = r.id;
+    row.innerHTML = '<span class="pn-n"><a href="' + esc(r.url) + '" translate="no">' + esc(r.number) + '</a></span>' +
+      '<button type="button" class="pn-copy" data-pn-copy="' + esc(r.number) + '" title="Копіювати">📋</button>' +
+      '<span class="pn-d" translate="no">' + esc(r.description || '—') + '</span>';
+    if (first) list.insertBefore(row, list.firstChild); else list.appendChild(row);
+  }
+  (cfg.recent || []).forEach(function (r) { addRecent(r, false); });
+
+  function undo(id, number) {
+    postJSON(cfg.urls.undo.replace(/\/0\/$/, '/' + id + '/'), {}).then(function (d) {
+      if (!d.ok) { toast(esc(d.error || 'Не вдалося скасувати.')); return; }
+      var row = recentBox.querySelector('[data-id="' + id + '"]');
+      if (row) row.remove();
+      toast('↶ Номер <b translate="no">' + esc(number) + '</b> повернуто — він знову вільний.');
+      peek();
+    });
+  }
+  takeBtn.addEventListener('click', function () {
+    if (takeBtn.disabled) return;
+    takeBtn.disabled = true;
+    setError('');
+    postJSON(cfg.urls.take, {type: selType.value, application: selApp.value, creator: selCreator.value,
+      description: desc.value, customer: selCust.value, project: inProject.value, status: selStatus.value,
+      request: text.value, from_ai: fromAi ? '1' : '0'}).then(function (d) {
+      if (!d.ok) { setError(d.error || 'Не вдалося взяти номер.'); peek(); return; }
+      copyText(d.number).then(function (ok) {
+        toast('✅ <b translate="no">' + esc(d.number) + '</b> — ваш' + (ok ? ' і вже скопійований.' : '. Скопіюйте його кнопкою 📋.'),
+          function () { undo(d.id, d.number); }, 15000);
+      });
+      addRecent({id: d.id, number: d.number, url: d.url, description: desc.value}, true);
+      peek();
+    }).catch(function () { setError('Не вдалося взяти номер — спробуйте ще раз.'); takeBtn.disabled = false; });
+  });
+
+  peek();
+  if (cfg.focus) text.focus();
+})();
+</script>
+{% endblock %}

@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
 from . import accounts, agent_tools, files, mcp, media, packaging, payments, purchases, search, site_admin
+from . import product_numbers as pnum
 from . import shop_data as sd
 from . import shop_portal as sp
 from . import projects as proj
@@ -136,6 +137,13 @@ urlpatterns = [
     path("projects/<str:ref>/plan/", proj.ProjectPlanView.as_view(), name="agent-project-plan"),
     path("projects/<str:ref>/export/", proj.ProjectExportView.as_view(), name="agent-project-export"),
     path("projects/<str:ref>/", proj.ProjectDetailView.as_view(), name="agent-project"),
+    # 🔢 Номери продукції — реєстр, довідка за номером, наступний вільний, підбір, видача (api/product_numbers.py)
+    path("product-numbers/", pnum.ProductNumbersView.as_view(), name="product-numbers"),
+    path("product-numbers/next/", pnum.ProductNumberNextView.as_view(), name="product-numbers-next"),
+    path("product-numbers/dictionaries/", pnum.ProductNumberDictionariesView.as_view(),
+         name="product-numbers-dictionaries"),
+    path("product-numbers/suggest/", pnum.ProductNumberSuggestView.as_view(), name="product-numbers-suggest"),
+    path("product-numbers/<str:ref>/", pnum.ProductNumberDetailView.as_view(), name="product-number"),
     # 🤖 інструменти агента (MCP) звичайним REST (api/agent_tools.py)
     path("agent/tools/", agent_tools.AgentToolsView.as_view(), name="agent-tools"),
     path("agent/tools/<str:name>/", agent_tools.AgentToolCallView.as_view(), name="agent-tool-call"),
