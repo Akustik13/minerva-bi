@@ -121,6 +121,7 @@ class JLCDraftAdmin(admin.ModelAdmin):
         return [
             path("<int:pk>/act/", view(self.act_view), name="jlcpcb_jlcdraft_act"),
             path("<int:pk>/parts/search/", view(self.part_search_view), name="jlcpcb_jlcdraft_part_search"),
+            path("<int:pk>/parts/advise/", view(self.part_advise_view), name="jlcpcb_jlcdraft_part_advise"),
             path("<int:pk>/job/<str:job_id>/", view(self.job_view), name="jlcpcb_jlcdraft_job"),
             path("<int:pk>/package/", view(self.package_view), name="jlcpcb_jlcdraft_package"),
         ] + super().get_urls()
@@ -191,6 +192,7 @@ class JLCDraftAdmin(admin.ModelAdmin):
             **self.admin_site.each_context(request), "title": f"🧭 {d}", "opts": self.model._meta, "d": d,
             "steps": steps, "groups": groups, "pcb_text": pcb_options.describe(p),
             "lines": summary.get("rows") or [parts.line_view(ln) for ln in lines], "summary": summary,
+            "lib_hints": parts.lib_hints(),
             "buy": parts.purchase(d) if d.assembly and lines else {}, "sources": JLCDraftLine.SOURCES,
             "balance": wizard.balance() if d.step in ("price", "order") and not d.assembly else None,
             "address_fields": [{"key": k, "label": wizard.ADDRESS_LABELS[k], "required": k in wizard.ADDRESS_REQUIRED,
@@ -213,6 +215,8 @@ class JLCDraftAdmin(admin.ModelAdmin):
             "job": request.GET.get("job") or "", "pay_url": wizard.PAY_URL,
             "ui": json.dumps({"act": reverse("admin:jlcpcb_jlcdraft_act", args=[d.pk]),
                               "search": reverse("admin:jlcpcb_jlcdraft_part_search", args=[d.pk]),
+                              "advise": reverse("admin:jlcpcb_jlcdraft_part_advise", args=[d.pk]),
+                              "lib_hints": parts.lib_hints(),
                               "job": reverse("admin:jlcpcb_jlcdraft_job", args=[d.pk, "_ID_"])},
                              ensure_ascii=False),
         }
@@ -350,6 +354,18 @@ class JLCDraftAdmin(admin.ModelAdmin):
             raise wizard.WizardError(str(e)) from e
         return {"ok": True, "anchor": f"ln-{line.pk}", "message": f"✋ {line.refs[:40]}: вибрано."}
 
+    def _act_choose_ext(self, request, d):
+        from .services import parts
+        line = self._line(d, request.POST.get("line"))
+        if line is None:
+            raise wizard.WizardError("Немає такої позиції.")
+        try:
+            snap = parts.choose_external(line, request.POST.get("code") or "")
+        except parts.PartsError as e:
+            raise wizard.WizardError(str(e)) from e
+        return {"ok": True, "anchor": f"ln-{line.pk}",
+                "message": f"🛒 {line.refs[:40]}: Mouser {snap.get('mouser_pn')} — «📦 Свої», купуємо самі."}
+
     def _act_source(self, request, d):
         from .services import parts
         line = self._line(d, request.POST.get("line"))
@@ -439,8 +455,33 @@ class JLCDraftAdmin(admin.ModelAdmin):
         d = self._draft(request, pk)
         q = (request.GET.get("q") or "").strip()
         line = self._line(d, request.GET.get("line"))
+        where = request.GET.get("where") or ""
         try:
-            res = parts.search(q, line=line, presale=request.GET.get("presale") or "")
+            if where == "mouser":
+                if line is None:
+                    raise parts.PartsError("Немає такої позиції.")
+                res = parts.search_mouser(q, line)
+            else:
+                res = parts.search(q, line=line, presale=request.GET.get("presale") or "", where=where)
+        except parts.PartsError as e:
+            return JsonResponse({"ok": False, "error": str(e)}, status=400)
+        return JsonResponse({"ok": True, **res})
+
+    def part_advise_view(self, request, pk):
+        """🧠 Порада AI щодо заміни (POST, право змінювати чернетку — запит AI коштує грошей). Нічого не змінює."""
+        from .services import parts
+        d = self._draft(request, pk)
+        refused = self._refused(request, d)
+        if refused:
+            return refused
+        line = self._line(d, request.POST.get("line"))
+        if line is None:
+            return JsonResponse({"ok": False, "error": "Немає такої позиції."}, status=400)
+        if not _ai_ready():
+            return JsonResponse({"ok": False, "error": "Немає ключа AI — «⚙️ Налаштування AI»."}, status=400)
+        codes = [c for c in (request.POST.get("codes") or "").split(",") if c.strip()]
+        try:
+            res = parts.advise(line, request.POST.get("where") or "", codes, user=request.user)
         except parts.PartsError as e:
             return JsonResponse({"ok": False, "error": str(e)}, status=400)
         return JsonResponse({"ok": True, **res})

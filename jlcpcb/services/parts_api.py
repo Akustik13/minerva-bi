@@ -90,6 +90,23 @@ def _breaks(rows, qty_key, price_key) -> list:
     return out
 
 
+def _estimate(v) -> str:
+    """estimateDate сайту JLCPCB (коли деталь очікують на складі) → «20.12.2026»; немає — ''."""
+    if v in (None, "", 0):
+        return ""
+    if isinstance(v, (int, float)) or str(v).isdigit():
+        n = int(v)
+        n = n // 1000 if n > 10 ** 11 else n
+        try:
+            return time.strftime("%d.%m.%Y", time.localtime(n))
+        except (OverflowError, OSError, ValueError):
+            return ""
+    s = str(v).strip()[:10]
+    if len(s) == 10 and s[4] == "-" and s[7] == "-":
+        return f"{s[8:10]}.{s[5:7]}.{s[0:4]}"
+    return s
+
+
 def normalize(raw: dict, source: str = "jlc") -> dict:
     """Офіційна відповідь (componentModel, priceRanges…) або сайту (componentModelEn, componentPrices…) → деталь."""
     if not isinstance(raw, dict):
@@ -119,6 +136,10 @@ def normalize(raw: dict, source: str = "jlc") -> dict:
             "joints": None, "attributes": attrs, "buyable": str(raw.get("isBuyComponent") or "1") == "1",
             "no_buy": str(raw.get("noBuyReason") or "").strip()[:200],
             "presale": _int(raw.get("canPresaleNumber")),
+            # передзамовлення (деталі немає на складі): свої ступені ціни й мінімум; дата, коли JLCPCB її чекає
+            "pre_breaks": _breaks(raw.get("buyComponentPrices"), "startNumber", "productPrice"),
+            "pre_min": _int(raw.get("preMinPurchaseNum")), "estimate": _estimate(raw.get("estimateDate")),
+            "jlc_source": str(raw.get("componentSource") or "").strip()[:20],
             # 🖼 підписане посилання сховища JLCPCB діє 30 хв — копія в Minerva: part_images.fill
             "image_src": str(raw.get("productBigImageAccessIdUrl") or raw.get("minImageAccessIdUrl") or "").strip(),
             "image_at": int(time.time()),
@@ -138,7 +159,7 @@ def normalize(raw: dict, source: str = "jlc") -> dict:
             "datasheet": str(raw.get("datasheetUrl") or raw.get("dataManualUrl") or "").strip(),
             "lcsc_url": "", "url": SITE_PART + code if code else "", "alternative": "",
             "joints": _int(raw.get("solderJointCount")) or None, "attributes": attrs, "buyable": True, "no_buy": "",
-            "presale": 0,
+            "presale": 0, "pre_breaks": [], "pre_min": 0, "estimate": "", "jlc_source": "",
         }
     out.update(source=source, currency="USD", supplier="JLCPCB" if source == "jlc" else "")
     return out

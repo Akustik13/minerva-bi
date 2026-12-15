@@ -544,3 +544,198 @@ class AltAITests(Base):
         with mock.patch.object(mouser_alt, "ai_ready", return_value=False):
             r = self.client.get(reverse("admin:jlcpcb_jlcdraft_change", args=[d.pk]))
         self.assertNotContains(r, 'name="ai" value="1"')
+
+
+class TiersAvailabilityTests(Base):
+    """Ступені ціни, мінімум, наявність / строк і підказка Extended у кроці «Деталі»."""
+
+    def test_tiers_mark_the_step_for_the_quantity(self):
+        rows = parts.tiers([[1, "2.4539"], [10, "2.4001"], [30, "2.3642"], [100, "2.3283"]], 15)
+        self.assertEqual([t["qty"] for t in rows], [1, 10, 30, 100])
+        self.assertEqual([t["on"] for t in rows], [False, True, False, False])
+        many = parts.tiers([[q, "1"] for q in range(1, 21)], 15)
+        self.assertEqual(len(many), parts.TIERS_MAX)
+        self.assertTrue(any(t["on"] and t["qty"] == 15 for t in many), "поточний ступінь — у вікні")
+        self.assertEqual(parts.tiers([], 5), [])
+        self.assertEqual(parts.shown([{"qty": 1, "price": "2.4539", "on": True}])[0]["price"], "2.4539")
+
+    def test_availability_texts(self):
+        self.assertEqual(parts.availability({"stock": 100}, 30)["state"], "ok")
+        self.assertEqual(parts.availability({"stock": 5}, 10, have=5)["state"], "ok", "My Parts теж рахується")
+        wait = parts.availability({"stock": 1, "presale": 500, "pre_min": 4, "buyable": True}, 22)
+        self.assertEqual(wait["state"], "wait")
+        for bit in ("на складі лише 1", "докупити: 500", "мін. передзамовлення 4", "строк JLCPCB не повідомляє"):
+            self.assertIn(bit, wait["text"])
+        dated = parts.availability({"stock": 0, "estimate": "20.12.2026"}, 10)
+        self.assertIn("20.12.2026", dated["text"])
+        self.assertNotIn("не повідомляє", dated["text"])
+        self.assertEqual(parts.availability({"stock": 0, "buyable": False}, 10)["state"], "no")
+        self.assertEqual(parts.availability({}, 10), {})
+
+    def test_site_row_keeps_preorder_fields(self):
+        row = dict(STOCK[2], buyComponentPrices=[{"startNumber": 4, "productPrice": 2.9}], preMinPurchaseNum=4,
+                   canPresaleNumber=0, estimateDate="2026-12-20 00:00:00", componentSource="shop")
+        p = parts_api.normalize(row)
+        self.assertEqual((p["pre_breaks"], p["pre_min"], p["estimate"], p["jlc_source"]),
+                         ([[4, "2.9"]], 4, "20.12.2026", "shop"))
+        self.assertEqual(parts_api._estimate(None), "")
+        self.assertEqual(parts_api._estimate(""), "")
+        off = parts_api.normalize(OFFICIAL["C99999"])
+        self.assertEqual((off["pre_breaks"], off["estimate"]), ([], ""))
+
+    def test_mouser_when(self):
+        self.assertEqual(parts.mouser_when({"found": True, "stock": 50}, 20), "на складі Mouser — відправка одразу")
+        self.assertIn("56", parts.mouser_when({"found": True, "stock": 0, "lead_days": 56}, 20))
+        self.assertEqual(parts.mouser_when({"found": False}, 20), "")
+
+    def test_old_candidates_get_tiers_from_search_cache(self):
+        d = self.draft()
+        parts.match(d)
+        u = self.line(d, "U1")
+        parts.alternatives(u)
+        u.refresh_from_db()
+        self.assertTrue(u.candidates and all("tiers" in c for c in u.candidates), "нові варіанти — зі ступенями")
+        u.candidates = [{k: v for k, v in c.items() if k not in ("tiers", "avail", "min")} for c in u.candidates]
+        u.save(update_fields=["candidates"])
+        view = parts.line_view(u)
+        self.assertTrue(all("tiers" in c for c in view["candidates"]), "давні варіанти — з кешу пошуку")
+        self.assertTrue(all(t.get("show") for c in view["candidates"] for t in c["tiers"]))
+
+    def test_page_shows_tiers_wait_and_extended_hint(self):
+        self.client.force_login(self.user)
+        d = self.draft()
+        parts.match(d)
+        parts.alternatives(self.line(d, "U1"))
+        r = self.client.get(reverse("admin:jlcpcb_jlcdraft_change", args=[d.pk]))
+        self.assertContains(r, 'class="jw-tiers"')
+        self.assertContains(r, "100+")
+        self.assertContains(r, "котушку ставлять вручну")
+        self.assertContains(r, "на складі лише 5")
+
+
+class SearchDialogTests(Base):
+    """🔎 Пошук заміни як «Search Parts» на jlcpcb.com: маски, де шукати, параметри, Mouser, 🧠 порада AI."""
+
+    def setUp(self):
+        super().setUp()
+        from suppliers.models import MouserSettings
+        from suppliers.services import mouser
+        from suppliers.tests_mouser import FakeMouser, raw
+        old = mouser.MIN_INTERVAL
+        mouser.MIN_INTERVAL = 0
+        self.addCleanup(setattr, mouser, "MIN_INTERVAL", old)
+        cfg = MouserSettings.get()
+        cfg.search_key = "s-key"
+        cfg.save()
+        part = raw("81-GRM155R71C104KA8D", "GRM155R71C104KA88D", "Murata", stock=50000,
+                   breaks=((1, "0,05 €"), (10, "0,02 €")))
+        part["Description"] = "Multilayer Ceramic Capacitors MLCC - SMD/SMT 0402 100nF 16V X7R 10%"
+        self.mouser = FakeMouser([part])
+        p = mock.patch("suppliers.services.mouser.requests.request", side_effect=self.mouser)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_masks_for_a_line(self):
+        d = self.draft()
+        m = parts.masks(self.line(d, "C1"))
+        keys = [x["key"] for x in m]
+        self.assertEqual(keys[0], "mpn")
+        self.assertIn({"key": "value", "label": "номінал + корпус", "q": "100nF 0402"}, m)
+        words = [" ".join(sorted(x["q"].lower().replace("-", "").split())) for x in m]
+        self.assertEqual(len(set(words)), len(m), "без повторів — і з іншим порядком слів («0402 100nF»)")
+
+    def test_where_stock_and_buy(self):
+        d = self.draft()
+        c = self.line(d, "C1")
+        res = parts.search("100nF", line=c, where="buy")
+        self.assertEqual(self.site.calls[-1].get("presaleType"), "buy")
+        self.assertEqual(res["where"], "buy")
+        self.assertEqual([p["code"] for p in res["parts"]], ["C77777"])
+        res = parts.search("100nF", line=c, where="all")
+        row = next(p for p in res["parts"] if p["code"] == "C1525")
+        self.assertTrue(row["checks"], "параметри позиції проти деталі")
+        self.assertTrue(all(set(x) == {"text", "state", "have"} for x in row["checks"]))
+        self.assertTrue(row["tiers"] and "show" in row["tiers"][0])
+
+    def test_mouser_search_and_choose(self):
+        d = self.draft()
+        c = self.line(d, "C1")
+        res = parts.search_mouser("100nF", c)
+        self.assertEqual(res["where"], "mouser")
+        row = res["parts"][0]
+        self.assertEqual((row["code"], row["source"], row["verdict"]), ("81-GRM155R71C104KA8D", "mouser", "same"))
+        self.assertIn("Mouser", row["when"])
+        self.assertTrue(row["checks"])
+        parts.choose_external(c, "81-grm155r71c104ka8d")
+        c.refresh_from_db()
+        self.assertEqual((c.source, c.external["mouser_pn"]), (JLCDraftLine.SRC_OWN, "81-GRM155R71C104KA8D"))
+        self.assertIn("Mouser", c.note)
+        with self.assertRaises(parts.PartsError):
+            parts.choose_external(c, "NOT-FOUND")
+
+    def test_mouser_without_key(self):
+        from suppliers.models import MouserSettings
+        cfg = MouserSettings.get()
+        cfg.search_key = ""
+        cfg.save()
+        d = self.draft()
+        with self.assertRaisesMessage(parts.PartsError, "Mouser"):
+            parts.search_mouser("100nF", self.line(d, "C1"))
+
+    def test_advise_uses_only_found_parts(self):
+        d = self.draft()
+        c = self.line(d, "C1")
+        parts.search("100nF", line=c)
+        reply = {"pick": "C1525", "why": "Той самий номінал і корпус.",
+                 "rows": [{"code": "c1525", "fit": "good", "same": ["100 нФ", "0402"], "diff": [], "note": "ок"},
+                          {"code": "C0000", "fit": "good", "same": ["вигадано"]}],
+                 "warning": ""}
+        with mock.patch("suppliers.services.ai.call",
+                        return_value=(json.dumps(reply), Decimal("0.004"))) as call:
+            res = parts.advise(c, "all", ["C1525", "C0000"], user=self.user)
+        self.assertEqual(res["pick"], "C1525")
+        self.assertEqual(list(res["rows"]), ["C1525"], "лише деталі, які Minerva знайшла")
+        self.assertEqual(res["rows"]["C1525"]["same"], ["100 нФ", "0402"])
+        prompt = call.call_args[0][1]
+        self.assertIn("<<<ДАНІ", prompt)
+        self.assertIn("C1525", prompt)
+        self.assertNotIn("C0000", prompt)
+        with self.assertRaises(parts.PartsError):
+            parts.advise(c, "all", ["C0000"], user=self.user)
+
+    def test_advise_view_needs_post_and_change(self):
+        from suppliers.services import mouser_alt
+        d = self.draft()
+        c = self.line(d, "C1")
+        parts.search("100nF", line=c)
+        url = reverse("admin:jlcpcb_jlcdraft_part_advise", args=[d.pk])
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(url).status_code, 405)
+        reply = {"pick": "C1525", "why": "так", "rows": [], "warning": ""}
+        with mock.patch.object(mouser_alt, "ai_ready", return_value=True), \
+                mock.patch("suppliers.services.ai.call", return_value=(json.dumps(reply), Decimal("0.001"))):
+            r = self.client.post(url, {"line": c.pk, "where": "all", "codes": "C1525"})
+        self.assertEqual((r.status_code, r.json()["pick"]), (200, "C1525"))
+        viewer = User.objects.create_user("v", "v@x.y", "p", is_staff=True)
+        self.client.force_login(viewer)
+        with mock.patch.object(mouser_alt, "ai_ready", return_value=True):
+            r = self.client.post(url, {"line": c.pk, "where": "all", "codes": "C1525"})
+        self.assertIn(r.status_code, (302, 403, 404))
+
+    def test_search_view_mouser_and_page(self):
+        d = self.draft()
+        parts.match(d)
+        c = self.line(d, "C1")
+        self.client.force_login(self.user)
+        r = self.client.get(reverse("admin:jlcpcb_jlcdraft_part_search", args=[d.pk]),
+                            {"q": "100nF", "line": c.pk, "where": "mouser"})
+        self.assertEqual(r.json()["parts"][0]["source"], "mouser")
+        r = self.client.post(reverse("admin:jlcpcb_jlcdraft_act", args=[d.pk]),
+                             {"action": "choose_ext", "line": c.pk, "code": "81-GRM155R71C104KA8D"},
+                             HTTP_ACCEPT="application/json")
+        self.assertTrue(r.json()["ok"])
+        page = self.client.get(reverse("admin:jlcpcb_jlcdraft_change", args=[d.pk]))
+        self.assertContains(page, "Де шукати")
+        self.assertContains(page, "Порадити (AI)")
+        self.assertContains(page, "data-masks=")
+        self.assertContains(page, "jw-checks")

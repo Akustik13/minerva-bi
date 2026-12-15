@@ -72,6 +72,10 @@
   .jw-lib { display: inline-block; border: 1px solid var(--border-strong, #ccc); border-radius: 8px; padding: 0 6px; font-size: 10.5px; }
   .jw-lib.basic, .jw-lib.preferred { border-color: var(--success-fg, #2e7d32); }
   .jw-lib.extended { border-color: var(--warning-fg, #b06d00); }
+  .jw-lib[title] { cursor: help; }
+  .jw-tiers { font-size: 11px; color: var(--text-muted, #888); line-height: 1.5; margin-top: 2px; }
+  .jw-tiers span { white-space: nowrap; margin-right: 7px; }
+  .jw-tiers span.on { font-weight: 700; color: var(--body-fg, inherit); }
   .jw-cands summary { cursor: pointer; font-size: 11.5px; }
   .jw-cands table { font-size: 11.5px; margin-top: 4px; }
   .jw-v { font-weight: 600; white-space: nowrap; }
@@ -90,6 +94,20 @@
   .jw-site ol { padding-left: 20px; } .jw-site li { margin: 4px 0; }
   dialog.jw-dlg { max-width: 1100px; width: 94vw; border: 1px solid var(--border-strong, #ccc); border-radius: 10px; background: var(--body-bg, #fff); color: var(--body-fg, #333); }
   .jw-res { max-height: 58vh; overflow: auto; margin-top: 8px; }
+  dialog.jw-sdlg { max-width: 1400px; }
+  .jw-checks { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+  .jw-ck { font-size: 11px; border-radius: 8px; padding: 0 6px; border: 1px solid var(--border-strong, #ccc); white-space: nowrap; }
+  .jw-ck.ok { border-color: var(--success-fg, #2e7d32); }
+  .jw-ck.better { border-color: var(--success-fg, #2e7d32); font-weight: 600; }
+  .jw-ck.warn, .jw-ck.unknown { border-color: var(--warning-fg, #b06d00); }
+  .jw-ck.bad { border-color: var(--error-fg, #c62828); color: var(--error-fg, #c62828); font-weight: 600; }
+  .jw-ck small { opacity: .75; font-weight: 400; }
+  .jw-masks { gap: 6px; }
+  .jw-where label { margin-right: 10px; white-space: nowrap; }
+  .jw-advice { border-left: 4px solid var(--primary, #79aec8); padding: 6px 10px; margin: 6px 0; }
+  .jw-ai { font-size: 11.5px; margin-top: 4px; line-height: 1.4; }
+  .jw-ai.good b { color: var(--success-fg, #2e7d32); } .jw-ai.ok b { color: var(--warning-fg, #b06d00); } .jw-ai.bad b { color: var(--error-fg, #c62828); }
+  tr.jw-pick > td { background: color-mix(in srgb, var(--primary, #79aec8) 14%, transparent); }
   .jw-job { border-left: 4px solid var(--primary, #79aec8); padding: 8px 12px; margin: 0 0 12px; }
 </style>
 <form id="jw-csrf" hidden>{% csrf_token %}</form>
@@ -304,9 +322,11 @@
         <td>
           {% if r.p %}
           {% if r.p.image %}<span class="jw-pic" title="Фото деталі JLCPCB (наведіть — більше)"><img class="jw-im" src="{{ r.p.image }}" alt="" loading="lazy"><img class="jw-big" src="{{ r.p.image }}" alt="" loading="lazy"></span>{% endif %}<a class="jw-mono" href="{{ r.p.url }}" target="_blank" rel="noopener noreferrer" translate="no">{{ r.p.code }}</a>
-          {% if r.lib %}<span class="jw-lib {{ r.p.library }}">{{ r.lib }}</span>{% endif %}
+          {% if r.lib %}<span class="jw-lib {{ r.p.library }}" title="{% if r.p.library == 'extended' %}{{ lib_hints.extended }}{% elif r.p.library == 'preferred' %}{{ lib_hints.preferred }}{% elif r.p.library == 'basic' %}{{ lib_hints.basic }}{% endif %}">{{ r.lib }}</span>{% endif %}
           <br><span translate="no">{{ r.p.mpn }} <span class="jw-muted">{{ r.p.manufacturer }}{% if r.p.package %} · {{ r.p.package }}{% endif %}</span></span>
-          <br><span class="{% if r.short %}jw-warn{% else %}jw-muted{% endif %}">на складі JLCPCB: {{ r.p.stock|default:0 }}</span>
+          <br><span class="{% if r.short %}jw-warn{% else %}jw-muted{% endif %}">на складі JLCPCB: {{ r.p.stock|default:0 }}</span>{% if r.p.min and r.p.min > 1 %} <span class="jw-muted">· мін. {{ r.p.min }} шт</span>{% endif %}
+          {% if r.short and r.avail.text %}<br><span class="jw-warn">⏳ {{ r.avail.text }}</span>{% endif %}
+          {% include "admin/jlcpcb/jlcdraft/_checks.html" with checks=r.checks %}
           {% if r.p.alternative %}<br><span class="jw-muted">JLCPCB радить заміну: <span translate="no">{{ r.p.alternative }}</span></span>{% endif %}
           {% if r.p.buyable == False %}<br><span class="jw-bad">не продається{% if r.p.no_buy %}: <span translate="no">{{ r.p.no_buy }}</span>{% endif %}</span>{% endif %}
           {% else %}<span class="jw-muted">{% if r.ln.match == 'pending' %}ще не шукали{% else %}не знайдено{% endif %}</span>{% endif %}
@@ -314,7 +334,8 @@
         <td class="jw-num">{{ r.qty_per }} × плату = <b>{{ r.need }}</b>
           {% if r.have %}<br><span class="jw-ok">у JLCPCB уже: {{ r.have }}</span>{% endif %}
           {% if r.p %}<br><span class="jw-muted">купити: {{ r.buy }}</span>{% endif %}</td>
-        <td class="jw-num">{% if r.unit is not None %}{{ r.unit }}{% if r.total is not None %}<br><b>{{ r.total }}</b>{% endif %}{% else %}—{% endif %}</td>
+        <td class="jw-num">{% if r.unit is not None %}{{ r.unit }}{% if r.total is not None %}<br><b>{{ r.total }}</b>{% endif %}{% else %}—{% endif %}
+          {% if r.tiers|length > 1 %}<div class="jw-tiers" title="Ціна за 1 шт., $, від N шт. Жирним — ступінь для вашої кількості." translate="no">{% for t in r.tiers %}<span{% if t.on %} class="on"{% endif %}>{{ t.qty }}+ {{ t.show|default:t.price }}</span>{% endfor %}</div>{% endif %}</td>
         <td>
           <select class="jw-source" data-line="{{ r.ln.pk }}" {% if not can_change %}disabled{% endif %} aria-label="Звідки деталь">
             {% for k, v in sources %}<option value="{{ k }}" {% if k == r.ln.source %}selected{% endif %}>{{ v }}</option>{% endfor %}
@@ -322,16 +343,20 @@
         </td>
         <td>
           {% if can_change %}
-          <button type="button" class="button jw-small-btn jw-search-btn" data-line="{{ r.ln.pk }}" data-q="{{ r.ln.mpn|default:r.ln.value }}{% if not r.ln.mpn and r.ln.footprint %} {{ r.ln.footprint }}{% endif %}">🔎 Шукати</button>
+          <button type="button" class="button jw-small-btn jw-search-btn" data-line="{{ r.ln.pk }}" data-q="{{ r.ln.mpn|default:r.ln.value }}{% if not r.ln.mpn and r.ln.footprint %} {{ r.ln.footprint }}{% endif %}"
+                  data-masks="{{ r.masks_json }}" data-sum="{{ r.ln.refs|truncatechars:60 }} · {{ r.ln.value }} · {{ r.ln.footprint }}{% if r.ln.mpn %} · {{ r.ln.mpn }}{% endif %} · треба {{ r.need }} шт">🔎 Шукати</button>
           <button type="button" class="button jw-small-btn jw-alt-btn" data-line="{{ r.ln.pk }}">🔁 Заміни</button>
           {% endif %}
           {% if r.candidates %}
           <details class="jw-cands"><summary>Варіанти: {{ r.candidates|length }}</summary>
             <table class="jw-t">
               {% for c in r.candidates %}
-              <tr><td><span class="jw-v {{ c.verdict }}">{{ c.verdict_text }}</span></td>
+              <tr><td><span class="jw-v {{ c.verdict }}">{{ c.verdict_text }}</span>{% include "admin/jlcpcb/jlcdraft/_checks.html" with checks=c.checks %}</td>
                 <td translate="no">{% if c.image %}<span class="jw-pic"><img class="jw-im" src="{{ c.image }}" alt="" loading="lazy"><img class="jw-big" src="{{ c.image }}" alt="" loading="lazy"></span>{% endif %}<a class="jw-mono" href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.code }}</a> {{ c.mpn }}<br><span class="jw-muted">{{ c.manufacturer }} {{ c.package }}</span></td>
-                <td class="jw-num">{{ c.stock }} шт{% if c.unit %}<br>${{ c.unit }}{% endif %}{% if c.lib %}<br><span class="jw-lib {{ c.library }}">{{ c.lib }}</span>{% endif %}
+                <td class="jw-num">{{ c.stock }} шт{% if c.min and c.min > 1 %} <span class="jw-muted">· мін. {{ c.min }}</span>{% endif %}{% if c.unit %}<br>${{ c.unit }}{% endif %}
+                  {% if c.tiers|length > 1 %}<div class="jw-tiers" title="Ціна за 1 шт., $, від N шт. Жирним — ступінь для вашої кількості." translate="no">{% for t in c.tiers %}<span{% if t.on %} class="on"{% endif %}>{{ t.qty }}+ {{ t.show|default:t.price }}</span>{% endfor %}</div>{% endif %}
+                  {% if c.avail.state and c.avail.state != 'ok' %}<span class="jw-warn">⏳ {{ c.avail.text }}</span><br>{% endif %}
+                  {% if c.lib %}<span class="jw-lib {{ c.library }}" title="{% if c.library == 'extended' %}{{ lib_hints.extended }}{% elif c.library == 'preferred' %}{{ lib_hints.preferred }}{% elif c.library == 'basic' %}{{ lib_hints.basic }}{% endif %}">{{ c.lib }}</span>{% endif %}
                   {% if 'buy' in c.origin %}<br><span class="jw-muted">🌍 JLCPCB докупить</span>{% endif %}
                   {% if 'ai' in c.origin %}<br><span class="jw-muted" title="Відомий аналог, який назвав AI; Minerva знайшла його в JLCPCB і порівняла параметри">🧠 аналог від AI</span>{% endif %}</td>
                 <td>{% if can_change %}<button type="button" class="button jw-small-btn jw-choose" data-line="{{ r.ln.pk }}" data-code="{{ c.code }}">✋ Вибрати</button>{% endif %}</td></tr>
@@ -343,7 +368,10 @@
           <div class="jw-muted" style="margin-top:4px">🌍 Mouser:
             {% if r.ext.found %}<a href="{{ r.ext.url }}" target="_blank" rel="noopener noreferrer" translate="no">{{ r.ext.mpn }}</a>
               · {{ r.ext.stock }} шт{% if r.ext.unit %} · {{ r.ext.unit }} {{ r.ext.currency }}{% endif %}
+              {% if r.ext.min and r.ext.min > 1 %} · мін. {{ r.ext.min }} шт{% endif %}{% if r.ext.mult and r.ext.mult > 1 %} · кратність {{ r.ext.mult }}{% endif %}
+              {% if r.ext_when %}<br>⏱ {{ r.ext_when }}{% endif %}
               {% if r.ext.verdict and r.ext.verdict != 'same' %}<span class="jw-warn">(схожа, перевірте)</span>{% endif %}
+              {% if r.ext_tiers|length > 1 %}<div class="jw-tiers" title="Ціна Mouser за 1 шт., {{ r.ext.currency }}, від N шт." translate="no">{% for t in r.ext_tiers %}<span{% if t.on %} class="on"{% endif %}>{{ t.qty }}+ {{ t.show|default:t.price }}</span>{% endfor %}</div>{% endif %}
             {% else %}не знайдено{% endif %}</div>
           {% endif %}
         </td>
@@ -607,14 +635,30 @@
 </div>
 
 {# пошук деталі для позиції #}
-<dialog class="jw-dlg" id="jw-search">
-  <form method="dialog" class="jw-row" style="justify-content:space-between;margin:0"><b>🔎 Деталь JLCPCB для позиції</b><button class="button jw-small-btn">✕</button></form>
+<dialog class="jw-dlg jw-sdlg" id="jw-search">
+  <form method="dialog" class="jw-row" style="justify-content:space-between;margin:0"><b>🔎 Пошук заміни</b><button class="button jw-small-btn">✕</button></form>
+  <div class="jw-muted" id="jw-sline" translate="no"></div>
+  <div class="jw-row jw-masks" id="jw-masks"></div>
   <div class="jw-row">
-    <input type="text" id="jw-q" style="flex:1;min-width:220px" placeholder="MPN, C-номер або «10k 0402»" translate="no">
-    <label class="jw-muted"><input type="checkbox" id="jw-presale"> лише те, чого немає на складі, але JLCPCB докупить</label>
+    <input type="text" id="jw-q" style="flex:1;min-width:220px" placeholder="Маска: MPN, C-номер або «18pF 0402»" translate="no">
     <button type="button" class="button default" id="jw-go">Шукати</button>
   </div>
+  <div class="jw-row jw-where" role="radiogroup" aria-label="Де шукати">
+    <b>Де шукати:</b>
+    <label><input type="radio" name="jw-where" value="all" checked> 🏭 JLCPCB — усе</label>
+    <label><input type="radio" name="jw-where" value="stock"> ✓ лише на складі JLCPCB</label>
+    <label><input type="radio" name="jw-where" value="buy"> 🌍 JLCPCB докупить</label>
+    <label {% if not mouser_ready %}title="Немає ключа Mouser Search API — «🔌 Підключення Mouser»"{% endif %}><input type="radio" name="jw-where" value="mouser" {% if not mouser_ready %}disabled{% endif %}> 🛒 Mouser — купуємо самі</label>
+  </div>
+  <div class="jw-row jw-muted">
+    <label><input type="checkbox" id="jw-f-basic"> лише Basic / Preferred</label>
+    <label><input type="checkbox" id="jw-f-enough"> вистачає на складі</label>
+    <label><input type="checkbox" id="jw-f-hide" checked> сховати «✗ Відрізняється»</label>
+    <label>Порядок: <select id="jw-sort"><option value="fit">відповідність</option><option value="price">ціна</option><option value="stock">склад</option></select></label>
+    <button type="button" class="button" id="jw-ai" {% if not ai_ready %}disabled title="Немає ключа AI — «⚙️ Налаштування AI»"{% else %}title="AI порівняє до 12 показаних деталей з позицією й порадить заміну: що збігається, що відрізняється. Нічого не змінює."{% endif %}>🧠 Порадити (AI)</button>
+  </div>
   <div class="jw-muted" id="jw-state"></div>
+  <div class="jw-advice" id="jw-advice" hidden></div>
   <div class="jw-res"><table class="jw-t" id="jw-res"></table></div>
   <label class="jw-muted"><input type="checkbox" id="jw-remember" checked> запам'ятати вибір для цього MPN / номіналу й корпусу</label>
 </dialog>
@@ -737,45 +781,163 @@
     });
   });
 
-  // пошук деталі
-  var dlg = document.getElementById('jw-search'), q = document.getElementById('jw-q'), res = document.getElementById('jw-res'), st = document.getElementById('jw-state'), cur = null;
-  function cell(tr, text, cls){ var td = document.createElement('td'); if (cls) td.className = cls; td.textContent = text == null ? '' : text; tr.appendChild(td); return td; }
+  // 🔎 пошук заміни: маска, де шукати, фільтри, параметри, 🧠 порада AI
+  var dlg = document.getElementById('jw-search'), q = document.getElementById('jw-q'), res = document.getElementById('jw-res'),
+      st = document.getElementById('jw-state'), adv = document.getElementById('jw-advice'),
+      cur = null, found = [], need = 0, lastWhere = 'all', advice = null;
+  var LIB = ui.lib_hints || {}, CK = {ok: '✓', better: '↑', warn: '≈', unknown: '?', bad: '✗'};
+  var FIT = {good: 'підходить', ok: 'можна, з застереженнями', bad: 'не підходить'};
+  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function whereNow(){ var r = dlg.querySelector('input[name="jw-where"]:checked'); return r ? r.value : 'all'; }
+  function num(v){ var n = parseFloat(v); return isNaN(n) ? Infinity : n; }
+  function checksEl(list){
+    var box = el('div', 'jw-checks');
+    box.title = 'Параметри позиції BOM проти цієї деталі: ✓ збігається · ↑ краще · ≈ перевірте · ? невідомо · ✗ відрізняється';
+    (list || []).forEach(function(x){
+      var plain = x.state === 'ok' || x.state === 'unknown' || !x.have;
+      var sp = el('span', 'jw-ck ' + (x.state || ''), (CK[x.state] || '?') + ' ' + (plain ? x.text : x.have));
+      if (!plain) sp.appendChild(el('small', '', ' (у BOM ' + x.text + ')'));
+      box.appendChild(sp);
+    });
+    return box;
+  }
+  function visible(){
+    var basic = document.getElementById('jw-f-basic').checked, enough = document.getElementById('jw-f-enough').checked,
+        hide = document.getElementById('jw-f-hide').checked, sort = document.getElementById('jw-sort').value;
+    var list = found.filter(function(p){
+      if (hide && p.verdict === 'differs') return false;
+      if (basic && p.source !== 'mouser' && ['basic', 'preferred'].indexOf(p.library) < 0) return false;
+      if (enough && (p.stock || 0) + (p.have || 0) < need) return false;
+      return true;
+    });
+    if (sort === 'price') list.sort(function(a, b){ return num(a.unit) - num(b.unit); });
+    else if (sort === 'stock') list.sort(function(a, b){ return (b.stock || 0) - (a.stock || 0); });
+    return list;
+  }
+  function render(){
+    res.textContent = '';
+    var list = visible(), thead = el('thead'), head = el('tr'), tb = el('tbody');
+    ['Параметри', 'Деталь', 'Опис', 'Склад і строк', 'Ціна за шт.', ''].forEach(function(t){ head.appendChild(el('th', '', t)); });
+    thead.appendChild(head); res.appendChild(thead); res.appendChild(tb);
+    list.forEach(function(p){
+      var mouser = p.source === 'mouser', tr = el('tr');
+      if (advice && advice.pick === p.code) tr.className = 'jw-pick';
+      var c1 = el('td');
+      c1.appendChild(el('span', 'jw-v ' + (p.verdict || ''), p.verdict_text || ''));
+      c1.appendChild(checksEl(p.checks));
+      var a = advice && advice.rows && advice.rows[p.code];
+      if (a) {
+        var ai = el('div', 'jw-ai ' + a.fit);
+        ai.appendChild(el('b', '', (advice.pick === p.code ? '🧠⭐ ' : '🧠 ') + (FIT[a.fit] || '')));
+        if (a.same && a.same.length) ai.appendChild(el('div', '', '✓ ' + a.same.join('; ')));
+        if (a.diff && a.diff.length) ai.appendChild(el('div', '', '✗ ' + a.diff.join('; ')));
+        if (a.note) ai.appendChild(el('div', 'jw-muted', a.note));
+        c1.appendChild(ai);
+      }
+      tr.appendChild(c1);
+      var c2 = el('td'); c2.setAttribute('translate', 'no');
+      if (p.image && /^\/[^\s"<>]*$/.test(p.image)) {
+        var pic = el('span', 'jw-pic');
+        ['jw-im', 'jw-big'].forEach(function(k){ var im = el('img', k); im.src = p.image; im.alt = ''; im.loading = 'lazy'; pic.appendChild(im); });
+        c2.appendChild(pic);
+      }
+      var link = el('a', 'jw-mono', p.code);
+      if (/^https:\/\//.test(p.url || '')) { link.href = p.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+      c2.appendChild(link); c2.appendChild(document.createTextNode(' ' + (p.mpn || '')));
+      c2.appendChild(el('div', 'jw-muted', [p.manufacturer, p.package].filter(Boolean).join(' · ')));
+      if (p.lib) { var lb = el('span', 'jw-lib ' + (p.library || ''), p.lib); if (LIB[p.library]) lb.title = LIB[p.library]; c2.appendChild(lb); }
+      if (mouser) c2.appendChild(el('span', 'jw-lib', 'Mouser'));
+      tr.appendChild(c2);
+      var c3 = el('td', 'jw-muted', p.description || ''); c3.setAttribute('translate', 'no'); tr.appendChild(c3);
+      var c4 = el('td', 'jw-num');
+      c4.appendChild(el('div', '', (mouser ? 'Mouser: ' : 'JLCPCB: ') + (p.stock || 0) + ' шт'));
+      if (p.have) c4.appendChild(el('div', 'jw-ok', 'My Parts: ' + p.have));
+      if (p.min > 1) c4.appendChild(el('div', 'jw-muted', 'мін. ' + p.min + ' шт'));
+      if (p.mult > 1) c4.appendChild(el('div', 'jw-muted', 'кратність ' + p.mult));
+      var ok = mouser ? (p.stock || 0) >= need : !!(p.avail && p.avail.state === 'ok');
+      var when = mouser ? p.when : (p.avail && p.avail.text);
+      if (when) c4.appendChild(el('div', ok ? 'jw-ok' : 'jw-warn', (ok ? '✓ ' : '⏳ ') + when));
+      if (p.buyable === false) c4.appendChild(el('div', 'jw-bad', 'не продається'));
+      tr.appendChild(c4);
+      var c5 = el('td', 'jw-num');
+      c5.appendChild(el('b', '', p.unit ? (mouser ? p.unit + ' ' + (p.currency || '') : '$' + p.unit) : '—'));
+      if (p.tiers && p.tiers.length > 1) {
+        var t = el('div', 'jw-tiers'); t.setAttribute('translate', 'no');
+        t.title = 'Ціна за 1 шт. від N шт. Жирним — ступінь для вашої кількості.';
+        p.tiers.forEach(function(x){ t.appendChild(el('span', x.on ? 'on' : '', x.qty + '+ ' + (x.show || x.price))); });
+        c5.appendChild(t);
+      }
+      tr.appendChild(c5);
+      var c6 = el('td'), b = el('button', 'button jw-small-btn', mouser ? '🛒 Купити самим' : '✋ Вибрати');
+      b.type = 'button';
+      b.addEventListener('click', function(){
+        if (mouser && !confirm('Позиція стане «📦 Свої»: ' + p.code + ' купуєте на Mouser самі й надсилаєте в JLCPCB. Далі?')) return;
+        b.disabled = true;
+        var done = mouser ? post({action: 'choose_ext', line: cur, code: p.code}) : choose(cur, p.code);
+        done.then(function(j){ if (j && j.ok === false) { b.disabled = false; st.textContent = '⚠️ ' + (j.error || 'Не вдалося.'); } });
+      });
+      c6.appendChild(b); tr.appendChild(c6);
+      tb.appendChild(tr);
+    });
+    st.textContent = 'Знайдено: ' + found.length + (list.length !== found.length ? ' · показано: ' + list.length : '') + ' · треба ' + need + ' шт';
+  }
   function search(){
     if (!cur) return;
+    lastWhere = whereNow(); advice = null; adv.hidden = true; found = [];
     st.textContent = '⏳ Шукаю…'; res.textContent = '';
     var u = new URL(ui.search, location.href);
-    u.searchParams.set('q', q.value); u.searchParams.set('line', cur);
-    if (document.getElementById('jw-presale').checked) u.searchParams.set('presale', 'buy');
+    u.searchParams.set('q', q.value); u.searchParams.set('line', cur); u.searchParams.set('where', lastWhere);
     fetch(u, {credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(j){
       if (j.ok === false) { st.textContent = '⚠️ ' + j.error; return; }
-      st.textContent = 'Знайдено: ' + j.parts.length + ' · треба ' + j.need + ' шт';
-      j.parts.forEach(function(p){
-        var tr = document.createElement('tr');
-        var v = cell(tr, p.verdict_text || ''); v.className = 'jw-v ' + (p.verdict || '');
-        var c = cell(tr, ''); c.setAttribute('translate', 'no');
-        if (p.image && /^\/[^\s"<>]*$/.test(p.image)) {
-          var pic = document.createElement('span'); pic.className = 'jw-pic';
-          ['jw-im', 'jw-big'].forEach(function(k){ var im = document.createElement('img'); im.className = k; im.src = p.image; im.alt = ''; im.loading = 'lazy'; pic.appendChild(im); });
-          c.appendChild(pic);
-        }
-        var a = document.createElement('a'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'jw-mono'; a.textContent = p.code; c.appendChild(a);
-        c.appendChild(document.createTextNode(' ' + p.mpn));
-        var sm = document.createElement('div'); sm.className = 'jw-muted'; sm.textContent = [p.manufacturer, p.package, p.lib].filter(Boolean).join(' · '); c.appendChild(sm);
-        var dsc = cell(tr, p.description, 'jw-muted'); dsc.setAttribute('translate', 'no');
-        cell(tr, p.stock + ' шт' + (p.buyable === false ? ' · не продається' : ''), 'jw-num');
-        cell(tr, p.unit ? '$' + p.unit : '—', 'jw-num');
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'button jw-small-btn'; b.textContent = '✋ Вибрати';
-        b.addEventListener('click', function(){ b.disabled = true; choose(cur, p.code); });
-        tr.appendChild(document.createElement('td')).appendChild(b);
-        res.appendChild(tr);
-      });
+      found = j.parts || []; need = j.need || 0; render();
     }).catch(function(){ st.textContent = '⚠️ Немає зв’язку з Minerva.'; });
   }
+  function askAI(){
+    var list = visible().slice(0, 12), btn = document.getElementById('jw-ai');
+    if (!list.length) { st.textContent = 'Спершу знайдіть деталі.'; return; }
+    btn.disabled = true; adv.hidden = false; adv.textContent = '🧠 AI порівнює деталей: ' + list.length + '…';
+    var fd = new FormData();
+    fd.append('line', cur); fd.append('where', lastWhere); fd.append('csrfmiddlewaretoken', csrf);
+    fd.append('codes', list.map(function(p){ return p.code; }).join(','));
+    fetch(ui.advise, {method: 'POST', body: fd, credentials: 'same-origin', headers: {'Accept': 'application/json', 'X-CSRFToken': csrf}})
+      .then(function(r){ return r.json(); }).then(function(j){
+        btn.disabled = false;
+        if (j.ok === false) { adv.textContent = '⚠️ ' + (j.error || 'AI не відповів.'); return; }
+        advice = j; adv.textContent = '';
+        var head = el('b', '', j.pick ? '🧠 Порада AI: ' : '🧠 AI не радить жодної з цих деталей');
+        if (j.pick) head.appendChild(el('span', 'jw-mono', j.pick));
+        adv.appendChild(head);
+        if (j.why) adv.appendChild(el('div', '', j.why));
+        if (j.warning) adv.appendChild(el('div', 'jw-warn', '⚠️ ' + j.warning));
+        adv.appendChild(el('div', 'jw-muted', 'AI лише радить — вибираєте ви. Витрати ≈ $' + j.cost));
+        render();
+      }).catch(function(){ btn.disabled = false; adv.textContent = '⚠️ Немає зв’язку з Minerva.'; });
+  }
   document.querySelectorAll('.jw-search-btn').forEach(function(b){
-    b.addEventListener('click', function(){ cur = b.dataset.line; q.value = (b.dataset.q || '').trim(); res.textContent = ''; st.textContent = ''; dlg.showModal(); search(); });
+    b.addEventListener('click', function(){
+      cur = b.dataset.line; found = []; advice = null; adv.hidden = true; res.textContent = ''; st.textContent = '';
+      document.getElementById('jw-sline').textContent = b.dataset.sum || '';
+      var box = document.getElementById('jw-masks'), ms = [];
+      try { ms = JSON.parse(b.dataset.masks || '[]'); } catch (e) { ms = []; }
+      box.textContent = '';
+      if (ms.length) box.appendChild(el('span', 'jw-muted', 'Маска:'));
+      ms.forEach(function(m){
+        var x = el('button', 'button jw-small-btn'); x.type = 'button';
+        x.appendChild(el('span', '', m.label + ': '));
+        var v = el('span', 'jw-mono', m.q); v.setAttribute('translate', 'no'); x.appendChild(v);
+        x.addEventListener('click', function(){ q.value = m.q; search(); });
+        box.appendChild(x);
+      });
+      var first = ms.filter(function(m){ return m.key === 'value'; })[0] || ms[0];
+      q.value = first ? first.q : (b.dataset.q || '').trim();
+      dlg.showModal(); search();
+    });
   });
   document.getElementById('jw-go').addEventListener('click', search);
   q.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); search(); } });
+  dlg.querySelectorAll('input[name="jw-where"]').forEach(function(r){ r.addEventListener('change', search); });
+  ['jw-f-basic', 'jw-f-enough', 'jw-f-hide', 'jw-sort'].forEach(function(id){ document.getElementById(id).addEventListener('change', render); });
+  document.getElementById('jw-ai').addEventListener('click', askAI);
 })();
 </script>
 {% endblock %}
