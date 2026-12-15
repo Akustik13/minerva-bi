@@ -438,6 +438,9 @@ def decode_mutf7(name: str) -> str:
     return re.sub(r'&([A-Za-z0-9+,]*)-', _dec, name or '')
 
 
+# Початок нової відповіді FETCH («12 (FLAGS …») — не хвіст попереднього листа (fetch_by_uids_iter)
+_FETCH_START_RE = re.compile(rb'\s*\d+\s+\(')
+
 _MONTHS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
 
 
@@ -722,9 +725,21 @@ class IMAPClient:
                 i += 1
                 if not isinstance(item, tuple) or len(item) < 2:
                     continue
-                parsed = self._parse_one_message(item[0], item[1])
-                if parsed:
-                    yield parsed
+                meta = item[0]
+                # Exchange / Microsoft 365 ставить UID і FLAGS після тексту листа:
+                # (b'1 (RFC822 {n}', лист), b' UID 5 FLAGS (\\Seen))'. Без цього хвоста UID був 0 — перший лист
+                # папки ставав «UID 0», а решта вважались «уже є» («+0 нових»), і губилось «прочитано»
+                tail = raw_data[i] if i < len(raw_data) else None
+                if isinstance(tail, bytes) and not _FETCH_START_RE.match(tail):
+                    meta += b' ' + tail
+                    i += 1
+                parsed = self._parse_one_message(meta, item[1])
+                if not parsed:
+                    continue
+                if not parsed['uid']:
+                    logger.warning('IMAP FETCH without UID, skipped: %r', meta[:160])
+                    continue
+                yield parsed
 
     def fetch_messages(self, folder: str = 'INBOX', days_back: int = 30,
                        since_uid: int = 0, limit=200, keep_documents=False) -> list:

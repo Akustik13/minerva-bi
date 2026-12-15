@@ -84,6 +84,18 @@
           if (!raw) continue;
           try {
             var d = JSON.parse(raw);
+            // Підсумок папки: нові, прив'язані до наявних (без номера — історія попереднього сервера), уже були;
+            // «отримано N з M» — скільки листів сервер справді віддав, а не скільки попросили
+            var doneLine = function (d) {
+              var total = d.total || 0, got = (d.scanned == null) ? total : d.scanned;
+              var parts = ['+' + (d.created || 0) + ' нових'];
+              if (d.adopted) parts.push('прив\'язано до наявних: ' + d.adopted);
+              if (d.had) parts.push('уже були: ' + d.had);
+              var line = '  ✓ ' + d.folder + ': ' + parts.join(' · ') + ' (отримано ' + got + ' з ' + total + ')';
+              if (got < total) line += ' ⚠️ сервер не віддав або не розібрано: ' + (total - got);
+              if (d.errors) line += ' ⚠️ помилок: ' + d.errors;
+              return line;
+            };
             if (d.type === 'step') {
               st.textContent = d.msg; addLine(d.msg);
             } else if (d.type === 'inbox_folder_start') {
@@ -96,7 +108,7 @@
               replaceLast('  ⏳ ' + d.folder + ': ' + d.scanned + '/' + d.total + ', нових +' + d.created);
               st.textContent = '⏳ ' + d.folder + ': ' + d.scanned + '/' + d.total;
             } else if (d.type === 'inbox_folder_done') {
-              replaceLast('  ✓ ' + d.folder + ': +' + d.created + ' нових (' + d.total + ' перевірено)');
+              replaceLast(doneLine(d));
             } else if (d.type === 'folders_found') {
               addLine('📂 Додаткових папок: ' + d.count + (d.names && d.names.length ? ' (' + d.names.join(', ') + ')' : ''));
             } else if (d.type === 'folder_start') {
@@ -109,7 +121,7 @@
               replaceLast('  ⏳ ' + d.folder + ': ' + d.scanned + '/' + (d.total||'?') + ', нових +' + d.created);
               st.textContent = '⏳ ' + d.folder + ': ' + d.scanned + '/' + (d.total||'?');
             } else if (d.type === 'folder_done') {
-              replaceLast('  ✓ ' + d.folder + ': +' + d.created + ' нових (' + (d.total||0) + ' перевірено)');
+              replaceLast(doneLine(d));
             } else if (d.type === 'folder_error') {
               replaceLast('  ⚠️ ' + d.folder + ': ' + d.error);
               if (d.traceback) addLine('    ' + d.traceback.replace(/\n/g, '\n    '));

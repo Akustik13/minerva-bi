@@ -455,6 +455,7 @@
 {"uk": "(оснастка, трафарет, NRE), окремо для кожної кількості; доставка — окремою колонкою.", "en": "(tooling, stencil, NRE), separately for each quantity; shipping — in its own column.", "de": "(Vorrichtung, Schablone, NRE), getrennt für jede Menge; Versand — in eigener Spalte."}
 {"uk": "(останні 50)", "en": "(last 50)", "de": "(letzte 50)"}
 {"uk": "(останній збій {0})", "en": "(last failure {0})", "de": "(letzte Störung {0})"}
+{"uk": "(отримано", "en": "(received", "de": "(erhalten"}
 {"uk": "(отримано {0})", "en": "(received {0})", "de": "(erhalten {0})"}
 {"uk": "(офер не знайдено)", "en": "(offer not found)", "de": "(Offer nicht gefunden)"}
 {"uk": "(оцінка #{0} — ціни {1} як збережено)", "en": "(estimate #{0} — {1} prices as saved)", "de": "(Kalkulation #{0} — Preise {1} wie gespeichert)"}
@@ -27596,6 +27597,7 @@
 {"uk": "прив'язаний", "en": "linked", "de": "zugeordnet"}
 {"uk": "прив'язаний до магазину", "en": "bound to the shop", "de": "dem Shop zugeordnet"}
 {"uk": "прив'язаних немає — у ключі сайту оберіть поле «Магазин» = «{0}» (", "en": "none linked — in the site key select the “Shop” field = “{0}” (", "de": "keine zugeordnet — wählen Sie im Schlüssel der Website das Feld „Shop“ = „{0}“ ("}
+{"uk": "прив'язано до наявних", "en": "linked to existing", "de": "mit vorhandenen verknüpft"}
 {"uk": "приватна гілка CAB-7 зникла", "en": "the private thread CAB-7 is gone", "de": "der private Verlauf CAB-7 ist verschwunden"}
 {"uk": "приватна переписка", "en": "private correspondence", "de": "private Korrespondenz"}
 {"uk": "приватний", "en": "private", "de": "privat"}
@@ -28050,6 +28052,7 @@
 {"uk": "сервер Minerva (NAS) має бачити приватний API RAG за адресою й портом нижче (напряму, через тунель або HTTPS-проксі на NAS), а RAG-ПК — Minerva (стрічку", "en": "the Minerva server (NAS) must see the private RAG API at the address and port below (directly, through a tunnel or an HTTPS proxy on the NAS), and the RAG PC must see Minerva (the feed", "de": "der Minerva-Server (NAS) muss die private RAG-API unter der unten genannten Adresse und dem Port erreichen (direkt, über einen Tunnel oder einen HTTPS-Proxy auf dem NAS), und der RAG-PC muss Minerva erreichen (den Feed"}
 {"uk": "сервер відповів HTTP {0}", "en": "server responded with HTTP {0}", "de": "Server antwortete mit HTTP {0}"}
 {"uk": "сервер зупинено; {0}", "en": "server stopped; {0}", "de": "Server gestoppt; {0}"}
+{"uk": "сервер не віддав або не розібрано", "en": "not returned by the server or not parsed", "de": "vom Server nicht geliefert oder nicht gelesen"}
 {"uk": "сервер не відповів вчасно", "en": "server did not respond in time", "de": "Server hat nicht rechtzeitig geantwortet"}
 {"uk": "сервер не відповідає", "en": "the server is not responding", "de": "der Server antwortet nicht"}
 {"uk": "сервер повернув HTML-сторінку, а не {0}", "en": "server returned an HTML page, not {0}", "de": "Server hat eine HTML-Seite statt {0} geliefert"}
@@ -28800,6 +28803,7 @@
 {"uk": "увімкнути в картці магазину", "en": "enable on the shop card", "de": "in der Shop-Karte aktivieren"}
 {"uk": "увімкнути галочку", "en": "tick the checkbox", "de": "das Kontrollkästchen aktivieren"}
 {"uk": "увімкніть перемикач", "en": "turn on the switch", "de": "aktivieren Sie den Schalter"}
+{"uk": "уже були", "en": "already there", "de": "bereits vorhanden"}
 {"uk": "уже були {0}", "en": "already there {0}", "de": "schon vorhanden {0}"}
 {"uk": "уже в My Parts {0}", "en": "already in My Parts {0}", "de": "bereits in My Parts {0}"}
 {"uk": "уже в закупівлі", "en": "already in the purchase order", "de": "bereits in der Bestellung"}

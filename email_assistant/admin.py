@@ -454,6 +454,22 @@ class EmailAccountAdmin(admin.ModelAdmin):
             from email_assistant.sync import save_message
             return save_message(account, msg_data, folder_name, folder_type, persist_files=True) is not None
 
+        def _save_counted(account, msg_data, folder_name, folder_type, n):
+            """Зберегти лист і порахувати, що з ним сталося: new — новий, adopted — уже був у Minerva без номера
+            (історія попереднього сервера, надіслане з Minerva) і отримав номер, had — уже є з цим номером, errors."""
+            had = EmailMessage.objects.filter(account=account, imap_uid=msg_data['uid'],
+                                              imap_folder_name=folder_name).exists()
+            try:
+                saved = _save_msg(account, msg_data, folder_name, folder_type)
+            except Exception as e:  # noqa: BLE001
+                n['errors'] += 1
+                logger.warning('sync-all %s uid=%s: %s', folder_name, msg_data.get('uid'), e)
+                return
+            n['created' if saved else 'had' if had else 'adopted'] += 1
+
+        def _counts():
+            return {'created': 0, 'adopted': 0, 'had': 0, 'errors': 0, 'scanned': 0}
+
         def generate(account):
             import time as _time
             _T0 = _time.time()
@@ -495,32 +511,22 @@ class EmailAccountAdmin(admin.ModelAdmin):
                             _uids = _imap.search_uids(_fname, days_back=3650, limit=_lim)
                             _total = len(_uids)
                             yield _ev({'type': 'inbox_folder_info', 'folder': _fname, 'total': _total})
-                            _created = 0
-                            _scanned = 0
+                            _n = _counts()
                             for _m in _imap.fetch_by_uids_iter(_uids, chunk_size=50):
                                 if not _budget_ok():
-                                    yield _ev({'type': 'inbox_progress', 'folder': _fname,
-                                               'scanned': _scanned, 'created': _created,
-                                               'total': _total})
+                                    yield _ev({'type': 'inbox_progress', 'folder': _fname, 'total': _total, **_n})
                                     yield _ev({'type': 'folder_error', 'folder': _fname,
-                                               'error': f'Ліміт часу. Синхронізовано {_scanned}/{_total}. Повторіть ще раз.'})
+                                               'error': f'Ліміт часу. Синхронізовано {_n["scanned"]}/{_total}. Повторіть ще раз.'})
                                     break
-                                _scanned += 1
-                                try:
-                                    if _save_msg(account, _m, _fname, _ftype):
-                                        _created += 1
-                                except Exception:
-                                    pass
-                                if _scanned % 50 == 0:
-                                    yield _ev({'type': 'inbox_progress', 'folder': _fname,
-                                               'scanned': _scanned, 'created': _created,
-                                               'total': _total})
-                        inbox_new += _created
+                                _n['scanned'] += 1
+                                _save_counted(account, _m, _fname, _ftype, _n)
+                                if _n['scanned'] % 50 == 0:
+                                    yield _ev({'type': 'inbox_progress', 'folder': _fname, 'total': _total, **_n})
+                        inbox_new += _n['created']
                         if _ftype == EmailMessage.FOLDER_INBOX:
                             from django.utils import timezone as _tz
                             EmailAccount.objects.filter(pk=account.pk).update(last_sync_at=_tz.now())
-                        yield _ev({'type': 'inbox_folder_done', 'folder': _fname,
-                                   'created': _created, 'total': _total})
+                        yield _ev({'type': 'inbox_folder_done', 'folder': _fname, 'total': _total, **_n})
                     except BaseException as _e:
                         if isinstance(_e, (GeneratorExit, KeyboardInterrupt)):
                             raise
@@ -558,26 +564,18 @@ class EmailAccountAdmin(admin.ModelAdmin):
                                                      limit=_lim)
                             total_f = len(_uids)
                             yield _ev({'type': 'folder_info', 'folder': name, 'total': total_f})
-                            created = 0
-                            scanned = 0
+                            n = _counts()
                             for msg_data in imap.fetch_by_uids_iter(_uids, chunk_size=50):
                                 if not _budget_ok():
                                     yield _ev({'type': 'folder_error', 'folder': name,
-                                               'error': f'Ліміт часу. Синхронізовано {scanned}/{total_f}.'})
+                                               'error': f'Ліміт часу. Синхронізовано {n["scanned"]}/{total_f}.'})
                                     break
-                                scanned += 1
-                                try:
-                                    if _save_msg(account, msg_data, name, EmailMessage.FOLDER_INBOX):
-                                        created += 1
-                                except Exception:
-                                    pass
-                                if scanned % 50 == 0:
-                                    yield _ev({'type': 'folder_progress', 'folder': name,
-                                               'scanned': scanned, 'created': created,
-                                               'total': total_f})
-                        total_extra += created
-                        yield _ev({'type': 'folder_done', 'folder': name,
-                                   'created': created, 'total': total_f})
+                                n['scanned'] += 1
+                                _save_counted(account, msg_data, name, EmailMessage.FOLDER_INBOX, n)
+                                if n['scanned'] % 50 == 0:
+                                    yield _ev({'type': 'folder_progress', 'folder': name, 'total': total_f, **n})
+                        total_extra += n['created']
+                        yield _ev({'type': 'folder_done', 'folder': name, 'total': total_f, **n})
                     except BaseException as e:
                         if isinstance(e, (GeneratorExit, KeyboardInterrupt)):
                             raise
