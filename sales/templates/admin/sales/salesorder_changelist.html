@@ -1,5 +1,5 @@
 {% extends "admin/change_list.html" %}
-{% load i18n %}
+{% load i18n product_thumbs %}
 
 {% block extrahead %}{{ block.super }}
 <script>
@@ -176,6 +176,14 @@ document.addEventListener('DOMContentLoaded', function () {
   border-radius:8px;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,.4);max-width:180px;text-align:center}
 #sv-img-tip img{max-width:160px;max-height:160px;border-radius:5px;display:block}
 #sv-img-tip .sv-img-nophoto{font-size:11px;color:var(--text-muted);padding:12px 20px;white-space:nowrap}
+/* 🖼 Мініатюра товару в рядку картки (product_thumbs) — більша при наведенні (#sv-thumb-big) */
+.sv-thumb{display:inline-block;vertical-align:middle;margin:-4px 8px -4px 0;line-height:0;border-radius:5px;
+  background:#fff;border:1px solid var(--border);transition:transform .15s,box-shadow .15s}
+.sv-thumb img{width:34px;height:34px;object-fit:contain;border-radius:4px;display:block}
+.sv-thumb:hover,.sv-thumb:focus-visible{transform:scale(1.1);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#sv-thumb-big{position:fixed;z-index:10000;pointer-events:none;display:none;background:#fff;
+  border:1px solid var(--border-strong);border-radius:10px;padding:6px;box-shadow:0 10px 32px rgba(0,0,0,.4)}
+#sv-thumb-big img{display:block;width:260px;height:260px;object-fit:contain}
 /* PDF preview tooltip */
 #sv-pdf-tip{position:fixed;z-index:9998;display:none;
   background:var(--bg-card,#1a2535);border:1px solid var(--border-strong,#243347);
@@ -455,7 +463,7 @@ document.addEventListener('DOMContentLoaded', function () {
           {% with lsku=line.sku_raw|default:line.product.sku lqty=line.qty|floatformat:"0" limg=line.product.image_display_url %}
           <td style="padding:6px 8px;font-family:monospace;font-weight:700;white-space:nowrap;position:relative"
               {% if sv_show_pdf_preview and line.product %}{% if sv_datasheet_prio == 'url' and line.product.datasheet_url %}data-doc-pdf="{{ line.product.datasheet_url }}" data-doc-name="{{ lsku }}"{% elif line.product.datasheet_file %}data-doc-pdf="/admin/inventory/product/{{ line.product.pk }}/datasheet/" data-doc-name="{{ lsku }}"{% elif line.product.datasheet_url %}data-doc-pdf="{{ line.product.datasheet_url }}" data-doc-name="{{ lsku }}"{% elif sv_show_img_tooltip %}{% if sv_image_prio == 'url' and line.product.image_url %}class="sv-sku-img" data-img="{{ line.product.image_url }}"{% elif limg %}class="sv-sku-img" data-img="{{ limg }}"{% endif %}{% endif %}{% elif sv_show_img_tooltip %}{% if sv_image_prio == 'url' and line.product.image_url %}class="sv-sku-img" data-img="{{ line.product.image_url }}"{% elif limg %}class="sv-sku-img" data-img="{{ limg }}"{% endif %}{% endif %}>
-            {% if line.product %}
+            {% if line.product %}{% product_thumb line.product %}
               <a href="{% url 'admin:inventory_product_change' line.product.pk %}"
                  style="color:inherit;text-decoration:none;border-bottom:1px dashed var(--text-dim)"
                  title="{% trans "Перейти на склад:" %} {{ lsku }}">{{ lsku|default:"—" }}</a>
@@ -1190,7 +1198,7 @@ function svOpenLabel(url) { svLabelAction('ask', url); }
 
   document.addEventListener('mouseover', function(e) {
     var el = e.target.closest('.sv-sku-img');
-    if (el) show(el, e);
+    if (el && !e.target.closest('.sv-thumb')) show(el, e);   // над мініатюрою — своє більше фото
   });
   document.addEventListener('mousemove', function(e) {
     if (tip.style.display !== 'none') move(e);
@@ -1199,6 +1207,60 @@ function svOpenLabel(url) { svLabelAction('ask', url); }
     var el = e.target.closest('.sv-sku-img');
     if (el) hide();
   });
+})();
+
+// ── 🖼 Мініатюра товару: при наведенні — більше фото поруч ───────────────────────
+(function () {
+  var big = document.createElement('div');
+  big.id = 'sv-thumb-big';
+  var img = document.createElement('img');
+  img.alt = '';
+  big.appendChild(img);
+  document.body.appendChild(big);
+  var cur = null, timer = null;
+
+  function place(a) {
+    var r = a.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, S = 276;
+    var x = r.right + 10, y = r.top + r.height / 2 - S / 2;
+    if (x + S > W - 8) x = r.left - S - 10;
+    if (x < 8) x = 8;
+    y = Math.max(8, Math.min(y, H - S - 8));
+    big.style.left = x + 'px';
+    big.style.top = y + 'px';
+  }
+  function show(a) {
+    cur = a;
+    img.onerror = function () {
+      // повне фото не відкрилось — хоча б мініатюра
+      if (img.getAttribute('src') !== a.dataset.small) img.src = a.dataset.small;
+    };
+    img.src = a.dataset.big || a.dataset.small;
+    place(a);
+    big.style.display = 'block';
+  }
+  function hide() {
+    clearTimeout(timer);
+    cur = null;
+    big.style.display = 'none';
+  }
+  document.addEventListener('mouseover', function (e) {
+    var a = e.target.closest && e.target.closest('.sv-thumb');
+    if (!a || a === cur) return;
+    clearTimeout(timer);
+    timer = setTimeout(function () { show(a); }, 120);
+  });
+  document.addEventListener('mouseout', function (e) {
+    var a = e.target.closest && e.target.closest('.sv-thumb');
+    if (a && !a.contains(e.relatedTarget)) hide();
+  });
+  document.addEventListener('focusin', function (e) {
+    var a = e.target.closest && e.target.closest('.sv-thumb');
+    if (a) show(a);
+  });
+  document.addEventListener('focusout', function (e) {
+    if (e.target.closest && e.target.closest('.sv-thumb')) hide();
+  });
+  window.addEventListener('scroll', hide, true);
 })();
 
 // ── PDF preview tooltip ────────────────────────────────────────────────────────
