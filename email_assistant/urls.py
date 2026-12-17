@@ -28,6 +28,7 @@ urlpatterns = [
     # Sync & counts
     path('sync/',                                        views.sync_now,             name='sync_now'),
     path('unread-count/',                                views.unread_count_view,    name='unread_count'),
+    path('read-all/',                                    views.read_all_view,        name='read_all'),
     # AI
     path('message/<int:message_pk>/ai-reply/',           views.ai_suggest_reply,     name='ai_reply'),
     # «📋 Підготувати відповідь»: бриф → лист у фоні (reply_brief.py)

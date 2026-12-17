@@ -523,6 +523,13 @@ body.em-dragging .em-drop{outline:1px dashed rgba(26,115,232,.6);outline-offset:
 
 /* Quick search highlight */
 .em-empty-list{display:flex;align-items:center;justify-content:center;height:120px;color:var(--text-muted);font-size:13px}
+.em-readall{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 12px;font-size:12px;
+  border-bottom:1px solid var(--border);background:var(--bg-hover,rgba(59,130,246,.06));color:var(--text)}
+.em-readall-btn{border:1px solid var(--accent,#3b82f6);background:none;color:var(--accent,#3b82f6);cursor:pointer;
+  border-radius:6px;padding:3px 10px;font-size:12px;font-weight:600}
+.em-readall-btn:hover{background:var(--accent,#3b82f6);color:#fff}
+.em-readall-btn:disabled{opacity:.5;cursor:default}
+.em-readall-note{flex-basis:100%;font-size:11px;color:var(--text-muted)}
 
 /* ── Context menu ── */
 #em-ctx,#em-sf-ctx{display:none;position:fixed;z-index:99999;background:var(--bg-card);
@@ -911,6 +918,15 @@ body.em-dragging .em-drop{outline:1px dashed rgba(26,115,232,.6);outline-offset:
     </div>
 
     <div class="em-p2-list" id="em-p2-list">
+      {% if read_all.n %}
+      <div class="em-readall" id="em-readall">
+        <span>● {% trans "Непрочитаних тут" %}: <b>{{ read_all.n }}</b></span>
+        <button type="button" class="em-readall-btn" onclick="emReadAll(this)"
+                data-confirm="{% trans "Позначити прочитаними всі непрочитані листи цього списку (усі сторінки)?" %}"
+                title="{% trans "Усі непрочитані листи цієї папки й фільтра, не лише ця сторінка" %}">✓ {% trans "Позначити всі прочитаними" %}</button>
+        {% if read_all.old %}<div class="em-readall-note">{% trans "З них листів старої скриньки (до переїзду на новий сервер)" %}: <b>{{ read_all.old }}</b>. {% trans "Їх «прочитано» новий сервер не оновлює — позначте їх тут." %}</div>{% endif %}
+      </div>
+      {% endif %}
       {% if drafts_view %}
       {% if not drafts %}<div class="em-empty-list">📝 {% if q %}{% trans "Чернеток не знайдено" %}{% else %}{% trans "Чернеток немає — «💾 Зберегти» в новому листі" %}{% endif %}</div>{% endif %}
       {% for d in drafts %}
@@ -3415,6 +3431,25 @@ window.toggleUnreadOnly = function() {
   history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params.toString() : ''));
   _applyP2Visibility();
   _p2ServerFilter(params.get('q') || '', true);
+};
+
+// «✓ Позначити всі прочитаними» (у режимі ●): усі непрочитані цієї папки й фільтра — сервер бере ті самі параметри
+// адреси, що й список (read_all_view), тож і сторінки 2, 3 … і листи старої скриньки після переїзду
+window.emReadAll = async function(btn) {
+  if (!confirm(btn.dataset.confirm)) return;
+  btn.disabled = true;
+  try {
+    var csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+    var r = await fetch('/email/read-all/' + location.search, {method: 'POST', credentials: 'same-origin',
+                                                                headers: {'X-CSRFToken': csrf}});
+    var d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || r.status);
+    if (window.refreshBadges) window.refreshBadges();
+    _p2ServerFilter(new URLSearchParams(location.search).get('q') || '', true);
+  } catch (e) {
+    btn.disabled = false;
+    alert('✗ ' + (e.message || e));
+  }
 };
 
 function _applyP2Visibility() {

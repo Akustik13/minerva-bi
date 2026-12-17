@@ -577,6 +577,52 @@ def filter_messages(qs, account, *, cat='', work=None, customer=None, project=No
     return qs
 
 
+def _list_filters(request) -> dict:
+    """Фільтри лівої колонки з адреси списку (?cat= &customer= &wcat= &project= &quote= &fu=)."""
+    cat, customer = _parse_mail_filter(request)
+    return {'cat': cat, 'customer': customer, 'work': _parse_work_filter(request),
+            'project': _parse_project_filter(request),
+            'quote': request.GET.get('quote') in ('1', 'all'),   # all — ще й оброблені (з Angebot)
+            'quote_all': request.GET.get('quote') == 'all',
+            'fu': request.GET.get('fu') == '1'}   # ⏰ надіслані листи, що чекають реакції (followups.py)
+
+
+def _has_filter(filters) -> bool:
+    return bool(filters['cat'] or filters['work'] or filters['customer'] or filters['project']
+                or filters['quote'] or filters['fu'])
+
+
+def _is_drafts_view(folder, filters) -> bool:
+    """«📝 Чернетки»: список чернеток замість листів (пошук — по чернетках); фільтр лівої колонки — знову листи."""
+    return folder == DRAFTS_FOLDER and not _has_filter(filters)
+
+
+def _searches_all(folder, q, filters) -> bool:
+    """Пошук і фільтри «Категорія / Клієнт / Проєкт / Запити» діють по всіх папках (у Спамі й Кошику — лише в них)."""
+    return bool(q or _has_filter(filters)) and folder not in ('spam', 'trash') \
+        and not _is_drafts_view(folder, filters)
+
+
+def _list_qs(account, folder, q, filters):
+    """Листи списку скриньки — папка, пошук і фільтри лівої колонки (без групування й «● непрочитаних»).
+    Те саме для сторінки (inbox_view) і для «✓ Позначити всі прочитаними» (read_all_view)."""
+    qs = _build_qs(account, ALL_FOLDERS if _searches_all(folder, q, filters) else folder, q)
+    return filter_messages(qs, account, cat=filters['cat'], work=filters['work'], customer=filters['customer'],
+                           project=filters['project'], quote=filters['quote'], quote_all=filters['quote_all'],
+                           fu=filters['fu'])
+
+
+def _unread_summary(unread_qs) -> dict:
+    """Скільки непрочитаних у списку і скільки з них — листи попереднього сервера (після переїзду скриньки:
+    `old:<pk>`, без UID). Їх «прочитано» новий сервер уже не оновлює — лишаються непрочитаними, доки їх не
+    позначить людина (server_move.py)."""
+    from email_assistant.sync import OLD_PREFIX
+    return {'n': unread_qs.count(), 'old': unread_qs.filter(imap_folder_name__startswith=OLD_PREFIX).count()}
+
+
+READ_ALL_CHUNK = 1000   # «✓ Позначити всі прочитаними» — пачками (sync.set_read читає листи в пам'ять)
+
+
 def _open_projects():
     from projects.models import Project
     return list(Project.objects.filter(status__in=Project.OPEN_STATUSES).order_by('-updated_at')[:200])
@@ -619,24 +665,17 @@ def inbox_view(request):
     page     = max(1, int(request.GET.get('page', 1)))
     per_page = 30
 
-    cat_filter, customer_filter = _parse_mail_filter(request)
-    work_filter = _parse_work_filter(request)
-    project_filter = _parse_project_filter(request)
-    quote_filter = request.GET.get('quote') in ('1', 'all')   # all — ще й оброблені (з Angebot)
-    quote_all = request.GET.get('quote') == 'all'
-    fu_filter = request.GET.get('fu') == '1'   # ⏰ надіслані листи, що чекають реакції (email_assistant/followups.py)
+    filters = _list_filters(request)
+    cat_filter, customer_filter = filters['cat'], filters['customer']
+    work_filter, project_filter = filters['work'], filters['project']
+    quote_filter, quote_all, fu_filter = filters['quote'], filters['quote_all'], filters['fu']
     # «● Тільки непрочитані» — на сервері: усі непрочитані папки / фільтра, а не лише ті 30 листів, що на сторінці
     # (раніше кнопка ховала прочитані рядки сторінки — лічильник «110», а список порожній)
     unread_only = request.GET.get('unread') == '1'
-    # «📝 Чернетки»: список чернеток замість листів (пошук — по чернетках); фільтр лівої колонки — знову листи
-    drafts_view = folder == DRAFTS_FOLDER and not (cat_filter or work_filter or customer_filter or project_filter
-                                                   or quote_filter or fu_filter)
-    # Пошук і фільтри «Категорія / Клієнт / Проєкт / Запити» діють по всіх папках (у Спамі й Кошику — лише в них)
-    search_all = bool(q or cat_filter or work_filter or customer_filter or project_filter or quote_filter
-                      or fu_filter) \
-        and folder not in ('spam', 'trash') and not drafts_view
-    qs = _build_qs(account, ALL_FOLDERS if search_all else folder, q)
-    counts_qs = qs if folder in ('spam', 'trash') else _build_qs(account, ALL_FOLDERS, '' if drafts_view else q)
+    drafts_view = _is_drafts_view(folder, filters)
+    search_all = _searches_all(folder, q, filters)
+    counts_qs = (_build_qs(account, folder, q) if folder in ('spam', 'trash')
+                 else _build_qs(account, ALL_FOLDERS, '' if drafts_view else q))
     categories, mail_customers, no_category_count = _category_counts(counts_qs, with_no_category=True)
     from email_assistant.work_categories import counts as _work_counts
     work_categories = _work_counts(counts_qs)
@@ -652,10 +691,12 @@ def inbox_view(request):
     ctx_hidden = nav_prefs.ctx_hidden(_es)
     from email_assistant import layout as _layout
     mail_layout = _layout.get(_es)
-    qs = filter_messages(qs, account, cat=cat_filter, work=work_filter, customer=customer_filter,
-                         project=project_filter, quote=quote_filter, quote_all=quote_all, fu=fu_filter)
+    qs = _list_qs(account, folder, q, filters)
+    read_all = None
     if unread_only:
         qs = qs.filter(is_read=False)
+        if not drafts_view:   # «✓ Позначити всі прочитаними» над списком (read_all_view) — листів, не гілок
+            read_all = _unread_summary(qs)
     quote_count, quote_done_count = _quote_counts(counts_qs)
     from email_assistant import followups as _followups
     # «Групувати по гілці» (⎘, cookie): один рядок на гілку — її найновіший лист у цьому списку
@@ -757,6 +798,7 @@ def inbox_view(request):
         'filter_qs':             _filter_qs(cat_filter, customer_filter, project_filter, quote_filter, work_filter,
                                             fu_filter, unread_only),
         'unread_only':           unread_only,
+        'read_all':              read_all,
         'fu_filter':             fu_filter,
         'fu_counts':             _followups.counts(account),
         'work_filter':           work_filter,
@@ -2332,6 +2374,33 @@ def unread_count_view(request):
     if str(request.GET.get('new_after', '')).isdigit():   # програма для Windows: від кого й тема нових листів
         data['new'] = desktop.new_messages(account, int(request.GET['new_after']))
     return JsonResponse(data)
+
+
+@staff_member_required
+@require_POST
+def read_all_view(request):
+    """✓ Позначити прочитаними всі непрочитані листи списку — та сама папка, пошук і фільтри, що на сторінці
+    (параметри адреси: ?folder= &q= &wcat= …), а не лише 30 рядків сторінки. На сервері — як «прочитано» вручну
+    (sync.set_read, «Позначати прочитані на IMAP-сервері»); листи попереднього сервера — лише в Minerva."""
+    account = _get_account(request)
+    if not account:
+        return JsonResponse({'ok': False, 'error': 'Акаунт не знайдено'}, status=400)
+    folder = request.GET.get('folder', 'inbox')
+    filters = _list_filters(request)
+    if _is_drafts_view(folder, filters):
+        return JsonResponse({'ok': True, 'marked': 0})
+    unread = _list_qs(account, folder, request.GET.get('q', '').strip(), filters).filter(is_read=False)
+    marked = 0
+    while True:
+        chunk = list(unread.only('pk', 'is_read', 'thread_id', 'imap_uid', 'imap_folder_name', 'folder')
+                     .order_by('pk')[:READ_ALL_CHUNK])
+        if not chunk:
+            break
+        done = set_read(account, chunk, True)
+        marked += done
+        if not done:   # нічого не змінилось — не крутимось
+            break
+    return JsonResponse({'ok': True, 'marked': marked})
 
 
 @staff_member_required
