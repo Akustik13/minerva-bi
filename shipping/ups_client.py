@@ -89,54 +89,114 @@ def _get_ups_carrier():
     return c
 
 
-def _gif_label_to_a4_pdf(gif_b64: str) -> str:
+# Етикетка UPS у GIF — 4×6″ лежачи (1400 × 800 або 1218 × 812): висота ≈ 0,57…0,67 ширини
+UPS_LABEL_RATIO = 0.62
+
+
+def split_stacked(image, parts=0) -> list:
+    """Кілька етикеток коробок, складених в одну картинку одна над одною (так Minerva зберігала GIF
+    відправлення з кількома коробками) → окремі картинки. parts — кількість коробок; 0 — за пропорціями
+    (кожна етикетка лежача, висота ≈ 0,57 ширини)."""
+    if not parts:
+        ratio = image.height / image.width if image.width else 0
+        parts = min(range(1, 10), key=lambda n: abs(ratio / n - UPS_LABEL_RATIO)) if ratio else 1
+    parts = max(1, int(parts))
+    if parts == 1 or image.height < parts * 10:
+        return [image]
+    step = image.height / parts
+    return [image.crop((0, round(i * step), image.width, round((i + 1) * step))) for i in range(parts)]
+
+
+def _a4_page(label):
+    from PIL import Image, ImageDraw
+    DPI    = 200
+    A4_W   = int(8.27  * DPI)   # 1654 px  (210 mm)
+    A4_H   = int(11.69 * DPI)   # 2338 px  (297 mm)
+    HALF_H = A4_H // 2          # 1169 px  (148.5 mm) — top half = fold area
+    MARGIN = int(0.39  * DPI)   # ~10 mm
+
+    # Rotate portrait labels 90° → landscape so label fills the A4 half width
+    if label.height > label.width:
+        label = label.rotate(-90, expand=True)
+
+    # Scale to fill the TOP HALF of A4 minus margins
+    label = label.copy()
+    label.thumbnail((A4_W - 2 * MARGIN, HALF_H - 2 * MARGIN), Image.LANCZOS)
+
+    # Centre label in the top half
+    x = (A4_W - label.width)  // 2
+    y = MARGIN + (HALF_H - 2 * MARGIN - label.height) // 2
+
+    canvas = Image.new('RGB', (A4_W, A4_H), 'white')
+    canvas.paste(label, (x, y))
+
+    # Dashed fold line at the midpoint
+    draw = ImageDraw.Draw(canvas)
+    dash = int(0.2 * DPI)   # 10 mm dash
+    gap  = int(0.1 * DPI)   # 5 mm gap
+    sx = 0
+    while sx < A4_W:
+        draw.line([(sx, HALF_H), (min(sx + dash, A4_W), HALF_H)], fill='#bbbbbb', width=2)
+        sx += dash + gap
+    return canvas
+
+
+def repair_label(shipment) -> bool:
+    """Етикетка UPS з кількома коробками, збережена раніше однією сторінкою (усі коробки поруч), — перебудувати
+    PDF з GIF: кожна коробка на своїй сторінці. Коробок — `package_tracking`, без них — за пропорціями GIF.
+    Нічого не змінює, якщо GIF немає, коробка одна або сторінок у PDF уже стільки, скільки коробок.
+    True — PDF перезаписано (тоді копію в документах замовлення варто оновити)."""
+    import os
+    from django.conf import settings as _s
+    url = shipment.label_url or ''
+    if not url.startswith('/media/') or not url.lower().endswith('.pdf'):
+        return False
+    rel = url[len('/media/'):]
+    pdf_path = os.path.join(str(_s.MEDIA_ROOT), rel)
+    gif_path = pdf_path.rsplit('.', 1)[0] + '.gif'
+    if not (os.path.exists(pdf_path) and os.path.exists(gif_path)):
+        return False
+    try:
+        from PIL import Image
+        from pypdf import PdfReader
+        with open(gif_path, 'rb') as f:
+            gif = f.read()
+        parts = len([t for t in (shipment.package_tracking or []) if t])
+        if parts < 2:
+            parts = len(split_stacked(Image.open(io.BytesIO(gif)).convert('RGB')))
+        if parts < 2 or len(PdfReader(pdf_path).pages) >= parts:
+            return False
+        pdf_b64 = _gif_label_to_a4_pdf(base64.b64encode(gif).decode(), parts=parts)
+        data = base64.b64decode(pdf_b64)
+        if not data.startswith(b'%PDF'):
+            return False
+        with open(pdf_path, 'wb') as f:
+            f.write(data)
+        logger.info('UPS label %s: %s boxes, one page each', pdf_path, parts)
+        return True
+    except Exception:
+        logger.exception('UPS label repair failed for shipment %s', shipment.pk)
+        return False
+
+
+def _gif_label_to_a4_pdf(gif_b64: str, parts: int = 1) -> str:
     """Convert a base64 UPS GIF label to A4 PDF.
 
     Label is placed on the TOP HALF of A4 (≈ A5 area) so the sheet can be
     folded in half and inserted into a DIN C5 envelope.
     A light dashed fold line is drawn at the midpoint.
+    parts > 1 — у GIF етикетки кількох коробок одна над одною: кожна — своя сторінка A4 (раніше всі лягали
+    на одну сторінку поруч). parts = 0 — кількість за пропорціями картинки.
     """
     try:
-        from PIL import Image, ImageDraw
+        from PIL import Image
 
-        DPI    = 200
-        A4_W   = int(8.27  * DPI)   # 1654 px  (210 mm)
-        A4_H   = int(11.69 * DPI)   # 2338 px  (297 mm)
-        HALF_H = A4_H // 2          # 1169 px  (148.5 mm) — top half = fold area
-        MARGIN = int(0.39  * DPI)   # ~10 mm
-
-        gif_bytes = base64.b64decode(gif_b64)
-        label     = Image.open(io.BytesIO(gif_bytes)).convert('RGB')
-
-        # Rotate portrait labels 90° → landscape so label fills the A4 half width
-        if label.height > label.width:
-            label = label.rotate(-90, expand=True)
-
-        # Scale to fill the TOP HALF of A4 minus margins
-        max_w = A4_W   - 2 * MARGIN
-        max_h = HALF_H - 2 * MARGIN
-        label.thumbnail((max_w, max_h), Image.LANCZOS)
-
-        # Centre label in the top half
-        x = (A4_W - label.width)  // 2
-        y = MARGIN + (HALF_H - 2 * MARGIN - label.height) // 2
-
-        canvas = Image.new('RGB', (A4_W, A4_H), 'white')
-        canvas.paste(label, (x, y))
-
-        # Dashed fold line at the midpoint
-        draw   = ImageDraw.Draw(canvas)
-        dash   = int(0.2 * DPI)   # 10 mm dash
-        gap    = int(0.1 * DPI)   # 5 mm gap
-        fold_y = HALF_H
-        sx = 0
-        while sx < A4_W:
-            draw.line([(sx, fold_y), (min(sx + dash, A4_W), fold_y)],
-                      fill='#bbbbbb', width=2)
-            sx += dash + gap
+        label = Image.open(io.BytesIO(base64.b64decode(gif_b64))).convert('RGB')
+        labels = split_stacked(label, parts) if parts != 1 else [label]
+        pages = [_a4_page(lbl) for lbl in labels]
 
         buf = io.BytesIO()
-        canvas.save(buf, format='PDF', resolution=DPI)
+        pages[0].save(buf, format='PDF', resolution=200, save_all=True, append_images=pages[1:])
         return base64.b64encode(buf.getvalue()).decode()
 
     except Exception:
@@ -841,6 +901,7 @@ class UPSClient:
         # Для multi-package: збираємо ВСІ label-и і об'єднуємо їх
         tracking = results_data.get('ShipmentIdentificationNumber', '')
         label_b64 = ''
+        label_parts = 1             # скільки етикеток коробок складено в одному GIF (кожна — своя сторінка PDF)
         # Трек-номер кожної коробки (надрукований на її етикетці)
         package_tracking = [p.get('TrackingNumber', '') for p in
                             (pkg_results if isinstance(pkg_results, list) else [pkg_results or {}])
@@ -887,6 +948,7 @@ class UPSClient:
                             buf = io.BytesIO()
                             combined.save(buf, format='GIF')
                             label_b64 = base64.b64encode(buf.getvalue()).decode()
+                            label_parts = len(images)
                     except Exception:
                         # Fallback: використовувати першу
                         label_b64 = label_parts_gif[0]
@@ -915,7 +977,7 @@ class UPSClient:
         # Convert GIF label to A4 PDF, keep original GIF for re-generation
         gif_b64 = label_b64
         if label_b64:
-            label_b64    = _gif_label_to_a4_pdf(label_b64)
+            label_b64    = _gif_label_to_a4_pdf(label_b64, parts=label_parts or 1)
             label_format = 'PDF'
 
         return {

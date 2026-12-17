@@ -3778,6 +3778,7 @@ class ShipmentAdmin(AuditableMixin, admin.ModelAdmin):
 
         shipment = get_object_or_404(Shipment, pk=shipment_id)
         order    = shipment.order
+        self._repair_ups_label(shipment)
 
         # ── Таймлайн ──────────────────────────────────────────────────────────
         STEPS = [
@@ -4470,7 +4471,8 @@ class ShipmentAdmin(AuditableMixin, admin.ModelAdmin):
         with open(gif_path, 'rb') as f:
             gif_b64 = _b64_mod.b64encode(f.read()).decode()
 
-        pdf_b64  = _gif_label_to_a4_pdf(gif_b64)
+        # кілька коробок — кожна етикетка на своїй сторінці (0 — кількість за пропорціями GIF)
+        pdf_b64  = _gif_label_to_a4_pdf(gif_b64, parts=len([t for t in shipment.package_tracking or [] if t]) or 0)
         pdf_bytes = _b64_mod.b64decode(pdf_b64)
 
         tracking = shipment.tracking_number or str(shipment_id)
@@ -4714,6 +4716,20 @@ class ShipmentAdmin(AuditableMixin, admin.ModelAdmin):
         return JsonResponse({"ok": True})
 
     @staticmethod
+    def _repair_ups_label(shipment):
+        """Стара етикетка UPS з кількома коробками на одній сторінці → по сторінці на коробку
+        (`ups_client.repair_label`) і та сама заміна в документах замовлення / локальній папці."""
+        if shipment.carrier_id and getattr(shipment.carrier, 'carrier_type', '') != 'ups':
+            return
+        import os
+        from django.conf import settings as _s
+        from .ups_client import repair_label
+        if repair_label(shipment):
+            path = os.path.join(str(_s.MEDIA_ROOT), shipment.label_url[len('/media/'):])
+            _copy_shipment_file_to_order_docs(path, shipment)
+            _copy_shipment_file_local(path, shipment)
+
+    @staticmethod
     def _shipment_packing_list(shipment):
         """Останній пакувальний лист цього відправлення з PDF (`/packing-lists/`), інакше None."""
         from .models import PackingList
@@ -4809,6 +4825,7 @@ class ShipmentAdmin(AuditableMixin, admin.ModelAdmin):
 
         shipment = get_object_or_404(Shipment, pk=shipment_id)
         order    = shipment.order
+        self._repair_ups_label(shipment)
         pdf_paths: list[Path] = []
         errors:    list[str]  = []
 

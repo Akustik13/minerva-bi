@@ -133,6 +133,7 @@ tabele_mvp/
 - `Carrier` — перевізник (Jumingo/DHL/UPS/FedEx), API credentials, дані відправника
 - `Shipment` — відправлення прив'язане до SalesOrder; поля: status, дані отримувача/відправника, вага/розміри, export_reason, insurance_type, ups_billing*
 - **UPS интеграция (2026-10):** 
+  - Етикетки кількох коробок — по сторінці A4 на коробку: `ups_client._gif_label_to_a4_pdf(gif, parts)` (GIF коробок складено одна над одною, `split_stacked`; parts 0 — за пропорціями `UPS_LABEL_RATIO`), старі однією сторінкою — `repair_label` (з GIF, коробок — `package_tracking`) з `ShipmentAdmin._repair_ups_label` у сторінці відправлення й print-all (+ копія в документи замовлення), «🖨️ A4» — теж; тести `shipping/tests_ups_labels.py`
   - Клієнт: `shipping/ups_client.py` (UPSClient) — флоу: `ups_confirm_view` → `ups_book_view`
   - Свій інвойс: галочка в `ups_confirm.html` → `UPSClient.upload_paperless_document()` → `create_shipment(custom_document_id=…)` → InternationalForms FormType 07
   - Поля `use_custom_invoice`, `custom_invoice_pdf`, `ups_document_id` (migration 0049)
