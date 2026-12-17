@@ -5216,10 +5216,12 @@
 {"uk": "Агент зупинився: {0}. Знайдене лишається — «▶ Продовжити» на сторінці завдання.", "en": "The agent stopped: {0}. What was found is kept — “▶ Continue” on the task page.", "de": "Der Agent hat angehalten: {0}. Das Gefundene bleibt erhalten – „▶ Fortsetzen“ auf der Aufgabenseite."}
 {"uk": "Агент лише пропонує: лист, закупівлю чи зміни ви перевіряєте й застосовуєте на сторінці", "en": "The agent only suggests: you check and apply the email, purchase order or changes on the page", "de": "Der Agent schlägt nur vor: E-Mail, Bestellung oder Änderungen prüfen und übernehmen Sie auf der Seite"}
 {"uk": "Агент лише пропонує: лист, закупівлю чи зміни ви перевіряєте й застосовуєте на сторінці завдання. Лист — лише на адреси з доручення.", "en": "The agent only suggests: you check and apply the email, purchase order or changes on the task page. Emails — only to addresses from the instruction.", "de": "Der Agent schlägt nur vor: E-Mail, Bestellung oder Änderungen prüfen und übernehmen Sie auf der Aufgabenseite. E-Mails — nur an Adressen aus dem Auftrag."}
+{"uk": "Агент надішле сам", "en": "Agent will send itself", "de": "Agent sendet selbst"}
 {"uk": "Агент напише відповідь на цей лист, як «🧪 Спробувати» у пошті (виклик AI); нічого не зберігається й не надсилається", "en": "The agent writes a reply to this email, like «🧪 Try» in the mailbox (an AI call); nothing is saved or sent", "de": "Der Agent schreibt eine Antwort auf diese E-Mail, wie «🧪 Ausprobieren» im Postfach (KI-Aufruf); nichts wird gespeichert oder gesendet"}
 {"uk": "Агент нічого не запропонував. Що він знайшов і чого ні — у підсумку вище й у кроках нижче.", "en": "The agent proposed nothing. What it found and did not find is in the summary above and in the steps below.", "de": "Der Agent hat nichts vorgeschlagen. Was er gefunden hat und was nicht, steht in der Zusammenfassung oben und in den Schritten unten."}
 {"uk": "Агент нічого не написав.", "en": "The agent wrote nothing.", "de": "Der Agent hat nichts geschrieben."}
 {"uk": "Агент працює", "en": "The agent is working", "de": "Der Agent arbeitet"}
+{"uk": "Агент працює зараз", "en": "Agent working now", "de": "Agent arbeitet gerade"}
 {"uk": "Агент працює — звіт прийде, коли закінчить; хід — на цій сторінці", "en": "The agent is working — the report comes when it finishes; progress is on this page", "de": "Der Agent arbeitet — der Bericht kommt, wenn er fertig ist; Fortschritt auf dieser Seite"}
 {"uk": "Агент працює…", "en": "The agent is working…", "de": "Der Agent arbeitet…"}
 {"uk": "Агент працює… сторінка оновиться сама.", "en": "The agent is working… the page will refresh by itself.", "de": "Der Agent arbeitet… die Seite aktualisiert sich selbst."}
@@ -5230,6 +5232,7 @@
 {"uk": "Агент читає й листи колег (переслані), знаходить замовлення чи закупівлю й пропонує зміни на сторінці завдання; коли закінчить — повідомить.", "en": "The agent also reads colleagues' (forwarded) emails, finds the order or purchase order and proposes changes on the task page; it notifies you when done.", "de": "Der Agent liest auch E-Mails von Kollegen (weitergeleitet), findet den Auftrag oder die Bestellung und schlägt Änderungen auf der Aufgabenseite vor; wenn fertig, meldet er sich."}
 {"uk": "Агент, завдання #{0}: «{1}»", "en": "Agent, task #{0}: “{1}”", "de": "Agent, Aufgabe #{0}: „{1}“"}
 {"uk": "Агент: завдання виконано, регулярні звіти", "en": "Agent: task done, regular reports", "de": "Agent: Aufgabe erledigt, regelmäßige Berichte"}
+{"uk": "Агент: чекає перевірки", "en": "Agent: awaiting review", "de": "Agent: wartet auf Prüfung"}
 {"uk": "Агента зупинено — знайдене лишається", "en": "Agent stopped — what was found is kept", "de": "Agent gestoppt – das Gefundene bleibt erhalten"}
 {"uk": "Агрегатор", "en": "Aggregator", "de": "Aggregator"}
 {"uk": "Адаптація UI на мобільному", "en": "UI adaptation on mobile", "de": "Anpassung der Oberfläche auf Mobilgeräten"}
@@ -13671,6 +13674,7 @@
 {"uk": "Налаштування перевізників", "en": "Carrier settings", "de": "Einstellungen der Versanddienstleister"}
 {"uk": "Налаштування помічника", "en": "Assistant settings", "de": "Einstellungen des Assistenten"}
 {"uk": "Налаштування помічника по продукції", "en": "Product assistant settings", "de": "Einstellungen des Produktassistenten"}
+{"uk": "Налаштування пошти", "en": "Mail settings", "de": "E-Mail-Einstellungen"}
 {"uk": "Налаштування проєктів", "en": "Project settings", "de": "Projekteinstellungen"}
 {"uk": "Налаштування під ваші процеси: поля, статуси, звіти, нові модулі. Minerva підлаштовується під будь-який workflow.", "en": "Tailored to your processes: fields, statuses, reports, new modules. Minerva adapts to any workflow.", "de": "Anpassung an Ihre Prozesse: Felder, Status, Berichte, neue Module. Minerva passt sich jedem Workflow an."}
 {"uk": "Налаштування підтверджень оплат", "en": "Payment confirmation settings", "de": "Einstellungen Zahlungsbestätigungen"}
@@ -14772,12 +14776,14 @@
 {"uk": "Нове", "en": "New", "de": "Neu"}
 {"uk": "Нове PCB замовлення", "en": "New PCB order", "de": "Neue PCB-Bestellung"}
 {"uk": "Нове PCB замовлення — Gerber", "en": "New PCB order — Gerber", "de": "Neue PCB-Bestellung — Gerber"}
+{"uk": "Нове від агента — ще не відкривали", "en": "New from the agent — not opened yet", "de": "Neu vom Agenten — noch nicht geöffnet"}
 {"uk": "Нове відправлення", "en": "New shipment", "de": "Neue Sendung"}
 {"uk": "Нове відправлення | Minerva", "en": "New shipment | Minerva", "de": "Neue Sendung | Minerva"}
 {"uk": "Нове відправлення на цю адресу: Minerva розкладе виділене по полях отримувача", "en": "New shipment to this address: Minerva splits the selection into the recipient fields", "de": "Neue Sendung an diese Adresse: Minerva verteilt die Auswahl auf die Empfängerfelder"}
 {"uk": "Нове відправлення — {0}", "en": "New shipment — {0}", "de": "Neue Sendung — {0}"}
 {"uk": "Нове відправлення — вибір замовлення", "en": "New shipment — select an order", "de": "Neue Sendung — Auftrag auswählen"}
 {"uk": "Нове відправлення, у якому ви вкажете, скільки чого лежить у коробці; решта замовлення лишиться відкритою.", "en": "A new shipment where you enter how much of each item is in the box; the rest of the order stays open.", "de": "Neue Sendung, in der Sie angeben, wie viel von jeder Position im Karton ist; der Rest des Auftrags bleibt offen."}
+{"uk": "Нове завдання", "en": "New task", "de": "Neue Aufgabe"}
 {"uk": "Нове завдання з тією самою інструкцією", "en": "A new task with the same instruction", "de": "Eine neue Aufgabe mit derselben Anweisung"}
 {"uk": "Нове замовлення", "en": "New order", "de": "Neuer Auftrag"}
 {"uk": "Нове замовлення JLCPCB", "en": "New JLCPCB order", "de": "Neuer JLCPCB-Auftrag"}
@@ -17295,6 +17301,7 @@
 {"uk": "Помилки ({0})", "en": "Errors ({0})", "de": "Fehler ({0})"}
 {"uk": "Помилки / пропущено", "en": "Errors / skipped", "de": "Fehler / übersprungen"}
 {"uk": "Помилки / інші ціни", "en": "Errors / other prices", "de": "Fehler / andere Preise"}
+{"uk": "Помилки агента (7 днів)", "en": "Agent errors (7 days)", "de": "Agentenfehler (7 Tage)"}
 {"uk": "Помилки в рядках замовлення.", "en": "Errors in the order lines.", "de": "Fehler in den Auftragspositionen."}
 {"uk": "Помилки для {0} лістингів (перевір Last Error).", "en": "Errors for {0} listings (check Last Error).", "de": "Fehler bei {0} Listings (prüfen Sie Last Error)."}
 {"uk": "Помилки для {0} лістингів — перевір Last Error.", "en": "Errors for {0} listings — check Last Error.", "de": "Fehler bei {0} Listings — prüfen Sie Last Error."}
@@ -18233,6 +18240,7 @@
 {"uk": "Програма «Пошта Minerva» для Windows: та сама пошта, що в браузері, у власному вікні — значок у треї", "en": "The «Minerva Mail» app for Windows: the same mail as in the browser, in its own window — tray icon", "de": "Die App «Minerva Mail» für Windows: dieselbe E-Mail wie im Browser, im eigenen Fenster — Symbol im Infobereich"}
 {"uk": "Програма «Пошта Minerva» для Windows: та сама пошта, що в браузері, у власному вікні — значок у треї, сповіщення про нові листи, mailto:. Підключення — кнопкою з браузера, без пароля.", "en": "The «Minerva Mail» app for Windows: the same mail as in the browser, in its own window — tray icon, notifications about new e-mails, mailto:. Connect with a button from the browser, no password.", "de": "Die App «Minerva Mail» für Windows: dieselbe E-Mail wie im Browser, im eigenen Fenster — Symbol im Infobereich, Benachrichtigungen über neue E-Mails, mailto:. Verbinden per Schaltfläche im Browser, ohne Passwort."}
 {"uk": "Програма не дізнається вашого пароля. Підключення з’явиться в «🔑 API ключі» як", "en": "The app does not learn your password. The connection will appear in «🔑 API keys» as", "de": "Die App erfährt Ihr Passwort nicht. Die Verbindung erscheint unter „🔑 API-Schlüssel“ als"}
+{"uk": "Програми", "en": "Apps", "de": "Apps"}
 {"uk": "Програми (User-Agent)", "en": "Applications (User-Agent)", "de": "Anwendungen (User-Agent)"}
 {"uk": "Програми OAuth (MCP)", "en": "OAuth apps (MCP)", "de": "OAuth-Apps (MCP)"}
 {"uk": "Програмне забезпечення «Minerva Business Intelligence System» (далі — «ПЗ») є власністю", "en": "The software “Minerva Business Intelligence System” (hereinafter the “Software”) is the property of", "de": "Die Software „Minerva Business Intelligence System“ (nachfolgend „Software“) ist Eigentum von"}
@@ -22017,6 +22025,7 @@
 {"uk": "Усі дії", "en": "All actions", "de": "Alle Aktionen"}
 {"uk": "Усі етапи пошуку разом: перевірити, написати, чекаємо, відповіли, тестуємо", "en": "All sourcing stages together: check, write, waiting, replied, testing", "de": "Alle Suchphasen zusammen: prüfen, schreiben, warten, geantwortet, im Test"}
 {"uk": "Усі за період → закупівлі", "en": "All in the period → purchase orders", "de": "Alle im Zeitraum → Bestellungen"}
+{"uk": "Усі завдання агенту", "en": "All agent tasks", "de": "Alle Agentenaufgaben"}
 {"uk": "Усі закупівлі Mouser", "en": "All Mouser purchase orders", "de": "Alle Mouser-Bestellungen"}
 {"uk": "Усі закупівлі, будь-який статус", "en": "All purchase orders, any status", "de": "Alle Bestellungen, jeder Status"}
 {"uk": "Усі замовлення з сайту оплачені.", "en": "All website orders are paid.", "de": "Alle Bestellungen von der Website sind bezahlt."}
@@ -23072,6 +23081,7 @@
 {"uk": "Чернетка у відповідь", "en": "Draft into the reply", "de": "Entwurf in die Antwort"}
 {"uk": "Чернетка — відкрити в пошті", "en": "Draft — open in mail", "de": "Entwurf — in der Post öffnen"}
 {"uk": "Чернетки", "en": "Drafts", "de": "Entwürfe"}
+{"uk": "Чернетки агента", "en": "Agent drafts", "de": "Agenten-Entwürfe"}
 {"uk": "Чернетки немає — натисніть «🧠 Скласти план з листування»", "en": "There is no draft — click «🧠 Draft a plan from the correspondence»", "de": "Kein Entwurf vorhanden — klicken Sie auf «🧠 Plan aus der Korrespondenz erstellen»"}
 {"uk": "Чернетки — ті самі, що на комп'ютері", "en": "Drafts — the same as on the computer", "de": "Entwürfe — dieselben wie am Computer"}
 {"uk": "Чернетку агента відклали «⏰ Пізніше» — Message-ID з’явиться, коли піде", "en": "The agent's draft was postponed «⏰ Later» — the Message-ID appears once it is sent", "de": "Der Entwurf des Agenten wurde «⏰ Später» verschoben — die Message-ID erscheint nach dem Versand"}
@@ -23962,11 +23972,13 @@
 {"uk": "агенда {0} / {1}", "en": "agenda {0} / {1}", "de": "Tagesordnung {0} / {1}"}
 {"uk": "агент", "en": "agent", "de": "Agent"}
 {"uk": "агент надіслав сам", "en": "sent by the agent itself", "de": "vom Agenten selbst gesendet"}
+{"uk": "агент надішле сам: {0}", "en": "agent will send itself: {0}", "de": "Agent sendet selbst: {0}"}
 {"uk": "агент не впевнений — лише чернетка", "en": "the agent is not sure — draft only", "de": "der Agent ist nicht sicher – nur Entwurf"}
 {"uk": "агент не написав відповіді", "en": "the agent did not write a reply", "de": "der Agent hat keine Antwort geschrieben"}
 {"uk": "агент не написав листа", "en": "the agent did not write an email", "de": "der Agent hat keine E-Mail geschrieben"}
 {"uk": "агент перевірить його, запитає тарифи й порадить перевізника; після оформлення — друк, «Відправлено»", "en": "the agent checks it, asks for rates and suggests a carrier; after booking — printing, «Shipped»", "de": "der Agent prüft ihn, fragt Tarife ab und empfiehlt einen Versanddienst; nach der Buchung — Druck, «Versendet»"}
 {"uk": "агент почне одразу.", "en": "the agent will start right away.", "de": "der Agent beginnt sofort."}
+{"uk": "агент працює: {0}", "en": "agent working: {0}", "de": "Agent arbeitet: {0}"}
 {"uk": "агент прочитає його й вкладення.", "en": "the agent will read it and its attachments.", "de": "der Agent liest sie samt Anhängen."}
 {"uk": "агент уже відповідав у цій гілці за останню добу", "en": "the agent already replied in this thread within the last day", "de": "der Agent hat in diesem Verlauf in den letzten 24 Stunden bereits geantwortet"}
 {"uk": "агент, завдання #{0}", "en": "agent, task #{0}", "de": "Agent, Aufgabe #{0}"}
@@ -25146,6 +25158,7 @@
 {"uk": "з позначкою «важливо»", "en": "marked «important»", "de": "als «wichtig» markiert"}
 {"uk": "з поля «Мова документа».", "en": "from the “Document language” field.", "de": "aus dem Feld „Dokumentsprache“."}
 {"uk": "з помилками", "en": "with errors", "de": "mit Fehlern"}
+{"uk": "з помилкою за {0} днів: {1}", "en": "failed in {0} days: {1}", "de": "mit Fehler in {0} Tagen: {1}"}
 {"uk": "з посилання", "en": "from link", "de": "vom Link"}
 {"uk": "з пошти») Minerva пов'язує із самим замовленням: за номером у назві, у листі чи його вкладенні.", "en": "from mail”) are linked by Minerva to the order itself: by the number in the title, in the e-mail or in its attachment.", "de": "aus E-Mails“) verknüpft Minerva mit dem Auftrag selbst: anhand der Nummer im Titel, in der E-Mail oder in deren Anhang."}
 {"uk": "з правом публікації", "en": "with the permission to post", "de": "mit dem Recht zum Veröffentlichen"}
@@ -26173,6 +26186,7 @@
 {"uk": "листів гілки: {0}", "en": "emails in the thread: {0}", "de": "E-Mails im Verlauf: {0}"}
 {"uk": "листів з ознаками проблем", "en": "e-mails with signs of problems", "de": "E-Mails mit Problemhinweisen"}
 {"uk": "листів з ознаками проблем {0}", "en": "e-mails with signs of problems {0}", "de": "E-Mails mit Problemanzeichen {0}"}
+{"uk": "листів з помилкою агента за {0} днів: {1}", "en": "e-mails with an agent error in {0} days: {1}", "de": "E-Mails mit Agentenfehler in {0} Tagen: {1}"}
 {"uk": "листів колезі (за раз — до", "en": "e-mails to the colleague (at most", "de": "E-Mails an den Kollegen (höchstens"}
 {"uk": "листів про ціни / замовлення / виробництво: {0}", "en": "e-mails about prices / orders / production: {0}", "de": "E-Mails über Preise / Bestellungen / Fertigung: {0}"}
 {"uk": "листів проєкту {0}", "en": "project e-mails {0}", "de": "Projekt-E-Mails {0}"}
@@ -29581,6 +29595,7 @@
 {"uk": "чекають {0}", "en": "{0} waiting", "de": "{0} wartend"}
 {"uk": "чекають відповіді: {0}", "en": "awaiting reply: {0}", "de": "warten auf Antwort: {0}"}
 {"uk": "чекають відправки {0}", "en": "{0} awaiting shipment", "de": "{0} warten auf Versand"}
+{"uk": "чекають перевірки: {0}", "en": "awaiting review: {0}", "de": "warten auf Prüfung: {0}"}
 {"uk": "чекають підтвердження", "en": "awaiting confirmation", "de": "warten auf Bestätigung"}
 {"uk": "чекають рішення: {0}", "en": "waiting for a decision: {0}", "de": "warten auf Entscheidung: {0}"}
 {"uk": "чекають ✓ /", "en": "awaiting ✓ /", "de": "warten auf ✓ /"}
@@ -29639,6 +29654,7 @@
 {"uk": "чернетку агента ви надіслали без змін", "en": "you sent the agent's draft without changes", "de": "Sie haben den Entwurf des Agenten unverändert gesendet"}
 {"uk": "чернетку агента ви надіслали зі змінами", "en": "you sent the agent's draft with changes", "de": "Sie haben den Entwurf des Agenten mit Änderungen gesendet"}
 {"uk": "чернетку вже замовлено — не змінити", "en": "the draft is already ordered — cannot be changed", "de": "der Entwurf ist bereits bestellt — nicht änderbar"}
+{"uk": "чернеток агента чекають вас: {0}", "en": "agent drafts waiting for you: {0}", "de": "Agenten-Entwürfe warten auf Sie: {0}"}
 {"uk": "чеську", "en": "Czech", "de": "Tschechische"}
 {"uk": "четвер", "en": "Thursday", "de": "Donnerstag"}
 {"uk": "чий це акаунт", "en": "whose account it is", "de": "wessen Konto es ist"}
@@ -29882,6 +29898,7 @@
 {"uk": "є на Mouser", "en": "available at Mouser", "de": "bei Mouser vorhanden"}
 {"uk": "є на складі (in_stock)", "en": "in stock (in_stock)", "de": "auf Lager (in_stock)"}
 {"uk": "є на складі — «ab Lager», інакше термін поставки", "en": "in stock — “ab Lager”, otherwise the delivery time", "de": "auf Lager — „ab Lager“, sonst die Lieferzeit"}
+{"uk": "є нове", "en": "something new", "de": "es gibt Neues"}
 {"uk": "є посилка-чернетка — оформіть її в перевізника", "en": "there is a draft parcel — book it with the carrier", "de": "es gibt ein Paket im Entwurf — buchen Sie es beim Versanddienst"}
 {"uk": "є проблеми", "en": "has problems", "de": "hat Probleme"}
 {"uk": "є пропозиція", "en": "offer received", "de": "Angebot liegt vor"}

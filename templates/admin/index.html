@@ -163,6 +163,16 @@
 .lwp-dl { font-size: 10px; color: var(--text-dim); display: block; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lwp-dc { font-size: 24px; font-weight: 800; color: var(--w-ac, var(--text)); line-height: 1; font-family: monospace; }
 .lwp-dc.lwp-z { color: var(--text-dim); font-size: 20px; }
+/* 🤖 нове від агента (agent/badges.py `_new`) — червона рамка пульсує, доки не відкриєте сторінку */
+.lwp-data-tile.lwp-new { border-color: #d1242f; border-left-color: #d1242f; animation: lwpPulse 1.6s ease-out infinite; }
+.lwp-data-tile.lwp-new .lwp-dc { color: #d1242f; }
+[data-theme="dark"] .lwp-data-tile.lwp-new .lwp-dc, [data-theme="hc-dark"] .lwp-data-tile.lwp-new .lwp-dc { color: #ff7b72; }
+@keyframes lwpPulse { 0% { box-shadow: 0 0 0 0 rgba(209, 36, 47, .55); } 70% { box-shadow: 0 0 0 7px rgba(209, 36, 47, 0); }
+                      100% { box-shadow: 0 0 0 0 rgba(209, 36, 47, 0); } }
+html[data-mv-motion="reduce"] .lwp-data-tile.lwp-new { animation: none; box-shadow: 0 0 0 2px #d1242f; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-mv-motion="full"]) .lwp-data-tile.lwp-new { animation: none; box-shadow: 0 0 0 2px #d1242f; }
+}
 
 /* Nav tiles 2-col */
 .lwp-nav-group { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
@@ -395,6 +405,13 @@ document.addEventListener('DOMContentLoaded', function(){
     { id:'supply_count',  t:'d', ic:'📋', lb:'До замовлення',         hr:'/admin/inventory/reorderproxy/supply/',             dk:'critical_stock', ac:'#8d6e63', cat:'Склад' },
     { id:'tasks_pending',  t:'d', ic:'✅', lb:'Активні задачі',       hr:'/admin/tasks/task/',                                dk:'tasks_pending',  ac:'#9c27b0', cat:'Задачі' },
     { id:'calendar_today', t:'d', ic:'📅', lb:'Подій сьогодні',       hr:'/calendar/',                                        dk:'calendar_today', ac:'#3f51b5', cat:'Календар' },
+    /* 🤖 Агент Minerva — лише свої завдання й скриньки (agent/badges.py); нове пульсує червоним */
+    { id:'agent_review',   t:'d', ic:'🧩', lb:'Агент: чекає перевірки', hr:'/admin/agent/agenttask/?status__exact=review',   dk:'agent_review',   ac:'#7c4dff', cat:'Агент' },
+    { id:'agent_running',  t:'d', ic:'⚙️', lb:'Агент працює зараз',   hr:'/admin/agent/agenttask/?status__exact=running',      dk:'agent_running',  ac:'#7c4dff', cat:'Агент' },
+    { id:'agent_drafts',   t:'d', ic:'📝', lb:'Чернетки агента',      hr:'/email/?folder=drafts',                             dk:'agent_drafts',   ac:'#7c4dff', cat:'Агент' },
+    { id:'agent_planned',  t:'d', ic:'✉️', lb:'Агент надішле сам',    hr:'/admin/email_assistant/scheduledemail/',            dk:'agent_planned',  ac:'#7c4dff', cat:'Агент' },
+    { id:'agent_errors',   t:'d', ic:'⚠️', lb:'Помилки агента (7 днів)', hr:'/admin/agent/agentrun/?status__exact=failed',  dk:'agent_errors',   ac:'#f44336', cat:'Агент' },
+    { id:'agent_schedules',t:'d', ic:'⏰', lb:'Регулярні завдання агенту', hr:'/admin/agent/agentschedule/',                 dk:'agent_schedules',ac:'#7c4dff', cat:'Агент' },
     /* Nav widgets — quick-access links */
     { id:'nav_dashboard',  t:'n', ic:'📊', lb:'Аналітика',            hr:'/dashboard/',                                       ac:'#c9a84c', cat:'Аналітика' },
     { id:'nav_sales',      t:'n', ic:'🛒', lb:'Замовлення',           hr:'/admin/sales/salesorder/',                          ac:'#4caf50', cat:'Продажі' },
@@ -407,9 +424,17 @@ document.addEventListener('DOMContentLoaded', function(){
     { id:'nav_supply',     t:'n', ic:'📋', lb:'Постачання',           hr:'/admin/inventory/reorderproxy/supply/',             ac:'#795548', cat:'Склад' },
     { id:'nav_ai',         t:'n', ic:'🧠', lb:'AI Чат',               hr:'/ai/',                                              ac:'#bc8cff', cat:'AI' },
     { id:'nav_documents',  t:'n', ic:'📄', lb:'Документи',            hr:'/admin/documents/generateddocument/',               ac:'#78909c', cat:'Документи' },
+    { id:'nav_agent_new',  t:'n', ic:'➕', lb:'Завдання агенту',      hr:'/admin/agent/agenttask/add/',                       ac:'#7c4dff', cat:'Агент', agent:true },
+    { id:'nav_agent_tasks',t:'n', ic:'🧩', lb:'Усі завдання агенту',  hr:'/admin/agent/agenttask/',                           ac:'#7c4dff', cat:'Агент', agent:true },
+    { id:'nav_agent_rules',t:'n', ic:'🤖', lb:'Доручення агента',     hr:'/admin/agent/agentrule/',                           ac:'#7c4dff', cat:'Агент', agent:true },
+    { id:'nav_agent_log',  t:'n', ic:'📜', lb:'Журнал агента',        hr:'/admin/agent/agentrun/',                            ac:'#7c4dff', cat:'Агент', agent:true },
   ];
 
-  var DEFAULT_ACTIVE = ['unread_emails','new_orders','processing_orders','unshipped','in_transit','critical_stock','tasks_pending'];
+  var DEFAULT_ACTIVE = ['unread_emails','new_orders','processing_orders','unshipped','in_transit','critical_stock','tasks_pending',
+                        'agent_review','agent_drafts','agent_errors'];
+  /* плитки, які раз додаються й тим, хто вже налаштував панель (далі — як людина вирішить; _cfg.added) */
+  var ADD_ONCE = ['agent_review','agent_drafts','agent_errors'];
+  var NEW_TIP = 'Нове від агента — ще не відкривали';
   var SK = 'mv-wp-v1-{{ user.username }}';   /* per-user storage key */
 
   var _liveData = {};
@@ -420,7 +445,21 @@ document.addEventListener('DOMContentLoaded', function(){
   /* ── Config load / save ──────────────────────────────────────────────────── */
   function cfgLoad() {
     try { var r = localStorage.getItem(SK); if (r) { _cfg = JSON.parse(r); } } catch(e){}
-    if (!_cfg || !Array.isArray(_cfg.active)) { _cfg = { active: DEFAULT_ACTIVE.slice() }; }
+    if (!_cfg || !Array.isArray(_cfg.active)) { _cfg = { active: DEFAULT_ACTIVE.slice(), added: ADD_ONCE.slice() }; }
+    if (!Array.isArray(_cfg.added)) _cfg.added = [];
+    var grew = false;
+    ADD_ONCE.forEach(function(id) {
+      if (_cfg.added.indexOf(id) >= 0) return;
+      _cfg.added.push(id); grew = true;
+      if (_cfg.active.indexOf(id) < 0) _cfg.active.push(id);
+    });
+    if (grew) cfgSave();
+  }
+  /* плитка, якої людині не видно (немає розділу: сервер не дав її числа) — не показуємо й у каталозі */
+  function shown(w) {
+    if (!Object.keys(_liveData).length) return w.t !== 'd' || w.cat !== 'Агент';   /* до відповіді — агента не вгадуємо */
+    if (w.agent) return !!_liveData._agent;
+    return w.t !== 'd' || w.dk in _liveData;
   }
   function cfgSave() {
     try { localStorage.setItem(SK, JSON.stringify(_cfg)); } catch(e){}
@@ -439,7 +478,7 @@ document.addEventListener('DOMContentLoaded', function(){
   function render() {
     var body = document.getElementById('lwp-body');
     if (!body) return;
-    var widgets = _cfg.active.map(byId).filter(Boolean);
+    var widgets = _cfg.active.map(byId).filter(Boolean).filter(shown);
     if (_editMode) { renderEdit(body, widgets); } else { renderNormal(body, widgets); }
   }
 
@@ -456,7 +495,10 @@ document.addEventListener('DOMContentLoaded', function(){
       var raw  = _liveData[w.dk];
       var cnt  = (raw !== undefined && raw !== null) ? raw : '…';
       var zero = cnt === 0;
-      html += '<a href="' + w.hr + '" class="lwp-data-tile" style="--w-ac:' + w.ac + '">' +
+      var isNew = !!(_liveData._new && _liveData._new[w.dk]);
+      var href = (_liveData._href && _liveData._href[w.dk]) || w.hr;
+      html += '<a href="' + href + '" class="lwp-data-tile' + (isNew ? ' lwp-new' : '') + '" style="--w-ac:' + w.ac + '"' +
+        (isNew ? ' title="' + NEW_TIP + '"' : '') + '>' +
         '<span class="lwp-di">' + w.ic + '</span>' +
         '<span class="lwp-db">' +
           '<span class="lwp-dl">' + w.lb + '</span>' +
@@ -498,7 +540,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
     /* Catalog grouped */
     var cats = {};
-    CAT.forEach(function(w) { if (!cats[w.cat]) cats[w.cat] = []; cats[w.cat].push(w); });
+    CAT.filter(shown).forEach(function(w) { if (!cats[w.cat]) cats[w.cat] = []; cats[w.cat].push(w); });
     var catHtml = '';
     Object.keys(cats).sort().forEach(function(cat) {
       catHtml += '<div class="lwp-cat-section"><div class="lwp-cat-lbl">' + cat + '</div>';

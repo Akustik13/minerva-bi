@@ -113,3 +113,13 @@ def file_view(request):
     except files.FileError:
         raise Http404
     return _attachment_response(data, name, ctype, force_download=request.GET.get('download') == '1')
+
+
+@staff_member_required
+def badges_view(request):
+    """GET: лічильники пунктів меню «🤖 Агент Minerva» (agent/badges.py) — {items: {адреса: {n, new, sev, title}}}."""
+    from agent import badges
+    s = badges.summary(request.user)
+    items = {href: {k: v for k, v in s[key].items() if k in ('n', 'new', 'sev', 'title')}
+             for href, key in badges.MENU.items() if key in s}
+    return JsonResponse({'items': items})

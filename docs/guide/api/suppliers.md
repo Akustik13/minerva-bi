@@ -2,7 +2,7 @@
 title: 🏭 Постачальники, 🪪 візитки й 📨 запити через API та MCP
 order: 77
 summary: Зовнішній агент (Claude Code, Claude.ai, ваша програма) працює з постачальниками, візитками й запитами постачальникам так само, як ви на сторінках «Усі постачальники», «🪪 Усі візитки», «📨 Новий запит» і «📨 Запити (RFQ)» — фільтри, картки, нові постачальники й контактні особи, візитки з фото, копія запиту з файлами; усе, що змінює дані, — лише після вашого ✓.
-where: 🤖 API та скрипти → REST API → 🔑 API ключі → ключ з правами «Агент (MCP)»; 📦 Склад → 🤖 Завдання агенту
+where: 🤖 API та скрипти → REST API → 🔑 API ключі → ключ з правами «Агент (MCP)»; 🤖 Агент Minerva → 🧩 Завдання агенту
 urls: /admin/inventory/supplier/, /admin/inventory/supplier/cards/, /admin/suppliers/supplierrequest/, /admin/suppliers/supplierrequest/new/, /admin/agent/agenttask/
 roles: адміністратор (ключ), складник і менеджер (перевірка пропозицій)
 keywords: постачальники через API, постачальники через MCP, find_suppliers, supplier_filters, propose_supplier, propose_supplier_contact, propose_supplier_check, find_suppliers_in_mail, supplier_from_mail, find_cards, get_card, card_stats, propose_card, propose_new_card, supplier_request_form, preview_rfq_letter, копія запиту через агента, copy_from, файли до запиту, візитка через агента, агент прочитав візитку, фото візитки, vCard, /api/v1/suppliers/, /api/v1/supplier-requests/, /api/v1/supplier-requests/<RFQ>/table/, propose_rfq_columns, propose_rfq_column_values, propose_rfq_marks, /api/v1/agent/tools/, REST для інструментів агента, Lieferant API, Visitenkarte, RFQ API

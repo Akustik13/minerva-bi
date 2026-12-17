@@ -529,9 +529,11 @@ def _attach_thread_stats(emails):
             m.thread_pks = ','.join(map(str, pks[m.thread_id]))
 
 
-def _filter_qs(cat, customer, project=None, quote=False, wcat=None, fu=False) -> str:
+def _filter_qs(cat, customer, project=None, quote=False, wcat=None, fu=False, unread=False) -> str:
     from urllib.parse import urlencode
     params = {}
+    if unread:
+        params['unread'] = 1
     if cat:
         params['cat'] = cat
     if wcat:
@@ -623,6 +625,9 @@ def inbox_view(request):
     quote_filter = request.GET.get('quote') in ('1', 'all')   # all — ще й оброблені (з Angebot)
     quote_all = request.GET.get('quote') == 'all'
     fu_filter = request.GET.get('fu') == '1'   # ⏰ надіслані листи, що чекають реакції (email_assistant/followups.py)
+    # «● Тільки непрочитані» — на сервері: усі непрочитані папки / фільтра, а не лише ті 30 листів, що на сторінці
+    # (раніше кнопка ховала прочитані рядки сторінки — лічильник «110», а список порожній)
+    unread_only = request.GET.get('unread') == '1'
     # «📝 Чернетки»: список чернеток замість листів (пошук — по чернетках); фільтр лівої колонки — знову листи
     drafts_view = folder == DRAFTS_FOLDER and not (cat_filter or work_filter or customer_filter or project_filter
                                                    or quote_filter or fu_filter)
@@ -649,6 +654,8 @@ def inbox_view(request):
     mail_layout = _layout.get(_es)
     qs = filter_messages(qs, account, cat=cat_filter, work=work_filter, customer=customer_filter,
                          project=project_filter, quote=quote_filter, quote_all=quote_all, fu=fu_filter)
+    if unread_only:
+        qs = qs.filter(is_read=False)
     quote_count, quote_done_count = _quote_counts(counts_qs)
     from email_assistant import followups as _followups
     # «Групувати по гілці» (⎘, cookie): один рядок на гілку — її найновіший лист у цьому списку
@@ -659,6 +666,11 @@ def inbox_view(request):
     drafts = []
     if drafts_view:
         qs = qs.none()
+        try:   # чернетки агента побачили — «🤖 Доручення агента» в меню більше не пульсує (agent/badges.py)
+            from agent import badges as _agent_badges
+            _agent_badges.mark_seen(request.user, 'drafts')
+        except ImportError:
+            pass
         dqs = _drafts.for_account(account, q)
         total = dqs.count()
         start = (page - 1) * per_page
@@ -743,7 +755,8 @@ def inbox_view(request):
         'mail_customers':        mail_customers,
         'cust_sources':          _customer_sources(mail_customers),
         'filter_qs':             _filter_qs(cat_filter, customer_filter, project_filter, quote_filter, work_filter,
-                                            fu_filter),
+                                            fu_filter, unread_only),
+        'unread_only':           unread_only,
         'fu_filter':             fu_filter,
         'fu_counts':             _followups.counts(account),
         'work_filter':           work_filter,

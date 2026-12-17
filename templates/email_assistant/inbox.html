@@ -874,7 +874,7 @@ body.em-dragging .em-drop{outline:1px dashed rgba(26,115,232,.6);outline-offset:
              placeholder="🔍 {% trans "Фільтр по відправнику, темі…" %}"
              title="{% trans "Шукає по всіх листах (усі сторінки й папки, крім спаму й кошика): відправник, отримувач, тема, текст" %}"
              oninput="filterP2(this.value)" autocomplete="off">
-      <button class="em-p2-group-btn" id="em-unread-btn"
+      <button class="em-p2-group-btn{% if unread_only %} on{% endif %}" id="em-unread-btn"
               onclick="toggleUnreadOnly()" title="{% trans "Тільки непрочитані" %}">●</button>
       <button class="em-p2-group-btn{% if grouped %} on{% endif %}" id="em-group-btn"
               onclick="toggleGrouping()"
@@ -3344,7 +3344,7 @@ window.sortRows = function(key) {
 
 /* ── Panel 2 local filter ── */
 var _p2Filter = '';
-var _p2UnreadOnly = false;
+var _p2UnreadOnly = {% if unread_only %}true{% else %}false{% endif %};   // ?unread=1 — фільтрує сервер
 
 // Миттєво ховаємо рядки цієї сторінки, а за мить підставляємо результат сервера — по всіх листах
 var _p2Timer = null, _p2Seq = 0;
@@ -3355,9 +3355,9 @@ window.filterP2 = function(q) {
   _p2Timer = setTimeout(function() { _p2ServerFilter((q || '').trim()); }, 400);
 };
 
-async function _p2ServerFilter(q) {
+async function _p2ServerFilter(q, force) {
   var params = new URLSearchParams(location.search);
-  if ((params.get('q') || '') === q) return;
+  if (!force && (params.get('q') || '') === q) return;
   if (q) params.set('q', q); else params.delete('q');
   params.delete('page');
   var url = location.pathname + (params.toString() ? '?' + params.toString() : '');
@@ -3404,11 +3404,17 @@ window.toggleGrouping = function() {
   location.href = location.pathname + (params.toString() ? '?' + params.toString() : '');
 };
 
+// «● Тільки непрочитані»: одразу ховаємо прочитані рядки сторінки, а список з усіма непрочитаними дає сервер (?unread=1)
 window.toggleUnreadOnly = function() {
   _p2UnreadOnly = !_p2UnreadOnly;
   var btn = document.getElementById('em-unread-btn');
   if (btn) btn.classList.toggle('on', _p2UnreadOnly);
+  var params = new URLSearchParams(location.search);
+  if (_p2UnreadOnly) params.set('unread', '1'); else params.delete('unread');
+  params.delete('page');
+  history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params.toString() : ''));
   _applyP2Visibility();
+  _p2ServerFilter(params.get('q') || '', true);
 };
 
 function _applyP2Visibility() {
@@ -3419,8 +3425,8 @@ function _applyP2Visibility() {
     var subject = (row.dataset.subject || '').toLowerCase();
     var pass = !_p2Filter || sender.indexOf(_p2Filter) >= 0 || subject.indexOf(_p2Filter) >= 0;
 
-    // 2. unread only
-    if (pass && _p2UnreadOnly) {
+    // 2. unread only (відкритий лист лишається в списку, хоч уже й прочитаний)
+    if (pass && _p2UnreadOnly && row !== _activeRow) {
       pass = row.dataset.read === '0' || row.classList.contains('unread');
     }
 

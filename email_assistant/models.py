@@ -438,6 +438,7 @@ class EmailSettings(models.Model):
 
     class Meta:
         verbose_name = 'Налаштування Email асистента'
+        verbose_name_plural = 'Налаштування пошти'   # без нього Django дописував «s»: «…асистентаs» у меню
 
     def __str__(self):
         return f'Email налаштування: {self.user.username}'

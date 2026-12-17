@@ -41,7 +41,7 @@
                 ['custom', '🎨', 'Власна']];
   // емодзі на початку назви («📝 Angebote»); не \p{Emoji_Component} — там і цифри
   var EMO = /^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u;
-  var SEV = { warn: 1, crit: 2 };
+  var SEV = { warn: 1, crit: 2, new: 3 };   // new — нове від агента (base_site: span[data-mv-new]), пульсує
   var G = {}, ICON_BY_HREF = {}, ORIG_ORDER = [];     // MV_GROUPS — ще в порядку з base_site (сортує він згодом)
   var counts = {};                                    // ключ «Простого» меню → {n, sev} — лічильники з base_site
   var activeGroup = null, activeTarget = null, opened = false, quiet = 0, groupObs = null, openIds = null, headPlace = null;
@@ -214,7 +214,8 @@
     if (!a || a.tagName !== 'A' || !a.classList.contains('mg-link')) return;
     span.classList.add('mvd-src');
     var t = squash(span.textContent), n = parseInt(t, 10) || 0;
-    var c = n > 0 ? { n: n, sev: t.indexOf('❗') >= 0 ? 'crit' : t.indexOf('⚠') >= 0 ? 'warn' : '' } : null;
+    var c = n > 0 ? { n: n, sev: span.hasAttribute('data-mv-new') ? 'new'
+      : t.indexOf('❗') >= 0 ? 'crit' : t.indexOf('⚠') >= 0 ? 'warn' : '' } : null;
     setCount(a, c);
     var key = keyForHref(a.getAttribute('href'));
     if (key) counts[key] = c;

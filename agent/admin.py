@@ -185,6 +185,11 @@ class AgentRuleAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).filter(account__user=request.user).select_related('account', 'category')
 
+    def changelist_view(self, request, extra_context=None):
+        from agent import badges
+        badges.mark_seen(request.user, 'drafts')   # лічильник меню «🤖 Агент Minerva» більше не пульсує
+        return super().changelist_view(request, extra_context)
+
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == 'account':
             from email_assistant.models import EmailAccount
@@ -639,6 +644,11 @@ class AgentRunAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).filter(rule__account__user=request.user)
 
+    def changelist_view(self, request, extra_context=None):
+        from agent import badges
+        badges.mark_seen(request.user, 'journal')   # лічильник меню «🤖 Агент Minerva» більше не пульсує
+        return super().changelist_view(request, extra_context)
+
     def has_retry_permission(self, request):
         return request.user.has_perm('agent.change_agentrule')
 
@@ -753,6 +763,11 @@ class AgentTaskAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         return super().get_queryset(request).filter(owner=request.user)
+
+    def changelist_view(self, request, extra_context=None):
+        from agent import badges
+        badges.mark_seen(request.user, 'tasks')   # лічильник меню «🤖 Агент Minerva» більше не пульсує
+        return super().changelist_view(request, extra_context)
 
     def get_changeform_initial_data(self, request):
         data = super().get_changeform_initial_data(request)
@@ -900,6 +915,11 @@ class AgentTaskAdmin(admin.ModelAdmin):
 
     def review_view(self, request, pk):
         task = self._task(request, pk)
+        from agent import badges
+        from django.db.models import Max
+        upto = max(filter(None, [task.finished_at, task.proposals.aggregate(m=Max('created_at'))['m']]), default=None)
+        if upto:
+            badges.mark_seen(request.user, 'tasks', upto)   # це завдання побачили; новіші — і далі «нові»
         if request.method == 'POST':
             self._decide(request, task)
             return redirect(reverse('admin:agent_agenttask_review', args=[task.pk]))

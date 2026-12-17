@@ -2,7 +2,7 @@
 title: 📁 Проєкти через API та MCP — створити, вести, план, обмін і діаграми
 order: 78
 summary: Зовнішній агент (Claude Code, Claude.ai, ваша програма) створює й веде проєкти так само, як ви в картці проєкту й на пульті — поля, листування, замовлення й закупівлі, план з фазами й кроками, ризики, статус, сторони; переносить план з проєкту в проєкт, імпортує його з Excel чи JSON, експортує діаграму Ганта в PDF / PNG / Excel і готує лист клієнту з планом. Усе, що змінює дані, — лише після вашого ✓.
-where: 📁 Проєкти → картка проєкту; 🤖 API та скрипти → REST API → 🔑 API ключі → ключ з правами «Агент (MCP)»; 📦 Склад → 🤖 Завдання агенту
+where: 📁 Проєкти → картка проєкту; 🤖 API та скрипти → REST API → 🔑 API ключі → ключ з правами «Агент (MCP)»; 🤖 Агент Minerva → 🧩 Завдання агенту
 urls: /admin/projects/project/, /admin/projects/project/portfolio/, /admin/projects/projecttemplate/, /admin/agent/agenttask/
 roles: адміністратор (ключ), менеджер (перевірка пропозицій)
 keywords: проєкти через API, проєкти через MCP, створити проєкт через агента, propose_project, propose_project_links, propose_project_plan, propose_project_steps, propose_project_risks, propose_project_status, propose_project_parties, propose_project_send, project_form, project_plan, project_links, export_project, план з Excel, імпорт плану, експорт плану, діаграма Ганта PDF, переслати діаграму, план клієнту, обмін даними, JSON плану, minerva-project-plan, копія плану, шаблон плану, базовий план, pjexport, /api/v1/projects/, Projekt API, Projektplan Export, Gantt export, project API

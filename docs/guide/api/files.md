@@ -2,7 +2,7 @@
 title: 📎 Файли й 🔎 RAG-ПК через API та MCP
 order: 76
 summary: Зовнішній агент (Claude Code, Claude.ai, ваша програма) знаходить і завантажує файли Minerva — рахунки, Angebote, документи замовлень, даташити, вкладення листів, — передає свої файли в Minerva, вкладає їх у лист і кладе до замовлення чи проєкту, а також шукає по даташитах і історії пошти на RAG-ПК.
-where: 🤖 API та скрипти → REST API → 🔑 API ключі → ключ з правами «Агент (MCP)»; 📦 Склад → 🤖 Завдання агенту
+where: 🤖 API та скрипти → REST API → 🔑 API ключі → ключ з правами «Агент (MCP)»; 🤖 Агент Minerva → 🧩 Завдання агенту
 urls: /admin/api/apikey/, /admin/agent/agenttask/
 roles: адміністратор (ключ), менеджер (перевірка пропозицій)
 keywords: файли, вкладення, attachments, upload_file, upload_link, get_file, list_files, read_file, propose_save_file, завантажити файл, передати файл, вкласти в лист, файл через агента, curl, base64, RAG-ПК, search_history, search_datasheets, /api/v1/files/, /api/v1/rag/, Datei, Anhang, upload, download

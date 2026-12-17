@@ -53,8 +53,8 @@
 {% endif %}
 {% if MV_MENU_JSON %}{# 🧭 ПК, новий вигляд: меню «Просте / Повне», пошук усюди, фільтри (core/main_menu.py) #}
 <script id="mv-menu-config" type="application/json">{{ MV_MENU_JSON|safe }}</script>
-<link rel="stylesheet" href="/static/admin/css/mv_desktop.css?v=4">
-<script src="/static/admin/js/mv_desktop.js?v=7" defer></script>
+<link rel="stylesheet" href="/static/admin/css/mv_desktop.css?v=5">
+<script src="/static/admin/js/mv_desktop.js?v=8" defer></script>
 {% endif %}
 <style>
 /* Emoji fallback font stack for country flags (shown via onerror on flagcdn.com img) */
@@ -831,6 +831,11 @@ html[data-mv-motion="reduce"] *, html[data-mv-motion="reduce"] *::before, html[d
   transition: color .15s, background .15s;
 }
 .mg-link:hover { color: var(--sb-link-hover-text); background: var(--sb-link-hover-bg); }
+/* 🤖 лічильники агента в меню; .mv-badge-new — нове від агента: червоне пульсування, доки не відкриєте сторінку */
+.mv-agent-badge { background: var(--accent-subtle, rgba(88,166,255,.18)); color: var(--sb-text, inherit); }
+.mv-badge-new { background: #d1242f !important; color: #fff !important; animation: mvBadgePulse 1.6s ease-out infinite; }
+@keyframes mvBadgePulse { 0% { box-shadow: 0 0 0 0 rgba(209, 36, 47, .6); } 70% { box-shadow: 0 0 0 6px rgba(209, 36, 47, 0); }
+                          100% { box-shadow: 0 0 0 0 rgba(209, 36, 47, 0); } }
 .mg-link.mg-red  { color: #ff9492; } .mg-link.mg-red:hover  { color: #ffb3b1; }
 .mg-link.mg-gold { color: var(--gold-l); } .mg-link.mg-gold:hover { color: #f5e9c0; }
 .mg-link-head { padding: 7px 16px 3px 20px; color: var(--sb-link); font-size: 13px; opacity: .75; cursor: default; }
@@ -1316,7 +1321,6 @@ window.MV_GROUPS = [
       { href:'/admin/inventory/purchaseorder/',            icon:'🗒️', label:'Закупівлі (PO)',    app:'inventory', model:'PurchaseOrder' },
       { href:'/admin/inventory/incomingshipment/',         icon:'🚢', label:'Трекінг приходу',   app:'inventory' },
       { href:'/admin/inventory/supplier/',                 icon:'🏭', label:'Постачальники',      app:'inventory', model:'Supplier' },
-      { href:'/admin/agent/agenttask/',                    icon:'🤖', label:'Завдання агенту',    app:'agent', model:'AgentTask' },
       { href:'/labels/',                                   icon:'🏷️', label:'Наклейки DYMO',      app:'inventory' },
       { href:'/admin/inventory/inventorysettings/',        icon:'⚙️', label:'Налаштування',       app:'inventory' },
     ], apps:['inventory'] },
@@ -1351,21 +1355,35 @@ window.MV_GROUPS = [
       { href:'/admin/rag_assistant/knowledgesource/',      icon:'📂', label:'Джерела знань', app:'rag_assistant', model:'KnowledgeSource' },
       { href:'/admin/rag_assistant/knowledgeitem/',        icon:'📎', label:'Документи бази знань', app:'rag_assistant', model:'KnowledgeItem' },
     ], apps:['ai_assistant', 'rag_assistant'] },
-  { id:'email', icon:'📧', label:'📧 Email', href:'/email/',
+  /* Пошта: щоденне вгорі, далі «Налаштування» й «Програми»; решта сторінок розділу — «⋯ Усі сторінки розділу».
+     Агент — окремою групою нижче (він працює не лише з поштою) */
+  { id:'email', icon:'📧', label:'📧 Email', href:'/email/', more:true,
     links:[
       { href:'/email/',                                         icon:'📥', label:'Вхідні',        app:'email_assistant' },
       { href:'/email/compose/',                                 icon:'✏️', label:'Написати',      app:'email_assistant' },
-      { href:'/admin/email_assistant/emailaccount/',            icon:'⚙️', label:'Акаунти',       app:'email_assistant', model:'EmailAccount' },
-      { href:'/admin/email_assistant/mailcategory/',            icon:'🏷', label:'Свої категорії', app:'email_assistant', model:'MailCategory' },
-      { href:'/email/sort/',                                    icon:'🧠', label:'Розбір пошти',  app:'email_assistant' },
-      { href:'/email/phone/',                                   icon:'📱', label:'Пошта на телефоні', app:'email_assistant' },
-      { href:'/email/app/',                                     icon:'🖥', label:'Пошта для Windows', app:'email_assistant' },
       { href:'/admin/email_assistant/scheduledemail/',          icon:'⏳', label:'Заплановані',   app:'email_assistant', model:'ScheduledEmail' },
-      { href:'/admin/agent/agentrule/',                          icon:'🤖', label:'Доручення агента', app:'agent', model:'AgentRule' },
+      { href:'/email/sort/',                                    icon:'🧠', label:'Розбір пошти',  app:'email_assistant' },
+      { heading:true,                                           icon:'⚙️', label:'Налаштування',  app:'email_assistant' },
+      { href:'/admin/email_assistant/emailaccount/',            icon:'⚙️', label:'Акаунти',       app:'email_assistant', model:'EmailAccount', cls:'mg-sub' },
+      { href:'/admin/email_assistant/mailcategory/',            icon:'🏷', label:'Свої категорії', app:'email_assistant', model:'MailCategory', cls:'mg-sub' },
+      { href:'/admin/email_assistant/emailrule/',               icon:'📋', label:'Правила пошти', app:'email_assistant', model:'EmailRule', cls:'mg-sub' },
+      { href:'/admin/email_assistant/emailcategoryrule/',       icon:'👥', label:'Категорії контактів', app:'email_assistant', model:'EmailCategoryRule', cls:'mg-sub' },
+      { href:'/admin/email_assistant/emailsettings/',           icon:'🛠', label:'Налаштування пошти', app:'email_assistant', model:'EmailSettings', cls:'mg-sub' },
+      { heading:true,                                           icon:'📲', label:'Програми',      app:'email_assistant' },
+      { href:'/email/phone/',                                   icon:'📱', label:'Пошта на телефоні', app:'email_assistant', cls:'mg-sub' },
+      { href:'/email/app/',                                     icon:'🖥', label:'Пошта для Windows', app:'email_assistant', cls:'mg-sub' },
+    ], apps:['email_assistant'] },
+  /* 🤖 Агент Minerva — усе про агента в одному місці; лічильники пунктів — /agent/badges/ (agent/badges.py):
+     нове від агента (ще не відкривали) пульсує червоним */
+  { id:'agent', icon:'🤖', label:'🤖 Агент Minerva', href:'/admin/agent/agenttask/', after:'email', more:true,
+    links:[
       { href:'/admin/agent/agenttask/',                          icon:'🧩', label:'Завдання агенту', app:'agent', model:'AgentTask' },
+      { href:'/admin/agent/agenttask/add/',                      icon:'➕', label:'Нове завдання',   app:'agent', model:'AgentTask' },
       { href:'/admin/agent/agentschedule/',                      icon:'⏰', label:'Регулярні завдання агенту', app:'agent', model:'AgentSchedule' },
-      { href:'/admin/agent/agentrun/',                           icon:'📜', label:'Журнал агента', app:'agent', model:'AgentRun' },
-    ], apps:['email_assistant', 'agent'] },
+      { heading:true,                                            icon:'✉️', label:'Пошта',           app:'agent' },
+      { href:'/admin/agent/agentrule/',                          icon:'🤖', label:'Доручення агента', app:'agent', model:'AgentRule', cls:'mg-sub' },
+      { href:'/admin/agent/agentrun/',                           icon:'📜', label:'Журнал агента',   app:'agent', model:'AgentRun', cls:'mg-sub' },
+    ], apps:['agent'] },
   { id:'calendar', icon:'📅', label:'📅 Календар', href:'/calendar/',
     links:[
       { href:'/calendar/',                                      icon:'📅', label:'Мій календар',  app:'calendar_app' },
@@ -1680,6 +1698,7 @@ document.addEventListener('DOMContentLoaded', function(){
     '/dashboard/ai/':         'ai',
     '/email/':                'email',
     '/admin/email_assistant/': 'email',
+    '/admin/agent/':          'agent',
     '/calendar/':              'calendar',
     '/calendar/settings/':     'calendar',
     '/admin/calendar_app/':    'calendar',
@@ -1876,6 +1895,37 @@ document.addEventListener('DOMContentLoaded', function(){
       .then(function(r){ return r.json(); })
       .then(function(d){ if (d.count) window.mvMailBadge(d.count); })
       .catch(function(){});
+  })();
+
+  /* ── 🤖 Лічильники агента (agent/badges.py): скільки чекає вас; нове — червоне пульсування, доки не відкриєте ── */
+  (function(){
+    if (!sidebar.querySelector('a.mg-link[href^="/admin/agent/"]')) return;
+    function paint(items) {
+      Object.keys(items || {}).forEach(function(href){
+        var a = sidebar.querySelector('.mg-group[data-group-id="agent"] a.mg-link[href="' + href + '"]') ||
+                sidebar.querySelector('a.mg-link[href="' + href + '"]'), d = items[href];
+        if (!a || !d) return;
+        var old = a.querySelector('span[data-mv-agent]');
+        if (old) old.remove();
+        if (!d.n) return;
+        var s = document.createElement('span');   // новий вузол — бокове меню (mv_desktop.js) теж бачить зміну
+        s.setAttribute('data-mv-agent', '1');
+        if (d.new) s.setAttribute('data-mv-new', '1');
+        s.className = 'mv-agent-badge' + (d.new ? ' mv-badge-new' : '');
+        s.setAttribute('style', 'border-radius:10px;font-size:10px;padding:1px 7px;font-weight:700;margin-left:4px');
+        s.textContent = d.n + (d.sev === 'warn' ? ' ⚠' : '');
+        if (d.title) s.title = d.title + (d.new ? ' — є нове' : '');
+        a.appendChild(s);
+      });
+    }
+    function load() {
+      fetch('/agent/badges/', {credentials:'same-origin'})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(d){ if (d) paint(d.items); })
+        .catch(function(){});
+    }
+    load();
+    setInterval(function(){ if (!document.hidden) load(); }, 120000);
   })();
 
   /* ── Drag-and-drop handlers ── */

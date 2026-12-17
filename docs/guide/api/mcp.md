@@ -2,7 +2,7 @@
 title: MCP — Minerva для Claude Code, Claude Desktop та інших агентів
 order: 75
 summary: Підключіть Minerva до Claude Code чи Claude Desktop — зовнішній агент бачить усі розділи (пошта, календар, продажі, CRM, склад, проєкти, постачальники й запити їм (RFQ), DigiKey, магазин, робочий час) у межах ваших прав і пропонує зміни, а застосовуєте ви ✓ у «🧩 Завдання агенту».
-where: 🤖 API та скрипти → REST API → 🔑 API ключі → ключ з правами «Агент (MCP)»; 📦 Склад → 🤖 Завдання агенту
+where: 🤖 API та скрипти → REST API → 🔑 API ключі → ключ з правами «Агент (MCP)»; 🤖 Агент Minerva → 🧩 Завдання агенту
 urls: /admin/api/apikey/, /admin/api/apikey/add/, /admin/agent/agenttask/, /admin/api/oauthclient/
 roles: адміністратор (ключ), менеджер (перевірка пропозицій)
 keywords: MCP, право на MCP, покупці магазину через MCP, find_shop_orders, хто може підключати агентів, Model Context Protocol, rfq_table, свої колонки RFQ через агента, /api/v1/agent/tools/, інструменти агента через REST, файли через MCP, вкладення в лист через агента, upload_file, get_file, list_files, search_history, RFQ через MCP, запит постачальникам через агента, пропозиції постачальників, пошта через MCP, календар, CRM, продажі, аналітика, проєкти, постачальники, askDANTE, робочий час, повідомлення DigiKey, особистий ключ, RAG, search_datasheets, Claude Code, Claude Desktop, mcp-remote, агент, зовнішній агент, інструменти, tools, Bearer, підключити Claude, connector, Konnektor, OAuth, Custom connector, Claude.ai, ChatGPT, «Дозволити», без ключа, Authorize

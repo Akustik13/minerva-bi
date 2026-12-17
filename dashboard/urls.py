@@ -235,6 +235,13 @@ def widget_data_api(request):
     except Exception:
         data['calendar_today'] = 0
 
+    # ── 🤖 Агент Minerva (лише свої завдання / скриньки; `_new` — що пульсує) ─
+    try:
+        from agent.badges import widget_data as _agent_widgets
+        data.update(_agent_widgets(request.user))
+    except Exception:  # noqa: BLE001 — без плиток агента
+        pass
+
     return JsonResponse(data)
 widget_data_api = staff_member_required(widget_data_api)
 
