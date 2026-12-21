@@ -5,7 +5,7 @@ summary: Підключіть Minerva до Claude Code чи Claude Desktop — �
 where: 🤖 API та скрипти → REST API → 🔑 API ключі → ключ з правами «Агент (MCP)»; 🤖 Агент Minerva → 🧩 Завдання агенту
 urls: /admin/api/apikey/, /admin/api/apikey/add/, /admin/agent/agenttask/, /admin/api/oauthclient/
 roles: адміністратор (ключ), менеджер (перевірка пропозицій)
-keywords: MCP, право на MCP, покупці магазину через MCP, find_shop_orders, хто може підключати агентів, Model Context Protocol, rfq_table, свої колонки RFQ через агента, /api/v1/agent/tools/, інструменти агента через REST, файли через MCP, вкладення в лист через агента, upload_file, get_file, list_files, search_history, RFQ через MCP, запит постачальникам через агента, пропозиції постачальників, пошта через MCP, календар, CRM, продажі, аналітика, проєкти, постачальники, askDANTE, робочий час, повідомлення DigiKey, особистий ключ, RAG, search_datasheets, Claude Code, Claude Desktop, mcp-remote, агент, зовнішній агент, інструменти, tools, Bearer, підключити Claude, connector, Konnektor, OAuth, Custom connector, Claude.ai, ChatGPT, «Дозволити», без ключа, Authorize
+keywords: MCP, таблиця в листі через агента, body_html, format markdown, HTML-лист від агента, лист з форматуванням, право на MCP, покупці магазину через MCP, find_shop_orders, хто може підключати агентів, Model Context Protocol, rfq_table, свої колонки RFQ через агента, /api/v1/agent/tools/, інструменти агента через REST, файли через MCP, вкладення в лист через агента, upload_file, get_file, list_files, search_history, RFQ через MCP, запит постачальникам через агента, пропозиції постачальників, пошта через MCP, календар, CRM, продажі, аналітика, проєкти, постачальники, askDANTE, робочий час, повідомлення DigiKey, особистий ключ, RAG, search_datasheets, Claude Code, Claude Desktop, mcp-remote, агент, зовнішній агент, інструменти, tools, Bearer, підключити Claude, connector, Konnektor, OAuth, Custom connector, Claude.ai, ChatGPT, «Дозволити», без ключа, Authorize
 related: system/self-evolve, api/files, api/suppliers, api/projects, api/product-numbers, api/shop-customers, inventory/agent-tasks, ai/product-assistant, api/keys, api/overview, api/key-insight, mail/agent
 ---
 
@@ -197,13 +197,39 @@ Claude Desktop підключається через `mcp-remote` (потріб�
 | `list_packaging`, `packaging_usage`, `similar_packaging` | 📦 коробки: каталог із запасом, скільки використали за період, розміри посилок без коробки, групи схожих коробок (±см) | `agent:read` |
 | `propose_packaging`, `propose_packaging_merge` | нова коробка, зміна полів, прихід, інвентаризація; злити схожі коробки в одну (людина ✓) | `agent:write` |
 | `list_mail`, `search_mail`, `read_email`, `read_mail_attachment`, `open_mail` | 🔒 ваші листи: останні, пошук (слова, відправник, клієнт, проєкт), лист повністю, вкладення | `agent:read` |
-| `propose_email` | 🔒 лист або відповідь (`reply_to_id`) з вашої скриньки з вкладеннями (`attachments` — будь-які ref файлів) і, як галочки під листом у «Написати», `important` (❗ важливо), `read_receipt` (📬 запит на прочитання), `remind_days` + `remind_until` (⏰ нагадати, якщо немає реакції — [докладно](guide:mail/importance)); ті самі поля — у `propose_rfq_reply` і `propose_project_send` — надсилаєте ви ✓ | `agent:write` |
+| `propose_email` | 🔒 лист або відповідь (`reply_to_id`) з вашої скриньки з вкладеннями (`attachments` — будь-які ref файлів), з таблицями й форматуванням (`body_html` або `format: "markdown"` — [нижче](#лист-з-таблицями-й-форматуванням)) і, як галочки під листом у «Написати», `important` (❗ важливо), `read_receipt` (📬 запит на прочитання), `remind_days` + `remind_until` (⏰ нагадати, якщо немає реакції — [докладно](guide:mail/importance)); ті самі поля — у `propose_rfq_reply` і `propose_project_send` — надсилаєте ви ✓ | `agent:write` |
 | `calendar_days`, `calendar_events` | 🔒 ваш календар: сьогодні й наступні дні, період | `agent:read` |
 | `my_worktime`, `worktime_projects`, `propose_worktime` | 🔒 ваш робочий час askDANTE, проєкти askDANTE, запис часу (записує Minerva після ✓) | `agent:read` / `agent:write` |
 | `suggest_improvement`, `list_improvements` | 🧬 побажання до самої Minerva: чого бракує, помилка, ключовий механізм, критичний момент — попутно під час роботи; людина розбирає їх у [🧬 Саморозвиток](guide:system/self-evolve), нічого не змінюється | `agent:read` |
 
 🔒 — лише через особистий ключ. Кожен інструмент з’являється лише тоді, коли людина ключа має право на свій розділ
 Minerva (див. [👁 Як бачить Minerva](/admin/core/userprofile/)): немає права на CRM — немає й `find_customers`.
+
+## Лист з таблицями й форматуванням
+
+У простому тексті таблиця «пливе» — шрифт пропорційний. Тому `propose_email` уміє лист із розміткою:
+
+| Параметр | Що це |
+|---|---|
+| `body` | як і раніше — простий текст. Лише `body` — лист такий самий, як до появи форматування |
+| `body_html` | HTML-тіло листа. `body` тоді можна не передавати |
+| `format` | `text` (за замовчуванням), `html` або `markdown` — як читати `body`. Markdown Minerva сама перетворює на HTML: таблиці `\| a \| b \|`, списки, `**жирний**`, `# заголовки`, `[текст](https://…)` |
+
+Що лишається в HTML: `table`, `thead`, `tbody`, `tr`, `th`, `td`, `p`, `br`, `b` / `strong`, `i` / `em`, `u`, `ul`,
+`ol`, `li`, `h1`–`h3`, `a` (лише `http`, `https`, `mailto`), `span`, `div`. Стилі — лише inline й лише безпечні:
+`border`, `padding`, `margin`, `background-color`, `color`, `text-align`, `vertical-align`, `font-weight`,
+`font-size`, `white-space`, `width`. `script`, `iframe`, картинки, обробники подій (`onclick`…) і решту Minerva
+мовчки вирізає — лист при цьому створюється.
+
+- **Однаковий вигляд таблиць.** Таблиці без власного оформлення Minerva оформлює сама: рамки, відступи, шапка кольором,
+  чергування рядків. Якщо агент уже задав рамку чи колір, його вибір не чіпається — Minerva додає лише те, чого бракує.
+- **Дві частини листа.** Простий текст (`text/plain`) Minerva робить з HTML сама (таблиця — стовпцями, список —
+  з «-», посилання — з адресою), тож лист іде як `multipart/alternative` і читається в будь-якій програмі.
+  Передані разом `body_html` і `body` — текстова частина однаково береться з HTML.
+- **Перевірка.** На [сторінці перевірки](guide:inventory/agent-tasks) лист показано так, як його побачить отримувач,
+  і правиться в редакторі зі стрічкою форматування, як у «Написати». «📝 Відкрити як чернетку» відкриває його в
+  «Написати» з усіма рамками й кольорами. Надсилаєте ви.
+- **🔄 Перегенерувати лист** (мова, тон) для листа з форматуванням зберігає таблиці й розмітку.
 
 ## Часті питання та проблеми
 

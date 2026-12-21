@@ -30622,3 +30622,8 @@
 {"uk": "🪪 З візитки", "en": "🪪 From business card", "de": "🪪 Von Visitenkarte"}
 {"uk": "🪪 Усі візитки", "en": "🪪 All business cards", "de": "🪪 Alle Visitenkarten"}
 {"uk": "🪪 Ще візитка", "en": "🪪 Another business card", "de": "🪪 Noch eine Visitenkarte"}
+{"uk": "Лист із форматуванням", "en": "Formatted email", "de": "E-Mail mit Formatierung"}
+{"uk": "Нумерований список", "en": "Numbered list", "de": "Nummerierte Liste"}
+{"uk": "Прибрати форматування виділеного", "en": "Clear formatting of the selection", "de": "Formatierung der Auswahl entfernen"}
+{"uk": "Підкреслення", "en": "Underline", "de": "Unterstreichen"}
+{"uk": "так лист побачить отримувач; правте прямо тут, як у «Написати». Простий текст для листа Minerva зробить сама", "en": "this is how the recipient will see the email; edit right here, as in “Compose”. Minerva will generate the plain-text version itself", "de": "So sieht der Empfänger die E-Mail; bearbeiten Sie sie direkt hier, wie unter „Schreiben“. Die Nur-Text-Version erstellt Minerva selbst"}

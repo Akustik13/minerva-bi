@@ -27,6 +27,11 @@
   #agt tr.done td { opacity: .6; }
   #agt .agt-mail label { display: block; font-size: 11px; color: var(--text-muted); margin: 8px 0 2px; }
   #agt .agt-mail input[type=text], #agt .agt-mail textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; }
+  #agt .agt-tb { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+  #agt .agt-tb .button { padding: 3px 9px; font-size: 13px; cursor: pointer; }
+  #agt .agt-editor { min-height: 160px; max-height: 520px; overflow: auto; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--border-strong); background: #fff; color: #222; font-size: 14px; line-height: 1.5; word-break: break-word; outline: none; }
+  #agt .agt-editor[contenteditable=true]:focus { border-color: var(--primary, #2563eb); }
+  #agt .agt-editor table { max-width: 100%; }
   #agt .agt-opts { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 8px; font-size: 13px; }
   #agt .agt-opts label { display: inline-flex; gap: 5px; align-items: center; margin: 0; font-weight: normal; }
   #agt .agt-redo { margin-top: 12px; padding: 10px 12px; border-radius: 6px; border: 1px dashed var(--border-strong); }
@@ -149,8 +154,24 @@
       <input type="text" name="cc" value="{{ m.data.cc|join:', ' }}" placeholder="sergey@sevskiy.de" {% if m.status != 'pending' %}readonly{% else %}data-mv-addr data-mv-addr-to="to" data-mv-addr-msg="{% if m.data.reply_to %}{{ m.data.reply_to }}{% elif task.message_id %}{{ task.message_id }}{% endif %}"{% endif %} translate="no">
       <label>Тема</label>
       <input type="text" name="subject" value="{{ m.mail_subject }}" {% if m.status != 'pending' %}readonly{% endif %} translate="no">
+      {% if m.html_view %}
+      <label>Лист із форматуванням <span class="agt-muted">— так лист побачить отримувач; правте прямо тут, як у «Написати». Простий текст для листа Minerva зробить сама</span></label>
+      {% if m.status == 'pending' %}
+      <div class="agt-tb">
+        <button type="button" class="button" data-cmd="bold" title="Жирний"><b>B</b></button>
+        <button type="button" class="button" data-cmd="italic" title="Курсив"><i>I</i></button>
+        <button type="button" class="button" data-cmd="underline" title="Підкреслення"><u>U</u></button>
+        <button type="button" class="button" data-cmd="insertUnorderedList" title="Список">≡</button>
+        <button type="button" class="button" data-cmd="insertOrderedList" title="Нумерований список">1.</button>
+        <button type="button" class="button" data-cmd="removeFormat" title="Прибрати форматування виділеного">✕ Очистити</button>
+      </div>
+      {% endif %}
+      <div class="agt-editor" {% if m.status == 'pending' %}contenteditable="true"{% endif %} translate="no">{{ m.html_view|safe }}</div>
+      <textarea name="body_html" class="agt-html-hidden" style="display:none"></textarea>
+      {% else %}
       <label>Текст</label>
       <textarea name="body" rows="8" {% if m.status != 'pending' %}readonly{% endif %} translate="no">{{ m.mail_body }}</textarea>
+      {% endif %}
       {% with o=m.data.send_options %}
       <!-- ❗ / 📬 / ⏰ — як під листом у «Написати» (email_assistant/followups.py); агент міг їх запропонувати -->
       <div class="agt-opts">
@@ -211,6 +232,18 @@
     </div>
   </details>
 </div>
+<script>
+(function () {   // редактор листа з форматуванням: HTML редактора йде в приховане поле body_html перед відправкою форми
+  document.querySelectorAll('#agt .agt-mail form').forEach(function (form) {
+    var ed = form.querySelector('.agt-editor'), hidden = form.querySelector('.agt-html-hidden');
+    if (!ed || !hidden) return;
+    form.querySelectorAll('.agt-tb [data-cmd]').forEach(function (b) {
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); ed.focus(); document.execCommand(b.dataset.cmd, false, null); });
+    });
+    form.addEventListener('submit', function () { hidden.value = ed.innerHTML; });
+  });
+})();
+</script>
 {% if running %}
 <script>
 (function () {

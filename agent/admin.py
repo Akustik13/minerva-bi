@@ -932,10 +932,14 @@ class AgentTaskAdmin(admin.ModelAdmin):
             p.sku_url = '' if p.product_id else d.get('order_url', '')
             p.source_url = p.source if p.source.startswith(('http://', 'https://')) else ''
             rows.append(p)
+        from email_assistant.mail_html import clean as clean_mail_html
+        mails = list(task.proposals.filter(kind=AgentProposal.MAIL))
+        for m in mails:   # лист з форматуванням (propose_email body_html) — у редакторі лише очищений HTML
+            m.html_view = clean_mail_html((m.data or {}).get('body_html'))
         context = {
             **self.admin_site.each_context(request),
             'title': task.title, 'task': task, 'rows': rows,
-            'mails': list(task.proposals.filter(kind=AgentProposal.MAIL)),
+            'mails': mails,
             'mail_langs': mail_langs(),
             'remind_choices': _fu_days(),                 # ⏰ «через N дн.» — як у «Написати»
             'pending': sum(1 for p in rows if p.status == AgentProposal.PENDING),
@@ -971,7 +975,7 @@ class AgentTaskAdmin(admin.ModelAdmin):
             error = 'лист уже оброблено' if p is None else mail_edit.rewrite(
                 p, request.user, change=request.POST.get('change', ''), lang=request.POST.get('lang', ''),
                 subject=request.POST.get('subject', ''), body=request.POST.get('body', ''),
-                cc=request.POST.get('cc', ''))
+                cc=request.POST.get('cc', ''), body_html=request.POST.get('body_html', ''))
             if error:
                 messages.error(request, f'⚠️ {error}')
             else:
@@ -983,7 +987,7 @@ class AgentTaskAdmin(admin.ModelAdmin):
             error = 'лист уже оброблено' if p is None else decide.mail(
                 p, request.user, send=action == 'mail_send', to=request.POST.get('to', ''),
                 subject=request.POST.get('subject', ''), body=request.POST.get('body', ''),
-                cc=request.POST.get('cc', ''),
+                cc=request.POST.get('cc', ''), body_html=request.POST.get('body_html', ''),
                 # ❗ / 📬 / ⏰ — галочки під листом (форма з ними — opts_form; без неї — як запропонував агент)
                 options=stored(request.POST) if request.POST.get('opts_form') else None)
             if error:

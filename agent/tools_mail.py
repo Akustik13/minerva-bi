@@ -13,7 +13,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from agent import inbox_tools
-from agent.tools import MAIL_OPTIONS
+from agent.tools import MAIL_FORMAT, MAIL_OPTIONS
 from agent.toolsets import clamp, one_line, parse_date
 
 MAIL_PERM = 'email_assistant.view_emailmessage'
@@ -30,15 +30,17 @@ PROPOSE_EMAIL = {
                    'cc — копія. attach_datasheets — артикули складу, чиї даташити додати. attachments — будь-які файли '
                    'Minerva за ref (list_files, read_email, upload_file / upload_link для файлів з вашого диска). '
                    'important — ❗ важливо, read_receipt — 📬 запит на прочитання, remind_days — ⏰ нагадати, якщо '
-                   'немає реакції через N днів (як галочки під листом у «Написати»).',
+                   'немає реакції через N днів (як галочки під листом у «Написати»). Таблиці, списки, жирний — '
+                   'body_html (HTML) або format: "markdown" для body; Minerva сама очищує HTML за білим списком, '
+                   'оформлює таблиці й робить text/plain (не малюйте таблицю символами «|» у простому тексті).',
     'input_schema': {'type': 'object', 'properties': {
         'to': {'type': 'array', 'items': {'type': 'string'}}, 'cc': {'type': 'array', 'items': {'type': 'string'}},
-        'subject': {'type': 'string'}, 'body': {'type': 'string'},
+        'subject': {'type': 'string'}, 'body': {'type': 'string'}, **MAIL_FORMAT,
         'reply_to_id': {'type': 'integer', 'description': 'id листа, на який це відповідь (необов’язково)'},
         'attach_datasheets': {'type': 'array', 'items': {'type': 'string'}},
         'attachments': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Вкладення — ref файлів з list_files / upload_file / read_email: документи замовлення («order:…»), рахунок («invoice:…»), Angebot («offer:…»), вкладення листа («msg:<id>:<номер>»), файли запиту постачальникам, документи проєкту чи клієнта, даташит / фото («datasheet:<артикул>»), передані агентом («upload:<номер>»); до 10 файлів, 25 МБ разом'},
         **MAIL_OPTIONS},
-        'required': ['subject', 'body']}}
+        'required': ['subject']}}
 
 SEARCH = {
     'name': 'search_mail',

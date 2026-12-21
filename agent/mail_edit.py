@@ -68,16 +68,22 @@ def parse(raw) -> dict:
     return {'subject': '', 'body': text}
 
 
-def prompt_for(change, lang, subject, body) -> str:
+def prompt_for(change, lang, subject, body, limit=BODY_MAX) -> str:
     lang_line = (f'Мова листа: напиши весь лист (і тему) {LANGS[lang]}.' if lang in LANGS
                  else 'Мова листа — та сама, що зараз.')
     return PROMPT.format(change=(change or 'нічого, лише мова').strip()[:CHANGE_MAX], lang=lang_line,
-                         subject=(subject or '').strip()[:500], body=(body or '').strip()[:BODY_MAX])
+                         subject=(subject or '').strip()[:500], body=(body or '').strip()[:limit])
 
 
-def rewrite(proposal, user, *, change='', lang='', subject='', body='', cc='') -> str:
+HTML_RULE = ('- ТЕКСТ ЛИСТА — HTML: збережи всі теги, таблиці та style без змін, міняй лише слова всередині; '
+             'у відповіді "body" — теж HTML;\n')
+
+
+def rewrite(proposal, user, *, change='', lang='', subject='', body='', cc='', body_html='') -> str:
     """Переписати лист-пропозицію. '' — готово, інакше — чому ні. Тема й текст беруться з форми (людина могла їх
-    уже поправити), CC і мова запам'ятовуються в `proposal.data`."""
+    уже поправити), CC і мова запам'ятовуються в `proposal.data`. Лист з форматуванням (`data.body_html`) AI
+    переписує як HTML — розмітка лишається, результат знову очищається (email_assistant/mail_html.py)."""
+    from email_assistant import mail_html
     from agent import tasks
     from email_assistant import ai_helper
     if proposal.kind != AgentProposal.MAIL or proposal.status != AgentProposal.PENDING:
@@ -89,7 +95,11 @@ def rewrite(proposal, user, *, change='', lang='', subject='', body='', cc='') -
     if bad:
         return 'не схоже на адресу в «Копія (CC)»: ' + ', '.join(bad[:3])
     subject = (subject or proposal.mail_subject).strip()
-    body = (body or proposal.mail_body).strip()
+    is_html = bool((proposal.data or {}).get('body_html'))
+    if is_html:
+        body = mail_html.clean(body_html or proposal.data['body_html'])
+    else:
+        body = (body or proposal.mail_body).strip()
     try:
         from ai_assistant.budget_guard import check_budget
         ok, why = check_budget(getattr(user, 'profile', None))
@@ -98,8 +108,10 @@ def rewrite(proposal, user, *, change='', lang='', subject='', body='', cc='') -
     except Exception as e:  # noqa: BLE001 — без обліку бюджету не зупиняємось
         logger.info('mail rewrite budget check: %s', e)
     task = proposal.task
-    raw = ai_helper._call_ai_direct(prompt_for(change, lang, subject, body), max_tokens=4000, user=user,
-                                    model=task.model)
+    prompt = prompt_for(change, lang, subject, body, limit=60000 if is_html else BODY_MAX)
+    if is_html:
+        prompt = prompt.replace('Правила:\n', 'Правила:\n' + HTML_RULE, 1)
+    raw = ai_helper._call_ai_direct(prompt, max_tokens=8000 if is_html else 4000, user=user, model=task.model)
     if not raw:
         return 'AI не відповів — перевірте ключ AI в «⚙️ Налаштування AI»'
     usage = ai_helper.last_usage()
@@ -114,6 +126,11 @@ def rewrite(proposal, user, *, change='', lang='', subject='', body='', cc='') -
         return 'AI повернув порожній лист — спробуйте ще раз'
     data = dict(proposal.data or {})
     data.update({'cc': cc_list(cc), 'lang': lang})
+    if is_html:
+        data['body_html'] = mail_html.clean(out['body'])
+        out['body'] = mail_html.to_text(data['body_html'])
+        if not out['body']:
+            return 'AI повернув порожній лист — спробуйте ще раз'
     proposal.mail_subject = (out['subject'] or subject)[:500]
     proposal.mail_body = out['body'][:BODY_MAX]
     proposal.data = data

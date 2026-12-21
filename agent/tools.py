@@ -69,16 +69,35 @@ MAIL_OPTIONS = {
                      'description': 'Що вважати реакцією для ⏰: reaction — підтвердження прочитання або відповідь (за '
                                     'замовчуванням), reply — лише відповідь'},
 }
+# Лист із форматуванням (таблиці, списки, жирний): `body_html` (HTML) або `format` html / markdown для `body` —
+# Minerva сама очищує HTML за білим списком і робить text/plain (email_assistant/mail_html.py)
+MAIL_HTML_MAX = 200000
+MAIL_FORMAT = {
+    'body_html': {'type': 'string', 'description': 'Необов’язково: HTML-тіло листа — таблиці (table, thead, tbody, tr, '
+                                                   'th, td), p, br, b / strong, i / em, u, ul / ol / li, h1–h3, a '
+                                                   '(лише http / https / mailto), span, div; стилі лише inline: border, '
+                                                   'padding, margin, background-color, color, text-align, '
+                                                   'vertical-align, font-weight, font-size, white-space, width. Інше '
+                                                   '(script, iframe, картинки, onclick) Minerva вирізає. Таблиці без '
+                                                   'власного оформлення Minerva оформлює сама (рамки, шапка кольором, '
+                                                   'чергування рядків). text/plain для листа Minerva робить з HTML '
+                                                   'сама; тоді body можна не передавати'},
+    'format': {'type': 'string', 'enum': ['text', 'html', 'markdown'],
+               'description': 'Як читати body: text (за замовчуванням — простий текст), html або markdown '
+                              '(таблиці | a | b |, списки, **жирний**, # заголовки, [текст](https://…) — Minerva '
+                              'перетворює на безпечний HTML)'},
+}
 MAIL = {'name': 'propose_email', 'description': 'Підготувати лист (людина перевірить і надішле). Адреси — лише ті, '
         'що є в тексті завдання або в «Кому надсилати листи» (порожній to — саме їм); копію додає Minerva сама. '
         'attach_datasheets — артикули, чиї даташити додати до листа; attachments — інші файли (ref). important / '
-        'read_receipt / remind_days — ❗ важливо, 📬 запит на прочитання, ⏰ нагадати, якщо немає реакції.',
+        'read_receipt / remind_days — ❗ важливо, 📬 запит на прочитання, ⏰ нагадати, якщо немає реакції. '
+        'Таблиці й форматування — body_html або format: "markdown" (не малюйте таблицю символами «|» у простому body).',
         'input_schema': {'type': 'object', 'properties': {
             'to': {'type': 'array', 'items': {'type': 'string'}}, 'subject': {'type': 'string'},
-            'body': {'type': 'string'}, 'attach_datasheets': {'type': 'array', 'items': {'type': 'string'}},
+            'body': {'type': 'string'}, **MAIL_FORMAT, 'attach_datasheets': {'type': 'array', 'items': {'type': 'string'}},
             'attachments': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Вкладення — ref файлів з list_files / upload_file / read_email: документи замовлення («order:…»), рахунок («invoice:…»), Angebot («offer:…»), вкладення листа («msg:<id>:<номер>»), файли запиту постачальникам, документи проєкту чи клієнта, даташит / фото («datasheet:<артикул>»), передані агентом («upload:<номер>»); до 10 файлів, 25 МБ разом'},
             **MAIL_OPTIONS},
-            'required': ['to', 'subject', 'body']}}
+            'required': ['to', 'subject']}}
 
 
 def mail_options(args) -> dict:
@@ -404,9 +423,15 @@ def _mail(ctx, args):
         ctx.datasheet(product)                 # даташит справді є — інакше ToolError
         attach.append(product.sku)
     subject = str(args.get('subject') or '').strip()[:500]
-    body = str(args.get('body') or '').strip()
+    from email_assistant import mail_html
+    try:
+        body, body_html = mail_html.prepare(args.get('body'), args.get('body_html'), args.get('format'))
+    except ValueError as e:
+        raise ToolError(str(e)) from None
     if not subject or not body:
         raise ToolError('потрібні тема й текст листа')
+    if len(body_html) > MAIL_HTML_MAX:
+        raise ToolError(f'HTML листа завеликий (понад {MAIL_HTML_MAX // 1000} тис. символів) — скоротіть таблицю')
     opts = mail_options(args)                   # ❗ / 📬 / ⏰ — як галочки «Написати»
     files_ = _mail_files(ctx, args.get('attachments'), attach)
     cc = [a.lower() for a in EMAIL_RE.findall(' '.join(str(x) for x in (args.get('cc') or [])))] or task_cc
@@ -417,12 +442,15 @@ def _mail(ctx, args):
         data['attachments'] = files_
     if opts:
         data['send_options'] = opts
+    if body_html:
+        data['body_html'] = body_html
     AgentProposal.objects.create(task=ctx.task, kind=AgentProposal.MAIL, mail_to=', '.join(to), mail_subject=subject,
                                  mail_body=body[:20000], mail_attach=attach, data=data)
     ctx.proposed += 1
     what = ([f'даташити {", ".join(attach)}'] if attach else []) + [f['name'] for f in files_]
     return (f'Лист на {", ".join(to)} підготовлено' + (f' (відповідь на лист #{reply.pk})' if reply is not None else '')
             + ' — людина перевірить і надішле' + (f' (вкладення: {"; ".join(what)})' if what else '')
+            + (' · форматований лист (HTML + простий текст)' if body_html else '')
             + (f' · {options_text(opts)}' if opts else ''))
 
 
