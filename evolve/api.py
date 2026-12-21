@@ -107,6 +107,7 @@ class StatusView(RunnerView):
 class ClaimView(RunnerView):
     def post(self, request):
         d = self._data(request)
+        services.note_usage(d.get("usage"))
         from . import analysis
         job = analysis.claim_run(d.get("runner", ""))      # аналіз побажань — першим і навіть з вимкненим
         if job:                                              # «може брати завдання»: код він не змінює
@@ -136,6 +137,7 @@ class AnalysisReportView(RunnerView):
 class ProgressView(RunnerView):
     def post(self, request, pk):
         d = self._data(request)
+        services.note_usage(d.get("usage"))
         try:
             spec = services.progress(pk, d.get("runner", ""), d.get("log", ""))
         except services.EvolveError as e:
@@ -150,7 +152,9 @@ class ReportView(RunnerView):
             spec = services.report(
                 pk, ok=bool(d.get("ok")), runner=d.get("runner", ""), branch=d.get("branch", ""),
                 commit=d.get("commit", ""), result=d.get("result", ""), tests=d.get("tests", ""),
-                diffstat=d.get("diffstat", ""), log=d.get("log", ""), cost_usd=d.get("cost_usd", 0))
+                diffstat=d.get("diffstat", ""), log=d.get("log", ""), cost_usd=d.get("cost_usd", 0),
+                paused=bool(d.get("paused")))
+            services.note_usage(d.get("usage"))
         except services.EvolveError as e:
             return _error("not_running", str(e), http.HTTP_409_CONFLICT)
         return Response({"id": spec.pk, "status": spec.status})

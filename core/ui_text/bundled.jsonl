@@ -349,6 +349,7 @@
 {"uk": "(відправ\\w*|відвантаж\\w*|ship\\w*|versand|versend\\w*)\\W+(\\w+\\W+){0,3}(сьогодні|today|heute|черг\\w*)|(черг\\w*|queue)\\W+(\\w+\\W+){0,2}(відправ\\w*|ship\\w*|versand)", "en": "(відправ\\w*|відвантаж\\w*|ship\\w*|versand|versend\\w*)\\W+(\\w+\\W+){0,3}(сьогодні|today|heute|черг\\w*)|(черг\\w*|queue)\\W+(\\w+\\W+){0,2}(відправ\\w*|ship\\w*|versand)", "de": "(відправ\\w*|відвантаж\\w*|ship\\w*|versand|versend\\w*)\\W+(\\w+\\W+){0,3}(сьогодні|today|heute|черг\\w*)|(черг\\w*|queue)\\W+(\\w+\\W+){0,2}(відправ\\w*|ship\\w*|versand)"}
 {"uk": "(відправники їхніх листів і їхні колеги в «Кому» / «Копія»). AI не працює — це безкоштовно.", "en": "(senders of their e-mails and their colleagues in «To» / «Cc»). No AI is used — it is free.", "de": "(Absender ihrer E-Mails und ihre Kollegen in «An» / «Cc»). Keine KI — kostenlos."}
 {"uk": "(г/шт)", "en": "(g/pc)", "de": "(g/Stk.)"}
+{"uk": "(гальмо — {0}%)", "en": "(brake — {0}%)", "de": "(Bremse — {0}%)"}
 {"uk": "(давно мовчить)", "en": "(silent for a long time)", "de": "(schweigt seit Langem)"}
 {"uk": "(дані змінились)", "en": "(data changed)", "de": "(Daten geändert)"}
 {"uk": "(дата відправки) — не на полі", "en": "(shipping date) — not on the field", "de": "(Versanddatum) — nicht auf dem Feld"}
@@ -499,6 +500,7 @@
 {"uk": "(правий клік — налаштування)", "en": "(right-click — settings)", "de": "(Rechtsklick — Einstellungen)"}
 {"uk": "(правий клік — інша)", "en": "(right-click — another)", "de": "(Rechtsklick — eine andere)"}
 {"uk": "(приклад покупця)", "en": "(sample buyer)", "de": "(Beispiel-Käufer)"}
+{"uk": "(продовжую: комітів з минулої спроби — {0})", "en": "(continuing: commits from the previous attempt — {0})", "de": "(setze fort: Commits aus dem vorigen Versuch — {0})"}
 {"uk": "(пропустити дублі) або", "en": "(skip duplicates) or", "de": "(Duplikate überspringen) oder"}
 {"uk": "(прострочено)", "en": "(overdue)", "de": "(überfällig)"}
 {"uk": "(пусто)", "en": "(empty)", "de": "(leer)"}
@@ -1522,6 +1524,7 @@
 {"uk": "Claude Code на ПК аналізує {0} побажань (підписка Claude). Сторінка оновиться сама.", "en": "Claude Code on the PC is analysing {0} wishes (Claude subscription). The page will refresh by itself.", "de": "Claude Code auf dem PC analysiert {0} Wünsche (Claude-Abo). Die Seite aktualisiert sich selbst."}
 {"uk": "Claude Code на ПК — аналіз бере той самий виконавець, на вашій підписці Claude (без оплати за API), протягом 10 хв. AI-ключ Minerva — одразу на сервері, оплата за ключем Anthropic", "en": "Claude Code on the PC — the same runner takes the analysis on your Claude subscription (no API charges) within 10 min. Minerva AI key — right away on the server, billed to the Anthropic key", "de": "Claude Code auf dem PC — derselbe Ausführer übernimmt die Analyse mit Ihrem Claude-Abo (ohne API-Kosten) innerhalb von 10 Min. Minerva-KI-Schlüssel — sofort auf dem Server, abgerechnet über den Anthropic-Schlüssel"}
 {"uk": "Claude Code на ПК — підписка Claude", "en": "Claude Code on the PC — Claude subscription", "de": "Claude Code auf dem PC — Claude-Abo"}
+{"uk": "Claude Code сам повідомляє, яку частку п'ятигодинного ліміту підписки Claude уже використано. Завдання, що взяло більше, виконавець зупиняє (зроблене лишається на гілці, «↺ Ще раз» продовжить). 0 — без обмеження. Ліміт підписки вичерпано — завдання повертається в чергу й продовжиться після скидання ліміту", "en": "Claude Code itself reports how much of the Claude subscription's five-hour limit is already used. The runner stops a task that has taken more (the work done stays on the branch, «↺ Ще раз» continues it). 0 — no limit. Subscription limit used up — the task goes back to the queue and continues after the limit resets", "de": "Claude Code meldet selbst, welcher Anteil des Fünf-Stunden-Limits des Claude-Abos bereits verbraucht ist. Eine Aufgabe, die mehr genommen hat, hält der Ausführer an (das Erledigte bleibt auf dem Branch, «↺ Ще раз» setzt fort). 0 — ohne Begrenzung. Abo-Limit erschöpft — die Aufgabe kommt zurück in die Warteschlange und läuft nach dem Zurücksetzen des Limits weiter"}
 {"uk": "Claude Fable 5.1 — найпотужніша, найдорожча · $10 / $50", "en": "Claude Fable 5.1 — most powerful, most expensive · $10 / $50", "de": "Claude Fable 5.1 — am leistungsstärksten, am teuersten · $10 / $50"}
 {"uk": "Claude Haiku 5.5 — найдешевша й найшвидша · $0.10 / $0.50", "en": "Claude Haiku 5.5 — cheapest and fastest · $0.10 / $0.50", "de": "Claude Haiku 5.5 — am günstigsten und am schnellsten · $0.10 / $0.50"}
 {"uk": "Claude Haiku 5.5 — найдешевше", "en": "Claude Haiku 5.5 — cheapest", "de": "Claude Haiku 5.5 — am günstigsten"}
@@ -3823,6 +3826,7 @@
 {"uk": "{0} · версія {1}{2}", "en": "{0} · version {1}{2}", "de": "{0} · Version {1}{2}"}
 {"uk": "{0} · востаннє вдало: {1}", "en": "{0} · last success: {1}", "de": "{0} · zuletzt erfolgreich: {1}"}
 {"uk": "{0} · відповіли {1} · вибрано {2}", "en": "{0} · replied {1} · chosen {2}", "de": "{0} · geantwortet {1} · gewählt {2}"}
+{"uk": "{0} · гілка {1}", "en": "{0} · branch {1}", "de": "{0} · Branch {1}"}
 {"uk": "{0} · до {1}{2}", "en": "{0} · until {1}{2}", "de": "{0} · bis {1}{2}"}
 {"uk": "{0} · додано {1}", "en": "{0} · added {1}", "de": "{0} · hinzugefügt {1}"}
 {"uk": "{0} · доставлено за {1}", "en": "{0} · delivered in {1}", "de": "{0} · zugestellt in {1}"}
@@ -6690,6 +6694,7 @@
 {"uk": "Виконавець Claude Code може брати завдання", "en": "Claude Code runner may take tasks", "de": "Claude-Code-Ausführer darf Aufgaben übernehmen"}
 {"uk": "Виконавець Claude Code на ПК", "en": "Claude Code runner on a PC", "de": "Claude-Code-Ausführer am PC"}
 {"uk": "Виконавець {0}. У черзі: {1}, готово на гілці: {2}.", "en": "Runner {0}. In the queue: {1}, ready on a branch: {2}.", "de": "Ausführer {0}. In der Warteschlange: {1}, fertig im Branch: {2}."}
+{"uk": "Виконавець {0}. У черзі: {1}, готово на гілці: {2}.{3}", "en": "Runner {0}. In queue: {1}, ready on a branch: {2}.{3}", "de": "Ausführer {0}. In der Warteschlange: {1}, fertig auf einem Branch: {2}.{3}"}
 {"uk": "Виконавець звертався", "en": "Runner last contacted", "de": "Ausführer zuletzt gemeldet"}
 {"uk": "Виконавець робить завдання в окремій теці на гілці", "en": "The runner does the task in a separate folder on the branch", "de": "Der Ausführer erledigt die Aufgabe in einem eigenen Ordner im Branch"}
 {"uk": "Виконавець ще не звертався — запустіть його на ПК.", "en": "The runner has not checked in yet — start it on the PC.", "de": "Der Ausführer hat sich noch nicht gemeldet — starten Sie ihn auf dem PC."}
@@ -8656,6 +8661,7 @@
 {"uk": "Додати іншу оцінку", "en": "Add another estimate", "de": "Weitere Kalkulation hinzufügen"}
 {"uk": "Додати існуючий", "en": "Add existing", "de": "Vorhandene hinzufügen"}
 {"uk": "Додати існуючий інвойс", "en": "Add existing invoice", "de": "Vorhandene Rechnung hinzufügen"}
+{"uk": "Додаткове гальмо в $ (оцінка)", "en": "Extra brake in $ (estimate)", "de": "Zusätzliche Bremse in $ (Schätzung)"}
 {"uk": "Додаткове завдання від менеджера: {0}", "en": "Additional task from the manager: {0}", "de": "Zusätzliche Aufgabe vom Manager: {0}"}
 {"uk": "Додатковий коментар", "en": "Additional comment", "de": "Zusätzlicher Kommentar"}
 {"uk": "Додатковий текст у нижньому колонтитулі. Наприклад: \"For customs use only.\"", "en": "Additional text in the footer. For example: \"For customs use only.\"", "de": "Zusätzlicher Text in der Fußzeile. Zum Beispiel: \"For customs use only.\""}
@@ -11191,6 +11197,7 @@
 {"uk": "Зсув — від 1 до 999 днів", "en": "Shift — from 1 to 999 days", "de": "Verschiebung — 1 bis 999 Tage"}
 {"uk": "Зупинено", "en": "Stopped", "de": "Gestoppt"}
 {"uk": "Зупинено / скасовано", "en": "Stopped / cancelled", "de": "Gestoppt / abgebrochen"}
+{"uk": "Зупинено гальмом: завдання взяло ≈ {0}% ліміту підписки (дозволено {1}%). Зроблене — на гілці; «↺ Ще раз» продовжить з неї — підніміть % у налаштуваннях, якщо завдання велике.", "en": "Stopped by the brake: the task took ≈ {0}% of the subscription limit ({1}% allowed). The work done is on the branch; «↺ Ще раз» continues from it — raise the % in the settings if the task is large.", "de": "Von der Bremse angehalten: die Aufgabe hat ≈ {0}% des Abo-Limits genommen ({1}% erlaubt). Das Erledigte ist auf dem Branch; «↺ Ще раз» setzt von dort fort — erhöhen Sie die % in den Einstellungen, wenn die Aufgabe groß ist."}
 {"uk": "Зупинено після трьох помилок поспіль.", "en": "Stopped after three errors in a row.", "de": "Nach drei Fehlern in Folge gestoppt."}
 {"uk": "Зупинено: забагато кроків для одного завдання.", "en": "Stopped: too many steps for one task.", "de": "Angehalten: zu viele Schritte für eine Aufgabe."}
 {"uk": "Зупинено: токен не отримано", "en": "Stopped: token not received", "de": "Angehalten: Token nicht erhalten"}
@@ -12900,6 +12907,13 @@
 {"uk": "Ліміт ключа: {0} різних записів за добу вичерпано. Уже переглянуті сьогодні записи доступні й далі; нові — завтра.", "en": "Key limit: {0} distinct records per day exhausted. Records already viewed today remain available; new ones — tomorrow.", "de": "Schlüssel-Limit: {0} verschiedene Datensätze pro Tag ausgeschöpft. Heute bereits angesehene Datensätze bleiben weiter verfügbar; neue — morgen."}
 {"uk": "Ліміт листів на папку", "en": "Email limit per folder", "de": "E-Mail-Limit pro Ordner"}
 {"uk": "Ліміт логу збережено: {0} записів", "en": "Log limit saved: {0} entries", "de": "Protokolllimit gespeichert: {0} Einträge"}
+{"uk": "Ліміт підписки Claude (5 год): {0}% → {1}% · завдання взяло ≈ {2}%", "en": "Claude subscription limit (5 h): {0}% → {1}% · the task took ≈ {2}%", "de": "Claude-Abo-Limit (5 Std.): {0}% → {1}% · die Aufgabe hat ≈ {2}% genommen"}
+{"uk": "Ліміт підписки Claude (5 год): використано {0} %", "en": "Claude subscription limit (5 h): {0} % used", "de": "Claude-Abo-Limit (5 Std.): {0} % verbraucht"}
+{"uk": "Ліміт підписки Claude вичерпано — завдання знову в черзі, продовжиться після {0} з того, що вже на гілці.", "en": "Claude subscription limit used up — the task is back in the queue and will continue after {0} from what is already on the branch.", "de": "Claude-Abo-Limit erschöpft — die Aufgabe ist wieder in der Warteschlange und läuft nach {0} mit dem weiter, was schon auf dem Branch ist."}
+{"uk": "Ліміт підписки Claude вичерпано — завдання знову в черзі, продовжиться після {0} з того, що вже на гілці. {1}", "en": "Claude subscription limit used up — the task is back in the queue and will continue after {0} from what is already on the branch. {1}", "de": "Claude-Abo-Limit erschöpft — die Aufgabe ist wieder in der Warteschlange und läuft nach {0} mit dem weiter, was schon auf dem Branch ist. {1}"}
+{"uk": "Ліміт підписки Claude вичерпано — завдання знову в черзі, продовжиться після скидання ліміту.", "en": "Claude subscription limit used up — the task is back in the queue and will continue after the limit resets.", "de": "Claude-Abo-Limit erschöpft — die Aufgabe ist wieder in der Warteschlange und läuft nach dem Zurücksetzen des Limits weiter."}
+{"uk": "Ліміт підписки вичерпано — продовжу після {0}", "en": "Subscription limit used up — will continue after {0}", "de": "Abo-Limit erschöpft — setze nach {0} fort"}
+{"uk": "Ліміт підписки: Claude Code не повідомив, скільки використано.", "en": "Subscription limit: Claude Code did not report how much is used.", "de": "Abo-Limit: Claude Code hat nicht gemeldet, wie viel verbraucht ist."}
 {"uk": "Ліміт часу вичерпано — пропущено", "en": "Time limit exceeded — skipped", "de": "Zeitlimit überschritten — übersprungen"}
 {"uk": "Ліміт часу. Синхронізовано {0}/{1}.", "en": "Time limit. Synchronized {0}/{1}.", "de": "Zeitlimit. Synchronisiert {0}/{1}."}
 {"uk": "Ліміт часу. Синхронізовано {0}/{1}. Повторіть ще раз.", "en": "Time limit. Synchronized {0}/{1}. Try again.", "de": "Zeitlimit. Synchronisiert {0}/{1}. Wiederholen Sie den Vorgang."}
@@ -14379,6 +14393,7 @@
 {"uk": "Не відправлені", "en": "Not shipped", "de": "Nicht versendet"}
 {"uk": "Не відправлені замовлення", "en": "Unshipped orders", "de": "Nicht versendete Aufträge"}
 {"uk": "Не гроші: на підписці Claude нічого не списується, токени йдуть з лімітів підписки. Claude Code рахує, скільки це коштувало б за цінами API, і зупиняється на цій сумі — щоб одне завдання не з'їло всі ліміти підписки. 0 — без гальма", "en": "Not money: nothing is charged on a Claude subscription, the tokens come out of the subscription limits. Claude Code works out what it would cost at API prices and stops at this amount — so one task cannot eat up all the subscription limits. 0 — no brake", "de": "Kein Geld: Beim Claude-Abo wird nichts abgebucht, die Tokens gehen von den Abo-Limits ab. Claude Code berechnet, was es zu API-Preisen kosten würde, und hält bei diesem Betrag an — damit eine Aufgabe nicht alle Abo-Limits aufbraucht. 0 — ohne Bremse"}
+{"uk": "Не гроші: на підписці Claude нічого не списується. Claude Code рахує, скільки це коштувало б за цінами API, і зупиняється на цій сумі. Зазвичай не потрібне — є гальмо у відсотках. 0 — без", "en": "Not money: nothing is charged on a Claude subscription. Claude Code works out what it would cost at API prices and stops at this amount. Usually not needed — there is the brake in percent. 0 — none", "de": "Kein Geld: Beim Claude-Abo wird nichts abgebucht. Claude Code berechnet, was es zu API-Preisen kosten würde, und hält bei diesem Betrag an. Meist nicht nötig — es gibt die Bremse in Prozent. 0 — ohne"}
 {"uk": "Не групувати", "en": "Do not group", "de": "Nicht gruppieren"}
 {"uk": "Не дасть опублікувати", "en": "Blocks publishing", "de": "Verhindert die Veröffentlichung"}
 {"uk": "Не для Pleo", "en": "Not for Pleo", "de": "Nicht für Pleo"}
@@ -20315,6 +20330,7 @@
 {"uk": "Скрипт evolve_runner.py на ПК розробки бере прийняті завдання й робить їх на окремій гілці git. Вимкнено — прийняті завдання чекають, MD можна скопіювати й дати Claude Code вручну", "en": "The evolve_runner.py script on the development PC takes approved tasks and does them on a separate git branch. Off — approved tasks wait; you can copy the MD and give it to Claude Code yourself", "de": "Das Skript evolve_runner.py am Entwicklungs-PC übernimmt freigegebene Aufgaben und erledigt sie in einem eigenen Git-Branch. Aus — freigegebene Aufgaben warten; das MD kann kopiert und Claude Code von Hand gegeben werden"}
 {"uk": "Скрипти", "en": "Scripts", "de": "Skripte"}
 {"uk": "Скільки", "en": "How many", "de": "Wie viele"}
+{"uk": "Скільки % ліміту підписки може взяти одне завдання", "en": "How many % of the subscription limit one task may take", "de": "Wie viel % des Abo-Limits eine Aufgabe nehmen darf"}
 {"uk": "Скільки (порожньо — усе)", "en": "How many (empty — all)", "de": "Wie viel (leer — alles)"}
 {"uk": "Скільки візиток, людей і фірм з кожної виставки, що вже внесено", "en": "How many business cards, people and companies from each trade fair, what is already entered", "de": "Wie viele Visitenkarten, Personen und Firmen von jeder Messe, was schon erfasst ist"}
 {"uk": "Скільки днів записів часу askDANTE Minerva тримає в себе (оновлення — щоночі й кнопкою).", "en": "How many days of askDANTE time entries Minerva keeps locally (refreshed every night and via the button).", "de": "Wie viele Tage an askDANTE-Zeiteinträgen Minerva bei sich vorhält (Aktualisierung – jede Nacht und per Schaltfläche)."}
@@ -24913,6 +24929,7 @@
 {"uk": "вихідний", "en": "day off", "de": "freier Tag"}
 {"uk": "вихідний стан: {0}", "en": "initial state: {0}", "de": "Ausgangszustand: {0}"}
 {"uk": "вичерпано бюджет AI", "en": "AI budget exhausted", "de": "KI-Budget aufgebraucht"}
+{"uk": "вичерпано, виконавець чекає", "en": "used up, the runner is waiting", "de": "erschöpft, der Ausführer wartet"}
 {"uk": "вище", "en": "above", "de": "oben"}
 {"uk": "вище — всі поля заповнюються автоматично.", "en": "above — all fields are filled in automatically.", "de": "oben — alle Felder werden automatisch ausgefüllt."}
 {"uk": "вкажіть #id", "en": "specify #id", "de": "geben Sie #id an"}
@@ -25240,6 +25257,7 @@
 {"uk": "дані", "en": "data", "de": "Daten"}
 {"uk": "дані Minerva + листи з ваших скриньок + база знань RAG · кожен пункт із посиланням [#N]", "en": "Minerva data + e-mails from your mailboxes + the RAG knowledge base · every item with a reference [#N]", "de": "Minerva-Daten + E-Mails aus Ihren Postfächern + RAG-Wissensdatenbank · jeder Punkt mit Verweis [#N]"}
 {"uk": "дані в Minerva змінились — оновіть", "en": "data in Minerva has changed — refresh", "de": "Daten in Minerva haben sich geändert – aktualisieren"}
+{"uk": "дані виконавця {0}", "en": "runner data {0}", "de": "Daten des Ausführers {0}"}
 {"uk": "дані від {0}", "en": "data from {0}", "de": "Daten vom {0}"}
 {"uk": "дані для заповнення", "en": "data to fill in", "de": "auszufüllende Daten"}
 {"uk": "дані з відправлення #{0}", "en": "data from shipment #{0}", "de": "Daten aus Sendung #{0}"}
@@ -25967,6 +25985,7 @@
 {"uk": "запрошення ще не надсилали — скасовувати нікому", "en": "the invitation has not been sent yet — nobody to cancel for", "de": "Die Einladung wurde noch nicht gesendet — niemand, dem abgesagt werden müsste"}
 {"uk": "запрошення ще немає", "en": "there is no invitation yet", "de": "es gibt noch keine Einladung"}
 {"uk": "запрошень на перевірці", "en": "invitations pending review", "de": "Einladungen zur Prüfung"}
+{"uk": "запускаю Claude Code", "en": "starting Claude Code", "de": "starte Claude Code"}
 {"uk": "запустив {0}", "en": "started by {0}", "de": "gestartet von {0}"}
 {"uk": "запущено о", "en": "started at", "de": "gestartet um"}
 {"uk": "зараз", "en": "now", "de": "jetzt"}
@@ -26744,6 +26763,8 @@
 {"uk": "ліміт {0} завдань на день", "en": "limit of {0} tasks per day", "de": "Limit {0} Aufgaben pro Tag"}
 {"uk": "ліміт {0} листів на день — лише чернетка", "en": "limit of {0} e-mails per day — draft only", "de": "Limit von {0} E-Mails pro Tag – nur Entwurf"}
 {"uk": "ліміт запитів", "en": "request limit", "de": "Anfragelimit"}
+{"uk": "ліміт підписки 5 год: {0}% (завдання ≈ {1}%)", "en": "subscription limit 5 h: {0}% (task ≈ {1}%)", "de": "Abo-Limit 5 Std.: {0}% (Aufgabe ≈ {1}%)"}
+{"uk": "ліміт підписки Claude вичерпано — запустіть аналіз знову пізніше", "en": "Claude subscription limit used up — start the analysis again later", "de": "Claude-Abo-Limit erschöpft — starten Sie die Analyse später erneut"}
 {"uk": "лінії — ціна, що діяла (кожен крок — зміна ціни) · точки — фактична середня ціна продажу за місяць", "en": "lines — the price in effect (each step is a price change) · dots — the actual average sale price per month", "de": "Linien — gültiger Preis (jede Stufe ist eine Preisänderung) · Punkte — tatsächlicher durchschnittlicher Verkaufspreis pro Monat"}
 {"uk": "лістинг DigiKey", "en": "DigiKey listing", "de": "DigiKey-Listing"}
 {"uk": "лістинг DigiKey ще не опубліковано", "en": "the DigiKey listing has not been published yet", "de": "das DigiKey-Listing ist noch nicht veröffentlicht"}
@@ -27930,6 +27951,7 @@
 {"uk": "переведено в {0}", "en": "converted to {0}", "de": "umgerechnet in {0}"}
 {"uk": "переведено в {0} за курсом {1}", "en": "converted to {0} at rate {1}", "de": "umgerechnet in {0} zum Kurs {1}"}
 {"uk": "перевести ціни в", "en": "convert prices to", "de": "Preise umrechnen in"}
+{"uk": "перевищено {0} хв.", "en": "exceeded {0} min.", "de": "{0} Min. überschritten."}
 {"uk": "перевищує ліміт перевізника!", "en": "exceeds the carrier's limit!", "de": "überschreitet das Limit des Versanddienstleisters!"}
 {"uk": "перевізник", "en": "carrier", "de": "Versanddienstleister"}
 {"uk": "перевізник вимкнений або його вже немає", "en": "the carrier is disabled or no longer exists", "de": "der Versanddienstleister ist deaktiviert oder existiert nicht mehr"}
@@ -28987,6 +29009,7 @@
 {"uk": "скасування замовлення {0}", "en": "cancellation of order {0}", "de": "Stornierung von Auftrag {0}"}
 {"uk": "скасування не надсилали", "en": "cancellation was not sent", "de": "Absage wurde nicht gesendet"}
 {"uk": "скасуй", "en": "cancel", "de": "stornieren"}
+{"uk": "скидання о {0}", "en": "resets at {0}", "de": "Zurücksetzen um {0}"}
 {"uk": "скидання пароля покупця", "en": "buyer password reset", "de": "Zurücksetzen des Käuferpassworts"}
 {"uk": "скинути", "en": "reset", "de": "zurücksetzen"}
 {"uk": "скинути всі", "en": "reset all", "de": "alle zurücksetzen"}

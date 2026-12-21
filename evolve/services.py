@@ -16,6 +16,7 @@
 import hashlib
 import logging
 import re
+from datetime import datetime, timezone as dt_timezone
 
 from django.db import transaction
 from django.db.models import F
@@ -290,10 +291,21 @@ def progress(pk, runner="", log=""):
     return spec
 
 
-def report(pk, *, ok, runner="", branch="", commit="", result="", tests="", diffstat="", log="", cost_usd=0):
-    """Виконавець закінчив: ok — гілка з комітом готова до перевірки людиною, інакше — «не вдалося»."""
+def report(pk, *, ok, runner="", branch="", commit="", result="", tests="", diffstat="", log="", cost_usd=0,
+           paused=False):
+    """Виконавець закінчив: ok — гілка з комітом готова до перевірки людиною, інакше — «не вдалося».
+    paused — ліміт підписки Claude вичерпано: завдання знову в черзі (спроба не рахується), зроблене — на гілці."""
     spec = _running(pk)
     _seen(runner)
+    if paused:
+        spec.status = Spec.APPROVED
+        spec.attempts = max(0, spec.attempts - 1)
+        spec.branch = str(branch or spec.branch or "")[:200]
+        spec.result = str(result or "")[:LOG_MAX]
+        spec.log = (spec.log + "\n" + str(log or "⏸ Ліміт підписки Claude вичерпано — завдання знову в черзі, "
+                                                "продовжиться після скидання ліміту."))[-LOG_MAX:].lstrip("\n")
+        spec.save()
+        return spec
     spec.status = Spec.DONE if ok else Spec.FAILED
     spec.finished_at = timezone.now()
     spec.branch = str(branch or "")[:200]
@@ -338,7 +350,49 @@ def task_payload(spec, s=None) -> dict:
     areas = [a.strip() for a in re.split(r"[,\s]+", spec.areas or "") if re.fullmatch(r"[a-z_]{2,40}", a.strip())]
     return {"id": spec.pk, "title": spec.title, "risk": spec.risk, "md": task_md(spec),
             "branch": f"evolve/{spec.pk}-{slug}", "areas": areas, "budget_usd": float(s.runner_budget_usd or 0),
-            "attempt": spec.attempts}
+            "limit_pct": int(s.runner_limit_pct or 0), "attempt": spec.attempts}
+
+
+USAGE_KEY = "evolve-subscription-usage"
+USAGE_TTL = 7 * 24 * 3600
+
+
+def note_usage(data):
+    """Ліміт підписки Claude за даними виконавця: {pct (0…100), resets_at (unix), status, window}."""
+    if not isinstance(data, dict):
+        return
+    try:
+        pct = max(0, min(100, int(round(float(data.get("pct"))))))
+    except (TypeError, ValueError):
+        return
+    try:
+        resets = int(data.get("resets_at") or 0)
+    except (TypeError, ValueError):
+        resets = 0
+    from core.shared_cache import cache
+    cache.set(USAGE_KEY, {"pct": pct, "resets_at": resets, "status": str(data.get("status") or "")[:30],
+                          "at": timezone.now().isoformat()}, USAGE_TTL)
+
+
+def usage_text() -> str:
+    """«Ліміт підписки Claude (5 год): 64 %, скидання о 14:50 · дані виконавця 14:20» або ''."""
+    from core.shared_cache import cache
+    u = cache.get(USAGE_KEY) or {}
+    if "pct" not in u:
+        return ""
+    text = f"Ліміт підписки Claude (5 год): використано {u['pct']} %"
+    if u.get("resets_at"):
+        when = timezone.localtime(datetime.fromtimestamp(u["resets_at"], tz=dt_timezone.utc))
+        if when > timezone.now():
+            text += f", скидання о {when:%H:%M}"
+    if u.get("status") == "rejected":
+        text += " — вичерпано, виконавець чекає"
+    try:
+        at = timezone.localtime(datetime.fromisoformat(u["at"]))
+        text += f" · дані виконавця {at:%d.%m %H:%M}"
+    except (KeyError, ValueError):
+        pass
+    return text
 
 
 _TR = dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщюяё",

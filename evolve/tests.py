@@ -232,6 +232,7 @@ class DecisionAndRunnerTests(Base):
 
     def test_runner_flow(self):
         self.assertEqual(self.post("runner/claim/").status_code, 409)        # виконавця вимкнено
+        self.assertEqual(services.task_payload(self.spec)["limit_pct"], 50)
         services.add_wish("Аналіз іде навіть з вимкненим виконавцем", source=Wish.MCP)
         analysis.start(self.admin)
         r = self.post("runner/claim/", {"runner": "PC-1"})
@@ -302,6 +303,21 @@ class DecisionAndRunnerTests(Base):
         self.assertEqual(r.status_code, 201)
         r = self.client.get("/api/v1/evolve/wishes/?q=csv", HTTP_AUTHORIZATION=f"Token {key.key}")
         self.assertEqual(r.json()["results"][0]["title"], "Експорт рахунків у CSV")
+
+
+    def test_limit_reached_puts_task_back_in_queue(self):
+        services.approve(self.spec, self.admin)
+        EvolveSettings.objects.filter(pk=1).update(runner_enabled=True)
+        usage = {"pct": 100, "resets_at": 1797861000, "status": "rejected"}
+        task = self.post("runner/claim/", {"runner": "PC", "usage": usage}).json()["task"]
+        r = self.post(f"runner/{task['id']}/report/", {"paused": True, "branch": task["branch"], "usage": usage,
+                                                       "result": "⏸ Ліміт підписки"})
+        self.assertEqual(r.json()["status"], Spec.APPROVED)
+        self.spec.refresh_from_db()
+        self.assertEqual(self.spec.attempts, 0)                         # спроба не рахується
+        self.assertIn("Ліміт підписки", self.spec.log)
+        self.assertIn("100 %", services.usage_text())
+        self.assertIn("вичерпано", services.usage_text())
 
 
 class AdminTests(Base):
@@ -428,18 +444,58 @@ class RunnerScriptTests(TestCase):
     def test_claude_gets_settings_and_model(self):
         seen = {}
 
-        def fake_run(cmd, **kw):
-            seen["cmd"] = cmd
-            return 0, '{"type":"result","is_error":false,"result":"ok","num_turns":2}'
+        def fake_stream(cmd, **kw):
+            seen["cmd"], seen["stdin"] = cmd, kw.get("stdin")
+            return 0, ('{"type":"system","subtype":"init"}\n'
+                       '{"type":"result","is_error":false,"result":"ok","num_turns":2}\n'), ""
 
         cfg = {"timeout_minutes": 1, "test_settings": "tabele.settings_test", "python": "", "model": ""}
-        task = {"branch": "evolve/1-x", "budget_usd": 5}
-        with mock.patch.object(self.mod, "run", side_effect=fake_run):
-            self.assertTrue(self.mod.claude(cfg, task, "W")["ok"])
+        task = {"branch": "evolve/1-x", "budget_usd": 5, "resume": 2}
+        with mock.patch.object(self.mod, "stream_run", side_effect=fake_stream):
+            res = self.mod.claude(cfg, task, "W")
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["turns"], 2)
+        self.assertIn("попередньої спроби", seen["stdin"])          # продовжує роботу з гілки
+        self.assertIn("stream-json", seen["cmd"])
         cmd = seen["cmd"]
         self.assertIn("--settings", cmd)
         self.assertTrue(cmd[cmd.index("--settings") + 1].endswith("settings.json"))
         self.assertEqual(cmd[cmd.index("--model") + 1], self.mod.DEFAULT_MODEL)
+
+    def test_subscription_percent_brake(self):
+        # гальмо у % п'ятигодинного ліміту підписки — за подіями rate_limit_event Claude Code
+        def ev(util, status="allowed", kind="five_hour"):
+            return {"type": "rate_limit_event", "rate_limit_info": {
+                "status": status, "rateLimitType": kind, "utilization": util, "resetsAt": 1797861000}}
+
+        u = self.mod.SubscriptionUsage(20)
+        self.assertEqual(u(ev(0.40)), "")
+        self.assertEqual(u(ev(0.55)), "")
+        self.assertEqual(u({"type": "assistant"}), "")
+        self.assertEqual(u(ev(0.61)), "pct")
+        self.assertAlmostEqual(u.taken(), 21.0)
+        self.assertIn("40% → 61%", u.text())
+        w = self.mod.SubscriptionUsage(0)                              # 0 — без гальма
+        self.assertEqual(w(ev(0.10)), "")
+        self.assertEqual(w(ev(0.95)), "")
+        self.assertEqual(w(ev(0.03)), "")                              # вікно скинулось — рахунок триває
+        self.assertAlmostEqual(w.taken(), 85.0)
+        self.assertEqual(w(ev(1.0, "rejected")), "limit")              # ліміт вичерпано — пауза
+        self.assertEqual(w.resets_at, 1797861000)
+        self.assertEqual(w.payload()["status"], "rejected")
+
+    def test_stream_run_stops_claude_code(self):
+        # справжній процес: подія — і виконавець зупиняє програму, не чекаючи кінця
+        import sys
+        import time
+        code = ("import json, time; print(json.dumps({'type': 'rate_limit_event', 'rate_limit_info': "
+                "{'status': 'rejected'}}), flush=True); time.sleep(60)")
+        started = time.time()
+        rc, out, why = self.mod.stream_run([sys.executable, "-c", code], timeout=50,
+                                           watch=self.mod.SubscriptionUsage(10))
+        self.assertEqual(why, "limit")
+        self.assertIn("rate_limit_event", out)
+        self.assertLess(time.time() - started, 30)
 
     def test_login_method(self):
         out = "Login method: Claude Pro account\nEmail: someone@example.com"

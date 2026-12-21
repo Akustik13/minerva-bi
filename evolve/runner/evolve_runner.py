@@ -88,6 +88,11 @@ ALWAYS_SECTIONS = ("Стек", "Команди", "Архітектурні пр�
 SECTION_MAX = 40_000
 CONTEXT_MAX = 150_000
 TAIL = 4000
+RESUME_NOTE = ("\n\nНа гілці вже є коміти з попередньої спроби (git log origin/main..HEAD, git diff origin/main): "
+               "переглянь їх і продовж роботу, не починай з нуля.")
+LIMIT_RE = re.compile(r"usage limit|hit your limit|limit reached|limit will reset|rate_limit", re.I)
+LIMIT_WAIT_SECONDS = 30 * 60          # ліміт вичерпано, а коли скинеться — невідомо
+PAUSED_UNTIL = 0.0                    # ліміт підписки вичерпано — до цього часу нічого не брати
 
 
 # ── Налаштування ─────────────────────────────────────────────────────────────
@@ -345,17 +350,21 @@ def auth_hint(data, out="") -> str:
 # ── Одне завдання ────────────────────────────────────────────────────────────
 
 class Heartbeat(threading.Thread):
-    def __init__(self, cfg, pk):
+    def __init__(self, cfg, pk, usage=None):
         super().__init__(daemon=True)
-        self.cfg, self.pk, self.started = cfg, pk, time.time()
+        self.cfg, self.pk, self.started, self.usage = cfg, pk, time.time(), usage
         self.stop = threading.Event()
 
     def run(self):
         while not self.stop.wait(HEARTBEAT_SECONDS):
             minutes = int((time.time() - self.started) // 60)
             try:
+                line = f"⏳ Claude Code працює {minutes} хв"
+                if self.usage is not None and self.usage.taken() is not None:
+                    line += f" · ліміт підписки 5 год: {self.usage.now * 100:.0f}% (завдання ≈ {self.usage.taken():.0f}%)"
                 api(self.cfg, "POST", f"runner/{self.pk}/progress/",
-                    {"runner": self.cfg["runner_name"], "log": f"⏳ Claude Code працює {minutes} хв"})
+                    {"runner": self.cfg["runner_name"], "log": line,
+                     "usage": self.usage.payload() if self.usage is not None else None})
             except MinervaError as e:
                 print("heartbeat:", e)
 
@@ -368,6 +377,15 @@ def progress(cfg, pk, text):
         print("progress:", e)
 
 
+def branch_ahead(cfg, branch) -> int:
+    """Скільки комітів має наявна локальна гілка понад origin/main (0 — гілки немає)."""
+    code, _ = git(cfg, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}")
+    if code != 0:
+        return 0
+    _, n = git(cfg, "rev-list", "--count", f"origin/main..refs/heads/{branch}")
+    return int(n.strip()) if n.strip().isdigit() else 0
+
+
 def prepare(cfg, task) -> Path:
     """Тека git worktree на гілці завдання від свіжого origin/main."""
     workdir = Path(cfg["worktrees"]) / f"evolve_{task['id']}"
@@ -378,7 +396,11 @@ def prepare(cfg, task) -> Path:
             shutil.rmtree(workdir, ignore_errors=True)
         git(cfg, "worktree", "prune")
     workdir.parent.mkdir(parents=True, exist_ok=True)
-    code, out = git(cfg, "worktree", "add", "-B", task["branch"], str(workdir), "origin/main")
+    task["resume"] = branch_ahead(cfg, task["branch"])
+    if task["resume"]:            # попередня спроба (ліміт підписки, гальмо, «↺ Ще раз») — продовжити з гілки
+        code, out = git(cfg, "worktree", "add", str(workdir), task["branch"])
+    else:
+        code, out = git(cfg, "worktree", "add", "-B", task["branch"], str(workdir), "origin/main")
     if code != 0:
         raise RuntimeError(f"git worktree add: {out.strip()[-500:]}")
     (workdir / ".evolve").mkdir(exist_ok=True)
@@ -432,24 +454,163 @@ def model_of(cfg) -> str:
     return (cfg.get("model") or "").strip() or DEFAULT_MODEL
 
 
-def claude(cfg, task, workdir) -> dict:
+class SubscriptionUsage:
+    """Ліміт підписки Claude за подіями `rate_limit_event` Claude Code (stream-json): utilization 0…1 вікна
+    five_hour (5 год) / seven_day… Завдання взяло понад limit_pct п'ятигодинного ліміту → «pct» (зупинити);
+    status rejected (ліміт вичерпано) → «limit» (пауза до resetsAt)."""
+
+    def __init__(self, limit_pct=0):
+        try:
+            self.limit_pct = max(0.0, float(limit_pct or 0))
+        except (TypeError, ValueError):
+            self.limit_pct = 0.0
+        self.start = self.now = None
+        self.spent = 0.0                 # до скидання вікна посеред завдання
+        self.resets_at, self.status, self.window = 0, "", ""
+
+    def __call__(self, ev) -> str:
+        if not isinstance(ev, dict) or ev.get("type") != "rate_limit_event":
+            return ""
+        info = ev.get("rate_limit_info") or {}
+        self.status = str(info.get("status") or "")
+        kind = str(info.get("rateLimitType") or "")
+        util = info.get("utilization")
+        if kind == "five_hour" and isinstance(util, (int, float)):
+            util = float(util)
+            if self.start is None:
+                self.start = util
+            elif self.now is not None and util < self.now - 0.05:      # вікно скинулось
+                self.spent += self.now - self.start
+                self.start = util
+            self.now, self.window = util, kind
+        if info.get("resetsAt") and (kind == "five_hour" or self.status == "rejected"):
+            try:
+                self.resets_at = int(info["resetsAt"])
+            except (TypeError, ValueError):
+                pass
+        if self.status == "rejected":
+            return "limit"
+        if self.limit_pct and self.taken() is not None and self.taken() >= self.limit_pct:
+            return "pct"
+        return ""
+
+    def taken(self):
+        """Скільки % п'ятигодинного ліміту взяло завдання (приблизно) або None."""
+        if self.start is None or self.now is None:
+            return None
+        return round((self.spent + self.now - self.start) * 100, 1)
+
+    def text(self) -> str:
+        if self.now is None:
+            return "Ліміт підписки: Claude Code не повідомив, скільки використано."
+        line = (f"Ліміт підписки Claude (5 год): {self.start * 100:.0f}% → {self.now * 100:.0f}% · завдання взяло "
+                f"≈ {self.taken():.0f}%")
+        if self.limit_pct:
+            line += f" (гальмо — {self.limit_pct:.0f}%)"
+        return line
+
+    def payload(self):
+        if self.now is None and self.status != "rejected":
+            return None
+        return {"pct": round((self.now if self.now is not None else 1.0) * 100), "resets_at": self.resets_at,
+                "status": self.status, "window": self.window or "five_hour"}
+
+
+LAST_USAGE = {}
+
+
+def stream_run(cmd, cwd=None, timeout=600, env=None, stdin=None, watch=None) -> tuple:
+    """Як run(), але рядки stream-json читаються одразу: watch(подія) → причина — зупинити програму.
+    → (код, вивід, причина зупинки або '')."""
+    try:
+        p = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT)
+    except FileNotFoundError as e:
+        return 127, f"немає програми: {e}", ""
+    lines, stop = [], {"why": ""}
+
+    def feed():
+        try:
+            if stdin is not None:
+                p.stdin.write(stdin.encode("utf-8"))
+            p.stdin.close()
+        except OSError:
+            pass
+
+    def read():
+        for raw in iter(p.stdout.readline, b""):
+            line = raw.decode("utf-8", "replace")
+            lines.append(line)
+            if watch is None or stop["why"] or not line.lstrip().startswith("{"):
+                continue
+            try:
+                why = watch(json.loads(line))
+            except ValueError:
+                continue
+            if why:
+                stop["why"] = why
+
+    threading.Thread(target=feed, daemon=True).start()
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    deadline = time.time() + timeout
+    while p.poll() is None:
+        if stop["why"] or time.time() > deadline:
+            stop["why"] = stop["why"] or "timeout"
+            p.kill()
+            break
+        time.sleep(0.5)
+    try:
+        p.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        pass
+    reader.join(timeout=10)
+    return (p.returncode if p.returncode is not None else 124), "".join(lines), stop["why"]
+
+
+def result_event(out) -> dict:
+    """Остання подія type=result у виводі stream-json (або JSON-результат --output-format json)."""
+    for line in reversed(str(out or "").splitlines()):
+        line = line.strip()
+        if line.startswith("{") and '"result"' in line:
+            try:
+                data = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(data, dict) and data.get("type") == "result":
+                return data
+    return parse_result(out)
+
+
+def claude(cfg, task, workdir, usage=None) -> dict:
     # Інструкція — через stdin (без лапок і «<>» командного рядка Windows), в аргументі — коротко латиницею.
+    usage = usage if usage is not None else SubscriptionUsage(task.get("limit_pct"))
     cmd = [claude_path(cfg) or cfg.get("claude") or "claude", "-p",
            "Follow the instructions above (Ukrainian): do the task from .evolve/TASK.md in this folder.",
-           "--output-format", "json", "--permission-mode", "acceptEdits", "--strict-mcp-config",
+           "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits", "--strict-mcp-config",
            "--settings", str(Path(workdir) / ".evolve" / "settings.json"), "--model", model_of(cfg),
            "--allowedTools", *ALLOWED_TOOLS, "--disallowedTools", *DISALLOWED_TOOLS]
     if task.get("budget_usd"):
         cmd += ["--max-budget-usd", str(task["budget_usd"])]
-    code, out = run(cmd, cwd=workdir, timeout=int(cfg["timeout_minutes"]) * 60, env=child_env(cfg),
-                    stdin=PROMPT.format(branch=task["branch"], settings=cfg["test_settings"]))
-    data = parse_result(out)
-    text = str(data.get("result") or out)
+    prompt = PROMPT.format(branch=task["branch"], settings=cfg["test_settings"])
+    if task.get("resume"):
+        prompt += RESUME_NOTE
+    code, out, why = stream_run(cmd, cwd=workdir, timeout=int(cfg["timeout_minutes"]) * 60, env=child_env(cfg),
+                                stdin=prompt, watch=usage)
+    data = result_event(out)
+    text = str(data.get("result") or out[-TAIL:])
     if data.get("api_error_status") == 401:
         text = "Claude Code " + auth_hint(data) + " → на ПК: claude setup-token і CLAUDE_CODE_OAUTH_TOKEN"
-    return {"code": code, "ok": code == 0 and bool(data) and not data.get("is_error"), "text": text[-TAIL:],
-            "cost": data.get("total_cost_usd") or 0, "session": data.get("session_id") or "",
-            "turns": data.get("num_turns") or 0}
+    if not why and data.get("is_error") and LIMIT_RE.search(text):
+        why = "limit"
+    if why == "timeout":
+        text = f"⏱ перевищено {int(cfg['timeout_minutes'])} хв. " + text[-TAIL // 2:]
+    if usage.payload():
+        LAST_USAGE.clear()
+        LAST_USAGE.update(usage.payload())
+    return {"code": code, "ok": code == 0 and not why and bool(data) and not data.get("is_error"),
+            "text": text[-TAIL:], "cost": data.get("total_cost_usd") or 0, "session": data.get("session_id") or "",
+            "turns": data.get("num_turns") or 0, "stopped": why, "usage": usage}
 
 
 def touched_apps(cfg, workdir, areas) -> list:
@@ -492,16 +653,31 @@ def commit_rest(cfg, workdir, task) -> None:
 
 
 def do_task(cfg, task) -> None:
+    global PAUSED_UNTIL
     pk = task["id"]
-    beat = Heartbeat(cfg, pk)
+    usage = SubscriptionUsage(task.get("limit_pct"))
+    beat = Heartbeat(cfg, pk, usage)
     report = {"runner": cfg["runner_name"], "ok": False, "branch": task["branch"]}
     try:
         progress(cfg, pk, f"🧬 Завдання #{pk}: {task['title']} — готую теку")
         workdir = prepare(cfg, task)
-        progress(cfg, pk, f"📁 {workdir} · гілка {task['branch']} — запускаю Claude Code")
+        progress(cfg, pk, f"📁 {workdir} · гілка {task['branch']}"
+                          + (f" (продовжую: комітів з минулої спроби — {task['resume']})" if task.get("resume") else "")
+                          + " — запускаю Claude Code")
         beat.start()
-        res = claude(cfg, task, workdir)
+        res = claude(cfg, task, workdir, usage)
         beat.stop.set()
+        report["usage"] = usage.payload()
+        if res["stopped"] == "limit":
+            PAUSED_UNTIL = float(usage.resets_at or 0) or time.time() + LIMIT_WAIT_SECONDS
+            commit_rest(cfg, workdir, task)
+            when = time.strftime("%H:%M", time.localtime(PAUSED_UNTIL))
+            report.update({"paused": True, "result": f"⏸ Ліміт підписки Claude вичерпано — завдання знову в "
+                           f"черзі, продовжиться після {when} з того, що вже на гілці.\n{usage.text()}",
+                           "log": f"⏸ Ліміт підписки вичерпано — продовжу після {when}"})
+            api(cfg, "POST", f"runner/{pk}/report/", report)
+            print(f"⏸ #{pk}: ліміт підписки вичерпано — чекаю до {when}, завдання знову в черзі")
+            return
         progress(cfg, pk, f"🤖 Claude Code закінчив: {'успішно' if res['ok'] else 'з помилкою'} · кроків "
                           f"{res['turns']} · ${res['cost']:.2f}" + (f" · сесія {res['session']}" if res["session"]
                                                                    else ""))
@@ -518,7 +694,11 @@ def do_task(cfg, task) -> None:
         if cfg.get("push") and commits:
             code, out = git(cfg, "push", "-u", "origin", task["branch"], cwd=workdir, timeout=600)
             tests += f"\n{'✓' if code == 0 else '✗'} push гілки: {out.strip()[-300:]}"
-        head = [f"Тека: {workdir}", f"Комітів: {commits}"]
+        head = [f"Тека: {workdir}", f"Комітів: {commits}", usage.text()]
+        if res["stopped"] == "pct":
+            head.append(f"⛔ Зупинено гальмом: завдання взяло ≈ {usage.taken():.0f}% ліміту підписки (дозволено "
+                        f"{usage.limit_pct:.0f}%). Зроблене — на гілці; «↺ Ще раз» продовжить з неї — підніміть % "
+                        f"у налаштуваннях, якщо завдання велике.")
         if res["session"]:
             head.append(f"Продовжити в Claude Code: cd {workdir} && claude --resume {res['session']}")
         if not res["ok"]:
@@ -557,6 +737,10 @@ def do_analysis(cfg, job) -> None:
     data = parse_result(out)
     ok = code == 0 and bool(data) and not data.get("is_error")
     error = "" if ok else ("Claude Code " + auth_hint(data, out))
+    if not ok and LIMIT_RE.search(str(data.get("result") or out)):
+        global PAUSED_UNTIL
+        PAUSED_UNTIL = time.time() + LIMIT_WAIT_SECONDS
+        error = "ліміт підписки Claude вичерпано — запустіть аналіз знову пізніше"
     status, resp = api(cfg, "POST", f"runner/analysis/{job['id']}/report/",
                        {"ok": ok, "text": str(data.get("result") or ""), "error": error,
                         "cost_usd": data.get("total_cost_usd") or 0})
@@ -568,7 +752,10 @@ def do_analysis(cfg, job) -> None:
 
 def once(cfg) -> bool:
     """True — було завдання (або аналіз побажань)."""
-    status, data = api(cfg, "POST", "runner/claim/", {"runner": cfg["runner_name"]})
+    if time.time() < PAUSED_UNTIL:
+        print(f"⏸ Ліміт підписки Claude вичерпано — чекаю до {time.strftime('%H:%M', time.localtime(PAUSED_UNTIL))}")
+        return False
+    status, data = api(cfg, "POST", "runner/claim/", {"runner": cfg["runner_name"], "usage": LAST_USAGE or None})
     if data.get("analysis"):
         do_analysis(cfg, data["analysis"])
         return True

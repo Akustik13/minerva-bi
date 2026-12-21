@@ -326,7 +326,7 @@ class EvolveSettingsAdmin(AdminOnlyMixin, admin.ModelAdmin):
     fieldsets = (
         ("💡 Побажання від LLM", {"fields": ("enabled", "daily_limit", "prompt", "prompt_preview")}),
         ("🧠 Аналіз", {"fields": ("analysis_via", "ai_model", "notify")}),
-        ("🤖 Виконавець Claude Code на ПК", {"fields": ("runner_enabled", "runner_budget_usd", "runner_status",
+        ("🤖 Виконавець Claude Code на ПК", {"fields": ("runner_enabled", "runner_limit_pct", "runner_budget_usd", "runner_status",
                                                        "runner_howto")}),
     )
 
@@ -350,7 +350,9 @@ class EvolveSettingsAdmin(AdminOnlyMixin, admin.ModelAdmin):
         c = services.counts()
         seen = (f"востаннє звертався {_dt(obj.runner_seen_at)} ({obj.runner_name or 'ПК'})" if obj.runner_seen_at
                 else "ще не звертався")
-        return format_html("Виконавець {}. У черзі: {}, готово на гілці: {}.", seen, c["queue"], c["done"])
+        usage = services.usage_text()
+        return format_html("Виконавець {}. У черзі: {}, готово на гілці: {}.{}", seen, c["queue"], c["done"],
+                           format_html("<br>{}", usage) if usage else "")
 
     @admin.display(description="Як запустити")
     def runner_howto(self, obj):
