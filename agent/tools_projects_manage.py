@@ -45,7 +45,8 @@ ITEMS_MAX = 40
 LINKS_MAX = 60
 EXPORT_LANGS = ('de', 'en', 'uk')
 EXPORT_FORMATS = ('pdf', 'png', 'xlsx', 'json')
-FIELDS = ('name', 'status', 'customer', 'owner', 'start_date', 'due_date', 'description', 'next_action', 'icon')
+FIELDS = ('name', 'short_name', 'status', 'customer', 'owner', 'start_date', 'due_date', 'description',
+          'next_action', 'icon')
 LINK_KINDS = ('order', 'po', 'jlc', 'shipment', 'offer', 'rfq', 'mail')
 EMPTY = '""'
 
@@ -92,7 +93,8 @@ EXPORT = {
 PROPOSE_PROJECT = {
     'name': 'propose_project',
     'description': 'Запропонувати новий проєкт (без project) або зміну наявного (людина ✓). name — назва (новий: '
-                   'обов\'язково, або з листа), status lead / active / on_hold / done / cancelled, customer — клієнт '
+                   'обов\'язково, або з листа), short_name — скорочено, як проєкт називають між собою (до 40 '
+                   'символів; "" — прибрати), status lead / active / on_hold / done / cancelled, customer — клієнт '
                    'CRM (#pk, email, компанія; "" — прибрати), owner — відповідальний (новий — за замовчуванням той, '
                    'хто ✓), start_date / due_date (строк клієнту), description — опис / вимоги, next_action, icon — '
                    'емодзі; products_add / products_remove — артикули; participants_add [{email, name, role customer '
@@ -100,7 +102,7 @@ PROPOSE_PROJECT = {
                    'скриньок (лише 🔒 особистий ключ): його гілка стане листуванням проєкту, учасники й клієнт — з '
                    'неї; template — шаблон плану (project_form), plan_start — від якої дати. Змінюється лише названe.',
     'input_schema': {'type': 'object', 'properties': {
-        'project': _PROJECT, 'name': {'type': 'string'},
+        'project': _PROJECT, 'name': {'type': 'string'}, 'short_name': {'type': 'string'},
         'status': {'type': 'string', 'enum': ['lead', 'active', 'on_hold', 'done', 'cancelled']},
         'customer': {'type': 'string'}, 'owner': _PERSON, 'start_date': _DATE, 'due_date': _DATE,
         'description': {'type': 'string'}, 'next_action': {'type': 'string'}, 'icon': {'type': 'string'},
@@ -541,7 +543,8 @@ def export_project(ctx, args) -> str:
 # ── propose_project ──────────────────────────────────────────────────────────
 
 def _snapshot(p) -> dict:
-    return {'name': p.name, 'status': p.status, 'customer': p.customer_id, 'owner': p.owner_id,
+    return {'name': p.name, 'short_name': p.short_name, 'status': p.status, 'customer': p.customer_id,
+            'owner': p.owner_id,
             'start_date': _iso(p.start_date), 'due_date': _iso(p.due_date), 'description': p.description,
             'next_action': p.next_action, 'icon': p.icon}
 
@@ -556,6 +559,9 @@ def _clean_fields(ctx, args, p=None) -> tuple:
         if not name:
             raise ToolError('назва не може бути порожньою')
         vals['name'] = texts['name'] = name
+    if args.get('short_name') is not None:
+        vals['short_name'] = one_line(args['short_name'], 40)
+        texts['short_name'] = vals['short_name'] or '— прибрати'
     if args.get('status') not in (None, ''):
         vals['status'] = _choice(args['status'], Project.STATUS_CHOICES, 'status')
         texts['status'] = dict(Project.STATUS_CHOICES)[vals['status']]
@@ -591,7 +597,7 @@ def _clean_fields(ctx, args, p=None) -> tuple:
     return vals, texts
 
 
-LABELS = {'name': 'назва', 'status': 'статус', 'customer': 'клієнт', 'owner': 'відповідальний',
+LABELS = {'name': 'назва', 'short_name': 'скорочено', 'status': 'статус', 'customer': 'клієнт', 'owner': 'відповідальний',
           'start_date': 'старт', 'due_date': 'строк клієнту', 'description': 'опис', 'next_action': 'наступна дія',
           'icon': 'значок'}
 
@@ -1501,6 +1507,7 @@ def _apply_create(p, _project, d, user):
             setattr(project, k, date.fromisoformat(f[k]))
     project.next_action = _fit('next_action', f.get('next_action', ''))
     project.icon = _fit('icon', f.get('icon', ''))
+    project.short_name = _fit('short_name', f.get('short_name', ''))
     project.save()
     _add_products(project, d.get('products_add'))
     for x in d.get('participants_add') or []:

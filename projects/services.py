@@ -403,13 +403,15 @@ def add_highlight(project, *, title, date=None, kind="", quote="", message=None,
 
 
 def tags_for_threads(thread_ids) -> dict:
-    """{thread_id: [(code, pk, name, icon)]} — підтверджені проєкти для міток у списку листів."""
+    """{thread_id: [(code, pk, name, icon, short)]} — підтверджені проєкти для міток у списку листів
+    (short — скорочена назва, як проєкт називають між собою; порожньо — мітка з кодом)."""
     out = {}
-    for tid, code, pk, name, icon in (ProjectLink.objects
-                                      .filter(thread_id__in=thread_ids, status=ProjectLink.CONFIRMED)
-                                      .values_list("thread_id", "project__code", "project_id", "project__name",
-                                                   "project__icon")):
-        out.setdefault(tid, []).append((code, pk, name, icon))
+    for tid, code, pk, name, icon, short in (ProjectLink.objects
+                                             .filter(thread_id__in=thread_ids, status=ProjectLink.CONFIRMED)
+                                             .values_list("thread_id", "project__code", "project_id",
+                                                          "project__name", "project__icon",
+                                                          "project__short_name")):
+        out.setdefault(tid, []).append((code, pk, name, icon, short))
     return out
 
 

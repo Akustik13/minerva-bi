@@ -180,7 +180,7 @@
           {% for r, mini in items %}
             <tr>
               <td><a class="pf-code" href="{% url 'admin:projects_project_change' r.project.pk %}#pj-cockpit">{{ r.project.code }}</a>
-                <span class="pf-name" translate="no" title="{{ r.project.name }}">{{ r.project.icon }} {{ r.project.name }}</span></td>
+                <span class="pf-name" translate="no" title="{{ r.project.name }}">{{ r.project.icon }} {% if r.project.short_name %}<b>{{ r.project.short_name }}</b> · {% endif %}{{ r.project.name }}</span></td>
               <td>{% if r.phase_total %}{{ r.phase_text }}{% if r.stuck %} <span class="pf-flag pf-bad">затягується</span>{% endif %}{% else %}<span class="pf-sub">без плану</span>{% endif %}</td>
               <td class="{% if r.health == 'bad' %}pf-bad{% elif r.health == 'warn' %}pf-warn{% elif r.health == 'ok' %}pf-ok{% endif %}">{{ r.dot }} {{ r.reason }}
                 {% if r.status %}<div class="pf-sub" title="Тижневий статус: {{ r.status.text|truncatechars:300 }}"><a href="{% url 'admin:projects_project_change' r.project.pk %}#pj-status">📝 {{ r.status.get_health_display }} · {{ r.status.created_at|date:"d.m" }}</a></div>{% endif %}</td>
@@ -220,7 +220,7 @@
             {% for r in c.rows %}
               <div class="pf-bc{% if r.stuck %} pf-stuck{% endif %}">
                 <span><a class="pf-code" href="{% url 'admin:projects_project_change' r.project.pk %}#pj-plan">{{ r.dot }} {{ r.project.code }}</a></span>
-                <span translate="no">{{ r.project.name }}</span>
+                <span translate="no">{% if r.project.short_name %}<b>{{ r.project.short_name }}</b> · {% endif %}{{ r.project.name }}</span>
                 <span class="pf-sub">{% if r.phase_total %}{{ r.phase_index }}/{{ r.phase_total }}{% endif %}{% if r.in_phase_days is not None %} · у фазі {{ r.in_phase_days }} дн.{% endif %}{% if r.stuck %} · <span class="pf-bad">затягується</span>{% endif %}</span>
                 <span class="{% if r.health == 'bad' %}pf-bad{% elif r.health == 'warn' %}pf-warn{% else %}pf-sub{% endif %}">{{ r.reason }}</span>
                 {% if r.next %}<span class="pf-sub">➡️ <span data-mv-tr="exact">{{ r.next.title }}</span>{% if r.next.end %} · {{ r.next.end|date:"d.m" }}{% endif %}</span>{% endif %}

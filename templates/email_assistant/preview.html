@@ -2153,7 +2153,7 @@ window.pvAiTranslate = async function(pk, force) {
     var tipClose = 'Позначити крок плану виконаним за цим листом';
     confirmed.forEach(function(c) {
       h += '<span class="em-proj-chip" title="' + esc(c.reason) + '">'
-         + '<a href="' + esc(c.project.url) + '" target="_blank">📁 ' + esc(c.project.code) + ' · ' + esc(c.project.name) + '</a>'
+         + '<a href="' + esc(c.project.url) + '" target="_blank">📁 ' + esc(c.project.code) + ' · ' + (c.project.short ? '<b translate="no">' + esc(c.project.short) + '</b> · ' : '') + esc(c.project.name) + '</a>'
          + briefHtml(c.brief)
          + (ov ? '<button onclick="pvProjOverview(' + c.project.id + ')" title="{% trans "Огляд проєкту" %}">🧭</button>' : '')
          + (ch ? '<button onclick="pvProjMoment(' + c.project.id + ')" title="' + tipMoment + '">📌</button>' : '')
@@ -2166,7 +2166,7 @@ window.pvAiTranslate = async function(pk, force) {
     });
     (state.suggested || []).forEach(function(s) {
       h += '<span class="em-proj-chip sg" title="{% trans "Пропозиція системи" %}: ' + esc(s.reason) + '">'
-         + '❔ <a href="' + esc(s.project.url) + '" target="_blank">' + esc(s.project.code) + ' · ' + esc(s.project.name) + '</a>'
+         + '❔ <a href="' + esc(s.project.url) + '" target="_blank">' + esc(s.project.code) + ' · ' + (s.project.short ? '<b translate="no">' + esc(s.project.short) + '</b> · ' : '') + esc(s.project.name) + '</a>'
          + '<i>' + esc(s.reason) + '</i>'
          + '<button onclick="pvProjDecide(' + s.link + ', true)" title="{% trans "Так, це цей проєкт" %}">✓</button>'
          + '<button onclick="pvProjDecide(' + s.link + ', false)" title="{% trans "Ні — більше не пропонувати" %}">✗</button></span>';
@@ -2191,10 +2191,10 @@ window.pvAiTranslate = async function(pk, force) {
     var q = (document.getElementById('pv-proj-q').value || '').trim().toLowerCase();
     var list = document.getElementById('pv-proj-cands');
     var shown = cands.filter(function(p) {
-      return !q || (p.code + ' ' + p.name + ' ' + p.customer).toLowerCase().indexOf(q) >= 0;
+      return !q || (p.code + ' ' + (p.short || '') + ' ' + p.name + ' ' + p.customer).toLowerCase().indexOf(q) >= 0;
     }).slice(0, 40);
     list.innerHTML = shown.length ? shown.map(function(p) {
-      return '<div class="em-proj-cand" onclick="pvProjLink(' + p.id + ')"><b>' + esc(p.code) + '</b> ' + esc(p.name)
+      return '<div class="em-proj-cand" onclick="pvProjLink(' + p.id + ')"><b>' + esc(p.code) + '</b> ' + (p.short ? '<b translate="no">' + esc(p.short) + '</b> · ' : '') + esc(p.name)
            + '<span class="c">' + esc(p.customer) + ' · ' + esc(p.status) + '</span></div>';
     }).join('') : '<div style="font-size:12px;color:var(--text-dim);padding:4px 6px">{% trans "Відкритих проєктів не знайдено — створіть новий нижче" %}</div>';
   };
@@ -2294,7 +2294,7 @@ window.pvAiTranslate = async function(pk, force) {
     if (!list.length) { toast('Лист ще не в проєкті — «📁 До проєкту…»'); return; }
     var ch = box.dataset.ch === '1', items = [];
     list.forEach(function (c) {
-      items.push({type: 'title', label: c.project.code + ' · ' + c.project.name, data: true});
+      items.push({type: 'title', label: c.project.code + ' · ' + (c.project.short ? c.project.short + ' · ' : '') + c.project.name, data: true});
       if (!ch) {
         items.push({label: 'Відкрити проєкт', icon: '📁', href: c.project.url, target: '_blank'});
         return;

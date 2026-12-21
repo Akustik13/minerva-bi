@@ -267,7 +267,7 @@ class IconsAndCodesTests(MenuBase):
         self.assertEqual((self.p.icon, self.p.name), ("📡", "Transponder"))   # назва не змінилась
         page = self.client.get("/email/")
         self.assertContains(page, f"📡 {self.p.code} · Transponder")    # ліва колонка
-        self.assertContains(page, f"📡 {self.p.code}</button>")         # мітка в рядку
+        self.assertContains(page, f'📡 <span translate="no">{self.p.code}</span></button>')         # мітка в рядку
 
     def test_project_code_toggle(self):
         self.assertContains(self.client.get("/email/"), f"{self.p.code} · Transponder")

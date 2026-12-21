@@ -36,7 +36,8 @@ _PROJECT = {'type': 'string', 'description': 'Код проєкту P-РРРР-N
 
 FIND = {
     'name': 'find_projects',
-    'description': 'Пошук проєктів Minerva: query — частина коду, назви чи клієнта; status — open (за замовчуванням: '
+    'description': 'Пошук проєктів Minerva: query — частина коду, назви, скороченої назви (як проєкт називають між '
+                   'собою) чи клієнта; status — open (за замовчуванням: '
                    'запит, активні, призупинені) / all / lead / active / on_hold / done / cancelled; mine — лише ті, '
                    'де ви відповідальний; attention — лише 🔴 / 🟡 (потребують уваги). Повертає код, назву, клієнта, '
                    'статус, колір стану з причиною, строк клієнту, прогноз за планом, фазу й наступну дію. '
@@ -106,7 +107,7 @@ def _project(value):
     key = value.lstrip('#').strip()
     project = qs.filter(pk=int(key)).first() if key.isdigit() else qs.filter(code__iexact=value).first()
     if project is None and not key.isdigit():
-        same = list(qs.filter(name__iexact=value)[:3])
+        same = list(qs.filter(name__iexact=value)[:3]) or list(qs.filter(short_name__iexact=value)[:3])
         project = same[0] if len(same) == 1 else None
     if project is None:
         raise ToolError(f'проєкту «{value}» немає в Minerva — знайдіть його через find_projects')
@@ -142,7 +143,8 @@ def find_projects(ctx, args) -> str:
     elif status != 'all':
         qs = qs.filter(status=status)
     for word in str(args.get('query') or '').split()[:6]:
-        qs = qs.filter(Q(code__icontains=word) | Q(name__icontains=word) | Q(customer__company__icontains=word)
+        qs = qs.filter(Q(code__icontains=word) | Q(name__icontains=word) | Q(short_name__icontains=word)
+                       | Q(customer__company__icontains=word)
                        | Q(customer__name__icontains=word) | Q(customer__email__icontains=word))
     if args.get('mine'):
         qs = qs.filter(owner=user)
@@ -177,7 +179,8 @@ def find_projects(ctx, args) -> str:
             bits.append(f'далі: {one_line(nxt, 120)}')
         if p.owner_id:
             bits.append(f'відповідальний: {_person(p.owner)}')
-        lines.append(f'{p.code} (#{p.pk}) · {one_line(p.name, 120)} · ' + ' · '.join(bits))
+        short = f'«{p.short_name}» · ' if p.short_name else ''
+        lines.append(f'{p.code} (#{p.pk}) · {short}{one_line(p.name, 120)} · ' + ' · '.join(bits))
     return _wrap('ПРОЄКТИ', lines)
 
 
@@ -203,7 +206,8 @@ def get_project(ctx, args) -> str:
     else:
         st = None
     plan = facts['plan'] if facts else None
-    lines = [f'{p.code} (#{p.pk}) · {one_line(p.name, 200)}',
+    lines = [f'{p.code} (#{p.pk}) · {one_line(p.name, 200)}'
+             + (f' · скорочено «{p.short_name}»' if p.short_name else ''),
              f'Клієнт: {_customer(p)} · відповідальний: {_person(p.owner) if p.owner_id else "—"} · '
              f'статус: {p.get_status_display()}',
              f'Старт: {fmt_date(p.start_date)} · строк клієнту: {fmt_date(p.due_date)} · прогноз за планом: '

@@ -131,16 +131,16 @@ class AttentionFilter(admin.SimpleListFilter):
 
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
-    list_display = ("code", "name", "customer", "status", "attention_col", "owner", "due_date", "threads_col",
-                    "updated_at")
-    list_display_links = ("code", "name")
+    list_display = ("code", "short_col", "name", "customer", "status", "attention_col", "owner", "due_date",
+                    "threads_col", "updated_at")
+    list_display_links = ("code", "short_col", "name")
     list_filter = (AttentionFilter, "status", "owner")
-    search_fields = ("code", "name", "customer__name", "participants__email")
+    search_fields = ("code", "short_name", "name", "customer__name", "participants__email")
     autocomplete_fields = ("customer", "products")
     readonly_fields = ("code", "overview_panel", "mail_link", "timeline_html", "offers_panel", "numbers_panel",
                        "dante_hours", "source_thread_link", "created_by", "created_at", "updated_at")
     fieldsets = [
-        (None, {"fields": ["code", "name", "icon", "status", "customer", "owner", "start_date", "due_date",
+        (None, {"fields": ["code", "name", "short_name", "icon", "status", "customer", "owner", "start_date", "due_date",
                            "ai_mail_since", "next_action", "products"]}),
         ("🧠 AI-огляд проєкту", {"fields": ["overview_panel"]}),
         ("Опис і вимоги", {"fields": ["description"]}),
@@ -227,6 +227,13 @@ class ProjectAdmin(admin.ModelAdmin):
             obj.created_by = request.user
             obj.owner = obj.owner or request.user
         super().save_model(request, obj, form, change)
+
+    @admin.display(description="Скорочено", ordering="short_name")
+    def short_col(self, obj):
+        """Як проєкт називають між собою; порожньо — «—» (задати: картка або «📌 Панель» → «Скорочено»)."""
+        if not obj.short_name:
+            return "—"
+        return format_html('<b translate="no">{}</b>', obj.short_name)
 
     @admin.display(description="Гілок", ordering="_threads")
     def threads_col(self, obj):

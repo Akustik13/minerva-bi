@@ -23,6 +23,9 @@ class Project(models.Model):
     code = models.CharField("Код", max_length=20, unique=True, editable=False,
                             help_text="P-РРРР-NNN; якщо згадати код у темі листа, лист сам прив'яжеться до проєкту")
     name = models.CharField("Назва", max_length=200)
+    short_name = models.CharField("Скорочено", max_length=40, blank=True, default="",
+                                  help_text="Як ви називаєте проєкт між собою (напр. «Швейцарці»): у списку проєктів, "
+                                            "мітках листів, портфелі; пошук знаходить і за ним")
     icon = models.CharField("Значок", max_length=8, blank=True, default="",
                             help_text="Емодзі в пошті замість 📁 (правий клік на проєкті → «🎨 Значок…»)")
     description = models.TextField("Опис / вимоги", blank=True, default="")
@@ -58,7 +61,12 @@ class Project(models.Model):
         ordering = ["-updated_at"]
 
     def __str__(self):
-        return f"{self.code} · {self.name}"
+        return f"{self.code} · {self.short_name} · {self.name}" if self.short_name else f"{self.code} · {self.name}"
+
+    @property
+    def short(self) -> str:
+        """Скорочена назва, якщо задано, інакше повна — для міток і вузьких місць."""
+        return self.short_name or self.name
 
     @property
     def is_open(self) -> bool:

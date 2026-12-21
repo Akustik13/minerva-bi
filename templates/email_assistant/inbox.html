@@ -704,7 +704,7 @@ body.em-dragging .em-drop{outline:1px dashed rgba(26,115,232,.6);outline-offset:
           {% for p in nav_projects %}{% if p.project_id != project_filter.pk %}
           <a href="#" class="em-folder-link em-nav-item" onclick="return emNav(event, 'project', '{{ p.project_id }}')" title="{{ p.project__code }} · {{ p.project__name }} — {% trans "правий клік — меню" %}"
              data-proj="{{ p.project_id }}" data-name="{{ p.project__name }}" data-icon="{{ p.project__icon }}" oncontextmenu="return showPrCtx(event, this)">
-            <span class="em-folder-label">{% if p.project__icon and email_settings.nav_icons %}{{ p.project__icon }} {% endif %}{% if email_settings.nav_project_codes %}{{ p.project__code }} · {% endif %}{{ p.project__name }}</span><span class="em-nav-n">{{ p.n }}</span>
+            <span class="em-folder-label">{% if p.project__icon and email_settings.nav_icons %}{{ p.project__icon }} {% endif %}{% if email_settings.nav_project_codes %}{{ p.project__code }} · {% endif %}{{ p.project__short_name|default:p.project__name }}</span><span class="em-nav-n">{{ p.n }}</span>
           </a>
           {% endif %}{% endfor %}
         </div>
@@ -1025,9 +1025,9 @@ body.em-dragging .em-drop{outline:1px dashed rgba(26,115,232,.6);outline-offset:
             <button class="em-tag quote" onclick="filterMailBy(event, 'quote', 1)"
                     title="{% trans "Схоже на запит пропозиції — показати всі запити без Angebot" %}">📝 {% trans "запит" %}</button>
             {% endif %}
-            {% for code, ppk, pname, picon in msg.project_tags %}
+            {% for code, ppk, pname, picon, pshort in msg.project_tags %}
             <button class="em-tag proj" onclick="filterMailBy(event, 'project', {{ ppk }})"
-                    title="{% trans "Проєкт" %}: {{ pname }} — {% trans "показати всі листи проєкту" %}">{% if email_settings.nav_icons %}{{ picon|default:"📁" }}{% else %}📁{% endif %} {{ code }}</button>
+                    title="{% trans "Проєкт" %}: {{ code }} · {{ pname }} — {% trans "показати всі листи проєкту" %}">{% if email_settings.nav_icons %}{{ picon|default:"📁" }}{% else %}📁{% endif %} <span translate="no">{{ pshort|default:code }}</span></button>
             {% endfor %}
             {% if msg.crm_customer_tag %}
             <button class="em-tag cust" onclick="filterMailBy(event, 'customer', {{ msg.crm_customer_tag.pk }})"

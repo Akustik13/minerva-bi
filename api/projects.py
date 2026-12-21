@@ -52,7 +52,8 @@ def _project(ref):
 
 def row(p, r=None) -> dict:
     from agent.tools_projects import _customer
-    out = {'id': p.pk, 'code': p.code, 'name': p.name, 'icon': p.icon, 'status': p.status,
+    out = {'id': p.pk, 'code': p.code, 'name': p.name, 'short_name': p.short_name, 'icon': p.icon,
+           'status': p.status,
            'status_label': p.get_status_display(),
            'customer': {'id': p.customer_id, 'name': _customer(p)} if p.customer_id else None,
            'owner': _user(p.owner), 'start_date': _iso(p.start_date), 'due_date': _iso(p.due_date),
@@ -89,7 +90,8 @@ class ProjectsView(APIView):
                 return Response({'error': 'bad_request', 'message': 'status — open, all або стан проєкту'}, status=400)
             qs = qs.filter(status=status)
         for word in str(q.get('q') or q.get('query') or '').split()[:6]:
-            qs = qs.filter(Q(code__icontains=word) | Q(name__icontains=word) | Q(customer__company__icontains=word)
+            qs = qs.filter(Q(code__icontains=word) | Q(name__icontains=word) | Q(short_name__icontains=word)
+                           | Q(customer__company__icontains=word)
                            | Q(customer__name__icontains=word))
         if str(q.get('mine') or '').lower() in TRUE:
             qs = qs.filter(owner=user)

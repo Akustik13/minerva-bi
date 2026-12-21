@@ -48,11 +48,14 @@ def _line(main, side="", note=""):
 # ── назва й підзаголовок ───────────────────────────────────────────────────────
 
 def title(p):
+    if p.short_name:
+        return format_html("<b>{}</b> <b>{}</b> {}", sp.data(p.code), sp.data(f"{p.icon} {p.short_name}".strip()),
+                           sp.data(p.name))
     return format_html("<b>{}</b> {}", sp.data(p.code), sp.data(f"{p.icon} {p.name}".strip()))
 
 
 def label(p) -> str:
-    return f"{p.code} · {p.name}"
+    return str(p)
 
 
 def subtitle(p, request) -> str:
@@ -86,6 +89,7 @@ def state_html(p, request):
     st = r.status
     status = sp.join([st.get_health_display(), sp.date(st.created_at), sp.data(st.text[:160])]) if st else ""
     return sp.kv([
+        ("Скорочено", sp.edit_html(request, p, "short")),        # як називаємо між собою — змінити тут же
         ("Стан", sp.join([f"{icon} {name}", r.reason]), HEALTH_TONES.get(r.health, "")),
         ("Тижневий статус", status),
         ("Строк клієнту", due),
@@ -253,7 +257,8 @@ def moments_html(p, request):
 
 
 BLOCKS = [
-    sp.Block("state", "Стан", state_html, icon="🧭", summary=state_summary, empty="Стан ще не пораховано."),
+    sp.Block("state", "Стан", state_html, icon="🧭", summary=state_summary, empty="Стан ще не пораховано.",
+             affects=("short", "due", "next_action")),
     sp.Block("attention", "Потребує уваги", attention_html, icon="⚠️", short="Увага", badge=attention_badge,
              empty="✅ Нічого не чекає: строки, листи, Angebote й закупівлі в порядку."),
     sp.Block("risks", "Ризики", risks_html, icon="🎯", badge=risks_badge,
@@ -281,6 +286,8 @@ EDITS = [
     sp.Edit("status", "status", "Статус", "choice", place="head", choices=_status_choices, undo=True,
             hotkey="KeyS", tones=STATUS_TONES,
             confirm={"done": "Позначити проєкт завершеним?", "cancelled": "Скасувати проєкт?"}),
+    sp.Edit("short", "short_name", "Скорочено", "text", place="block", undo=True, maxlength=40,
+            cells=("short_col",)),
     sp.Edit("due", "due_date", "Строк клієнту", "date", place="block", undo=True),
     sp.Edit("next_action", "next_action", "Наступна дія", "text", place="block", undo=True, maxlength=255),
 ]

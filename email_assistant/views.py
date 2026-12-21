@@ -285,7 +285,7 @@ def _nav_projects(account, limit=15):
     from projects.models import Project, ProjectLink
     return list(ProjectLink.objects.filter(status=ProjectLink.CONFIRMED, thread__account=account,
                                            project__status__in=Project.OPEN_STATUSES)
-                .values('project_id', 'project__code', 'project__name', 'project__icon')
+                .values('project_id', 'project__code', 'project__name', 'project__icon', 'project__short_name')
                 .annotate(n=Count('thread__messages', distinct=True), last=Max('thread__last_message_at'))
                 .order_by('-last')[:limit])
 

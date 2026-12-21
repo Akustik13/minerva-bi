@@ -274,7 +274,8 @@ def nav(user, account) -> dict:
         'customers': [{'id': c['id'], 'name': c['name'] or c['email'], 'n': c['n'], 'unread': c['unread']}
                       for c in customers[:40]],
         'projects': [{'id': p['project_id'], 'code': p['project__code'], 'name': p['project__name'],
-                      'icon': p['project__icon'] or '', 'n': p['n']} for p in _nav_projects(account, 30)],
+                      'short': p['project__short_name'] or '', 'icon': p['project__icon'] or '', 'n': p['n']}
+                     for p in _nav_projects(account, 30)],
         'quotes': quotes, 'quotes_done': quotes_done,
         'followups': {'open': fu.get('open', 0), 'bad': fu.get('bad', 0)},
     }
@@ -368,8 +369,8 @@ def row(account, m) -> dict:
         'att_more': getattr(m, 'att_more', 0),
         'categories': [_cat_json(c) for c in getattr(m, 'wcats', [])],
         'customer': {'id': customer.pk, 'name': customer.name} if customer is not None else None,
-        'projects': [{'id': pk, 'code': code, 'name': name, 'icon': icon or ''}
-                     for code, pk, name, icon in getattr(m, 'project_tags', [])],
+        'projects': [{'id': pk, 'code': code, 'name': name, 'short': short or '', 'icon': icon or ''}
+                     for code, pk, name, icon, short in getattr(m, 'project_tags', [])],
         'quote': bool(getattr(m, 'quote_request_tag', False)),
         'followup': {'short': fu['short'], 'tone': fu['tone']} if fu else None,
         'agent': bool(getattr(m, 'agent_mark', None)),
@@ -513,9 +514,9 @@ def conversation(account, msg, user, base='') -> dict:
                    'customer': {'id': customer.pk, 'name': customer.name,
                                 'url': _absolute(base, f'/admin/crm/customer/{customer.pk}/change/')}
                    if customer else None,
-                   'projects': [{'id': pk, 'code': code, 'name': name, 'icon': icon or '',
+                   'projects': [{'id': pk, 'code': code, 'name': name, 'short': short or '', 'icon': icon or '',
                                  'url': _absolute(base, f'/admin/projects/project/{pk}/change/')}
-                                for code, pk, name, icon in tags.get(thread.pk, [])] if thread else [],
+                                for code, pk, name, icon, short in tags.get(thread.pk, [])] if thread else [],
                    'categories': cats},
         'messages': [message_json(account, m) for m in emails],
         'reply': {'reply_to': last.pk, 'to': to, 'cc': cc, 'subject': V._reply_subject(last.subject)},

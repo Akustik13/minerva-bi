@@ -21,7 +21,7 @@ def _thread_for(request, thread_pk):
 
 
 def _project_dict(p):
-    return {"id": p.pk, "code": p.code, "name": p.name, "status": p.get_status_display(),
+    return {"id": p.pk, "code": p.code, "name": p.name, "short": p.short_name, "status": p.get_status_display(),
             "customer": p.customer.name if p.customer_id else "",
             "url": f"/admin/projects/project/{p.pk}/change/", "mail_url": f"/email/?project={p.pk}"}
 
