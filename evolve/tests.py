@@ -351,6 +351,34 @@ class RunnerScriptTests(TestCase):
                 self.mod.main(["--loop"])
         self.assertEqual(once.call_count, 2)
 
+    def test_task_context_without_whole_claude_md(self):
+        # CLAUDE.md ~1 МБ переповнював контекст Claude Code — лише потрібні розділи в .evolve/CONTEXT.md
+        text = ("# CLAUDE.md\n## 🛠 Стек\nDjango\n## 🔑 Ключові моделі\n### sales/\nпро продажі\n"
+                "### evolve/ — саморозвиток\nпро evolve\n## 📐 Архітектурні правила\nправило 1\n")
+        ctx = self.mod.project_context(text, ["evolve"])
+        self.assertIn("про evolve", ctx)
+        self.assertIn("правило 1", ctx)
+        self.assertIn("Django", ctx)
+        self.assertNotIn("про продажі", ctx)
+        self.assertIn("claudeMdExcludes", self.mod.CLAUDE_SETTINGS)
+        self.assertEqual(self.mod.model_of({"model": ""}), self.mod.DEFAULT_MODEL)
+
+    def test_claude_gets_settings_and_model(self):
+        seen = {}
+
+        def fake_run(cmd, **kw):
+            seen["cmd"] = cmd
+            return 0, '{"type":"result","is_error":false,"result":"ok","num_turns":2}'
+
+        cfg = {"timeout_minutes": 1, "test_settings": "tabele.settings_test", "python": "", "model": ""}
+        task = {"branch": "evolve/1-x", "budget_usd": 5}
+        with mock.patch.object(self.mod, "run", side_effect=fake_run):
+            self.assertTrue(self.mod.claude(cfg, task, "W")["ok"])
+        cmd = seen["cmd"]
+        self.assertIn("--settings", cmd)
+        self.assertTrue(cmd[cmd.index("--settings") + 1].endswith("settings.json"))
+        self.assertEqual(cmd[cmd.index("--model") + 1], self.mod.DEFAULT_MODEL)
+
     def test_login_method(self):
         out = "Login method: Claude Pro account\nEmail: someone@example.com"
         self.assertEqual(self.mod.parse_login_method(out), "Claude Pro account")

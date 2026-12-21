@@ -143,7 +143,8 @@ schtasks /Create /SC ONLOGON /TN "Minerva Evolve" /TR "C:\tabele_mvp\venv\Script
 
 - окрема тека `…\minerva-evolve\evolve_<номер>` (git worktree) на гілці `evolve/<номер>-…` від свіжого
   `origin/main` — ваша робоча тека не змінюється;
-- `.evolve/TASK.md` — MD-завдання; Claude Code без вікна: читати й правити файли лише в цій теці, `git add / commit
+- `.evolve/TASK.md` — MD-завдання, `.evolve/CONTEXT.md` — потрібні розділи `CLAUDE.md` (сам `CLAUDE.md` завеликий,
+  у контекст Claude Code не вантажиться); модель — Sonnet 5.5, інша — `"model"` у `config.json`; Claude Code без вікна: читати й правити файли лише в цій теці, `git add / commit
   / status / diff / log`, `python manage.py …`; **без** push, merge, перемикання гілок, встановлення пакетів,
   інтернету й MCP-серверів;
 - потім сам проганяє `manage.py check`, тести змінених застосунків і `guide_check`, дописує коміт, якщо Claude Code
