@@ -173,8 +173,10 @@ class EvolveSettings(models.Model):
         help_text="Скрипт evolve_runner.py на ПК розробки бере прийняті завдання й робить їх на окремій гілці git. "
                   "Вимкнено — прийняті завдання чекають, MD можна скопіювати й дати Claude Code вручну")
     runner_budget_usd = models.DecimalField(
-        "Ліміт Claude Code на одне завдання, $", max_digits=6, decimal_places=2, default=5,
-        help_text="Передається виконавцю (--max-budget-usd); з підпискою Claude — орієнтир")
+        "Гальмо Claude Code на одне завдання (оцінка, $)", max_digits=6, decimal_places=2, default=5,
+        help_text="Не гроші: на підписці Claude нічого не списується, токени йдуть з лімітів підписки. Claude Code "
+                  "рахує, скільки це коштувало б за цінами API, і зупиняється на цій сумі — щоб одне завдання не "
+                  "з'їло всі ліміти підписки. 0 — без гальма")
     notify = models.BooleanField(
         "Повідомляти мене (лист і Telegram)", default=True,
         help_text="Завдання складено, виконавець закінчив або не зміг")
