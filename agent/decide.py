@@ -9,13 +9,17 @@ add_inventorytransaction); 📅 подія — CalendarEvent людини (пр�
 (відкривається в «✏️ Написати»), «✉️ Надіслати» — ScheduledEmail зараз (cron `send_scheduled`, до 2 хв, у
 «⏳ Заплановані» ще можна скасувати); даташити — копією у вкладенні (`attachments.store_file`).
 """
+import logging
 from decimal import Decimal
 
+from django.db import DatabaseError
 from django.utils import timezone
 
 from agent import products as product_fields
 from agent.models import AgentProposal, AgentTask
 from agent.tools import EMAIL_RE, ToolError, _datasheet_bytes, allowed_addresses
+
+logger = logging.getLogger(__name__)
 
 
 def apply_selected(task, ids, user, request=None) -> dict:
@@ -24,7 +28,11 @@ def apply_selected(task, ids, user, request=None) -> dict:
     chosen = task.proposals.filter(pk__in=ids, status=AgentProposal.PENDING).exclude(kind=AgentProposal.MAIL) \
         .select_related('product', 'task')
     for p in sorted(chosen, key=lambda x: (x.kind != AgentProposal.PRODUCT, x.pk)):
-        error = apply_one(p, user, request)
+        try:                                           # база відмовила — лише ця пропозиція, не 500 сторінки
+            error = apply_one(p, user, request)
+        except DatabaseError as e:
+            logger.exception('agent: ✓ пропозиції #%s — помилка бази', p.pk)
+            error = 'база даних не прийняла зміну: ' + ' '.join(str(e).split())[:300]
         product_fields.decided(p, user, AgentProposal.FAILED if error else AgentProposal.APPLIED, error)
         if error:
             what, _old, new = describe(p)

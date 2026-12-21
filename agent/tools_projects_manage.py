@@ -1417,6 +1417,16 @@ def _url(project) -> str:
     return f'/admin/projects/project/{project.pk}/change/'
 
 
+def _fit(field, value):
+    """Рядок для поля проєкту — не довший за max_length (з «…»): пропозиції, збережені старим кодом, могли мати
+    на символ більше (255 + «…»), а PostgreSQL довшого не приймає → 500 на «✓ Застосувати»."""
+    from projects.models import Project
+    limit = getattr(Project._meta.get_field(field), 'max_length', None)
+    if not isinstance(value, str) or not limit or len(value) <= limit:
+        return value
+    return value[:limit - 1].rstrip() + '…'
+
+
 def apply(p, user) -> str:
     from projects.models import Project
     d = p.data or {}
@@ -1481,7 +1491,7 @@ def _apply_create(p, _project, d, user):
     from crm.models import Customer
     customer = Customer.objects.filter(pk=f['customer']).first() if f.get('customer') else None
     owner = _people().filter(pk=f['owner']).first() if f.get('owner') else None
-    project = services.create_project(name=f['name'], user=user, customer=customer, owner=owner or user,
+    project = services.create_project(name=_fit('name', f['name']), user=user, customer=customer, owner=owner or user,
                                       threads=[msg.thread] if msg is not None and msg.thread_id else [],
                                       status=f.get('status') or Project.ACTIVE, description=f.get('description', ''))
     if msg is not None and not msg.thread_id:
@@ -1489,8 +1499,8 @@ def _apply_create(p, _project, d, user):
     for k in ('start_date', 'due_date'):
         if f.get(k):
             setattr(project, k, date.fromisoformat(f[k]))
-    project.next_action = f.get('next_action', '')
-    project.icon = f.get('icon', '')
+    project.next_action = _fit('next_action', f.get('next_action', ''))
+    project.icon = _fit('icon', f.get('icon', ''))
     project.save()
     _add_products(project, d.get('products_add'))
     for x in d.get('participants_add') or []:
@@ -1533,7 +1543,7 @@ def _apply_edit(p, project, d, user):
         elif k in ('start_date', 'due_date'):
             setattr(project, k, date.fromisoformat(v) if v else None)
         else:
-            setattr(project, k, v)
+            setattr(project, k, _fit(k, v))
     project.save()
     _add_products(project, d.get('products_add'))
     rem = [x['id'] for x in d.get('products_remove') or []]

@@ -382,3 +382,37 @@ class LongTextTests(Base):
         self.assertEqual(toolsets.one_line('abcd', 3), 'ab…')
         self.assertLessEqual(len(toolsets.one_line('x ' * 500, 255)), 255)
         self.assertEqual(len(toolsets.one_line('x' * 500, 255)), 255)
+
+    def test_old_proposal_too_long_applies(self):
+        """Пропозиція, збережена старим кодом (255 + «…» = 256), застосовується — обрізається при ✓."""
+        ctx = self.ctx()
+        self.call('propose_project', ctx, project=self.p.code, next_action='Warten', evidence='Kunde')
+        prop = self.last(ctx)
+        data = dict(prop.data)
+        data['fields'] = {**data['fields'], 'next_action': 'x' * 255 + '…', 'name': 'N' * 201}
+        prop.data = data
+        prop.save(update_fields=['data'])
+        out = self.apply_all(ctx)
+        self.assertEqual(out, {'applied': 1, 'failed': []})
+        self.p.refresh_from_db()
+        self.assertEqual((len(self.p.next_action), len(self.p.name)), (255, 200))
+        self.assertTrue(self.p.next_action.endswith('…'))
+
+    def test_database_error_is_a_message_not_500(self):
+        from unittest import mock
+
+        from django.db import DataError
+        from django.urls import reverse
+        ctx = self.ctx()
+        self.call('propose_project_status', ctx, project=self.p.code, health='on_track', text='läuft')
+        prop = self.last(ctx)
+        self.client.force_login(self.user)
+        url = reverse('admin:agent_agenttask_review', args=[ctx.task.pk])
+        with mock.patch('agent.decide.apply_one', side_effect=DataError('value too long for type character varying(255)')), \
+                self.assertLogs('agent.decide', 'ERROR'):
+            r = self.client.post(url, {'action': 'apply', 'ids': [prop.pk]}, follow=True)
+        self.assertEqual(r.status_code, 200)
+        prop.refresh_from_db()
+        self.assertEqual(prop.status, AgentProposal.FAILED)
+        self.assertIn('база даних не прийняла зміну', prop.error)
+        self.assertTrue(any('база даних не прийняла зміну' in str(m) for m in r.context['messages']))
