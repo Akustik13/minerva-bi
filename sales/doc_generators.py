@@ -381,6 +381,9 @@ def generate_proforma(order, overrides=None, kind="PI") -> BytesIO:
         f"<b>{pi_number}</b>",
         order_date_str,
     ]
+    if (order.customer_ref or "").strip():   # номер замовлення клієнта (сайт: «Ihre Bestellnummer»)
+        from xml.sax.saxutils import escape as _x
+        right.append(f"Your Reference: {_x(order.customer_ref.strip())}")
     story.append(_header_table(left, DOC_TITLES[kind], right))
     story.append(Spacer(1, 0.4 * cm))
 

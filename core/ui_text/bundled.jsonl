@@ -447,6 +447,7 @@
 {"uk": "(неактивна)", "en": "(inactive)", "de": "(inaktiv)"}
 {"uk": "(неактивний)", "en": "(inactive)", "de": "(inaktiv)"}
 {"uk": "(незбережені зміни на сторінці не зберігаються)", "en": "(unsaved changes on the page are not saved)", "de": "(nicht gespeicherte Änderungen auf der Seite werden nicht gespeichert)"}
+{"uk": "(немає в теці)", "en": "(not in the folder)", "de": "(nicht im Ordner)"}
 {"uk": "(немає даних)", "en": "(no data)", "de": "(keine Daten)"}
 {"uk": "(немає курсу)", "en": "(no rate)", "de": "(kein Kurs)"}
 {"uk": "(немає ціни): замовлення синхронізовані через старий DigiKey API без цін.", "en": "(no price): orders synced via the old DigiKey API without prices.", "de": "(kein Preis): Aufträge wurden über die alte DigiKey-API ohne Preise synchronisiert."}
@@ -454,6 +455,7 @@
 {"uk": "(необов’язково — інакше за назвою)", "en": "(optional — otherwise by the name)", "de": "(optional — sonst nach dem Namen)"}
 {"uk": "(необов’язково)", "en": "(optional)", "de": "(optional)"}
 {"uk": "(нова гілка)", "en": "(new thread)", "de": "(neuer Verlauf)"}
+{"uk": "(нічого не записано)", "en": "(nothing written)", "de": "(nichts gespeichert)"}
 {"uk": "(обов'язково)", "en": "(required)", "de": "(Pflicht)"}
 {"uk": "(обрізано)", "en": "(truncated)", "de": "(gekürzt)"}
 {"uk": "(один раз)", "en": "(once)", "de": "(einmalig)"}
@@ -1426,6 +1428,7 @@
 {"uk": "Basic — деталь постійно стоїть в автоматі JLCPCB: без доплати за котушку.", "en": "Basic — the part is always loaded on JLCPCB's machine: no reel fee.", "de": "Basic — das Bauteil ist immer im JLCPCB-Bestücker geladen: keine Rollengebühr."}
 {"uk": "Bearer-ключ RAG («Копіювати ключ API» у RAG Documents).", "en": "RAG Bearer key (“Copy API key” in RAG Documents).", "de": "Bearer-Schlüssel von RAG („API-Schlüssel kopieren“ in RAG Documents)."}
 {"uk": "Bearer-ключ приватного API RAG (файл private-api-key.txt на RAG-ПК), не ключ магазину. Порожньо — залишити збережений.", "en": "Bearer key of the private RAG API (file private-api-key.txt on the RAG PC), not a web shop key. Empty — keep the saved one.", "de": "Bearer-Schlüssel der privaten RAG-API (Datei private-api-key.txt auf dem RAG-PC), kein Webshop-Schlüssel. Leer — gespeicherten behalten."}
+{"uk": "Bestell-Nr. Kunde — номер, з яким клієнт замовляє у себе (провідні нулі зберігаються). Друкується в англійських Order Confirmation / Invoice як «Your Reference». Не номер оплати й не трек-номер.", "en": "Bestell-Nr. Kunde — the customer's own order number (leading zeros are kept). Printed in English Order Confirmation / Invoice as \"Your Reference\". Not a payment reference or tracking number.", "de": "Bestell-Nr. Kunde — die eigene Bestellnummer des Kunden (führende Nullen bleiben erhalten). Wird in englischen Order Confirmation / Invoice als „Your Reference“ gedruckt. Keine Zahlungsreferenz und keine Sendungsnummer."}
 {"uk": "Bestellbestätigung і Rechnung, які сайт надіслав покупцю: Minerva кожні 30 хв забирає PDF і кладе в теку замовлення — їх видно в картці замовлення, у порталі магазину й у кабінеті покупця.", "en": "Bestellbestätigung and Rechnung the website sent to the buyer: every 30 min Minerva fetches the PDF and puts it into the order folder — they show in the order card, in the shop portal and in the buyer's account.", "de": "Bestellbestätigung und Rechnung, die die Website an den Käufer gesendet hat: Minerva holt die PDF alle 30 Min. ab und legt sie im Bestellordner ab — sichtbar in der Bestellkarte, im Shop-Portal und im Kundenkonto."}
 {"uk": "Betriebsrat поінформовано", "en": "Works council informed", "de": "Betriebsrat informiert"}
 {"uk": "Betriebsrat поінформовано / угоду укладено", "en": "Works council informed / agreement concluded", "de": "Betriebsrat informiert / Vereinbarung abgeschlossen"}
@@ -1970,8 +1973,10 @@
 {"uk": "ID {0} | {1} | наших лістингів {2}", "en": "ID {0} | {1} | our listings {2}", "de": "ID {0} | {1} | unsere Einträge {2}"}
 {"uk": "ID {0} | {1} | товарів на DigiKey {2}", "en": "ID {0} | {1} | products on DigiKey {2}", "de": "ID {0} | {1} | Produkte auf DigiKey {2}"}
 {"uk": "ID в askDANTE", "en": "ID in askDANTE", "de": "ID in askDANTE"}
+{"uk": "ID версії", "en": "Version ID", "de": "Versions-ID"}
 {"uk": "ID відправлення (перевізник)", "en": "Shipment ID (carrier)", "de": "Sendungs-ID (Versanddienstleister)"}
 {"uk": "ID відправлення UPS", "en": "UPS shipment ID", "de": "UPS-Sendungs-ID"}
+{"uk": "ID документа", "en": "Document ID", "de": "Dokument-ID"}
 {"uk": "ID документу з Paperless Document API (заповнюється автоматично)", "en": "Document ID from the Paperless Document API (filled in automatically)", "de": "Dokument-ID aus der Paperless Document API (wird automatisch ausgefüllt)"}
 {"uk": "ID замовлення", "en": "Order ID", "de": "Auftrags-ID"}
 {"uk": "ID замовлення JLC", "en": "JLC order ID", "de": "JLC-Bestell-ID"}
@@ -2443,9 +2448,11 @@
 {"uk": "PDF Minerva прикріпить до замовлення на DigiKey", "en": "Minerva will attach the PDF to the order on DigiKey", "de": "Minerva hängt das PDF an den Auftrag bei DigiKey an"}
 {"uk": "PDF «{0}» Minerva прикріпить до замовлення на DigiKey", "en": "Minerva will attach the PDF \"{0}\" to the order on DigiKey", "de": "Minerva hängt das PDF „{0}“ an den Auftrag bei DigiKey an"}
 {"uk": "PDF без текстового шару (скан) — сторінки передано як документ на початку повідомлення", "en": "PDF without a text layer (scan) — the pages are passed as a document at the start of the message", "de": "PDF ohne Textebene (Scan) — die Seiten werden als Dokument am Anfang der Nachricht übergeben"}
+{"uk": "PDF більший за 12 МіБ.", "en": "PDF larger than 12 MiB.", "de": "PDF größer als 12 MiB."}
 {"uk": "PDF відкрито в новій вкладці", "en": "PDF opened in a new tab", "de": "PDF in neuem Tab geöffnet"}
 {"uk": "PDF генерується на льоту з даних замовлення", "en": "The PDF is generated on the fly from the order data", "de": "Das PDF wird bei Bedarf aus den Auftragsdaten erzeugt"}
 {"uk": "PDF документа замовлення (не JSON)", "en": "PDF of the order document (not JSON)", "de": "PDF des Auftragsdokuments (kein JSON)"}
+{"uk": "PDF документів (OC, PI, CI, PL) у теці замовлення ще немає.", "en": "No document PDFs (OC, PI, CI, PL) in the order folder yet.", "de": "Noch keine Dokument-PDFs (OC, PI, CI, PL) im Auftragsordner."}
 {"uk": "PDF з нової вкладки для {0}: {1}", "en": "PDF from a new tab for {0}: {1}", "de": "PDF aus neuem Tab für {0}: {1}"}
 {"uk": "PDF з таблицею кроків, картинка чи Excel — завантажити або надіслати листом", "en": "PDF with the step table, image or Excel — download or send by e-mail", "de": "PDF mit Schritttabelle, Bild oder Excel — herunterladen oder per E-Mail senden"}
 {"uk": "PDF звіти по замовленнях та рахунки-фактури", "en": "PDF reports on orders and invoices", "de": "PDF-Berichte zu Aufträgen und Rechnungen"}
@@ -2478,6 +2485,7 @@
 {"uk": "PNG, JPG, GIF або WEBP — логотип, піктограма; зменшиться до 128 px. Є картинка — показується вона, емодзі — там, де картинки не буває (списки вибору, додаток).", "en": "PNG, JPG, GIF or WEBP — a logo or pictogram; reduced to 128 px. With a picture it is shown; the emoji — where a picture is not possible (drop-down lists, the app).", "de": "PNG, JPG, GIF oder WEBP — Logo oder Piktogramm; wird auf 128 px verkleinert. Mit Bild wird es angezeigt, das Emoji — wo kein Bild möglich ist (Auswahllisten, App)."}
 {"uk": "PO зависло {0} днів: {1}", "en": "PO stuck for {0} days: {1}", "de": "Bestellung hängt seit {0} Tagen: {1}"}
 {"uk": "PO номер", "en": "PO number", "de": "PO-Nummer"}
+{"uk": "POST /orders/{0}/shop-documents/: сайт надіслав покупцю свою Rechnung / Bestellbestätigung (квитанція або PDF) чи вибраний PDF з Minerva. Нічого не надсилає й не створює рахунків.", "en": "POST /orders/{0}/shop-documents/: the site sent its own Rechnung / Bestellbestätigung to the customer (receipt or PDF) or a selected PDF from Minerva. Sends nothing and creates no invoices.", "de": "POST /orders/{0}/shop-documents/: Die Website hat dem Kunden ihre Rechnung / Bestellbestätigung (Beleg oder PDF) oder ein ausgewähltes PDF aus Minerva gesendet. Sendet nichts und erstellt keine Rechnungen."}
 {"uk": "PRN не знайдено в нотатках відправлення.", "en": "PRN not found in the shipment notes.", "de": "PRN in den Sendungsnotizen nicht gefunden."}
 {"uk": "PTFE (тефлон) — найменші втрати на високих частотах; дорожчий за Rogers.", "en": "PTFE (Teflon) — lowest losses at high frequencies; more expensive than Rogers.", "de": "PTFE (Teflon) — geringste Verluste bei hohen Frequenzen; teurer als Rogers."}
 {"uk": "Pack List API повернув відповідь без PDF. Поля: {0}", "en": "The Pack List API returned a response without a PDF. Fields: {0}", "de": "Die Pack List API hat eine Antwort ohne PDF geliefert. Felder: {0}"}
@@ -2694,6 +2702,9 @@
 {"uk": "R≥4, F≥4, M≥4 — Найкращі клієнти.", "en": "R≥4, F≥4, M≥4 — Best customers.", "de": "R≥4, F≥4, M≥4 — Beste Kunden."}
 {"uk": "S — 1…5 л", "en": "S — 1…5 l", "de": "S — 1…5 l"}
 {"uk": "SHA-1 напису", "en": "SHA-1 of the text", "de": "SHA-1 des Textes"}
+{"uk": "SHA-256 не збігається з PDF.", "en": "SHA-256 does not match the PDF.", "de": "SHA-256 stimmt nicht mit dem PDF überein."}
+{"uk": "SHA-256 не збігається з цією версією Minerva.", "en": "SHA-256 does not match this Minerva version.", "de": "SHA-256 stimmt nicht mit dieser Minerva-Version überein."}
+{"uk": "SHA-256 позицій, адрес і оплати першого запиту: повтор із тим самим номером сайту й іншим вмістом — 409 (без ключів сесії).", "en": "SHA-256 of the lines, addresses and payment of the first request: a repeat with the same site number and other content — 409 (without session keys).", "de": "SHA-256 der Positionen, Adressen und Zahlung der ersten Anfrage: Wiederholung mit derselben Website-Nummer und anderem Inhalt — 409 (ohne Sitzungsschlüssel)."}
 {"uk": "SHA256 файлу — один і той самий файл не буде імпортовано двічі.", "en": "File SHA256 — the same file will not be imported twice.", "de": "SHA256 der Datei — dieselbe Datei wird nicht zweimal importiert."}
 {"uk": "SIGHUP надіслано до PID 1. Воркери перезавантажуються (~5–10 с).", "en": "SIGHUP sent to PID 1. Workers are restarting (~5–10 s).", "de": "SIGHUP an PID 1 gesendet. Worker werden neu gestartet (~5–10 s)."}
 {"uk": "SKU (унікальний ключ)", "en": "SKU (unique key)", "de": "SKU (eindeutiger Schlüssel)"}
@@ -3037,6 +3048,7 @@
 {"uk": "[{0}] документ: {1}", "en": "[{0}] document: {1}", "de": "[{0}] Dokument: {1}"}
 {"uk": "[{0}] лист · {1} · від {2} · «{3}»", "en": "[{0}] e-mail · {1} · from {2} · “{3}”", "de": "[{0}] E-Mail · {1} · von {2} · „{3}“"}
 {"uk": "[{0}] 🧪 Перевірка замовлення плати", "en": "[{0}] 🧪 Board order check", "de": "[{0}] 🧪 Prüfung der Platinenbestellung"}
+{"uk": "[{code, text, at}] — розбіжності, які людина має переглянути (Kundenreferenz, оплата, відправка).", "en": "[{code, text, at}] — discrepancies a person must review (Kundenreferenz, payment, shipping).", "de": "[{code, text, at}] — Abweichungen, die eine Person prüfen muss (Kundenreferenz, Zahlung, Versand)."}
 {"uk": "[{line, sku, qty}] — що привезла ця доставка (booked — чи оприбутковано)", "en": "[{line, sku, qty}] — what this delivery brought (booked — whether it was booked into stock)", "de": "[{line, sku, qty}] — was diese Lieferung gebracht hat (booked — ob eingebucht)"}
 {"uk": "[{min_qty, unit_price}] — ціна за шт. від кількості", "en": "[{min_qty, unit_price}] — price per pc. from the quantity", "de": "[{min_qty, unit_price}] — Preis pro Stück ab der Menge"}
 {"uk": "[{n, kind, label, url, text}] — зібрані дані; бриф посилається на них як [#N]", "en": "[{n, kind, label, url, text}] — collected data; the brief refers to them as [#N]", "de": "[{n, kind, label, url, text}] — gesammelte Daten; das Briefing verweist darauf als [#N]"}
@@ -3217,6 +3229,10 @@
 {"uk": "currency — код ISO з 3 літер (USD, EUR, CNY)", "en": "currency — a 3-letter ISO code (USD, EUR, CNY)", "de": "currency – ISO-Code aus 3 Buchstaben (USD, EUR, CNY)"}
 {"uk": "currency — код валюти (EUR, USD, GBP, CHF…)", "en": "currency — currency code (EUR, USD, GBP, CHF…)", "de": "currency — Währungscode (EUR, USD, GBP, CHF…)"}
 {"uk": "customer — #pk клієнта CRM (знайти: find_customers)", "en": "customer — #pk of the CRM customer (to find: find_customers)", "de": "customer — #pk des CRM-Kunden (suchen: find_customers)"}
+{"uk": "customer_ref «{0}» ≠ «{1}» з note — взято customer_ref", "en": "customer_ref \"{0}\" ≠ \"{1}\" from note — customer_ref used", "de": "customer_ref „{0}“ ≠ „{1}“ aus note — customer_ref übernommen"}
+{"uk": "customer_ref — текст.", "en": "customer_ref must be text.", "de": "customer_ref muss Text sein."}
+{"uk": "customer_ref: керуючі символи (перенос рядка, табуляція…) не дозволені.", "en": "customer_ref: control characters (line break, tab…) are not allowed.", "de": "customer_ref: Steuerzeichen (Zeilenumbruch, Tabulator…) sind nicht erlaubt."}
+{"uk": "customer_ref: не довше {0} знаків.", "en": "customer_ref: at most {0} characters.", "de": "customer_ref: höchstens {0} Zeichen."}
 {"uk": "customs|zoll|\\babd\\b|atlas|declaration|eust|einfuhr|\\bt1\\b|cn ?2[23]|митн|деклараці", "en": "customs|zoll|\\babd\\b|atlas|declaration|eust|einfuhr|\\bt1\\b|cn ?2[23]|митн|деклараці", "de": "customs|zoll|\\babd\\b|atlas|declaration|eust|einfuhr|\\bt1\\b|cn ?2[23]|митн|деклараці"}
 {"uk": "dab, dab+, цифрове радіо, digitalradio", "en": "dab, dab+, цифрове радіо, digitalradio", "de": "dab, dab+, цифрове радіо, digitalradio"}
 {"uk": "datasheet_url / image_url — пряме http(s)-посилання (до 200 символів) на PDF / фото саме цього товару (сторінка виробника); не вигадуй адрес", "en": "datasheet_url / image_url — a direct http(s) link (up to 200 characters) to the PDF / photo of exactly this product (manufacturer page); do not invent URLs", "de": "datasheet_url / image_url — direkter http(s)-Link (bis 200 Zeichen) auf PDF / Foto genau dieses Artikels (Herstellerseite); keine URLs erfinden"}
@@ -3250,8 +3266,10 @@
 {"uk": "docker-compose недоступний у контейнері. Виконайте на хості: docker-compose up -d --build {0}", "en": "docker-compose is not available in the container. Run on the host: docker-compose up -d --build {0}", "de": "docker-compose ist im Container nicht verfügbar. Führen Sie auf dem Host aus: docker-compose up -d --build {0}"}
 {"uk": "docker-compose тут не підтримується — він запускається ззовні контейнера, на самому NAS.", "en": "docker-compose is not supported here — it runs outside the container, on the NAS itself.", "de": "docker-compose wird hier nicht unterstützt — es wird außerhalb des Containers auf dem NAS selbst ausgeführt."}
 {"uk": "docs/guide/{0}/_section.md: немає розділу або title", "en": "docs/guide/{0}/_section.md: no section or title", "de": "docs/guide/{0}/_section.md: kein section oder title"}
+{"uk": "document_id / version_id — лише для source=minerva.", "en": "document_id / version_id — only for source=minerva.", "de": "document_id / version_id — nur für source=minerva."}
 {"uk": "document_id повторюється в знімку", "en": "document_id is repeated in the snapshot", "de": "document_id wiederholt sich im Snapshot"}
 {"uk": "document_id повторюється на одній сторінці", "en": "document_id is repeated on one page", "de": "document_id wiederholt sich auf einer Seite"}
+{"uk": "document_number — номер {0}-… цього виду документа.", "en": "document_number — a {0}-… number of this document type.", "de": "document_number — eine {0}-…-Nummer dieser Dokumentart."}
 {"uk": "done_neg — відмова, негатив", "en": "done_neg — refusal, negative", "de": "done_neg – Absage, negativ"}
 {"uk": "done_pos — позитивна відповідь, зацікавленість", "en": "done_pos — positive reply, interest", "de": "done_pos – positive Antwort, Interesse"}
 {"uk": "download_selector не налаштовано — пропускаємо рядок {0}", "en": "download_selector is not configured — skipping row {0}", "de": "download_selector ist nicht konfiguriert — Zeile {0} wird übersprungen"}
@@ -3295,6 +3313,7 @@
 {"uk": "file — id файлу з get_supplier_request", "en": "file — file id from get_supplier_request", "de": "file – Datei-ID aus get_supplier_request"}
 {"uk": "fileKey відсутній — Gerber сесія закінчилась, завантажте файл знову", "en": "fileKey is missing — the Gerber session has expired, upload the file again", "de": "fileKey fehlt — die Gerber-Sitzung ist abgelaufen, laden Sie die Datei erneut hoch"}
 {"uk": "fileKey отримано", "en": "fileKey received", "de": "fileKey erhalten"}
+{"uk": "filename: назва PDF без шляху.", "en": "filename: PDF name without a path.", "de": "filename: PDF-Name ohne Pfad."}
 {"uk": "filter, фільтр, фильтр, saw, baw, bandpass, lowpass, highpass, смуговий", "en": "filter, фільтр, фильтр, saw, baw, bandpass, lowpass, highpass, смуговий", "de": "filter, фільтр, фильтр, saw, baw, bandpass, lowpass, highpass, смуговий"}
 {"uk": "finished або component", "en": "finished or component", "de": "finished oder component"}
 {"uk": "fm, fm radio, fm-радіо, укв, ukw", "en": "fm, fm radio, fm-радіо, укв, ukw", "de": "fm, fm radio, fm-радіо, укв, ukw"}
@@ -3354,6 +3373,7 @@
 {"uk": "items[{0}]: очікується об'єкт.", "en": "items[{0}]: object expected.", "de": "items[{0}]: Objekt erwartet."}
 {"uk": "jlcpcb.com (склад LCSC)", "en": "jlcpcb.com (LCSC stock)", "de": "jlcpcb.com (LCSC-Lager)"}
 {"uk": "kind — один з: {0}", "en": "kind — one of: {0}", "de": "kind — einer von: {0}"}
+{"uk": "kind: confirmation або invoice.", "en": "kind: confirmation or invoice.", "de": "kind: confirmation oder invoice."}
 {"uk": "kind: order або quote", "en": "kind: order or quote", "de": "kind: order oder quote"}
 {"uk": "knowledge_refresh: виконано", "en": "knowledge_refresh: done", "de": "knowledge_refresh: ausgeführt"}
 {"uk": "knowledge_refresh: подій {0}, очищено до seq {1}", "en": "knowledge_refresh: {0} events, cleared up to seq {1}", "de": "knowledge_refresh: {0} Ereignisse, bereinigt bis seq {1}"}
@@ -3404,6 +3424,7 @@
 {"uk": "new — сторінка «Додати»: вибране чекає «Зберегти» (джерело створюється, потім файли завантажуються в нього)", "en": "new — the “Add” page: the selection waits for “Save” (the source is created, then the files are uploaded to it)", "de": "new – Seite „Hinzufügen“: Die Auswahl wartet auf „Speichern“ (die Quelle wird erstellt, danach werden die Dateien hineingeladen)"}
 {"uk": "next_after < seq останньої події сторінки", "en": "next_after < seq of the page’s last event", "de": "next_after < seq des letzten Ereignisses der Seite"}
 {"uk": "no_response — нейтрально або незрозуміло", "en": "no_response — neutral or unclear", "de": "no_response – neutral oder unklar"}
+{"uk": "note без « | Kunde: » (обрізаний або не структурований) — номер клієнта не взято", "en": "note without \" | Kunde: \" (truncated or unstructured) — customer number not taken", "de": "note ohne „ | Kunde: “ (gekürzt oder unstrukturiert) — Kundennummer nicht übernommen"}
 {"uk": "notes — короткий опис товару (2–4 речення українською): що це й для чого.", "en": "notes — a short product description (2–4 sentences in Ukrainian): what it is and what it is for.", "de": "notes — kurze Artikelbeschreibung (2–4 Sätze auf Ukrainisch): was es ist und wofür."}
 {"uk": "ok, scopes (права ключа)", "en": "ok, scopes (key permissions)", "de": "ok, scopes (Schlüsselrechte)"}
 {"uk": "ok, server_time, key (назва ключа), scopes, default_source", "en": "ok, server_time, key (key name), scopes, default_source", "de": "ok, server_time, key (Name des Schlüssels), scopes, default_source"}
@@ -3413,10 +3434,18 @@
 {"uk": "order — Web № або Sales Order", "en": "order — Web no. or Sales Order", "de": "order — Web-Nr. oder Sales Order"}
 {"uk": "orderId (внутрішній UUID від JLCPCB)", "en": "orderId (internal JLCPCB UUID)", "de": "orderId (interne UUID von JLCPCB)"}
 {"uk": "order_id і content обов'язкові", "en": "order_id and content are required", "de": "order_id und content sind erforderlich"}
+{"uk": "order_number не відповідає цьому замовленню.", "en": "order_number does not match this order.", "de": "order_number passt nicht zu diesem Auftrag."}
 {"uk": "out of (the )?office|automatic reply|auto(matische|matic)?[- ]?(reply|antwort)|abwesenheit|delivery status notification|undeliver|unzustellbar|nicht zustellbar|mail delivery|автовідповідь|автоматична відповідь", "en": "out of (the )?office|automatic reply|auto(matische|matic)?[- ]?(reply|antwort)|abwesenheit|delivery status notification|undeliver|unzustellbar|nicht zustellbar|mail delivery|автовідповідь|автоматична відповідь", "de": "out of (the )?office|automatic reply|auto(matische|matic)?[- ]?(reply|antwort)|abwesenheit|delivery status notification|undeliver|unzustellbar|nicht zustellbar|mail delivery|автовідповідь|автоматична відповідь"}
 {"uk": "outlook.com (особистий)", "en": "outlook.com (personal)", "de": "outlook.com (privat)"}
 {"uk": "packing|lieferschein|delivery[ _-]?note|waybill|\\bawb\\b|shipping|dispatch|label|tracking|versand|накладн|відвантаж|доставк", "en": "packing|lieferschein|delivery[ _-]?note|waybill|\\bawb\\b|shipping|dispatch|label|tracking|versand|накладн|відвантаж|доставк", "de": "packing|lieferschein|delivery[ _-]?note|waybill|\\bawb\\b|shipping|dispatch|label|tracking|versand|накладн|відвантаж|доставк"}
+{"uk": "payment_date набагато раніше за дату замовлення.", "en": "payment_date is far earlier than the order date.", "de": "payment_date liegt weit vor dem Bestelldatum."}
+{"uk": "payment_date у майбутньому.", "en": "payment_date is in the future.", "de": "payment_date liegt in der Zukunft."}
+{"uk": "payment_date — лише для оплаченого замовлення.", "en": "payment_date — only for a paid order.", "de": "payment_date — nur für einen bezahlten Auftrag."}
+{"uk": "payment_date: дата у форматі РРРР-ММ-ДД.", "en": "payment_date: a date as YYYY-MM-DD.", "de": "payment_date: Datum im Format JJJJ-MM-TT."}
+{"uk": "payment_date: такої дати немає.", "en": "payment_date: no such date.", "de": "payment_date: Dieses Datum gibt es nicht."}
 {"uk": "payment|zahlung|überweisung|ueberweisung|remittance|swift|paid|bezahlt|оплат|платіж|платеж|платіжк|квитанц", "en": "payment|zahlung|überweisung|ueberweisung|remittance|swift|paid|bezahlt|оплат|платіж|платеж|платіжк|квитанц", "de": "payment|zahlung|überweisung|ueberweisung|remittance|swift|paid|bezahlt|оплат|платіж|платеж|платіжк|квитанц"}
+{"uk": "pdf_base64 порожній.", "en": "pdf_base64 is empty.", "de": "pdf_base64 ist leer."}
+{"uk": "pdf_base64 — некоректний base64.", "en": "pdf_base64 is not valid base64.", "de": "pdf_base64 ist kein gültiges Base64."}
 {"uk": "pg_dump завершився з помилкою", "en": "pg_dump finished with an error", "de": "pg_dump wurde mit einem Fehler beendet"}
 {"uk": "pg_dump не знайдено. Перебудуйте Docker образ: docker-compose build web && docker-compose up -d", "en": "pg_dump not found. Rebuild the Docker image: docker-compose build web && docker-compose up -d", "de": "pg_dump wurde nicht gefunden. Erstellen Sie das Docker-Image neu: docker-compose build web && docker-compose up -d"}
 {"uk": "phase shifter, фазообертач, фазовращатель", "en": "phase shifter, фазообертач, фазовращатель", "de": "phase shifter, фазообертач, фазовращатель"}
@@ -3447,7 +3476,9 @@
 {"uk": "quiet_to — блокує через північ.", "en": "quiet_to — blocks across midnight.", "de": "quiet_to — sperrt über Mitternacht hinaus."}
 {"uk": "quotation|\\bquote|angebot|offer|price[ _-]?list|preisliste|прайс|пропозиці|предложени", "en": "quotation|\\bquote|angebot|offer|price[ _-]?list|preisliste|прайс|пропозиці|предложени", "de": "quotation|\\bquote|angebot|offer|price[ _-]?list|preisliste|прайс|пропозиці|предложени"}
 {"uk": "quote, nocat, sort) у порядку закріплення — завжди зверху", "en": "quote, nocat, sort) in pinned order — always on top", "de": "quote, nocat, sort) in der Reihenfolge des Anheftens — immer oben"}
+{"uk": "receipt_id: 8–64 знаки A–Z, a–z, 0–9, _ або -.", "en": "receipt_id: 8–64 characters A–Z, a–z, 0–9, _ or -.", "de": "receipt_id: 8–64 Zeichen A–Z, a–z, 0–9, _ oder -."}
 {"uk": "receiver, приймач, empfänger", "en": "receiver, приймач, empfänger", "de": "receiver, приймач, empfänger"}
+{"uk": "recipient_role: customer, accounting або internal.", "en": "recipient_role: customer, accounting or internal.", "de": "recipient_role: customer, accounting oder internal."}
 {"uk": "redirect_uri не той, що в запиті дозволу", "en": "redirect_uri is not the one in the authorization request", "de": "redirect_uri ist nicht die aus der Autorisierungsanfrage"}
 {"uk": "redirect_uris — список з 1–{0} адрес", "en": "redirect_uris — a list of 1–{0} addresses", "de": "redirect_uris – eine Liste mit 1–{0} Adressen"}
 {"uk": "region — код країни сайту DigiKey (DE, AT, CH, US, UK…)", "en": "region — DigiKey site country code (DE, AT, CH, US, UK…)", "de": "region — Ländercode der DigiKey-Website (DE, AT, CH, US, UK…)"}
@@ -3474,6 +3505,7 @@
 {"uk": "send_task_reminders: немає задач для нагадування", "en": "send_task_reminders: no tasks to remind about", "de": "send_task_reminders: keine Aufgaben zur Erinnerung"}
 {"uk": "send_task_reminders: помилка email — {0}", "en": "send_task_reminders: email error — {0}", "de": "send_task_reminders: E-Mail-Fehler — {0}"}
 {"uk": "sender — відправник (заголовок листа), me — людина, agent — доручення", "en": "sender — the sender (email header), me — a person, agent — an instruction", "de": "sender — Absender (E-Mail-Header), me — Person, agent — Auftrag"}
+{"uk": "sent_at: дата й час ISO 8601.", "en": "sent_at: ISO 8601 date and time.", "de": "sent_at: Datum und Uhrzeit nach ISO 8601."}
 {"uk": "seq {0} за {1} с, docs {2}, chunks {3}", "en": "seq {0} in {1} s, docs {2}, chunks {3}", "de": "seq {0} in {1} s, docs {2}, chunks {3}"}
 {"uk": "seq подій не зростає строго", "en": "event seq is not strictly increasing", "de": "seq der Ereignisse steigt nicht streng an"}
 {"uk": "session, uid, model, summary, items[] {kind, text, who, due, quote, line} (заголовок X-Meeting-Token)", "en": "session, uid, model, summary, items[] {kind, text, who, due, quote, line} (header X-Meeting-Token)", "de": "session, uid, model, summary, items[] {kind, text, who, due, quote, line} (Header X-Meeting-Token)"}
@@ -3483,6 +3515,7 @@
 {"uk": "setTimeout(() => b.textContent = '📋 Копіювати', 2000)", "en": "setTimeout(() => b.textContent = '📋 Copy', 2000)", "de": "setTimeout(() => b.textContent = '📋 Kopieren', 2000)"}
 {"uk": "setup_modules timeout (>60с)", "en": "setup_modules timeout (>60s)", "de": "setup_modules-Timeout (>60 s)"}
 {"uk": "setup_modules помилка", "en": "setup_modules error", "de": "setup_modules-Fehler"}
+{"uk": "sha256: 64 знаки 0–9, a–f.", "en": "sha256: 64 characters 0–9, a–f.", "de": "sha256: 64 Zeichen 0–9, a–f."}
 {"uk": "sha256:… байтів файлу", "en": "sha256:… of the file bytes", "de": "sha256:… der Dateibytes"}
 {"uk": "shop, managed, enabled, upstream_url, bridge_key (лише ключу, прив'язаному до магазину)", "en": "shop, managed, enabled, upstream_url, bridge_key (only for a key bound to a shop)", "de": "shop, managed, enabled, upstream_url, bridge_key (nur für einen an einen Shop gebundenen Schlüssel)"}
 {"uk": "shop_accounts_cleanup: сесій {0}, посилань {1}, непідтверджених акаунтів {2}", "en": "shop_accounts_cleanup: sessions {0}, links {1}, unconfirmed accounts {2}", "de": "shop_accounts_cleanup: Sitzungen {0}, Links {1}, unbestätigte Konten {2}"}
@@ -3490,6 +3523,7 @@
 {"uk": "shop_transfers {0}: нових {1}, оплачено {2}, перевірити {3}, сайтів з помилкою {4}", "en": "shop_transfers {0}: new {1}, paid {2}, to check {3}, websites with errors {4}", "de": "shop_transfers {0}: neu {1}, bezahlt {2}, zu prüfen {3}, Websites mit Fehler {4}"}
 {"uk": "showDirectoryPicker не підтримується у цьому браузері.", "en": "showDirectoryPicker is not supported in this browser.", "de": "showDirectoryPicker wird in diesem Browser nicht unterstützt."}
 {"uk": "showDirectoryPicker не підтримується у цьому браузері. Використовуйте Chrome або Edge.", "en": "showDirectoryPicker is not supported in this browser. Use Chrome or Edge.", "de": "showDirectoryPicker wird in diesem Browser nicht unterstützt. Verwenden Sie Chrome oder Edge."}
+{"uk": "site_ref, customer_ref, totals, оплата (paid_at / payment_date), склад, повна відправка й дата передачі посилок у /orders/ і картці магазину; той самий номер сайту з іншим вмістом — 409; PATCH оплати з чужою / суперечливою оплатою — 409. Вимкнено — відповіді як раніше.", "en": "site_ref, customer_ref, totals, payment (paid_at / payment_date), stock, complete shipment and parcel handover time in /orders/ and the shop order card; the same site number with other content — 409; payment PATCH with a foreign / contradictory payment — 409. Off — answers as before.", "de": "site_ref, customer_ref, totals, Zahlung (paid_at / payment_date), Lager, vollständiger Versand und Übergabezeit der Pakete in /orders/ und der Shop-Auftragskarte; dieselbe Website-Nummer mit anderem Inhalt — 409; Zahlungs-PATCH mit fremder / widersprüchlicher Zahlung — 409. Aus — Antworten wie bisher."}
 {"uk": "sitemap.xml — усі його сторінки; сторінка — ще й посилання з неї на той самий сайт. Вимкнено — лише ці посилання", "en": "sitemap.xml — all its pages; a page — plus links from it to the same site. Disabled — only these links", "de": "sitemap.xml – alle ihre Seiten; eine Seite – zusätzlich Links von ihr auf dieselbe Website. Deaktiviert – nur diese Links"}
 {"uk": "sk-ant-... з console.anthropic.com", "en": "sk-ant-... from console.anthropic.com", "de": "sk-ant-... von console.anthropic.com"}
 {"uk": "sk_test_… (тестовий режим) або sk_live_… / rk_live_… (обмежений ключ: права Checkout Sessions — запис, Charges/PaymentIntents — читання). Зберігається лише в Minerva.", "en": "sk_test_… (test mode) or sk_live_… / rk_live_… (restricted key: Checkout Sessions permissions — write, Charges/PaymentIntents — read). Stored only in Minerva.", "de": "sk_test_… (Testmodus) oder sk_live_… / rk_live_… (eingeschränkter Schlüssel: Checkout Sessions – Schreiben, Charges/PaymentIntents – Lesen). Wird nur in Minerva gespeichert."}
@@ -3499,6 +3533,7 @@
 {"uk": "sku, назва, фото, категорія", "en": "sku, name, photo, category", "de": "sku, Name, Foto, Kategorie"}
 {"uk": "sku_raw (рядки)", "en": "sku_raw (lines)", "de": "sku_raw (Positionen)"}
 {"uk": "slug категорії (acoustic-panels, accessories, raw-materials…).", "en": "category slug (acoustic-panels, accessories, raw-materials…).", "de": "Slug der Kategorie (acoustic-panels, accessories, raw-materials…)."}
+{"uk": "source: webshop або minerva.", "en": "source: webshop or minerva.", "de": "source: webshop oder minerva."}
 {"uk": "source_instance_id {0} · generation {1} · останній seq {2} · індексування {3}", "en": "source_instance_id {0} · generation {1} · last seq {2} · indexing {3}", "de": "source_instance_id {0} · generation {1} · letzte seq {2} · Indexierung {3}"}
 {"uk": "specs — об'єкт {ключ: значення}", "en": "specs — an object {key: value}", "de": "specs – ein Objekt {Schlüssel: Wert}"}
 {"uk": "st.textContent=\"Завантаження...\"", "en": "st.textContent=\"Uploading...\"", "de": "st.textContent=\"Wird hochgeladen...\""}
@@ -3506,6 +3541,7 @@
 {"uk": "stage — один з", "en": "stage — one of", "de": "stage — einer von"}
 {"uk": "staged але offer не створився", "en": "staged but the offer was not created", "de": "staged, aber das Offer wurde nicht erstellt"}
 {"uk": "state — один з: {0}", "en": "state — one of: {0}", "de": "state – einer von: {0}"}
+{"uk": "state: accepted, delivered, failed або unknown.", "en": "state: accepted, delivered, failed or unknown.", "de": "state: accepted, delivered, failed oder unknown."}
 {"uk": "status — один з", "en": "status — one of", "de": "status — einer von"}
 {"uk": "status — один з: {0}", "en": "status — one of: {0}", "de": "status — einer von: {0}"}
 {"uk": "status.textContent = \"⚠️ Помилка зв'язку\"", "en": "status.textContent = \"⚠️ Connection error\"", "de": "status.textContent = \"⚠️ Verbindungsfehler\""}
@@ -3568,6 +3604,7 @@
 {"uk": "uwb, broadband, wideband, широкосмуговий, широкосмугова, надширокосмуговий, breitband, ultra-wideband", "en": "uwb, broadband, wideband, широкосмуговий, широкосмугова, надширокосмуговий, breitband, ultra-wideband", "de": "uwb, broadband, wideband, широкосмуговий, широкосмугова, надширокосмуговий, breitband, ultra-wideband"}
 {"uk": "var c=this.closest('.mv-secret'),v=c.querySelector('code');if(this.dataset.act==='show'){var s=v.textContent===c.dataset.mask;v.textContent=s?c.dataset.value:c.dataset.mask;this.textContent=s?'🙈 Сховати':'👁 Показати';}else{navigator.clipboard.writeText(c.dataset.value).then(()=>{var t=this.textContent;this.textContent='✓ Скопійовано';setTimeout(()=>this.textContent=t,1500)})}", "en": "var c=this.closest('.mv-secret'),v=c.querySelector('code');if(this.dataset.act==='show'){var s=v.textContent===c.dataset.mask;v.textContent=s?c.dataset.value:c.dataset.mask;this.textContent=s?'🙈 Hide':'👁 Show';}else{navigator.clipboard.writeText(c.dataset.value).then(()=>{var t=this.textContent;this.textContent='✓ Copied';setTimeout(()=>this.textContent=t,1500)})}", "de": "var c=this.closest('.mv-secret'),v=c.querySelector('code');if(this.dataset.act==='show'){var s=v.textContent===c.dataset.mask;v.textContent=s?c.dataset.value:c.dataset.mask;this.textContent=s?'🙈 Verbergen':'👁 Anzeigen';}else{navigator.clipboard.writeText(c.dataset.value).then(()=>{var t=this.textContent;this.textContent='✓ Kopiert';setTimeout(()=>this.textContent=t,1500)})}"}
 {"uk": "var word = cnt===1?'рядок':(cnt", "en": "var word = cnt===1?'row':(cnt", "de": "var word = cnt===1?'Zeile':(cnt"}
+{"uk": "version_id належить іншому документу.", "en": "version_id belongs to another document.", "de": "version_id gehört zu einem anderen Dokument."}
 {"uk": "vs попередній", "en": "vs previous", "de": "vs. Vorperiode"}
 {"uk": "vs попередній аналогічний період", "en": "vs previous equivalent period", "de": "ggü. vorherigem vergleichbaren Zeitraum"}
 {"uk": "vs попередній період", "en": "vs previous period", "de": "ggü. vorherigem Zeitraum"}
@@ -3582,6 +3619,7 @@
 {"uk": "wurde am .{0,60}?gelesen|was read on|has been read on|було прочитано|была прочитана|было прочитано", "en": "wurde am .{0,60}?gelesen|was read on|has been read on|було прочитано|была прочитана|было прочитано", "de": "wurde am .{0,60}?gelesen|was read on|has been read on|було прочитано|была прочитана|было прочитано"}
 {"uk": "{ method: 'POST', headers: {'X-CSRFToken': CSRF}, }); btn.textContent = '✓'; setTimeout(() => { btn.disabled = false; btn.textContent = origText; }, 1500); } catch(e) { btn.disabled = false; btn.textContent = origText; } } // Called from the strategy card \"✉️ Написати лист по кроку\" button window.composeForStrategy = function(stepTitle, stepDescription) { const composer = document.getElementById('email-composer'); composer.style.display = 'block'; composer.scrollIntoView({0}); const promptEl = document.getElementById('email-prompt'); if (promptEl) { promptEl.value", "en": "{ method: 'POST', headers: {'X-CSRFToken': CSRF}, }); btn.textContent = '✓'; setTimeout(() => { btn.disabled = false; btn.textContent = origText; }, 1500); } catch(e) { btn.disabled = false; btn.textContent = origText; } } // Called from the strategy card \"✉️ Write email for the step\" button window.composeForStrategy = function(stepTitle, stepDescription) { const composer = document.getElementById('email-composer'); composer.style.display = 'block'; composer.scrollIntoView({0}); const promptEl = document.getElementById('email-prompt'); if (promptEl) { promptEl.value", "de": "{ method: 'POST', headers: {'X-CSRFToken': CSRF}, }); btn.textContent = '✓'; setTimeout(() => { btn.disabled = false; btn.textContent = origText; }, 1500); } catch(e) { btn.disabled = false; btn.textContent = origText; } } // Aufgerufen über die Schaltfläche \"✉️ E-Mail zum Schritt schreiben\" der Strategiekarte window.composeForStrategy = function(stepTitle, stepDescription) { const composer = document.getElementById('email-composer'); composer.style.display = 'block'; composer.scrollIntoView({0}); const promptEl = document.getElementById('email-prompt'); if (promptEl) { promptEl.value"}
 {"uk": "{\"PO\": 3, \"OC\": 1, \"KN\": 2} — останній номер кожного виду.", "en": "{\"PO\": 3, \"OC\": 1, \"KN\": 2} — the last number of each kind.", "de": "{\"PO\": 3, \"OC\": 1, \"KN\": 2} – die letzte Nummer jeder Art."}
+{"uk": "{\"hs_code\", \"origin\", \"net_weight_g\", \"unit_type\", \"source\", \"at\"} — з картки товару, коли замовлення прийшло з сайту (shop/bridge.py); пізніші зміни товару сюди не потрапляють.", "en": "{\"hs_code\", \"origin\", \"net_weight_g\", \"unit_type\", \"source\", \"at\"} — from the product card when the order came from the site (shop/bridge.py); later product changes do not get here.", "de": "{\"hs_code\", \"origin\", \"net_weight_g\", \"unit_type\", \"source\", \"at\"} — aus der Produktkarte, als der Auftrag von der Website kam (shop/bridge.py); spätere Produktänderungen landen nicht hier."}
 {"uk": "{\"list\": [...], \"letter\": [...]} — пункти, сховані в «⋯ Ще» (у списку й у відкритому листі); порожньо — як за замовчуванням", "en": "{\"list\": [...], \"letter\": [...]} — items hidden under “⋯ More” (in the list and in an open email); empty — default", "de": "{\"list\": [...], \"letter\": [...]} — Einträge, die unter „⋯ Mehr“ ausgeblendet sind (in der Liste und in der geöffneten E-Mail); leer — Standard"}
 {"uk": "{\"q\":\"А\"}", "en": "{\"q\":\"А\"}", "de": "{\"q\":\"А\"}"}
 {"uk": "{\"skip\": false, \"skip_reason\": \"\", \"reply\": \"текст листа\", \"confident\": true, \"doubts\": \"\"}", "en": "{\"skip\": false, \"skip_reason\": \"\", \"reply\": \"e-mail text\", \"confident\": true, \"doubts\": \"\"}", "de": "{\"skip\": false, \"skip_reason\": \"\", \"reply\": \"E-Mail-Text\", \"confident\": true, \"doubts\": \"\"}"}
@@ -4413,6 +4451,7 @@
 {"uk": "{0}🔢 черга {1}/{2}", "en": "{0}🔢 queue {1}/{2}", "de": "{0}🔢 Warteschlange {1}/{2}"}
 {"uk": "{{ _(\"Кур", "en": "{{ _(\"Кур", "de": "{{ _(\"Кур"}
 {"uk": "{артикул: кількість}", "en": "{SKU: quantity}", "de": "{Artikelnummer: Menge}"}
+{"uk": "{вид: \"minerva\" | \"webshop\"}; немає — як було. Записується в кожне нове замовлення сайту; Minerva не створює й не надсилає автоматично те, за що відповідає сайт.", "en": "{kind: \"minerva\" | \"webshop\"}; none — as before. Recorded in every new site order; Minerva does not create or send automatically what the site is responsible for.", "de": "{Art: \"minerva\" | \"webshop\"}; leer — wie bisher. Wird in jeden neuen Website-Auftrag geschrieben; Minerva erstellt und sendet nicht automatisch, wofür die Website zuständig ist."}
 {"uk": "{домен сайту: {at, file, file_enabled, file_url, file_key}} — сайт повідомляє, що в його private/minerva-config.php (без ключа), разом із запитом налаштувань.", "en": "{site domain: {at, file, file_enabled, file_url, file_key}} — the site reports what is in its private/minerva-config.php (without the key), together with the settings request.", "de": "{Domain der Website: {at, file, file_enabled, file_url, file_key}} – die Website meldet, was in ihrer private/minerva-config.php steht (ohne Schlüssel), zusammen mit der Einstellungsanfrage."}
 {"uk": "{домен: {at, …}} — що в пошті сайту (без пароля), разом із запитом налаштувань.", "en": "{domain: {at, …}} — what is in the site's mail settings (without the password), together with the settings request.", "de": "{Domain: {at, …}} – was in den E-Mail-Einstellungen der Website steht (ohne Passwort), zusammen mit der Einstellungsanfrage."}
 {"uk": "{ключ: [бал, дата]} — кліки, «старіють» вдвічі за 30 днів", "en": "{key: [score, date]} — clicks, they “age” by half every 30 days", "de": "{Schlüssel: [Punktzahl, Datum]} — Klicks, sie „altern“ alle 30 Tage um die Hälfte"}
@@ -4427,6 +4466,7 @@
 {"uk": "«12 стор.», «1200×900»", "en": "“12 pp.”, “1200×900”", "de": "„12 S.“, „1200×900“"}
 {"uk": "«API не віддає» тут не помилка; що зараз на DigiKey, видно на сторінці товару на digikey.com.", "en": "“Not returned by the API” is not an error here; what is on DigiKey now can be seen on the product page on digikey.com.", "de": "„Von der API nicht geliefert“ ist hier kein Fehler; was aktuell bei DigiKey steht, sehen Sie auf der Artikelseite auf digikey.com."}
 {"uk": "«API-ключ RAG» — з RAG-ПК; «🔑 Створити ключ для RAG» — ключ Minerva, який вписують у RAG.", "en": "“RAG API key” — from the RAG PC; “🔑 Create key for RAG” — a Minerva key that is entered into RAG.", "de": "„RAG-API-Schlüssel“ — vom RAG-PC; „🔑 Schlüssel für RAG erstellen“ — ein Minerva-Schlüssel, der in RAG eingetragen wird."}
+{"uk": "«Bestell-Nr. Kunde:» не в заголовку note — номер клієнта не взято", "en": "\"Bestell-Nr. Kunde:\" not in the note header — customer number not taken", "de": "„Bestell-Nr. Kunde:“ nicht im Kopf von note — Kundennummer nicht übernommen"}
 {"uk": "«Certificates & secrets» → «New client secret» → значення (Value) сюди; Application (client) ID — з «Overview».", "en": "“Certificates & secrets” → “New client secret” → enter the value (Value) here; Application (client) ID — from “Overview”.", "de": "„Certificates & secrets“ → „New client secret“ → den Wert (Value) hier eintragen; Application (client) ID — aus „Overview“."}
 {"uk": "«Credentials» → «Create OAuth client ID» → Web application → Authorized redirect URI — адреса вище → скопіювати Client ID і Secret сюди.", "en": "“Credentials” → “Create OAuth client ID” → Web application → Authorized redirect URI — the address above → copy the Client ID and Secret here.", "de": "„Credentials“ → „Create OAuth client ID“ → Web application → Authorized redirect URI — die Adresse oben → Client ID und Secret hierher kopieren."}
 {"uk": "«Deutsch + English» — обидва тексти.", "en": "“Deutsch + English” — both texts.", "de": "„Deutsch + English“ — beide Texte."}
@@ -4525,6 +4565,7 @@
 {"uk": "«Впливає на склад» увімкнено для {0} замовлень.", "en": "“Affects stock” turned on for {0} orders.", "de": "„Wirkt auf Lager“ wurde für {0} Aufträge aktiviert."}
 {"uk": "«Відкриті питання» — питання, на які в листуванні ще немає відповіді.", "en": "“Open questions” — questions that have not yet been answered in the correspondence.", "de": "„Offene Fragen“ — Fragen, auf die im Schriftverkehr noch keine Antwort vorliegt."}
 {"uk": "«Відправлено» бачить і покупець у кабінеті на сайті. Одразу після етикетки: замовлення з «Отримано» чи «В обробці» стає «Відправлено» (дата відправлення — сьогодні); частинами — лише коли в посилках усе. Склад — за режимом складу (у режимі «при відправці» товар списується тоді ж).", "en": "The customer also sees «Shipped» in their account on the website. Right after the label: an order in «Received» or «Processing» becomes «Shipped» (shipping date — today); in parts — only when everything is in parcels. Stock follows the stock mode (in «on shipping» mode the goods are written off at the same time).", "de": "«Versendet» sieht auch der Kunde in seinem Konto auf der Website. Gleich nach dem Etikett: ein Auftrag in «Eingegangen» oder «In Bearbeitung» wird «Versendet» (Versanddatum — heute); in Teilen — erst wenn alles in Paketen ist. Lager nach Lagermodus (im Modus «bei Versand» wird die Ware gleichzeitig abgebucht)."}
+{"uk": "«Відправлено», але немає посилки, переданої перевізнику.", "en": "\"Shipped\", but no parcel handed over to the carrier.", "de": "„Versendet“, aber kein an den Versanddienst übergebenes Paket."}
 {"uk": "«Відправник листів покупцям» не вибрано — листи кабінету й оплат ідуть зі скриньки сповіщень Minerva. Виберіть скриньку магазину («➕ Додати скриньку в Minerva»): відповіді покупців тоді приходять у пошту Minerva й прив'язуються до клієнта в CRM.", "en": "“Sender of customer e-mails” is not selected — customer account and payment e-mails are sent from the Minerva notification mailbox. Select the shop mailbox (“➕ Add mailbox in Minerva”): customer replies will then arrive in Minerva mail and be linked to the customer in CRM.", "de": "„Absender der Kunden-E-Mails“ ist nicht ausgewählt – E-Mails zum Kundenkonto und zu Zahlungen werden aus dem Benachrichtigungs-Postfach von Minerva gesendet. Wählen Sie das Shop-Postfach („➕ Postfach in Minerva hinzufügen“): Antworten der Kunden kommen dann in der Minerva-E-Mail an und werden dem Kunden im CRM zugeordnet."}
 {"uk": "«Відправник листів покупцям»: акаунт пошти (Email) або порожньо — SMTP сповіщень; кнопка «✉️ Тестовий лист»", "en": "“Sender of e-mails to buyers”: a mail account (Email) or empty — the notification SMTP; “✉️ Test e-mail” button", "de": "„Absender der E-Mails an Käufer“: ein E-Mail-Konto (Email) oder leer — SMTP der Benachrichtigungen; Schaltfläche „✉️ Test-E-Mail“"}
 {"uk": "«До» менше за «від».", "en": "“To” is less than “from”.", "de": "„Bis“ ist kleiner als „von“."}
@@ -4579,6 +4620,7 @@
 {"uk": "«Обіцянки» — конкретні зобов'язання: строки, ціни, кількості, поставки, надіслати документ чи зразок — дані нами (we), клієнтом (customer) або постачальником (supplier).", "en": "“Promises” — specific commitments: deadlines, prices, quantities, deliveries, sending a document or sample — made by us (we), the customer (customer) or the supplier (supplier).", "de": "„Zusagen“ — konkrete Verpflichtungen: Fristen, Preise, Mengen, Lieferungen, Versand eines Dokuments oder Musters — gegeben von uns (we), vom Kunden (customer) oder vom Lieferanten (supplier)."}
 {"uk": "«Окремо для кожного товару» — виберіть товари.", "en": "“Separately for each product” — select products.", "de": "„Einzeln für jeden Artikel“ – wählen Sie Artikel aus."}
 {"uk": "«Оплату отримано» тощо — email і Telegram з «Налаштування → Сповіщення».", "en": "“Payment received” etc. — e-mail and Telegram from “Settings → Notifications”.", "de": "„Zahlung eingegangen“ usw. – E-Mail und Telegram aus „Einstellungen → Benachrichtigungen“."}
+{"uk": "«Оплачено» без доказу: немає оплати Stripe і дня переказу.", "en": "\"Paid\" without proof: no Stripe payment and no transfer date.", "de": "„Bezahlt“ ohne Nachweis: keine Stripe-Zahlung und kein Überweisungstag."}
 {"uk": "«Опублікувати календар» → виберіть календар і «Може переглядати всі відомості» → «Опублікувати» → скопіюйте посилання ICS (не HTML)", "en": "“Publish calendar” → choose the calendar and “Can view all details” → “Publish” → copy the ICS link (not HTML)", "de": "„Kalender veröffentlichen“ → Kalender wählen und „Kann alle Details anzeigen“ → „Veröffentlichen“ → den ICS-Link kopieren (nicht HTML)"}
 {"uk": "«Отримувач запитів з форми»", "en": "«Отримувач запитів з форми» (form recipient)", "de": "«Отримувач запитів з форми» (Formular-Empfänger)"}
 {"uk": "«Перевірити» = import + create нових в фоні", "en": "“Check” = import + create new ones in the background", "de": "„Prüfen“ = Import + Neuanlage im Hintergrund"}
@@ -4745,6 +4787,7 @@
 {"uk": "Є в JLCPCB", "en": "In stock at JLCPCB", "de": "Bei JLCPCB vorhanden"}
 {"uk": "Є в JLCPCB: {0} · мало на складі: {1} · немає: {2}.", "en": "In stock at JLCPCB: {0} · low stock: {1} · missing: {2}.", "de": "Bei JLCPCB vorhanden: {0} · knapp: {1} · fehlt: {2}."}
 {"uk": "Є в коді зараз", "en": "Currently in the code", "de": "Aktuell im Code vorhanden"}
+{"uk": "Є в теці замовлення", "en": "In the order folder", "de": "Im Auftragsordner"}
 {"uk": "Є відповіді", "en": "Replies received", "de": "Antworten erhalten"}
 {"uk": "Є збої — див. вище.", "en": "There are failures — see above.", "de": "Es gibt Fehler – siehe oben."}
 {"uk": "Є збої: {0}", "en": "There are failures: {0}", "de": "Es gibt Fehler: {0}"}
@@ -6191,6 +6234,7 @@
 {"uk": "Вебхук «{0}»", "en": "Webhook “{0}”", "de": "Webhook „{0}“"}
 {"uk": "Вебхук на сайт", "en": "Webhook to the site", "de": "Webhook zur Website"}
 {"uk": "Вебхуки", "en": "Webhooks", "de": "Webhooks"}
+{"uk": "Вебхуки order.payment_changed і order.documents_changed сайту. Старі події не надсилаються.", "en": "Site webhooks order.payment_changed and order.documents_changed. Old events are not sent.", "de": "Website-Webhooks order.payment_changed und order.documents_changed. Alte Ereignisse werden nicht gesendet."}
 {"uk": "Вебхуки вже мають", "en": "Webhooks already have", "de": "Webhooks haben bereits"}
 {"uk": "Вебхуки ключа", "en": "Key webhooks", "de": "Webhooks des Schlüssels"}
 {"uk": "Вебхуки сайту", "en": "Website webhooks", "de": "Website-Webhooks"}
@@ -6212,13 +6256,19 @@
 {"uk": "Вер", "en": "Sep", "de": "Sep"}
 {"uk": "Вердикт", "en": "Verdict", "de": "Bewertung"}
 {"uk": "Вересень", "en": "September", "de": "September"}
+{"uk": "Версію документа за document_id і SHA-256 не знайдено.", "en": "Document version not found by document_id and SHA-256.", "de": "Dokumentversion zu document_id und SHA-256 nicht gefunden."}
+{"uk": "Версію не знайдено.", "en": "Version not found.", "de": "Version nicht gefunden."}
 {"uk": "Версія", "en": "Version", "de": "Version"}
 {"uk": "Версія (SEQUENCE)", "en": "Version (SEQUENCE)", "de": "Version (SEQUENCE)"}
 {"uk": "Версія 1.0 | © 2024–2026 Viacheslav Pryimak", "en": "Version 1.0 | © 2024–2026 Viacheslav Pryimak", "de": "Version 1.0 | © 2024–2026 Viacheslav Pryimak"}
 {"uk": "Версія Angebot", "en": "Angebot version", "de": "Angebot-Version"}
 {"uk": "Версія {0}: можна редагувати; попередня лишилась незмінною.", "en": "Version {0}: can be edited; the previous one remains unchanged.", "de": "Version {0}: kann bearbeitet werden; die vorherige bleibt unverändert."}
 {"uk": "Версія додатка", "en": "App version", "de": "App-Version"}
+{"uk": "Версія документа", "en": "Document version", "de": "Dokumentversion"}
 {"uk": "Версії Angebot", "en": "Angebot versions", "de": "Angebot-Versionen"}
+{"uk": "Версії документа немає.", "en": "The document has no version.", "de": "Das Dokument hat keine Version."}
+{"uk": "Версії документів", "en": "Document versions", "de": "Dokumentversionen"}
+{"uk": "Версії документів у магазині вимкнено.", "en": "Document versions are off for this shop.", "de": "Dokumentversionen sind für diesen Shop ausgeschaltet."}
 {"uk": "Верх", "en": "Top", "de": "Oben"}
 {"uk": "Верх (Top)", "en": "Top", "de": "Oben (Top)"}
 {"uk": "Верх і низ на окремих трафаретах — щонайменше 2 шт.", "en": "Top and bottom on separate stencils — at least 2 pcs.", "de": "Oben und unten auf getrennten Schablonen — mindestens 2 Stk."}
@@ -6431,6 +6481,7 @@
 {"uk": "Виготовлено", "en": "Manufactured", "de": "Gefertigt"}
 {"uk": "Вид", "en": "Type", "de": "Art"}
 {"uk": "Вид (фільтр / антена / кабель…)", "en": "Type (filter / antenna / cable…)", "de": "Typ (Filter / Antenne / Kabel…)"}
+{"uk": "Вид або номер документа не збігається з версією Minerva.", "en": "Document type or number does not match the Minerva version.", "de": "Dokumentart oder -nummer passt nicht zur Minerva-Version."}
 {"uk": "Вид моменту", "en": "Kind of moment", "de": "Art des Moments"}
 {"uk": "Вид роботи", "en": "Work type", "de": "Tätigkeitsart"}
 {"uk": "Вид роботи askDANTE", "en": "askDANTE work type", "de": "askDANTE-Tätigkeitsart"}
@@ -6906,6 +6957,7 @@
 {"uk": "Внутрішній", "en": "Internal", "de": "Intern"}
 {"uk": "Внутрішній API Minerva", "en": "Minerva internal API", "de": "Interne Minerva-API"}
 {"uk": "Внутрішній REST API Minerva", "en": "Minerva internal REST API", "de": "Interne REST-API von Minerva"}
+{"uk": "Внутрішній лист про нове замовлення", "en": "Internal e-mail about a new order", "de": "Interne E-Mail zu neuem Auftrag"}
 {"uk": "Внутрішній лист — немає зовнішнього співрозмовника", "en": "Internal email — there is no external correspondent", "de": "Interne E-Mail — es gibt keinen externen Gesprächspartner"}
 {"uk": "Востаннє", "en": "Last time", "de": "Zuletzt"}
 {"uk": "Востаннє забрано замовлення", "en": "Orders last fetched", "de": "Bestellungen zuletzt abgerufen"}
@@ -7124,7 +7176,9 @@
 {"uk": "Від: {0} Email: {1}", "en": "From: {0} Email: {1}", "de": "Von: {0} E-Mail: {1}"}
 {"uk": "Від: {0} Тема: {1} Акаунт: {2}", "en": "From: {0} Subject: {1} Account: {2}", "de": "Von: {0} Betreff: {1} Konto: {2}"}
 {"uk": "Від: {0}{1}", "en": "From: {0}{1}", "de": "Von: {0}{1}"}
+{"uk": "Відбиток вмісту з сайту", "en": "Content fingerprint from the site", "de": "Inhalts-Fingerabdruck von der Website"}
 {"uk": "Відбиток запису", "en": "Entry fingerprint", "de": "Fingerabdruck des Eintrags"}
+{"uk": "Відбиток запиту", "en": "Request fingerprint", "de": "Anfrage-Fingerabdruck"}
 {"uk": "Відбиток: вид + лист + цитата — відхилене не пропонується знову", "en": "Fingerprint: kind + email + quote — a rejected one is not suggested again", "de": "Fingerabdruck: Art + E-Mail + Zitat — Abgelehntes wird nicht erneut vorgeschlagen"}
 {"uk": "Відбулась", "en": "Took place", "de": "Hat stattgefunden"}
 {"uk": "Відбір листів…", "en": "Selecting e-mails…", "de": "E-Mails werden ausgewählt…"}
@@ -7366,9 +7420,11 @@
 {"uk": "Відповідали: медіана {0}, найшвидше {1} ({2}), найдовше {3} ({4})", "en": "Replied: median {0}, fastest {1} ({2}), slowest {3} ({4})", "de": "Antwortzeit: Median {0}, am schnellsten {1} ({2}), am langsamsten {3} ({4})"}
 {"uk": "Відповідальний", "en": "Responsible", "de": "Verantwortlich"}
 {"uk": "Відповідальний: {0}", "en": "Responsible: {0}", "de": "Verantwortlich: {0}"}
+{"uk": "Відповідальність для нових замовлень", "en": "Responsibility for new orders", "de": "Zuständigkeit für neue Aufträge"}
 {"uk": "Відповідати на такі листи", "en": "Reply to such e-mails", "de": "Auf solche E-Mails antworten"}
 {"uk": "Відповідати: кому {0}", "en": "Reply: to {0}", "de": "Antworten: an {0}"}
 {"uk": "Відповідають на листи", "en": "Reply to e-mails", "de": "Antworten auf E-Mails"}
+{"uk": "Відповідає", "en": "Responsible", "de": "Zuständig"}
 {"uk": "Відповідає з живих даних Minerva: замовлення, продажі, склад, клієнти. Складає лист клієнту", "en": "Answers from live Minerva data: orders, sales, stock, customers. Drafts an e-mail to a customer", "de": "Antwortet anhand der Live-Daten von Minerva: Aufträge, Verkäufe, Lager, Kunden. Verfasst eine E-Mail an einen Kunden"}
 {"uk": "Відповідаєш співробітнику фірми, який працює в Minerva, про те, як працює система, де що знайти й як налаштувати.", "en": "You answer an employee of the company who works in Minerva about how the system works, where to find things and how to configure them.", "de": "Sie antworten einem Mitarbeiter des Unternehmens, der mit Minerva arbeitet, dazu, wie das System funktioniert, wo man was findet und wie man es einrichtet."}
 {"uk": "Відповідей з листами ще немає — нема з чого заповнювати.", "en": "There are no replies with e-mails yet — nothing to fill from.", "de": "Es gibt noch keine Antworten mit E-Mails — nichts zum Ausfüllen."}
@@ -7819,6 +7875,7 @@
 {"uk": "Гід по Minerva — зміст за розділами й пошук (guide/views.index)", "en": "Minerva Guide — contents by section and search (guide/views.index)", "de": "Minerva-Leitfaden — Inhalt nach Bereichen und Suche (guide/views.index)"}
 {"uk": "Гід у віконці «Minerva»", "en": "Guide in the “Minerva” window", "de": "Leitfaden im „Minerva“-Fenster"}
 {"uk": "Гід ще порожній — сторінки лежать у docs/guide/.", "en": "The guide is still empty — pages are located in docs/guide/.", "de": "Der Leitfaden ist noch leer — die Seiten liegen in docs/guide/."}
+{"uk": "Гід → «Обмін даними з сайтом»", "en": "Guide → \"Data exchange with the site\"", "de": "Leitfaden → „Datenaustausch mit der Website“"}
 {"uk": "Гід: {0}", "en": "Guide: {0}", "de": "Leitfaden: {0}"}
 {"uk": "Гід: де кнопка, як налаштувати — може показати все на сторінці. 📦 Товари: характеристики", "en": "Guide: where a button is, how to configure — can show everything on the page. 📦 Products: specifications", "de": "Leitfaden: wo eine Schaltfläche ist, wie man etwas einrichtet — kann alles auf der Seite zeigen. 📦 Artikel: Eigenschaften"}
 {"uk": "Гілка", "en": "Branch", "de": "Branch"}
@@ -8074,9 +8131,12 @@
 {"uk": "День 5 — Рішення: відповідь на email?", "en": "Day 5 — Decision: reply to the email?", "de": "Tag 5 — Entscheidung: Antwort auf die E-Mail?"}
 {"uk": "День 8 — Дзвінок (якщо відповів)", "en": "Day 8 — Call (if they replied)", "de": "Tag 8 — Anruf (falls geantwortet)"}
 {"uk": "День 9 — Рішення: зацікавлений?", "en": "Day 9 — Decision: interested?", "de": "Tag 9 — Entscheidung: interessiert?"}
+{"uk": "День зарахування переказу (Vorkasse): з PATCH сайту або з розпізнаного переказу. Без доказу — порожньо.", "en": "Day the transfer was credited (Vorkasse): from the site's PATCH or a recognised transfer. Without proof — empty.", "de": "Tag der Gutschrift der Überweisung (Vorkasse): aus dem PATCH der Website oder einer erkannten Überweisung. Ohne Nachweis — leer."}
 {"uk": "День місяця", "en": "Day of the month", "de": "Tag des Monats"}
 {"uk": "День місяця (1–28)", "en": "Day of the month (1–28)", "de": "Tag des Monats (1–28)"}
 {"uk": "День місяця — від 1 до 28.", "en": "Day of the month — from 1 to 28.", "de": "Tag des Monats – von 1 bis 28."}
+{"uk": "День оплати (банк)", "en": "Payment date (bank)", "de": "Zahlungstag (Bank)"}
+{"uk": "День оплати вже записано інший ({0}).", "en": "A different payment date is already recorded ({0}).", "de": "Es ist bereits ein anderer Zahlungstag gespeichert ({0})."}
 {"uk": "День тижня", "en": "Day of the week", "de": "Wochentag"}
 {"uk": "День тижня (0=Пн, 1=Вт, …, 6=Нд)", "en": "Day of the week (0=Mon, 1=Tue, …, 6=Sun)", "de": "Wochentag (0=Mo, 1=Di, …, 6=So)"}
 {"uk": "День і час", "en": "Day and time", "de": "Tag und Uhrzeit"}
@@ -8173,6 +8233,7 @@
 {"uk": "Для Angebote англійською (і другим рядком у «Deutsch + English»). У легкій формі тексти міняються разом із «Мовою документа», доки їх не змінили вручну.", "en": "For Angebote in English (and as the second line in “Deutsch + English”). In the quick form the texts change together with “Document language” until they are edited manually.", "de": "Für Angebote auf Englisch (und als zweite Zeile in „Deutsch + English“). Im Schnellformular ändern sich die Texte zusammen mit der „Dokumentsprache“, solange sie nicht manuell geändert wurden."}
 {"uk": "Для EU-звітності", "en": "For EU reporting", "de": "Für EU-Berichte"}
 {"uk": "Для Mouser BOM Tool — якщо кошик через API недоступний", "en": "For the Mouser BOM Tool — if the cart via API is not available", "de": "Für das Mouser BOM Tool — falls der Warenkorb per API nicht verfügbar ist"}
+{"uk": "Для PDF з Minerva pdf_base64 не надсилається — лише ID версії.", "en": "For a PDF from Minerva no pdf_base64 is sent — only the version ID.", "de": "Für ein PDF aus Minerva wird kein pdf_base64 gesendet — nur die Versions-ID."}
 {"uk": "Для POST / PATCH / PUT / DELETE: назви полів тіла запиту (без значень) і що відповіла Minerva — номер, статус, рух складу", "en": "For POST / PATCH / PUT / DELETE: names of the request body fields (without values) and what Minerva replied — number, status, stock movement", "de": "Für POST / PATCH / PUT / DELETE: Namen der Felder des Anfrage-Bodys (ohne Werte) und was Minerva geantwortet hat — Nummer, Status, Lagerbewegung"}
 {"uk": "Для Stripe потрібен секретний ключ (блок «💳 Оплата Stripe»).", "en": "Stripe requires a secret key (“💳 Stripe payment” block).", "de": "Für Stripe wird ein geheimer Schlüssel benötigt (Block „💳 Stripe-Zahlung“)."}
 {"uk": "Для Stripe, без ключа API: подія оплати, справжність — за підписом Stripe.", "en": "For Stripe, without an API key: payment event, authenticity is verified by the Stripe signature.", "de": "Für Stripe, ohne API-Schlüssel: Zahlungsereignis, die Echtheit wird anhand der Stripe-Signatur geprüft."}
@@ -8455,6 +8516,7 @@
 {"uk": "Додати позицію", "en": "Add item", "de": "Position hinzufügen"}
 {"uk": "Додати поле", "en": "Add field", "de": "Feld hinzufügen"}
 {"uk": "Додати правило", "en": "Add rule", "de": "Regel hinzufügen"}
+{"uk": "Додати пропозицію в «на перевірку» замовлення (поле не змінюється)", "en": "Add the proposal to the order's \"to review\" (the field is not changed)", "de": "Vorschlag zu „Zu prüfen“ des Auftrags hinzufügen (das Feld bleibt unverändert)"}
 {"uk": "Додати підпис", "en": "Add a signature", "de": "Signatur hinzufügen"}
 {"uk": "Додати підпункт", "en": "Add sub-item", "de": "Unterpunkt hinzufügen"}
 {"uk": "Додати підпункт до цього пункту (1.1, 1.2…)", "en": "Add a sub-item to this item (1.1, 1.2…)", "de": "Unterpunkt zu diesem Punkt hinzufügen (1.1, 1.2…)"}
@@ -8494,6 +8556,8 @@
 {"uk": "Додатково → Перейти до 127.0.0.1", "en": "Advanced → Proceed to 127.0.0.1", "de": "Erweitert → Weiter zu 127.0.0.1"}
 {"uk": "Додаткові вимоги, сертифікати, пакування, доставка до…", "en": "Additional requirements, certificates, packing, delivery to…", "de": "Weitere Anforderungen, Zertifikate, Verpackung, Lieferung an…"}
 {"uk": "Додаткові вказівки від менеджера: {0}", "en": "Additional instructions from the manager: {0}", "de": "Zusätzliche Anweisungen vom Manager: {0}"}
+{"uk": "Додаткові поля замовлення", "en": "Extra order fields", "de": "Zusätzliche Auftragsfelder"}
+{"uk": "Додаткові поля замовлень", "en": "Extra order fields", "de": "Zusätzliche Auftragsfelder"}
 {"uk": "Додаткові інструкції для AI", "en": "Additional instructions for AI", "de": "Zusätzliche Anweisungen für die KI"}
 {"uk": "Додаткові інструкції: {0}", "en": "Additional instructions: {0}", "de": "Zusätzliche Anweisungen: {0}"}
 {"uk": "Додатна кількість", "en": "Positive quantity", "de": "Positive Menge"}
@@ -8547,6 +8611,7 @@
 {"uk": "Документ довгий — показано початок.", "en": "The document is long — the beginning is shown.", "de": "Das Dokument ist lang — der Anfang wird angezeigt."}
 {"uk": "Документ з сайту", "en": "Website document", "de": "Dokument von der Website"}
 {"uk": "Документ закупівлі", "en": "Purchase order document", "de": "Bestelldokument"}
+{"uk": "Документ замовлення", "en": "Order document", "de": "Auftragsdokument"}
 {"uk": "Документ замовлення {0}:{1}", "en": "Order document {0}:{1}", "de": "Auftragsdokument {0}:{1}"}
 {"uk": "Документ змінився — перечитайте його.", "en": "The document has changed — reload it.", "de": "Das Dokument hat sich geändert – lesen Sie es neu ein."}
 {"uk": "Документ на тестових даних: ступені 35 / 100, Deutsch + English", "en": "Document with test data: price breaks 35 / 100, Deutsch + English", "de": "Dokument mit Testdaten: Staffeln 35 / 100, Deutsch + English"}
@@ -8568,12 +8633,14 @@
 {"uk": "Документи джерела видно в «📎 Документи й посилання» цих карток; у RAG вони прив'язані до всіх вибраних проєктів. Без прив'язок — загальні документи.", "en": "Source documents are visible in “📎 Documents and links” of these cards; in RAG they are linked to all selected projects. Without links — general documents.", "de": "Die Dokumente der Quelle sind in „📎 Dokumente und Links“ dieser Karten sichtbar; in RAG sind sie allen ausgewählten Projekten zugeordnet. Ohne Zuordnung — allgemeine Dokumente."}
 {"uk": "Документи для митниці в", "en": "Customs documents to", "de": "Zolldokumente an"}
 {"uk": "Документи для митниці — лише для відправлення UPS / DHL / FedEx, оформленого в Minerva (з трек-номером).", "en": "Customs documents only for a UPS / DHL / FedEx shipment booked in Minerva (with a tracking number).", "de": "Zolldokumente nur für eine in Minerva gebuchte UPS- / DHL- / FedEx-Sendung (mit Sendungsnummer)."}
+{"uk": "Документи з версіями", "en": "Documents with versions", "de": "Dokumente mit Versionen"}
 {"uk": "Документи з сайту", "en": "Website documents", "de": "Dokumente von der Website"}
 {"uk": "Документи з сайту (Bestellbestätigung, Rechnung)", "en": "Website documents (Bestellbestätigung, Rechnung)", "de": "Dokumente von der Website (Bestellbestätigung, Rechnung)"}
 {"uk": "Документи з сайту: стан", "en": "Website documents: status", "de": "Dokumente von der Website: Status"}
 {"uk": "Документи закупівлі", "en": "Purchase order documents", "de": "Bestelldokumente"}
 {"uk": "Документи замовлення", "en": "Order documents", "de": "Auftragsdokumente"}
 {"uk": "Документи замовлень", "en": "Order documents", "de": "Auftragsdokumente"}
+{"uk": "Документи зараз недоступні. Спробуйте пізніше.", "en": "Documents are unavailable right now. Please try later.", "de": "Dokumente sind gerade nicht verfügbar. Bitte später erneut versuchen."}
 {"uk": "Документи й джерела", "en": "Documents and sources", "de": "Dokumente und Quellen"}
 {"uk": "Документи й посилання", "en": "Documents and links", "de": "Dokumente und Links"}
 {"uk": "Документи й посилання бази знань", "en": "Knowledge base documents and links", "de": "Dokumente und Links der Wissensdatenbank"}
@@ -9483,6 +9550,7 @@
 {"uk": "Замовити повторно", "en": "Reorder", "de": "Erneut bestellen"}
 {"uk": "Замовити через API", "en": "Order via API", "de": "Über API bestellen"}
 {"uk": "Замовити…", "en": "Order…", "de": "Bestellen…"}
+{"uk": "Замовленню вже видано {0} з іншим номером.", "en": "The order already has a {0} with another number.", "de": "Für den Auftrag wurde bereits ein {0} mit anderer Nummer vergeben."}
 {"uk": "Замовлення", "en": "Order", "de": "Auftrag"}
 {"uk": "Замовлення #{0}", "en": "Order #{0}", "de": "Auftrag #{0}"}
 {"uk": "Замовлення #{0} оформлено!", "en": "Order #{0} placed!", "de": "Bestellung #{0} aufgegeben!"}
@@ -9545,7 +9613,9 @@
 {"uk": "Замовлення вже було позначене оплаченим.", "en": "The order had already been marked as paid.", "de": "Die Bestellung war bereits als bezahlt markiert."}
 {"uk": "Замовлення вже змінилось — оновіть сторінку.", "en": "The order has changed in the meantime — please reload the page.", "de": "Die Bestellung wurde inzwischen geändert — bitte die Seite neu laden."}
 {"uk": "Замовлення вже має статус «{0}» — скасування неможливе.", "en": "The order already has the status “{0}” — cancellation is not possible.", "de": "Der Auftrag hat bereits den Status „{0}“ — eine Stornierung ist nicht möglich."}
+{"uk": "Замовлення вже оплачене онлайн (Stripe) — переказ не записано.", "en": "The order is already paid online (Stripe) — transfer not recorded.", "de": "Der Auftrag ist bereits online bezahlt (Stripe) — Überweisung nicht gespeichert."}
 {"uk": "Замовлення вже оплачене онлайн (Stripe), а надійшов ще й переказ {0} — оплачено двічі?", "en": "The order is already paid online (Stripe), and a transfer of {0} came in as well — paid twice?", "de": "Die Bestellung ist bereits online (Stripe) bezahlt, zusätzlich kam eine Überweisung von {0} — doppelt bezahlt?"}
+{"uk": "Замовлення вже оплачене іншим платежем.", "en": "The order is already paid with another payment.", "de": "Der Auftrag ist bereits mit einer anderen Zahlung bezahlt."}
 {"uk": "Замовлення вже оплачено.", "en": "The order is already paid.", "de": "Der Auftrag ist bereits bezahlt."}
 {"uk": "Замовлення виробнику (PO)", "en": "Order to the manufacturer (PO)", "de": "Bestellung beim Hersteller (PO)"}
 {"uk": "Замовлення відправлено", "en": "Order shipped", "de": "Auftrag versendet"}
@@ -9566,6 +9636,7 @@
 {"uk": "Замовлення з сайту: оплата", "en": "Website orders: payment", "de": "Bestellungen von der Website: Zahlung"}
 {"uk": "Замовлення з таким номером у Minerva немає.", "en": "There is no order with this number in Minerva.", "de": "In Minerva gibt es keine Bestellung mit dieser Nummer."}
 {"uk": "Замовлення з таким номером у Minerva ще немає.", "en": "There is no order with this number in Minerva yet.", "de": "In Minerva gibt es noch keine Bestellung mit dieser Nummer."}
+{"uk": "Замовлення з цим номером сайту вже є з іншим вмістом.", "en": "An order with this site number already exists with other content.", "de": "Ein Auftrag mit dieser Website-Nummer existiert bereits mit anderem Inhalt."}
 {"uk": "Замовлення з цієї чернетки вже створено.", "en": "An order has already been created from this draft.", "de": "Aus diesem Entwurf wurde bereits eine Bestellung angelegt."}
 {"uk": "Замовлення з інтернет-магазину отримують номер магазину (CI-&lt;Kundennummer&gt;-NNN), решта — префікс + номер замовлення.", "en": "Web shop orders get the shop number (CI-&lt;Kundennummer&gt;-NNN), the rest — prefix + order number.", "de": "Bestellungen aus dem Onlineshop erhalten die Shop-Nummer (CI-&lt;Kundennummer&gt;-NNN), die übrigen — Präfix + Bestellnummer."}
 {"uk": "Замовлення з інтернет-магазину — номер магазину CI", "en": "Web shop orders — shop number CI", "de": "Bestellungen aus dem Onlineshop — Shop-Nummer CI"}
@@ -9612,6 +9683,7 @@
 {"uk": "Замовлення підтверджено і переведено в статус «Ordered».", "en": "The order was confirmed and moved to status “Ordered”.", "de": "Die Bestellung wurde bestätigt und auf den Status „Ordered“ gesetzt."}
 {"uk": "Замовлення скасоване — можливо, гроші треба повернути.", "en": "The order is cancelled — the money may have to be refunded.", "de": "Die Bestellung ist storniert — das Geld muss eventuell zurückgezahlt werden."}
 {"uk": "Замовлення скасоване, не впливає на склад.", "en": "The order is cancelled and does not affect stock.", "de": "Der Auftrag ist storniert und wirkt sich nicht auf das Lager aus."}
+{"uk": "Замовлення скасовано — оплату не записано.", "en": "The order is cancelled — payment not recorded.", "de": "Der Auftrag ist storniert — Zahlung nicht gespeichert."}
 {"uk": "Замовлення чекає відправки", "en": "Order awaiting shipment", "de": "Auftrag wartet auf Versand"}
 {"uk": "Замовлення через Jumingo", "en": "Order via Jumingo", "de": "Bestellung über Jumingo"}
 {"uk": "Замовлення ще не прив'язане до проєкту — «📁 До проєкту…» в пошті чи прив'язки в картці проєкту.", "en": "The order is not linked to a project yet — «📁 To project…» in the mail or the links in the project card.", "de": "Der Auftrag ist noch keinem Projekt zugeordnet — «📁 Zum Projekt…» in der Mail oder die Verknüpfungen in der Projektkarte."}
@@ -9619,10 +9691,12 @@
 {"uk": "Замовлення що надійшли з моменту попереднього звіту.", "en": "Orders received since the previous report.", "de": "Aufträge, die seit dem vorherigen Bericht eingegangen sind."}
 {"uk": "Замовлення і доставка", "en": "Orders and delivery", "de": "Aufträge und Lieferung"}
 {"uk": "Замовлення і кошик", "en": "Orders and cart", "de": "Aufträge und Warenkorb"}
+{"uk": "Замовлення — документи: версії, вибір для покупця, надсилання", "en": "Order — documents: versions, choice for the buyer, sending", "de": "Auftrag — Dokumente: Versionen, Auswahl für den Käufer, Versand"}
 {"uk": "Замовлення — запис", "en": "Orders — write", "de": "Aufträge — Schreiben"}
 {"uk": "Замовлення — змінився статус", "en": "Orders — status changed", "de": "Aufträge — Status geändert"}
 {"uk": "Замовлення — лише цього магазину (джерело {0}); зміна замовлення — лише поля оплати; товари (/products/) — лише видимі в магазині, без закупівельної ціни, точки замовлення й приміток; вебхуки — лише події цього магазину.", "en": "Orders — only of this shop (source {0}); changing an order — payment fields only; products (/products/) — only those visible in the shop, without purchase price, reorder point and notes; webhooks — only events of this shop.", "de": "Aufträge — nur dieses Shops (Quelle {0}); Änderung eines Auftrags — nur Zahlungsfelder; Artikel (/products/) — nur im Shop sichtbare, ohne Einkaufspreis, Meldebestand und Notizen; Webhooks — nur Ereignisse dieses Shops."}
 {"uk": "Замовлення — немає права бачити замовлення (Продажі)", "en": "Orders — no permission to see orders (Sales)", "de": "Aufträge — keine Berechtigung, Aufträge zu sehen (Verkauf)"}
+{"uk": "Замовлення — оплата: оплачено, день оплати, повернення, конфлікт", "en": "Order — payment: paid, payment date, refund, conflict", "de": "Auftrag — Zahlung: bezahlt, Zahlungstag, Erstattung, Konflikt"}
 {"uk": "Замовлення — статуси, bulk-дії, Excel-імпорт", "en": "Orders — statuses, bulk actions, Excel import", "de": "Aufträge — Status, Massenaktionen, Excel-Import"}
 {"uk": "Замовлення — створено", "en": "Orders — created", "de": "Aufträge — angelegt"}
 {"uk": "Замовлення — читання", "en": "Orders — read", "de": "Aufträge — Lesen"}
@@ -9858,6 +9932,7 @@
 {"uk": "Запит без ключа", "en": "Request without a key", "de": "Anfrage ohne Schlüssel"}
 {"uk": "Запит від постачальника", "en": "Request from the supplier", "de": "Anfrage vom Lieferanten"}
 {"uk": "Запит до carrier/DHL API", "en": "Request to carrier/DHL API", "de": "Anfrage an Carrier-/DHL-API"}
+{"uk": "Запит завеликий (PDF до 12 МіБ).", "en": "Request too large (PDF up to 12 MiB).", "de": "Anfrage zu groß (PDF bis 12 MiB)."}
 {"uk": "Запит завеликий — надсилайте розшифровку меншими частинами.", "en": "Request too large — send the transcript in smaller parts.", "de": "Anfrage zu groß — senden Sie das Transkript in kleineren Teilen."}
 {"uk": "Запит завеликий.", "en": "The request is too large.", "de": "Die Anfrage ist zu groß."}
 {"uk": "Запит закрито", "en": "Request closed", "de": "Anfrage geschlossen"}
@@ -10424,6 +10499,7 @@
 {"uk": "Зворотний бік", "en": "Back side", "de": "Rückseite"}
 {"uk": "Зворотний бік відскановано.", "en": "Back side scanned.", "de": "Rückseite gescannt."}
 {"uk": "Зворотний бік знято.", "en": "Back side captured.", "de": "Rückseite aufgenommen."}
+{"uk": "Зворотний канал документів у магазині вимкнено.", "en": "The document back channel is off for this shop.", "de": "Der Dokument-Rückkanal ist für diesen Shop ausgeschaltet."}
 {"uk": "Зворотну сторону прибрано", "en": "Back side removed", "de": "Rückseite entfernt"}
 {"uk": "Зворотні втрати", "en": "Return loss", "de": "Rückflussdämpfung"}
 {"uk": "Зворотній зв'язок", "en": "Feedback", "de": "Feedback"}
@@ -10445,6 +10521,7 @@
 {"uk": "Звідки ви отримуєте замовлення? (eBay, Amazon, сайт, телефон тощо)", "en": "Where do you get orders from? (eBay, Amazon, website, phone, etc.)", "de": "Woher erhalten Sie Aufträge? (eBay, Amazon, Website, Telefon usw.)"}
 {"uk": "Звідки відповіді", "en": "Where answers come from", "de": "Woher die Antworten kommen"}
 {"uk": "Звідки дата", "en": "Where the date comes from", "de": "Woher das Datum stammt"}
+{"uk": "Звідки день оплати", "en": "Source of the payment date", "de": "Quelle des Zahlungstags"}
 {"uk": "Звідки деталь", "en": "Part source", "de": "Bauteilquelle"}
 {"uk": "Звідки картка", "en": "Where the card came from", "de": "Herkunft der Karte"}
 {"uk": "Звідки качається.", "en": "Where it is downloaded from.", "de": "Woher heruntergeladen wird."}
@@ -10458,6 +10535,7 @@
 {"uk": "Звідки фото й даташити для DigiKey", "en": "Where photos and datasheets for DigiKey come from", "de": "Woher Fotos und Datenblätter für DigiKey stammen"}
 {"uk": "Звідки ціна", "en": "Price source", "de": "Preisquelle"}
 {"uk": "Звідки ціни Minerva", "en": "Where Minerva prices come from", "de": "Woher die Minerva-Preise stammen"}
+{"uk": "Звідки час передачі", "en": "Source of the handover time", "de": "Quelle der Übergabezeit"}
 {"uk": "Звідки: «даташит, стор. 2», адреса сторінки тощо", "en": "Source: “datasheet, p. 2”, page address, etc.", "de": "Woher: „Datenblatt, S. 2“, Seitenadresse usw."}
 {"uk": "Звідки: лист (від кого, тема, дата), файл, нарада", "en": "Source: e-mail (from whom, subject, date), file, meeting", "de": "Quelle: E-Mail (von wem, Betreff, Datum), Datei, Besprechung"}
 {"uk": "Звідки: лист (тема, дата) чи завдання", "en": "Source: e-mail (subject, date) or task", "de": "Woher: E-Mail (Betreff, Datum) oder Aufgabe"}
@@ -10717,6 +10795,7 @@
 {"uk": "Змінити рекомендовану заміну", "en": "Change recommended replacement", "de": "Empfohlenen Ersatz ändern"}
 {"uk": "Змінити свою наліпку…", "en": "Change your own sticker…", "de": "Eigenen Aufkleber ändern…"}
 {"uk": "Змінити стан оплати цього замовлення?", "en": "Change the payment status of this order?", "de": "Zahlungsstatus dieser Bestellung ändern?"}
+{"uk": "Змінити стан цієї версії? Зміна записується в журнал.", "en": "Change the state of this version? The change is logged.", "de": "Status dieser Version ändern? Die Änderung wird protokolliert."}
 {"uk": "Змінити стандартні", "en": "Change the defaults", "de": "Standards ändern"}
 {"uk": "Змінити статус", "en": "Change status", "de": "Status ändern"}
 {"uk": "Змінити текст і записати, що вирішили", "en": "Edit the text and note what was decided", "de": "Text ändern und festhalten, was beschlossen wurde"}
@@ -10731,6 +10810,7 @@
 {"uk": "Змінити ціни на ± %%", "en": "Change prices by ± %%", "de": "Preise um ± %% ändern"}
 {"uk": "Змінити ціни на відсоток", "en": "Change prices by a percentage", "de": "Preise um einen Prozentsatz ändern"}
 {"uk": "Змінити, звідки курс, може людина з правом змінювати «💲 Налаштування цін DigiKey».", "en": "The rate source can be changed by someone allowed to change «💲 DigiKey price settings».", "de": "Die Kursquelle ändern darf, wer die «💲 DigiKey-Preiseinstellungen» ändern darf."}
+{"uk": "Змінити, хто відповідає за «{0}» цього замовлення? Зміна записується в журнал.", "en": "Change who is responsible for \"{0}\" of this order? The change is logged.", "de": "Ändern, wer für „{0}“ dieses Auftrags zuständig ist? Die Änderung wird protokolliert."}
 {"uk": "Змінити: {0}", "en": "Edit: {0}", "de": "Bearbeiten: {0}"}
 {"uk": "Змінити…", "en": "Edit…", "de": "Ändern…"}
 {"uk": "Змінна", "en": "Variable", "de": "Variable"}
@@ -10924,6 +11004,7 @@
 {"uk": "Знімки бази знань", "en": "Knowledge base snapshots", "de": "Snapshots der Wissensdatenbank"}
 {"uk": "Знімки без Minerva: надіслати всі, пізніше, вибрати", "en": "Shots without Minerva: send all, later, choose", "de": "Aufnahmen ohne Minerva: alle senden, später, auswählen"}
 {"uk": "Знімки чекають у «📤 Мої знімки» з позначкою", "en": "Shots wait in «📤 Мої знімки» marked", "de": "Aufnahmen warten in «📤 Мої знімки» mit der Markierung"}
+{"uk": "Знімок «Хто відповідає за документи» магазину в момент замовлення; змінюється лише явно (журнал).", "en": "Snapshot of the shop's \"Who is responsible for documents\" at order time; changes only explicitly (logged).", "de": "Momentaufnahme von „Wer ist für Dokumente zuständig“ des Shops zum Bestellzeitpunkt; ändert sich nur ausdrücklich (protokolliert)."}
 {"uk": "Знімок бази знань", "en": "Knowledge base snapshot", "de": "Snapshot der Wissensdatenbank"}
 {"uk": "Знімок не знайдено — створіть новий.", "en": "Snapshot not found — create a new one.", "de": "Snapshot nicht gefunden – erstellen Sie einen neuen."}
 {"uk": "Знімок продажів", "en": "Sales snapshot", "de": "Verkaufs-Snapshot"}
@@ -11219,7 +11300,10 @@
 {"uk": "Квартальне порівняння", "en": "Quarterly comparison", "de": "Quartalsvergleich"}
 {"uk": "Кварц / генератор", "en": "Crystal / oscillator", "de": "Quarz / Oszillator"}
 {"uk": "Кварци", "en": "Crystals", "de": "Quarze"}
+{"uk": "Квитанція", "en": "Receipt", "de": "Beleg"}
+{"uk": "Квитанція з цим receipt_id уже записана з іншими даними.", "en": "A receipt with this receipt_id is already recorded with other data.", "de": "Ein Beleg mit dieser receipt_id ist bereits mit anderen Daten gespeichert."}
 {"uk": "Квитанція сайту", "en": "Website receipt", "de": "Versandbeleg der Website"}
+{"uk": "Квитанції сайту про надіслане", "en": "Site receipts of sent documents", "de": "Belege der Website über Versandtes"}
 {"uk": "Квиток діє один раз: Minerva позначає його використаним і видає ключ надсилання для цього вікна запису (попередній ключ наради більше не діє).", "en": "The ticket works once: Minerva marks it as used and issues a push key for this recording window (the meeting’s previous key stops working).", "de": "Das Ticket gilt einmal: Minerva markiert es als verwendet und gibt einen Sendeschlüssel für dieses Aufnahmefenster aus (der vorherige Schlüssel der Besprechung gilt nicht mehr)."}
 {"uk": "Квиток діє один раз; нічого не змінює — RAG-ПК лише показує власнику стан запису.", "en": "The ticket works once; nothing changes — the RAG PC only shows the owner the state of the recording.", "de": "Das Ticket gilt einmal; nichts wird geändert — der RAG-PC zeigt dem Eigentümer nur den Status der Aufnahme."}
 {"uk": "Кві", "en": "Apr", "de": "Apr"}
@@ -11514,6 +11598,7 @@
 {"uk": "Код локації для нових транзакцій прийому (напр. MAIN, WAREHOUSE-A)", "en": "Location code for new receipt transactions (e.g. MAIN, WAREHOUSE-A)", "de": "Lagerortcode für neue Wareneingangs-Transaktionen (z. B. MAIN, WAREHOUSE-A)"}
 {"uk": "Код локації; за замовчуванням — з налаштувань складу", "en": "Location code; by default from the stock settings", "de": "Lagerort-Code; standardmäßig aus den Lagereinstellungen"}
 {"uk": "Код магазину (list_shops)", "en": "Shop code (list_shops)", "de": "Shop-Code (list_shops)"}
+{"uk": "Код магазину (за замовчуванням — усі магазини)", "en": "Shop code (default — all shops)", "de": "Shop-Code (Standard — alle Shops)"}
 {"uk": "Код недійсний, уже використаний або протермінований — створіть новий у Minerva (картка магазину → «🔗 Підключити сайт»).", "en": "The code is invalid, already used or expired — create a new one in Minerva (shop card → “🔗 Connect site”).", "de": "Der Code ist ungültig, bereits verwendet oder abgelaufen – erstellen Sie in Minerva einen neuen (Shop-Karte → „🔗 Website verbinden“)."}
 {"uk": "Код поля «Datasheet URL» на DigiKey", "en": "Code of the “Datasheet URL” field on DigiKey", "de": "Code des Feldes „Datasheet URL“ auf DigiKey"}
 {"uk": "Код помилки", "en": "Error code", "de": "Fehlercode"}
@@ -11613,6 +11698,7 @@
 {"uk": "Коли надіслали", "en": "When sent", "de": "Wann gesendet"}
 {"uk": "Коли план буде, тут з'явиться діаграма Ганта — перемикач над нею: «Діаграма Minerva» або «Класична діаграма Ганта».", "en": "Once there is a plan, a Gantt chart will appear here — the switch above it: «Minerva chart» or «Classic Gantt chart».", "de": "Sobald es einen Plan gibt, erscheint hier ein Gantt-Diagramm — der Umschalter darüber: «Minerva-Diagramm» oder «Klassisches Gantt-Diagramm»."}
 {"uk": "Коли посилка «В дорозі» — перевізник забрав (трекінг) або «✅ Відправлено» вручну (як було)", "en": "When the parcel is «In transit» — the carrier picked it up (tracking) or «✅ Shipped» by hand (as before)", "de": "Wenn das Paket «Unterwegs» ist — der Versanddienst hat es abgeholt (Tracking) oder «✅ Versendet» von Hand (wie bisher)"}
+{"uk": "Коли посилку фізично забрав перевізник — перше сканування в перевізника (трекінг UPS / DHL) або вручну. Не етикетка, не «Передано перевізнику» в Minerva і не доставка. З цього сайт бере дату відправки й повну відправку замовлення.", "en": "When the carrier physically picked up the parcel — the first carrier scan (UPS / DHL tracking) or entered by hand. Not the label, not \"Submitted to carrier\" in Minerva and not delivery. The site takes the shipping date and the complete shipment of the order from this.", "de": "Wann der Versanddienst das Paket tatsächlich abgeholt hat — der erste Scan beim Versanddienst (Tracking UPS / DHL) oder manuell. Nicht das Etikett, nicht „An Versanddienst übergeben“ in Minerva und nicht die Zustellung. Daraus übernimmt die Website das Versanddatum und den vollständigen Versand des Auftrags."}
 {"uk": "Коли почали роботу; порожньо — шкала починається з першої події проєкту", "en": "When work started; empty — the timeline starts with the first project event", "de": "Wann die Arbeit begann; leer — die Zeitleiste beginnt mit dem ersten Projektereignis"}
 {"uk": "Коли розклад сервера востаннє надіслав брифінг — щоб не надсилати двічі за день.", "en": "When the server schedule last sent the briefing — so that it is not sent twice a day.", "de": "Wann der Serverzeitplan das Briefing zuletzt gesendet hat — damit es nicht zweimal am Tag gesendet wird."}
 {"uk": "Коли списувати", "en": "When to write off", "de": "Wann ausbuchen"}
@@ -11853,6 +11939,7 @@
 {"uk": "Копія кожному", "en": "Copy to each", "de": "Kopie an jeden"}
 {"uk": "Копія лістингу", "en": "Listing copy", "de": "Listing-Kopie"}
 {"uk": "Копія магазину без ключів (shop/copying.py, ShopAdmin._copy_view).", "en": "Shop copy without keys (shop/copying.py, ShopAdmin._copy_view).", "de": "Shop-Kopie ohne Schlüssel (shop/copying.py, ShopAdmin._copy_view)."}
+{"uk": "Копія рахунку для бухгалтерії", "en": "Invoice copy for accounting", "de": "Rechnungskopie für die Buchhaltung"}
 {"uk": "Копія іншим контактним особам постачальника", "en": "Copy to the supplier's other contacts", "de": "Kopie an die anderen Kontaktpersonen des Lieferanten"}
 {"uk": "Копія — у «Документах замовлення».", "en": "A copy is in “Order documents”.", "de": "Eine Kopie liegt in „Auftragsdokumente“."}
 {"uk": "Копії кожного листа", "en": "Copies of each e-mail", "de": "Kopien jeder E-Mail"}
@@ -12133,6 +12220,7 @@
 {"uk": "Кілька коробок — розрахунок", "en": "Multiple boxes — calculation", "de": "Mehrere Kartons — Berechnung"}
 {"uk": "Кілька кількостей через «;», ціна — після «:» (без ціни — з Minerva). Перша — основна.", "en": "Several quantities separated by “;”, price after “:” (no price — taken from Minerva). The first is the main one.", "de": "Mehrere Mengen durch „;“ getrennt, Preis nach „:“ (ohne Preis — aus Minerva). Die erste ist die Hauptmenge."}
 {"uk": "Кілька магазинів", "en": "Several shops", "de": "Mehrere Shops"}
+{"uk": "Кілька оплат Stripe за одне замовлення.", "en": "Several Stripe payments for one order.", "de": "Mehrere Stripe-Zahlungen für einen Auftrag."}
 {"uk": "Кілька рядків з однаковим order_number", "en": "Several rows with the same order_number", "de": "Mehrere Zeilen mit derselben order_number"}
 {"uk": "Кілька рядків з однаковим order_number → одне замовлення, кілька SKU. Поля замовлення можна заповнити тільки в першому рядку.", "en": "Several rows with the same order_number → one order, several SKUs. Order fields can be filled in only in the first row.", "de": "Mehrere Zeilen mit derselben order_number → ein Auftrag, mehrere SKUs. Die Auftragsfelder können nur in der ersten Zeile ausgefüllt werden."}
 {"uk": "Кілька товарів одразу", "en": "Several products at once", "de": "Mehrere Artikel auf einmal"}
@@ -12297,6 +12385,7 @@
 {"uk": "Лист клієнту про відправку саме цієї посилки (замовлення частинами: кожна посилка — свій лист зі своїм трек-номером і вмістом).", "en": "Shipping mail to the customer about this very parcel (order shipped in parts: each parcel gets its own mail with its tracking number and contents).", "de": "Versandmail an den Kunden zu genau diesem Paket (Teillieferung: jedes Paket eine eigene Mail mit eigener Sendungsnummer und Inhalt)."}
 {"uk": "Лист клієнту ще раз…", "en": "Email the customer again…", "de": "Kunden erneut anschreiben…"}
 {"uk": "Лист клієнту…", "en": "Email to customer…", "de": "E-Mail an Kunden…"}
+{"uk": "Лист команді про нове замовлення", "en": "Team e-mail about a new order", "de": "Team-E-Mail zu neuem Auftrag"}
 {"uk": "Лист на {0} підготовлено", "en": "E-mail to {0} prepared", "de": "E-Mail an {0} vorbereitet"}
 {"uk": "Лист на {0} підготовлено — людина перевірить і надішле", "en": "The e-mail to {0} is prepared — a person will review and send it", "de": "Die E-Mail an {0} ist vorbereitet – eine Person prüft und sendet sie"}
 {"uk": "Лист надіслано", "en": "E-mail sent", "de": "E-Mail gesendet"}
@@ -12883,6 +12972,7 @@
 {"uk": "Митниця", "en": "Customs", "de": "Zoll"}
 {"uk": "Митниця, покупець", "en": "Customs, buyer", "de": "Zoll, Käufer"}
 {"uk": "Митні артикули", "en": "Customs SKUs", "de": "Zoll-Artikelnummern"}
+{"uk": "Митні дані на момент замовлення", "en": "Customs data at order time", "de": "Zolldaten zum Bestellzeitpunkt"}
 {"uk": "Мито та податки оплачує", "en": "Duties and taxes paid by", "de": "Zölle und Steuern trägt"}
 {"uk": "Мито/податки", "en": "Duty/taxes", "de": "Zoll/Steuern"}
 {"uk": "Миттєва синхронізація", "en": "Instant synchronization", "de": "Sofortige Synchronisierung"}
@@ -13181,6 +13271,7 @@
 {"uk": "На найбільшу кількість (", "en": "For the largest quantity (", "de": "Für die größte Menge ("}
 {"uk": "На основі цих даних визнач оптимальну стратегію комунікації з клієнтом. Враховуй RFM сегмент.", "en": "Based on this data, determine the best communication strategy for the customer. Take the RFM segment into account.", "de": "Bestimmen Sie anhand dieser Daten die optimale Kommunikationsstrategie für den Kunden. Berücksichtigen Sie das RFM-Segment."}
 {"uk": "На перевірку", "en": "For review", "de": "Zur Prüfung"}
+{"uk": "На перевірку — замовлень {0}", "en": "To review — {0} orders", "de": "Zu prüfen — {0} Aufträge"}
 {"uk": "На перевірці", "en": "Under review", "de": "In Prüfung"}
 {"uk": "На перевірці / чекає оплати", "en": "In review / awaiting payment", "de": "In Prüfung / wartet auf Zahlung"}
 {"uk": "На перевірці DigiKey", "en": "Under review at DigiKey", "de": "In Prüfung bei DigiKey"}
@@ -13280,6 +13371,7 @@
 {"uk": "Нагадування Клієнт: {0} {1}", "en": "Reminder Customer: {0} {1}", "de": "Erinnerung Kunde: {0} {1}"}
 {"uk": "Нагадування на сьогодні", "en": "Reminders for today", "de": "Erinnerungen für heute"}
 {"uk": "Нагадування надсилається якщо з моменту відправлення пройшло більше N годин без підтвердження на DigiKey.", "en": "A reminder is sent if more than N hours have passed since shipping without confirmation on DigiKey.", "de": "Eine Erinnerung wird gesendet, wenn seit dem Versand mehr als N Stunden ohne Bestätigung bei DigiKey vergangen sind."}
+{"uk": "Нагадування про оплату", "en": "Payment reminder", "de": "Zahlungserinnerung"}
 {"uk": "Нагадування про подію", "en": "Event reminder", "de": "Terminerinnerung"}
 {"uk": "Нагадування → {0}", "en": "Reminder → {0}", "de": "Erinnerung → {0}"}
 {"uk": "Нагадування: {0}", "en": "Reminder: {0}", "de": "Erinnerung: {0}"}
@@ -13297,8 +13389,11 @@
 {"uk": "Надбавка / знижка, %", "en": "Markup / discount, %", "de": "Aufschlag / Rabatt, %"}
 {"uk": "Надруковано", "en": "Printed", "de": "Gedruckt"}
 {"uk": "Надрукуйте етикетки", "en": "Print the labels", "de": "Drucken Sie die Etiketten"}
+{"uk": "Надсилання документа", "en": "Document sending", "de": "Dokumentversand"}
+{"uk": "Надсилання документів", "en": "Document sendings", "de": "Dokumentversand"}
 {"uk": "Надсилання карток на DigiKey", "en": "Sending cards to DigiKey", "de": "Karten werden an DigiKey gesendet"}
 {"uk": "Надсилання строків на DigiKey", "en": "Sending lead times to DigiKey", "de": "Lieferzeiten werden an DigiKey gesendet"}
+{"uk": "Надсилань", "en": "Sendings", "de": "Versendungen"}
 {"uk": "Надсилати", "en": "Send", "de": "Senden"}
 {"uk": "Надсилати Telegram", "en": "Send Telegram", "de": "Telegram senden"}
 {"uk": "Надсилати Telegram коли DigiKey замовлення підтверджено автоматично. Окремо від «Нове замовлення» — щоб уникнути дублювання.", "en": "Send Telegram when a DigiKey order is confirmed automatically. Separate from “New order” — to avoid duplication.", "de": "Telegram senden, wenn ein DigiKey-Auftrag automatisch bestätigt wurde. Getrennt von „Neuer Auftrag“ — um Doppelungen zu vermeiden."}
@@ -14041,6 +14136,7 @@
 {"uk": "Не вдалося показати цей блок.", "en": "Could not show this block.", "de": "Dieser Block konnte nicht angezeigt werden."}
 {"uk": "Не вдалося порахувати — спробуйте ще раз.", "en": "Could not calculate — please try again.", "de": "Berechnung fehlgeschlagen — bitte erneut versuchen."}
 {"uk": "Не вдалося прочитати «{0}» з пошти — завантажте файл з ПК.", "en": "Could not read «{0}» from the mail — upload the file from your PC.", "de": "«{0}» konnte nicht aus der E-Mail gelesen werden — laden Sie die Datei vom PC hoch."}
+{"uk": "Не вдалося прочитати дату й час.", "en": "Could not read the date and time.", "de": "Datum und Uhrzeit konnten nicht gelesen werden."}
 {"uk": "Не вдалося прочитати деталі замовлення з JLCPCB: {0}", "en": "Could not read the order details from JLCPCB: {0}", "de": "Auftragsdetails von JLCPCB konnten nicht gelesen werden: {0}"}
 {"uk": "Не вдалося прочитати замовлення з JLCPCB: {0}", "en": "Could not read the order from JLCPCB: {0}", "de": "Auftrag von JLCPCB konnte nicht gelesen werden: {0}"}
 {"uk": "Не вдалося прочитати запит.", "en": "Could not read the request.", "de": "Die Anfrage konnte nicht gelesen werden."}
@@ -14297,6 +14393,7 @@
 {"uk": "Невідоме значення «{0}».", "en": "Unknown value “{0}”.", "de": "Unbekannter Wert „{0}“."}
 {"uk": "Невідоме налаштування", "en": "Unknown setting", "de": "Unbekannte Einstellung"}
 {"uk": "Невідомий", "en": "Unknown", "de": "Unbekannt"}
+{"uk": "Невідомий вид документа або значення.", "en": "Unknown document type or value.", "de": "Unbekannte Dokumentart oder unbekannter Wert."}
 {"uk": "Невідомий етап", "en": "Unknown stage", "de": "Unbekannte Phase"}
 {"uk": "Невідомий ключ", "en": "Unknown key", "de": "Unbekannter Schlüssel"}
 {"uk": "Невідомий ключ {0}", "en": "Unknown key {0}", "de": "Unbekannter Schlüssel {0}"}
@@ -14307,6 +14404,7 @@
 {"uk": "Невідомий стан оплати.", "en": "Unknown payment status.", "de": "Unbekannter Zahlungsstatus."}
 {"uk": "Невідомий стан пункту", "en": "Unknown item status", "de": "Unbekannter Status des Punkts"}
 {"uk": "Невідомий стан — дивіться /product-numbers/dictionaries/.", "en": "Unknown status — see /product-numbers/dictionaries/.", "de": "Unbekannter Status — siehe /product-numbers/dictionaries/."}
+{"uk": "Невідомий стан.", "en": "Unknown state.", "de": "Unbekannter Status."}
 {"uk": "Невідомий тип документа для «{0}».", "en": "Unknown document type for «{0}».", "de": "Unbekannter Dokumenttyp für «{0}»."}
 {"uk": "Невідомий тип імпорту: {0}", "en": "Unknown import type: {0}", "de": "Unbekannter Importtyp: {0}"}
 {"uk": "Невідомий тип: {0}", "en": "Unknown type: {0}", "de": "Unbekannter Typ: {0}"}
@@ -14956,6 +15054,7 @@
 {"uk": "Номер замовлення Jumingo", "en": "Jumingo order number", "de": "Jumingo-Bestellnummer"}
 {"uk": "Номер замовлення в CRM", "en": "Order number in CRM", "de": "Auftragsnummer im CRM"}
 {"uk": "Номер замовлення клієнта", "en": "Customer's order number", "de": "Bestellnummer des Kunden"}
+{"uk": "Номер замовлення клієнта (Your Reference)", "en": "Customer order number (Your Reference)", "de": "Bestellnummer des Kunden (Your Reference)"}
 {"uk": "Номер замовлення магазину", "en": "Web shop order number", "de": "Webshop-Auftragsnummer"}
 {"uk": "Номер замовлення є в Minerva, але сайт вважає його іншим замовленням — перевірте.", "en": "The order number exists in Minerva, but the website links it to a different order — please check.", "de": "Die Bestellnummer gibt es in Minerva, aber die Website ordnet sie einer anderen Bestellung zu — bitte prüfen."}
 {"uk": "Номер замовлення, країна й усі артикули з кількістю", "en": "Order number, country and all SKUs with quantities", "de": "Auftragsnummer, Land und alle Artikelnummern mit Mengen"}
@@ -15001,6 +15100,7 @@
 {"uk": "Номер іншої посилки. Справжній — на етикетці цієї посилки: виправте в картці відправлення або python manage.py repair_parcel_tracking", "en": "Number of another parcel. The real one is on this parcel's label: fix it on the shipment page or run python manage.py repair_parcel_tracking", "de": "Nummer eines anderen Pakets. Die richtige steht auf dem Etikett dieses Pakets: in der Sendung korrigieren oder python manage.py repair_parcel_tracking ausführen"}
 {"uk": "Номер — 2 латинські літери й 6 цифр, за бажанням варіант через дефіс: TB240401 або AN240202-04H.", "en": "A number is 2 Latin letters and 6 digits, optionally a variant after a hyphen: TB240401 or AN240202-04H.", "de": "Eine Nummer besteht aus 2 lateinischen Buchstaben und 6 Ziffern, optional Variante nach Bindestrich: TB240401 oder AN240202-04H."}
 {"uk": "Номер, артикул (AN220213-01C-175) або слова з опису", "en": "Number, SKU (AN220213-01C-175) or words from the description", "de": "Nummer, Artikelnummer (AN220213-01C-175) oder Wörter aus der Beschreibung"}
+{"uk": "Номер, з яким сайт надіслав замовлення (повтор після тайм-ауту)", "en": "Number with which the site sent the order (retry after a timeout)", "de": "Nummer, mit der die Website den Auftrag gesendet hat (Wiederholung nach Zeitüberschreitung)"}
 {"uk": "Номер, з яким сайт надіслав замовлення (повтор того самого — те саме замовлення); у Minerva замовлення отримує PO", "en": "The number with which the site sent the order (a repeat of the same one — the same order); in Minerva the order gets PO", "de": "Die Nummer, mit der die Website den Auftrag gesendet hat (eine Wiederholung derselben – derselbe Auftrag); in Minerva erhält der Auftrag PO"}
 {"uk": "Номер, замовлення, покупець", "en": "Number, order, buyer", "de": "Nummer, Bestellung, Käufer"}
 {"uk": "Номер, який уже використали поза Minerva", "en": "A number already used outside Minerva", "de": "Eine Nummer, die außerhalb von Minerva schon verwendet wurde"}
@@ -15175,6 +15275,7 @@
 {"uk": "Обмежено компонентом {0}: можна зібрати тільки {1}", "en": "Limited by component {0}: only {1} can be built", "de": "Begrenzt durch Komponente {0}: nur {1} herstellbar"}
 {"uk": "Обмежено: {0}", "en": "Limited: {0}", "de": "Begrenzt: {0}"}
 {"uk": "Обмежити оновлення лістингів за датою їх останньої синхронізації в Minerva", "en": "Limit listing updates by the date of their last sync in Minerva", "de": "Aktualisierung der Listings nach dem Datum ihrer letzten Synchronisierung in Minerva einschränken"}
+{"uk": "Обмін даними з сайтом (Datenaustausch)", "en": "Data exchange with the site (Datenaustausch)", "de": "Datenaustausch mit der Website"}
 {"uk": "Обов'язкова", "en": "Required", "de": "Pflichtfeld"}
 {"uk": "Обов'язкове", "en": "Required", "de": "Pflichtfeld"}
 {"uk": "Обов'язково. Значення: Active / Obsolete / Last Time Buy / Not For New Design. Код атрибута DigiKey: \"productLifecycleStatus\"", "en": "Required. Values: Active / Obsolete / Last Time Buy / Not For New Design. DigiKey attribute code: \"productLifecycleStatus\"", "de": "Pflichtfeld. Werte: Active / Obsolete / Last Time Buy / Not For New Design. DigiKey-Attributcode: \"productLifecycleStatus\""}
@@ -15353,6 +15454,7 @@
 {"uk": "Онлайн-курс ЄЦБ зараз не отримано — Minerva спробує ще раз сама; доти ціни DigiKey без курсу не рахуються.", "en": "The online ECB rate has not been retrieved right now — Minerva will try again by itself; until then DigiKey prices are not calculated without a rate.", "de": "Der Online-Kurs der EZB konnte derzeit nicht abgerufen werden — Minerva versucht es selbst erneut; bis dahin werden DigiKey-Preise ohne Kurs nicht berechnet."}
 {"uk": "Онлайн-оплата", "en": "Online payment", "de": "Online-Zahlung"}
 {"uk": "Онлайн-оплата (Stripe)", "en": "Online payment (Stripe)", "de": "Online-Zahlung (Stripe)"}
+{"uk": "Онлайн-оплата ще обробляється — переказ не записано.", "en": "The online payment is still processing — transfer not recorded.", "de": "Die Online-Zahlung wird noch verarbeitet — Überweisung nicht gespeichert."}
 {"uk": "Онлайн-оплати", "en": "Online payments", "de": "Online-Zahlungen"}
 {"uk": "Оновити", "en": "Refresh", "de": "Aktualisieren"}
 {"uk": "Оновити RFM оцінки для всіх клієнтів", "en": "Update RFM scores for all customers", "de": "RFM-Bewertungen für alle Kunden aktualisieren"}
@@ -15498,6 +15600,7 @@
 {"uk": "Оплата за рахунком (строк)", "en": "Payment on invoice (due date)", "de": "Zahlung auf Rechnung (Zahlungsziel)"}
 {"uk": "Оплата й рахунок", "en": "Payment and invoice", "de": "Zahlung und Rechnung"}
 {"uk": "Оплата й тексти", "en": "Payment and texts", "de": "Zahlung und Texte"}
+{"uk": "Оплата кількома переказами — день оплати не записано сам.", "en": "Paid with several transfers — payment date not recorded automatically.", "de": "Mit mehreren Überweisungen bezahlt — Zahlungstag nicht automatisch gespeichert."}
 {"uk": "Оплата на сайті", "en": "Payment on the site", "de": "Zahlung auf der Website"}
 {"uk": "Оплата на сторінці сайту", "en": "Payment on the site page", "de": "Zahlung auf der Website"}
 {"uk": "Оплата на сторінці сайту не діє: {0}.", "en": "Payment on the site page is not active: {0}.", "de": "Zahlung auf der Website nicht aktiv: {0}."}
@@ -15522,6 +15625,7 @@
 {"uk": "Оплату отримано", "en": "Payment received", "de": "Zahlung erhalten"}
 {"uk": "Оплату отримано — команді (email / Telegram)", "en": "Payment received — to the team (e-mail / Telegram)", "de": "Zahlung eingegangen – an das Team (E-Mail / Telegram)"}
 {"uk": "Оплату отримано — покупцю", "en": "Payment received — to the customer", "de": "Zahlung eingegangen – an den Kunden"}
+{"uk": "Оплату повернено (Stripe) — сайт бачить її як незавершену.", "en": "Payment refunded (Stripe) — the site sees it as not completed.", "de": "Zahlung erstattet (Stripe) — die Website sieht sie als nicht abgeschlossen."}
 {"uk": "Оплачене JLCPCB повертає за своїми правилами.", "en": "JLCPCB refunds payments under its own rules.", "de": "Bezahltes erstattet JLCPCB nach eigenen Regeln."}
 {"uk": "Оплачено", "en": "Paid", "de": "Bezahlt"}
 {"uk": "Оплачено автоматично", "en": "Paid automatically", "de": "Automatisch bezahlt"}
@@ -16357,6 +16461,8 @@
 {"uk": "Передано", "en": "Sent", "de": "Übertragen"}
 {"uk": "Передано в стрічку", "en": "Passed to the feed", "de": "In den Feed übergeben"}
 {"uk": "Передано перевізнику", "en": "Handed over to the carrier", "de": "An den Versanddienstleister übergeben"}
+{"uk": "Передано перевізнику (Übergabe)", "en": "Handed over to the carrier (Übergabe)", "de": "Übergabe an den Versanddienst"}
+{"uk": "Передано перевізнику: {0}.", "en": "Handed over to the carrier: {0}.", "de": "An den Versanddienst übergeben: {0}."}
 {"uk": "Передано ще раз: {0}. Решта не в базі знань (видалені / поза правилами).", "en": "Passed again: {0}. The rest are not in the knowledge base (deleted / outside the rules).", "de": "Erneut übergeben: {0}. Die übrigen sind nicht in der Wissensdatenbank (gelöscht / außerhalb der Regeln)."}
 {"uk": "Передати в JLCPCB", "en": "Send to JLCPCB", "de": "An JLCPCB senden"}
 {"uk": "Передати в RAG ще раз (нова ревізія — RAG обробить заново)", "en": "Pass to RAG again (new revision — RAG will process it again)", "de": "Erneut an RAG übergeben (neue Revision — RAG verarbeitet sie neu)"}
@@ -16366,6 +16472,7 @@
 {"uk": "Передати замовлення", "en": "Transfer order", "de": "Auftrag übergeben"}
 {"uk": "Передати файл за посиланням з upload_link (без ключа, діє 30 хв)", "en": "Upload a file via an upload_link link (no key, valid for 30 min)", "de": "Datei über einen upload_link-Link übergeben (ohne Schlüssel, 30 Min. gültig)"}
 {"uk": "Передати файл у Minerva → посилання upload:N (вкласти в лист, покласти до замовлення)", "en": "Upload a file to Minerva → reference upload:N (attach to an e-mail, add to an order)", "de": "Datei an Minerva übergeben → Verweis upload:N (an eine E-Mail anhängen, zum Auftrag legen)"}
+{"uk": "Передача перевізнику не може бути в майбутньому.", "en": "The handover to the carrier cannot be in the future.", "de": "Die Übergabe an den Versanddienst kann nicht in der Zukunft liegen."}
 {"uk": "Передає замовлення постачальнику із зовнішньої CRM: створює або оновлює закупівлю й позиції (постачальник — за назвою чи email, нового створює).", "en": "Transfers a supplier order from an external CRM: creates or updates the purchase order and lines (supplier — by name or email, creates a new one if needed).", "de": "Übergibt eine Lieferantenbestellung aus einem externen CRM: legt die Bestellung und Positionen an oder aktualisiert sie (Lieferant — nach Name oder E-Mail, bei Bedarf wird ein neuer angelegt)."}
 {"uk": "Передзамовлення: {0} поз. — JLCPCB докупить, довше.", "en": "Pre-order: {0} lines — JLCPCB will buy them in, takes longer.", "de": "Vorbestellung: {0} Pos. — JLCPCB kauft sie zu, dauert länger."}
 {"uk": "Передоплата (Vorkasse)", "en": "Prepayment (Vorkasse)", "de": "Vorkasse"}
@@ -16855,6 +16962,8 @@
 {"uk": "Події видно шаром у /calendar/ (лише показ, без копіювання).", "en": "Events are shown as a layer in /calendar/ (display only, no copying).", "de": "Die Termine werden als Ebene in /calendar/ angezeigt (nur Anzeige, ohne Kopieren)."}
 {"uk": "Події за", "en": "Events for", "de": "Termine am"}
 {"uk": "Події лише магазину «{0}» (order_sources = {1}).", "en": "Events of shop “{0}” only (order_sources = {1}).", "de": "Nur Ereignisse des Shops „{0}“ (order_sources = {1})."}
+{"uk": "Події оплати й документів", "en": "Payment and document events", "de": "Zahlungs- und Dokumentereignisse"}
+{"uk": "Події оплати й документів на сайт", "en": "Payment and document events to the site", "de": "Zahlungs- und Dokumentereignisse an die Website"}
 {"uk": "Події проєкту", "en": "Project events", "de": "Projektereignisse"}
 {"uk": "Події трекінгу", "en": "Tracking events", "de": "Tracking-Ereignisse"}
 {"uk": "Події: {0}", "en": "Events: {0}", "de": "Ereignisse: {0}"}
@@ -17102,6 +17211,7 @@
 {"uk": "Показувати на сайті", "en": "Show on the website", "de": "Auf der Website zeigen"}
 {"uk": "Показувати наявність товарів на складі (✅ є / ❌ не вистачає).", "en": "Show product availability in stock (✅ in stock / ❌ not enough).", "de": "Artikelverfügbarkeit im Lager anzeigen (✅ vorhanden / ❌ reicht nicht)."}
 {"uk": "Показувати панель навігації Minerva", "en": "Show the Minerva navigation panel", "de": "Minerva-Navigationsleiste anzeigen"}
+{"uk": "Показувати покупцю", "en": "Show to the buyer", "de": "Dem Käufer zeigen"}
 {"uk": "Показувати скільки всього замовлень від цього клієнта в CRM.", "en": "Show how many orders in total this customer has in CRM.", "de": "Anzeigen, wie viele Aufträge dieser Kunde im CRM insgesamt hat."}
 {"uk": "Показувати технічні параметри (cable params)", "en": "Show technical parameters (cable params)", "de": "Technische Parameter anzeigen (cable params)"}
 {"uk": "Показувати тип відсутності (лікарняний, відпустка)", "en": "Show absence type (sick leave, vacation)", "de": "Abwesenheitsart anzeigen (Krankheit, Urlaub)"}
@@ -17147,6 +17257,7 @@
 {"uk": "Покупець не бачить: {0}", "en": "Hidden from the buyer: {0}", "de": "Für den Käufer nicht sichtbar: {0}"}
 {"uk": "Покупець нічого не платить", "en": "The buyer pays nothing", "de": "Der Käufer zahlt nichts"}
 {"uk": "Покупець платить усе", "en": "The buyer pays everything", "de": "Der Käufer zahlt alles"}
+{"uk": "Покупець і сайт бачитимуть саме цю версію документа.", "en": "The buyer and the site will see exactly this version of the document.", "de": "Käufer und Website sehen genau diese Version des Dokuments."}
 {"uk": "Покупець: {0}", "en": "Customer: {0}", "de": "Kunde: {0}"}
 {"uk": "Покупцю надіслано підтвердження оплати (один раз).", "en": "A payment confirmation has been sent to the customer (once).", "de": "Dem Kunden wurde eine Zahlungsbestätigung gesendet (einmalig)."}
 {"uk": "Покупця з таким акаунтом немає.", "en": "There is no buyer with this account.", "de": "Keinen Käufer mit diesem Konto gefunden."}
@@ -17744,6 +17855,7 @@
 {"uk": "Почали", "en": "Started", "de": "Begonnen"}
 {"uk": "Почати", "en": "Start", "de": "Starten"}
 {"uk": "Почати з", "en": "Start with", "de": "Beginnen mit"}
+{"uk": "Початкова назва", "en": "Original name", "de": "Ursprünglicher Name"}
 {"uk": "Початковий залишок", "en": "Opening stock", "de": "Anfangsbestand"}
 {"uk": "Початковий залишок (ADJUSTMENT)", "en": "Initial stock level (ADJUSTMENT)", "de": "Anfangsbestand (ADJUSTMENT)"}
 {"uk": "Початковий залишок → автоматично створює транзакцію ADJUSTMENT", "en": "Initial stock → automatically creates an ADJUSTMENT transaction", "de": "Anfangsbestand → erzeugt automatisch eine ADJUSTMENT-Transaktion"}
@@ -18053,6 +18165,7 @@
 {"uk": "Прив'язки", "en": "Links", "de": "Zuordnungen"}
 {"uk": "Прив'язки JLC → Товар", "en": "JLC → Product links", "de": "JLC → Artikel-Verknüpfungen"}
 {"uk": "Прив'язки JLC → товар", "en": "JLC → product mappings", "de": "JLC → Artikel-Zuordnungen"}
+{"uk": "Приватна копія", "en": "Private copy", "de": "Private Kopie"}
 {"uk": "Приватна переписка: не передавати в RAG (rag_assistant/knowledge.py)", "en": "Private correspondence: do not send to RAG (rag_assistant/knowledge.py)", "de": "Private Korrespondenz: nicht an RAG übergeben (rag_assistant/knowledge.py)"}
 {"uk": "Приватний RAG тимчасово недоступний.", "en": "Private RAG is temporarily unavailable.", "de": "Das private RAG ist vorübergehend nicht verfügbar."}
 {"uk": "Приватний пошук (/v2)", "en": "Private search (/v2)", "de": "Private Suche (/v2)"}
@@ -18091,6 +18204,7 @@
 {"uk": "Прийнято {0} шт.", "en": "Received {0} pcs.", "de": "{0} Stk. übernommen."}
 {"uk": "Прийнято вручну", "en": "Accepted manually", "de": "Manuell übernommen"}
 {"uk": "Прийнято записів зі звітів RAG за етап", "en": "Records accepted from RAG reports for the stage", "de": "Aus RAG-Berichten für die Phase übernommene Einträge"}
+{"uk": "Прийнято поштовим сервером", "en": "Accepted by the mail server", "de": "Vom Mailserver angenommen"}
 {"uk": "Прийнято само", "en": "Accepted automatically", "de": "Automatisch angenommen"}
 {"uk": "Прийнято само (налаштування магазину)", "en": "Accepted automatically (shop setting)", "de": "Automatisch angenommen (Shop-Einstellung)"}
 {"uk": "Прийнято — замовлення «В обробці».", "en": "Accepted — the order is «Processing».", "de": "Angenommen — die Bestellung ist «In Bearbeitung»."}
@@ -18303,6 +18417,7 @@
 {"uk": "Промислова / побутова", "en": "Industrial / consumer", "de": "Industrie / Consumer"}
 {"uk": "Пропозицій", "en": "Proposals", "de": "Vorschläge"}
 {"uk": "Пропозицій чекають вашої перевірки: {0}", "en": "Proposals waiting for your review: {0}", "de": "Vorschläge warten auf Ihre Prüfung: {0}"}
+{"uk": "Пропозицій: {0}, без пропозиції: {1}", "en": "Proposals: {0}, without proposal: {1}", "de": "Vorschläge: {0}, ohne Vorschlag: {1}"}
 {"uk": "Пропозицію вже вирішено", "en": "The suggestion has already been decided", "de": "Über den Vorschlag wurde bereits entschieden"}
 {"uk": "Пропозицію вже закрито — створіть нову.", "en": "The proposal is already closed — create a new one.", "de": "Der Vorschlag ist schon geschlossen — legen Sie einen neuen an."}
 {"uk": "Пропозицію вже закрито.", "en": "The proposal is already closed.", "de": "Der Vorschlag ist schon geschlossen."}
@@ -18335,6 +18450,7 @@
 {"uk": "Пропозиції зовнішнього агента через MCP — Minerva їх лише показує, застосовуєте ви", "en": "Proposals from an external agent via MCP — Minerva only displays them, you apply them", "de": "Vorschläge eines externen Agenten über MCP – Minerva zeigt sie nur an, Sie übernehmen sie"}
 {"uk": "Пропозиції зовнішнього агента через MCP: клієнт «{0}», ключ API «{1}». Перевірте кожну й застосуйте ✓.", "en": "Proposals from an external agent via MCP: client “{0}”, API key “{1}”. Review each one and apply ✓.", "de": "Vorschläge eines externen Agenten über MCP: Client „{0}“, API-Schlüssel „{1}“. Prüfen Sie jeden und wenden Sie ✓ an."}
 {"uk": "Пропозиції на {0} шт: ціна за шт., сума, що в неї входить, строк, умови", "en": "Offers for {0} pcs: price per piece, total, what it includes, lead time, terms", "de": "Angebote für {0} Stk.: Stückpreis, Summe, was enthalten ist, Lieferzeit, Bedingungen"}
+{"uk": "Пропозиції номера замовлення клієнта з нотаток давніх замовлень сайту (без запису в поле)", "en": "Customer order number proposals from notes of old site orders (without writing the field)", "de": "Vorschläge für die Bestellnummer des Kunden aus Notizen alter Website-Aufträge (ohne Eintrag ins Feld)"}
 {"uk": "Пропозиції прив'язок · {0}", "en": "Link suggestions · {0}", "de": "Zuordnungsvorschläge · {0}"}
 {"uk": "Пропозиції — на сторінці кожного нового завдання; застосовуєте ви ✓.", "en": "Proposals are on the page of each new task; you apply them ✓.", "de": "Vorschläge stehen auf der Seite jeder neuen Aufgabe; Sie übernehmen sie mit ✓."}
 {"uk": "Пропозиції — під пунктами. ✓ — ☑ і «що вирішили» (ваш текст не перезаписується), ✕ — не те. Не обговорене лишається відкритим і запропонується до наступної наради.", "en": "Suggestions are under the items. ✓ — ☑ and “what was decided” (your text is not overwritten), ✕ — not right. What was not discussed stays open and will be suggested for the next meeting.", "de": "Vorschläge stehen unter den Punkten. ✓ — ☑ und „Was beschlossen wurde“ (Ihr Text wird nicht überschrieben), ✕ — nicht zutreffend. Nicht Besprochenes bleibt offen und wird für die nächste Besprechung vorgeschlagen."}
@@ -18720,6 +18836,8 @@
 {"uk": "Підтвердження оплат: пароль ключа", "en": "Payment confirmations: key password", "de": "Zahlungsbestätigungen: Schlüsselpasswort"}
 {"uk": "Підтвердження оплати", "en": "Payment confirmation", "de": "Zahlungsbestätigung"}
 {"uk": "Підтвердження отримання замовлення", "en": "Order receipt confirmation", "de": "Bestätigung des Auftragseingangs"}
+{"uk": "Підтвердження передоплати", "en": "Prepayment confirmation", "de": "Vorkasse-Bestätigung"}
+{"uk": "Підтвердження передоплати (Vorkasse)", "en": "Prepayment confirmation (Vorkasse)", "de": "Vorkasse-Bestätigung"}
 {"uk": "Підтвердження покупцю", "en": "Confirmation to the customer", "de": "Bestätigung an den Kunden"}
 {"uk": "Підтвердження реєстрації", "en": "Registration confirmation", "de": "Registrierungsbestätigung"}
 {"uk": "Підтвердження реєстрації, скидання пароля. Порожньо — SMTP сповіщень Minerva (Налаштування → Сповіщення). Копія в «Надісланих» не зберігається: у листах одноразові посилання.", "en": "Registration confirmation, password reset. Empty — Minerva notification SMTP (Settings → Notifications). No copy is saved in “Sent”: the e-mails contain one-time links.", "de": "Registrierungsbestätigung, Passwort-Zurücksetzung. Leer – SMTP für Minerva-Benachrichtigungen (Einstellungen → Benachrichtigungen). Eine Kopie in „Gesendet“ wird nicht gespeichert: Die E-Mails enthalten einmalige Links."}
@@ -18952,6 +19070,7 @@
 {"uk": "Реактивація", "en": "Reactivation", "de": "Reaktivierung"}
 {"uk": "Реактивація (At Risk / Lost)", "en": "Reactivation (At Risk / Lost)", "de": "Reaktivierung (At Risk / Lost)"}
 {"uk": "Реальні права", "en": "Actual permissions", "de": "Tatsächliche Berechtigungen"}
+{"uk": "Ревізія сайту", "en": "Site revision", "de": "Revision der Website"}
 {"uk": "Рег.", "en": "Reg.", "de": "Reg."}
 {"uk": "Регулярне завдання", "en": "Scheduled task", "de": "Geplante Aufgabe"}
 {"uk": "Регулярне завдання «{0}»", "en": "Regular task “{0}”", "de": "Regelmäßige Aufgabe „{0}“"}
@@ -19452,6 +19571,7 @@
 {"uk": "Сайт зі старими файлами: копії кожного листа ще не діють (лише прихована копія підтвердження замовлення).", "en": "Site with old files: copies of each e-mail do not apply yet (only the blind copy of the order confirmation).", "de": "Website mit alten Dateien: Kopien jeder E-Mail gelten noch nicht (nur die Blindkopie der Bestellbestätigung)."}
 {"uk": "Сайт лише показує їх через REST API і повертає замовлення назад. Змінили ціну чи поставили галочку — сайт оновився за секунди", "en": "The website only displays them via the REST API and sends orders back. Change a price or tick a box — the website updates within seconds", "de": "Die Website zeigt sie nur über die REST-API an und gibt Aufträge zurück. Preis geändert oder Häkchen gesetzt — die Website ist nach Sekunden aktuell"}
 {"uk": "Сайт магазину", "en": "Shop website", "de": "Shop-Website"}
+{"uk": "Сайт магазину — документи, оплата, перевірка", "en": "Shop site — documents, payment, review", "de": "Shop-Website — Dokumente, Zahlung, Prüfung"}
 {"uk": "Сайт має працювати через https://.", "en": "The site must work over https://.", "de": "Die Website muss über https:// laufen."}
 {"uk": "Сайт надсилає адресу кабінету {0} ({1} {2}), а «Адреса сайту» магазину — {3}. Реєстрація й листи не працюють: впишіть у «Адреса сайту» {4}.", "en": "The site sends the account page address {0} ({1} {2}), while the shop’s “Site address” is {3}. Registration and emails do not work: enter {4} in “Site address”.", "de": "Die Website sendet die Kundenkonto-Adresse {0} ({1} {2}), die „Website-Adresse“ des Shops lautet jedoch {3}. Registrierung und E-Mails funktionieren nicht: Tragen Sie in „Website-Adresse“ {4} ein."}
 {"uk": "Сайт надсилає листи з цієї ж скриньки", "en": "The site sends e-mails from this same mailbox", "de": "Die Website sendet E-Mails aus demselben Postfach"}
@@ -19473,6 +19593,7 @@
 {"uk": "Сайт переадресовує запит ({0}) — перевірте адресу вебхука.", "en": "The site redirects the request ({0}) — check the webhook address.", "de": "Die Website leitet die Anfrage um ({0}) — Webhook-Adresse prüfen."}
 {"uk": "Сайт переадресовує на {0} — вкажіть у «Адреса сайту» кінцеву адресу (з https:// і www, якщо сайт їх вимагає).", "en": "The site redirects to {0} — enter the final address in “Site address” (with https:// and www, if the site requires them).", "de": "Die Website leitet auf {0} um – tragen Sie die endgültige Adresse in „Website-Adresse“ ein (mit https:// und www, falls die Website sie verlangt)."}
 {"uk": "Сайт перевіряє налаштування раз на хвилину.", "en": "The site checks the settings once a minute.", "de": "Die Website prüft die Einstellungen einmal pro Minute."}
+{"uk": "Сайт повідомляє про надіслані документи", "en": "The site reports sent documents", "de": "Website meldet versandte Dokumente"}
 {"uk": "Сайт повідомляє її сам; лише на домені «Адреса сайту» магазину.", "en": "The site reports it by itself; only on the domain of the shop's “Site address”.", "de": "Die Website meldet sie selbst; nur auf der Domain der „Website-Adresse“ des Shops."}
 {"uk": "Сайт почне забирати перевірені файли; до того можна проіндексувати й переглянути результат", "en": "The site will start fetching the checked files; until then you can index and review the result", "de": "Die Website beginnt, die geprüften Dateien abzuholen; bis dahin können Sie indexieren und das Ergebnis ansehen"}
 {"uk": "Сайт прийняв підписаний ping (HTTP {0}) — секрет збігається.", "en": "The site accepted the signed ping (HTTP {0}) — the secret matches.", "de": "Die Website hat den signierten Ping akzeptiert (HTTP {0}) – das Secret stimmt überein."}
@@ -20647,6 +20768,7 @@
 {"uk": "Сума qty всіх рядків замовлень", "en": "Sum of qty across all order lines", "de": "Summe der qty aller Auftragspositionen"}
 {"uk": "Сума total_price всіх рядків за період", "en": "Sum of total_price across all lines for the period", "de": "Summe von total_price aller Positionen im Zeitraum"}
 {"uk": "Сума ПДВ", "en": "VAT amount", "de": "MwSt.-Betrag"}
+{"uk": "Сума або валюта оплати Stripe не збігається з замовленням — «оплачено о» не передається.", "en": "Stripe payment amount or currency does not match the order — \"paid at\" is not passed on.", "de": "Betrag oder Währung der Stripe-Zahlung passt nicht zum Auftrag — „bezahlt am“ wird nicht übergeben."}
 {"uk": "Сума без ПДВ", "en": "Amount excl. VAT", "de": "Betrag ohne MwSt."}
 {"uk": "Сума брутто", "en": "Gross total", "de": "Bruttosumme"}
 {"uk": "Сума ваг митних артикулів", "en": "Sum of customs item weights", "de": "Summe der Gewichte der Zollartikel"}
@@ -20880,6 +21002,7 @@
 {"uk": "Такої адреси API для {0} немає.", "en": "There is no such API address for {0}.", "de": "Eine solche API-Adresse für {0} gibt es nicht."}
 {"uk": "Такої адреси API немає (або це не GET).", "en": "There is no such API address (or it is not GET).", "de": "Eine solche API-Adresse gibt es nicht (oder sie ist kein GET)."}
 {"uk": "Такої адреси в Minerva немає.", "en": "There is no such address in Minerva.", "de": "Diese Adresse gibt es in Minerva nicht."}
+{"uk": "Такої версії в цьому замовленні немає.", "en": "This order has no such version.", "de": "Diese Version gibt es in diesem Auftrag nicht."}
 {"uk": "Такої доставки немає в розрахунку JLCPCB — порахуйте ціну ще раз.", "en": "This shipping method is not in the JLCPCB quote — calculate the price again.", "de": "Diese Versandart ist nicht in der JLCPCB-Berechnung — berechnen Sie den Preis erneut."}
 {"uk": "Такої доставки немає в ціні JLCPCB — порахуйте ціну ще раз.", "en": "This shipping is not in the JLCPCB price — calculate the price again.", "de": "Dieser Versand ist nicht im JLCPCB-Preis — Preis neu berechnen."}
 {"uk": "Такої колонки немає.", "en": "There is no such column.", "de": "Diese Spalte gibt es nicht."}
@@ -20980,6 +21103,9 @@
 {"uk": "Текстова версія листа", "en": "Plain-text version of the e-mail", "de": "Textversion der E-Mail"}
 {"uk": "Текстовий статус від API перевізника (напр. «Unterwegs»)", "en": "Text status from the carrier API (e.g. “Unterwegs”)", "de": "Textstatus aus der API des Versanddienstleisters (z. B. „Unterwegs“)"}
 {"uk": "Текстом у митну декларацію (TermsOfShipment)", "en": "As text in the customs declaration (TermsOfShipment)", "de": "Als Text in der Zollerklärung (TermsOfShipment)"}
+{"uk": "Теку документів замовлення не прочитано — спробуйте пізніше.", "en": "The order's document folder could not be read — please try later.", "de": "Der Dokumentordner des Auftrags konnte nicht gelesen werden — bitte später erneut versuchen."}
+{"uk": "Теку документів замовлення не прочитано.", "en": "The order's document folder could not be read.", "de": "Der Dokumentordner des Auftrags konnte nicht gelesen werden."}
+{"uk": "Теку замовлення не прочитано: {0}", "en": "The order folder could not be read: {0}", "de": "Der Auftragsordner konnte nicht gelesen werden: {0}"}
 {"uk": "Тел.", "en": "Tel.", "de": "Tel."}
 {"uk": "Телефон", "en": "Phone", "de": "Telefon"}
 {"uk": "Телефон (Tel)", "en": "Phone (Tel)", "de": "Telefon (Tel)"}
@@ -21733,6 +21859,7 @@
 {"uk": "У запиті {0} уже так — змінювати нічого.", "en": "Request {0} already has this — nothing to change.", "de": "Anfrage {0} hat das bereits – nichts zu ändern."}
 {"uk": "У календарі", "en": "In the calendar", "de": "Im Kalender"}
 {"uk": "У картці лістингу", "en": "In the listing card", "de": "In der Listing-Karte"}
+{"uk": "У картці магазину — document_id, version_id, SHA-256, джерело, стан і історія надсилань; версія PDF за ID; у кабінеті покупця — лише одна вибрана версія кожного документа.", "en": "In the shop order card — document_id, version_id, SHA-256, source, state and sending history; the PDF version by ID; in the buyer account — only one chosen version of each document.", "de": "In der Shop-Auftragskarte — document_id, version_id, SHA-256, Quelle, Status und Versandverlauf; PDF-Version per ID; im Kundenkonto — nur eine gewählte Version je Dokument."}
 {"uk": "У категорії «{0}» ще не питали ({1})", "en": "Not yet asked in the category «{0}» ({1})", "de": "In der Kategorie „{0}“ noch nicht gefragt ({1})"}
 {"uk": "У ключа не вказано «🤖 Агент (MCP) — від імені кого».", "en": "The key has no “🤖 Agent (MCP) — on behalf of” set.", "de": "Beim Schlüssel ist „🤖 Agent (MCP) — im Namen von“ nicht angegeben."}
 {"uk": "У клієнта ще немає проєктів.", "en": "The customer has no projects yet.", "de": "Der Kunde hat noch keine Projekte."}
@@ -21766,6 +21893,7 @@
 {"uk": "У першому аркуші немає рядка заголовків з «Product No.» — це не та таблиця.", "en": "The first sheet has no header row with «Product No.» — this is not the right table.", "de": "Das erste Blatt hat keine Kopfzeile mit «Product No.» — das ist nicht die richtige Tabelle."}
 {"uk": "У плані немає кроків", "en": "The plan has no steps", "de": "Der Plan hat keine Schritte"}
 {"uk": "У позиції немає своєї ціни й «Ціни продажу» — взято базові ціни товару", "en": "The item has no price of its own or “Sale price” — the product’s base prices are used", "de": "Die Position hat weder einen eigenen Preis noch einen „Verkaufspreis“ — die Basispreise des Artikels werden verwendet"}
+{"uk": "У посилках більше, ніж замовлено.", "en": "The parcels contain more than ordered.", "de": "In den Paketen ist mehr als bestellt."}
 {"uk": "У посилці #{0} — усе замовлення.", "en": "Parcel #{0} holds the whole order.", "de": "Paket #{0} enthält den ganzen Auftrag."}
 {"uk": "У посилці немає жодної позиції — вкажіть, скільки чого в ній лежить.", "en": "The parcel has no items — enter how much of each item it holds.", "de": "Das Paket hat keine Position — tragen Sie ein, wie viel von jeder Position darin ist."}
 {"uk": "У посилці нічого немає", "en": "The parcel is empty", "de": "Das Paket ist leer"}
@@ -21980,6 +22108,7 @@
 {"uk": "Усе беремо з нашого складу Minerva", "en": "All taken from our Minerva stock", "de": "Alles aus unserem Minerva-Lager"}
 {"uk": "Усе в цьому списку", "en": "Everything in this list", "de": "Alles in dieser Liste"}
 {"uk": "Усе відправлено — замовлень, що чекають відправки, немає.", "en": "All shipped — no orders waiting to ship.", "de": "Alles versendet — keine Aufträge warten."}
+{"uk": "Усе відправлено, але не в кожної посилки є час передачі перевізнику.", "en": "Everything is shipped, but not every parcel has a carrier handover time.", "de": "Alles versendet, aber nicht jedes Paket hat eine Übergabezeit an den Versanddienst."}
 {"uk": "Усе гаразд", "en": "All good", "de": "Alles in Ordnung"}
 {"uk": "Усе дешевше на одній платформі — {0} {1}; ділити замовлення немає сенсу.", "en": "Everything is cheaper on one platform — {0} {1}; there is no point in splitting the order.", "de": "Alles ist auf einer Plattform günstiger — {0} {1}; die Bestellung aufzuteilen lohnt sich nicht."}
 {"uk": "Усе з JLCPCB", "en": "All from JLCPCB", "de": "Alles von JLCPCB"}
@@ -22214,6 +22343,7 @@
 {"uk": "Файл в архіві завеликий для перегляду — завантажте його.", "en": "The file in the archive is too large to view — download it.", "de": "Die Datei im Archiv ist zu groß für die Ansicht — laden Sie sie herunter."}
 {"uk": "Файл в архіві зашифровано паролем — завантажте архів і відкрийте його на ПК.", "en": "The file in the archive is password-protected — download the archive and open it on your PC.", "de": "Die Datei im Archiv ist mit einem Passwort geschützt — laden Sie das Archiv herunter und öffnen Sie es am PC."}
 {"uk": "Файл в архіві стиснуто підозріло сильно — Minerva його не розпаковує; завантажте архів.", "en": "The file in the archive is suspiciously highly compressed — Minerva does not unpack it; download the archive.", "de": "Die Datei im Archiv ist verdächtig stark komprimiert — Minerva entpackt sie nicht; laden Sie das Archiv herunter."}
+{"uk": "Файл версії не знайдено.", "en": "Version file not found.", "de": "Versionsdatei nicht gefunden."}
 {"uk": "Файл від агента", "en": "File from the agent", "de": "Datei vom Agenten"}
 {"uk": "Файл даташита в картці товару — прив'язаний до товару (посилання на сайт виробника не завантажуються).", "en": "The datasheet file on the product card — linked to the product (links to the manufacturer's website are not downloaded).", "de": "Datenblatt-Datei in der Artikelkarte – dem Artikel zugeordnet (Links zur Website des Herstellers werden nicht heruntergeladen)."}
 {"uk": "Файл для mouser.de (BOM Tool) — колонки як у «⚙ Колонки»", "en": "File for mouser.de (BOM Tool) — columns as in «⚙ Columns»", "de": "Datei für mouser.de (BOM Tool) — Spalten wie in «⚙ Spalten»"}
@@ -22243,6 +22373,7 @@
 {"uk": "Файл координат у JLCPCB", "en": "Coordinates file at JLCPCB", "de": "Koordinatendatei bei JLCPCB"}
 {"uk": "Файл координат ще не завантажено.", "en": "Coordinates file not uploaded yet.", "de": "Koordinatendatei noch nicht hochgeladen."}
 {"uk": "Файл містить лише заголовки без даних", "en": "The file contains only headers with no data", "de": "Die Datei enthält nur Kopfzeilen ohne Daten"}
+{"uk": "Файл не PDF.", "en": "The file is not a PDF.", "de": "Die Datei ist kein PDF."}
 {"uk": "Файл не вибрано", "en": "No file selected", "de": "Keine Datei ausgewählt"}
 {"uk": "Файл не вибрано.", "en": "No file selected.", "de": "Keine Datei ausgewählt."}
 {"uk": "Файл не вказано", "en": "No file specified", "de": "Keine Datei angegeben"}
@@ -22523,6 +22654,8 @@
 {"uk": "Хто відкотив", "en": "Undone by", "de": "Rückgängig gemacht von"}
 {"uk": "Хто відмітив перевірку текстів", "en": "Who marked the texts as checked", "de": "Wer die Prüfung der Texte markiert hat"}
 {"uk": "Хто відповідав", "en": "Who replied", "de": "Wer geantwortet hat"}
+{"uk": "Хто відповідає за документи", "en": "Who is responsible for documents", "de": "Wer ist für Dokumente zuständig"}
+{"uk": "Хто відповідає за документи цього замовлення", "en": "Who is responsible for this order's documents", "de": "Wer ist für die Dokumente dieses Auftrags zuständig"}
 {"uk": "Хто відправляє прийняте", "en": "Who ships accepted orders", "de": "Wer versendet angenommene Bestellungen"}
 {"uk": "Хто готує", "en": "Prepared by", "de": "Vorbereitet von"}
 {"uk": "Хто дав завдання", "en": "Who assigned the task", "de": "Wer die Aufgabe erteilt hat"}
@@ -22547,6 +22680,7 @@
 {"uk": "Хто на нараді (для протоколу згоди)", "en": "Who attends (for the consent record)", "de": "Teilnehmer der Besprechung (für das Einwilligungsprotokoll)"}
 {"uk": "Хто надсилає", "en": "Who sends", "de": "Wer sendet"}
 {"uk": "Хто надсилає · від", "en": "Who sends · from", "de": "Wer sendet · von"}
+{"uk": "Хто надіслав", "en": "Sent by", "de": "Gesendet von"}
 {"uk": "Хто оплачує вартість доставки. Застосовується тільки для UPS.", "en": "Who pays the shipping cost. Applies to UPS only.", "de": "Wer die Versandkosten bezahlt. Gilt nur für UPS."}
 {"uk": "Хто перевірив", "en": "Checked by", "de": "Geprüft von"}
 {"uk": "Хто платить", "en": "Who pays", "de": "Wer zahlt"}
@@ -22593,6 +22727,7 @@
 {"uk": "Це запит пропозиції — Angebot готують у Minerva.", "en": "This is a quote request — the quote is prepared in Minerva.", "de": "Das ist eine Angebotsanfrage — das Angebot entsteht in Minerva."}
 {"uk": "Це запит пропозиції.", "en": "This is a quote request.", "de": "Das ist eine Angebotsanfrage."}
 {"uk": "Це зустріч, не термін", "en": "This is a meeting, not a deadline", "de": "Das ist eine Besprechung, keine Frist"}
+{"uk": "Це копія документа сайту, а не версія Minerva.", "en": "This is a copy of a site document, not a Minerva version.", "de": "Dies ist eine Kopie eines Website-Dokuments, keine Minerva-Version."}
 {"uk": "Це короткий технічний код, який система зберігає", "en": "This is a short technical code that the system stores", "de": "Dies ist ein kurzer technischer Code, den das System"}
 {"uk": "Це короткий технічний код, який система зберігає всередині кожного замовлення замість повної назви. Правила: • тільки латинські літери та цифри • замість пробілу — підкреслення _ • Приклади: digikey, nova_post, webshop Структуру бази даних НЕ змінює — це просто текстове значення, яке зберігається в замовленнях. ❗ Якщо після збереження джерела ви вирішите змінити цей код — замовлення що вже мають старий код перестануть відображатися під цим джерелом. Назву і колір змінювати можна вільно.", "en": "This is a short technical code that the system stores inside every order instead of the full name. Rules: • Latin letters and digits only • use an underscore _ instead of a space • Examples: digikey, nova_post, webshop It does NOT change the database structure — it is just a text value stored in orders. ❗ If after saving the source you decide to change this code, orders that already have the old code will stop being shown under this source. The name and color can be changed freely.", "de": "Das ist ein kurzer technischer Code, den das System in jedem Auftrag anstelle des vollständigen Namens speichert. Regeln: • nur lateinische Buchstaben und Ziffern • statt eines Leerzeichens ein Unterstrich _ • Beispiele: digikey, nova_post, webshop Die Datenbankstruktur wird dadurch NICHT geändert – es ist lediglich ein Textwert, der in den Aufträgen gespeichert wird. ❗ Wenn Sie nach dem Speichern der Quelle beschließen, diesen Code zu ändern, werden Aufträge, die bereits den alten Code haben, nicht mehr unter dieser Quelle angezeigt. Name und Farbe können frei geändert werden."}
 {"uk": "Це короткий технічний код, який система зберігає всередині кожного товару замість повної назви. Правила: • тільки латинські літери та цифри • замість пробілу — підкреслення _ • Приклади: antenna, cable, rf_filter Структуру бази даних НЕ змінює — це просто текстове значення, яке зберігається в товарах. ❗ Якщо після збереження категорії ви вирішите змінити цей код — товари що вже мають старий код перестануть відображатися в цій категорії. Назву і колір змінювати можна вільно.", "en": "This is a short technical code that the system stores inside each product instead of the full name. Rules: • Latin letters and digits only • use an underscore _ instead of a space • Examples: antenna, cable, rf_filter This does NOT change the database structure — it is simply a text value stored in products. ❗ If, after saving the category, you decide to change this code — products that already have the old code will no longer be shown in this category. The name and color can be changed freely.", "de": "Dies ist ein kurzer technischer Code, den das System in jedem Artikel anstelle des vollständigen Namens speichert. Regeln: • nur lateinische Buchstaben und Ziffern • statt eines Leerzeichens ein Unterstrich _ • Beispiele: antenna, cable, rf_filter Dies ändert die Datenbankstruktur NICHT — es ist lediglich ein Textwert, der in den Artikeln gespeichert wird. ❗ Wenn Sie diesen Code nach dem Speichern der Kategorie ändern, werden Artikel, die noch den alten Code haben, nicht mehr in dieser Kategorie angezeigt. Name und Farbe können frei geändert werden."}
@@ -22601,6 +22736,7 @@
 {"uk": "Це не архів Gerber (.zip / .rar) — візьміть файл плати на jlcpcb.com → My Orders.", "en": "This is not a Gerber archive (.zip / .rar) — take the board file at jlcpcb.com → My Orders.", "de": "Das ist kein Gerber-Archiv (.zip / .rar) — holen Sie die Platinendatei auf jlcpcb.com → My Orders."}
 {"uk": "Це не архів.", "en": "This is not an archive.", "de": "Das ist kein Archiv."}
 {"uk": "Це не замовлення з сайту магазину.", "en": "This is not an order from the shop website.", "de": "Das ist keine Bestellung aus dem Webshop."}
+{"uk": "Це не замовлення інтернет-магазину.", "en": "This is not a web shop order.", "de": "Dies ist kein Webshop-Auftrag."}
 {"uk": "Це не зашифрований файл підтверджень (SVBX1).", "en": "This is not an encrypted confirmation file (SVBX1).", "de": "Dies ist keine verschlüsselte Bestätigungsdatei (SVBX1)."}
 {"uk": "Це не зображення.", "en": "This is not an image.", "de": "Das ist kein Bild."}
 {"uk": "Це не номер (2 латинські літери + 6 цифр, напр. TB240401).", "en": "This is not a number (2 Latin letters + 6 digits, e.g. TB240401).", "de": "Das ist keine Nummer (2 lateinische Buchstaben + 6 Ziffern, z. B. TB240401)."}
@@ -22663,6 +22799,7 @@
 {"uk": "Цей пароль буде встановлено для користувача і вказано в листі.", "en": "This password will be set for the user and stated in the email.", "de": "Dieses Passwort wird für den Benutzer festgelegt und in der E-Mail angegeben."}
 {"uk": "Цей пароль буде встановлено для користувача і вказано в листі. Рекомендуємо попросити змінити після першого входу.", "en": "This password will be set for the user and stated in the email. We recommend asking them to change it after the first login.", "de": "Dieses Passwort wird für den Benutzer festgelegt und in der E-Mail angegeben. Bitten Sie den Benutzer am besten, es nach der ersten Anmeldung zu ändern."}
 {"uk": "Цей перевізник буде підставлятися автоматично при створенні відправлення", "en": "This carrier will be filled in automatically when a shipment is created", "de": "Dieser Versanddienstleister wird beim Erstellen einer Sendung automatisch eingesetzt"}
+{"uk": "Цей переказ уже записано до іншого замовлення ({0}).", "en": "This transfer is already recorded for another order ({0}).", "de": "Diese Überweisung ist bereits einem anderen Auftrag zugeordnet ({0})."}
 {"uk": "Цей переказ уже розібрано.", "en": "This transfer has already been handled.", "de": "Diese Überweisung wurde bereits erledigt."}
 {"uk": "Цей переказ — не оплата цього замовлення, не рахувати його", "en": "This transfer is not a payment for this order — do not count it", "de": "Diese Überweisung ist keine Zahlung für diese Bestellung — nicht zählen"}
 {"uk": "Цей пресет — за замовчуванням", "en": "This preset is the default", "de": "Diese Vorlage ist Standard"}
@@ -22703,6 +22840,7 @@
 {"uk": "Цьому ключу", "en": "For this key", "de": "Für diesen Schlüssel"}
 {"uk": "Цю адресу перегляд не відкриває: {0}.", "en": "The preview does not open this address: {0}.", "de": "Die Vorschau öffnet diese Adresse nicht: {0}."}
 {"uk": "Цю версію вже надіслано — її не змінюють. «♻ Нова версія» — у", "en": "This version has already been sent — it is not changed. “♻ New version” — in", "de": "Diese Version wurde bereits gesendet — sie wird nicht geändert. „♻ Neue Version“ — in"}
+{"uk": "Цю версію не можна показати покупцю.", "en": "This version cannot be shown to the buyer.", "de": "Diese Version kann dem Käufer nicht gezeigt werden."}
 {"uk": "Цю гілку вирішує власник скриньки — у пошті", "en": "The mailbox owner decides on this thread — in the mail", "de": "Über diesen Verlauf entscheidet der Postfachinhaber — in der Mail"}
 {"uk": "Цю комбінацію параметрів зараз не можна поєднати з іншими замовленнями на панелі — змініть параметри.", "en": "This combination of parameters cannot be combined with other orders on a panel right now — change the parameters.", "de": "Diese Parameterkombination kann derzeit nicht mit anderen Aufträgen auf einem Nutzen kombiniert werden — ändern Sie die Parameter."}
 {"uk": "Цю коробку злито в", "en": "This box was merged into", "de": "Dieser Karton wurde zusammengeführt mit"}
@@ -22962,6 +23100,7 @@
 {"uk": "Час нагадування", "en": "Reminder time", "de": "Erinnerungszeit"}
 {"uk": "Час надсилання", "en": "Sending time", "de": "Zeitpunkt des Versands"}
 {"uk": "Час очікування відповіді минув.", "en": "The wait for the answer timed out.", "de": "Die Wartezeit auf die Antwort ist abgelaufen."}
+{"uk": "Час передачі перевізнику прибрано.", "en": "Carrier handover time removed.", "de": "Übergabezeit an den Versanddienst entfernt."}
 {"uk": "Час по серверному часовому поясу (Europe/Berlin).", "en": "Time in the server time zone (Europe/Berlin).", "de": "Uhrzeit in der Zeitzone des Servers (Europe/Berlin)."}
 {"uk": "Час помилки", "en": "Error time", "de": "Zeitpunkt des Fehlers"}
 {"uk": "Час, який ще не настав, записувати не можна.", "en": "Time that has not yet come cannot be recorded.", "de": "Zeit, die noch nicht eingetreten ist, kann nicht erfasst werden."}
@@ -23275,6 +23414,7 @@
 {"uk": "Шлях поза папкою джерела", "en": "Path is outside the source folder", "de": "Pfad liegt außerhalb des Quellordners"}
 {"uk": "Шлях після /api/v1/", "en": "Path after /api/v1/", "de": "Pfad nach /api/v1/"}
 {"uk": "Шлях у MEDIA_ROOT (shop_media/", "en": "Path in MEDIA_ROOT (shop_media/", "de": "Pfad in MEDIA_ROOT (shop_media/"}
+{"uk": "Шлях у MEDIA_ROOT/order_doc_versions/ — байти версії не змінюються.", "en": "Path in MEDIA_ROOT/order_doc_versions/ — the version bytes do not change.", "de": "Pfad in MEDIA_ROOT/order_doc_versions/ — die Bytes der Version ändern sich nicht."}
 {"uk": "Шлях усередині Minerva (лише в дозволених коренях); створюючи джерело без шляху, Minerva заводить свою папку в MEDIA/knowledge_sources — файли туди завантажують з ПК", "en": "Path inside Minerva (only within the allowed roots); when a source is created without a path, Minerva creates its own folder in MEDIA/knowledge_sources — files are uploaded there from the PC", "de": "Pfad innerhalb von Minerva (nur in den erlaubten Wurzelverzeichnissen); wird eine Quelle ohne Pfad angelegt, erstellt Minerva einen eigenen Ordner in MEDIA/knowledge_sources – Dateien werden dort vom PC hochgeladen"}
 {"uk": "Шліфування краю", "en": "Edge grinding", "de": "Kantenschleifen"}
 {"uk": "Шрифт", "en": "Font", "de": "Schriftart"}
@@ -24341,6 +24481,7 @@
 {"uk": "вебхук stock.changed", "en": "webhook stock.changed", "de": "Webhook stock.changed"}
 {"uk": "вебхук працює (остання подія {0}) — автоперевірка не потрібна; незавершені оплати можна перевірити кнопкою", "en": "the webhook works (last event {0}) — no automatic check needed; unfinished payments can be checked with the button", "de": "der Webhook funktioniert (letztes Ereignis {0}) – automatische Prüfung nicht nötig; unvollständige Zahlungen lassen sich mit der Schaltfläche prüfen"}
 {"uk": "вебхуків від Stripe ще немає — Minerva перевіряє незавершені оплати кожні {0} хв{1}", "en": "no webhooks from Stripe yet — Minerva checks unfinished payments every {0} min{1}", "de": "noch keine Webhooks von Stripe – Minerva prüft unvollständige Zahlungen alle {0} Min.{1}"}
+{"uk": "вебхуків сайту — {0}", "en": "site webhooks — {0}", "de": "Website-Webhooks — {0}"}
 {"uk": "веде {0}", "en": "run by {0}", "de": "geführt von {0}"}
 {"uk": "веде: {0}", "en": "run by: {0}", "de": "geführt von: {0}"}
 {"uk": "вер", "en": "Sep", "de": "Sep"}
@@ -25429,6 +25570,7 @@
 {"uk": "заміна — перевірте й ✋ візьміть: {0} ({1})", "en": "replacement — check and ✋ take: {0} ({1})", "de": "Ersatz — prüfen und ✋ übernehmen: {0} ({1})"}
 {"uk": "заміна №{0}", "en": "replacement #{0}", "de": "Ersatz Nr. {0}"}
 {"uk": "заміна: {0} {1} — перевірте", "en": "replacement: {0} {1} — please check", "de": "Ersatz: {0} {1} — bitte prüfen"}
+{"uk": "замінена", "en": "replaced", "de": "ersetzt"}
 {"uk": "замінено", "en": "replaced", "de": "ersetzt"}
 {"uk": "замінено змінними", "en": "replaced with variables", "de": "durch Variablen ersetzt"}
 {"uk": "заміни з AI", "en": "replacements with AI", "de": "Ersatz mit KI"}
@@ -26068,6 +26210,7 @@
 {"uk": "курсу {0} → {1} немає", "en": "there is no rate {0} → {1}", "de": "kein Kurs {0} → {1} vorhanden"}
 {"uk": "кутовий 90", "en": "right angle 90", "de": "gewinkelt 90"}
 {"uk": "кіл", "en": "qty", "de": "Menge"}
+{"uk": "кілька «Bestell-Nr. Kunde:» у note", "en": "several \"Bestell-Nr. Kunde:\" in note", "de": "mehrere „Bestell-Nr. Kunde:“ in note"}
 {"uk": "кілька замовлень з номером {0}: джерела {1} — вкажіть order_source", "en": "several orders with number {0}: sources {1} — specify order_source", "de": "mehrere Aufträge mit der Nummer {0}: Quellen {1} – geben Sie order_source an"}
 {"uk": "кілька збігів", "en": "several matches", "de": "mehrere Treffer"}
 {"uk": "кілька клієнтів «{0}»: {1} — вкажіть #номер", "en": "several customers “{0}”: {1} — specify the #number", "de": "mehrere Kunden „{0}“: {1} – geben Sie die #Nummer an"}
@@ -26847,6 +26990,7 @@
 {"uk": "не підключений у вашому пакеті Minerva.", "en": "is not enabled in your Minerva package.", "de": "ist in Ihrem Minerva-Paket nicht aktiviert."}
 {"uk": "не підключено", "en": "not connected", "de": "nicht verbunden"}
 {"uk": "не підтверджено прочитання й немає відповіді", "en": "no read receipt and no reply", "de": "keine Lesebestätigung und keine Antwort"}
+{"uk": "не підтверджено часом передачі", "en": "not confirmed by a handover time", "de": "nicht durch Übergabezeit bestätigt"}
 {"uk": "не підтримується (405)", "en": "not supported (405)", "de": "nicht unterstützt (405)"}
 {"uk": "не підходить", "en": "not suitable", "de": "nicht geeignet"}
 {"uk": "не рахується в сумі таблиці — клік: рахувати (для всіх)", "en": "not counted in the table sum — click: count (for all)", "de": "wird nicht in der Summe der Tabelle gezählt — Klick: zählen (für alle)"}
@@ -27138,6 +27282,7 @@
 {"uk": "номер запиту", "en": "request number", "de": "Anfragenummer"}
 {"uk": "номер запиту RFQ-…", "en": "request number RFQ-…", "de": "Anfragenummer RFQ-…"}
 {"uk": "номер запиту {0}", "en": "request number {0}", "de": "Anfragenummer {0}"}
+{"uk": "номер клієнта з note: {0}", "en": "customer number from note: {0}", "de": "Kundennummer aus note: {0}"}
 {"uk": "номер платежу Stripe", "en": "Stripe payment number", "de": "Stripe-Zahlungsnummer"}
 {"uk": "номер постачальника {0}", "en": "supplier number {0}", "de": "Lieferantennummer {0}"}
 {"uk": "номер рахунку", "en": "invoice number", "de": "Rechnungsnummer"}
@@ -27197,6 +27342,7 @@
 {"uk": "нічого нового", "en": "nothing new", "de": "nichts Neues"}
 {"uk": "нічого пов'язаного в базі", "en": "nothing related in the database", "de": "nichts Zugehöriges in der Datenbank"}
 {"uk": "нічого — бачить усе, що є в її модулях", "en": "nothing — sees everything in their modules", "de": "nichts — sieht alles, was in den Modulen der Person enthalten ist"}
+{"uk": "нічого — сайт отримує все як раніше", "en": "nothing — the site gets everything as before", "de": "nichts — die Website erhält alles wie bisher"}
 {"uk": "нічого — спробуй інші слова (англійською)", "en": "nothing — try other words (in English)", "de": "nichts — andere Wörter versuchen (auf Englisch)"}
 {"uk": "нічого — уже отримано", "en": "nothing — already received", "de": "nichts — bereits erhalten"}
 {"uk": "нічого, лише мова", "en": "нічого, лише мова", "de": "нічого, лише мова"}
@@ -27363,6 +27509,7 @@
 {"uk": "остання перевірена копія", "en": "last checked copy", "de": "zuletzt geprüfte Kopie"}
 {"uk": "остання перевірка Minerva: {0}", "en": "last Minerva check: {0}", "de": "letzte Prüfung durch Minerva: {0}"}
 {"uk": "остання перевірка {0}", "en": "last check {0}", "de": "letzte Prüfung {0}"}
+{"uk": "остання передача {0}", "en": "last handover {0}", "de": "letzte Übergabe {0}"}
 {"uk": "остання подія перевізника: «{0}»", "en": "last carrier event: “{0}”", "de": "letztes Ereignis des Versanddienstleisters: „{0}“"}
 {"uk": "остання помилка: {0}", "en": "last error: {0}", "de": "letzter Fehler: {0}"}
 {"uk": "останнє завдання", "en": "last job", "de": "letzte Aufgabe"}
@@ -27717,6 +27864,7 @@
 {"uk": "позначено", "en": "ticked", "de": "markiert"}
 {"uk": "позначено «прибуло» (оприбуткує склад у Minerva).", "en": "marked “arrived” (Minerva will receive it into stock).", "de": "als „angekommen“ markiert (Minerva bucht ins Lager ein)."}
 {"uk": "позначено з лістингом DigiKey", "en": "marked with a DigiKey listing", "de": "markiert mit DigiKey-Listing"}
+{"uk": "позначено на перевірку: {0}", "en": "marked for review: {0}", "de": "zur Prüfung markiert: {0}"}
 {"uk": "позначень у BOM {0} · у координатах {1} · верх {2} · низ {3}", "en": "designators in BOM {0} · in coordinates {1} · top {2} · bottom {3}", "de": "Bezeichner in BOM {0} · in Koordinaten {1} · oben {2} · unten {3}"}
 {"uk": "позначені", "en": "marked", "de": "markierte"}
 {"uk": "позначив відправник", "en": "marked by the sender", "de": "vom Absender markiert"}
@@ -28510,6 +28658,7 @@
 {"uk": "системи управління бізнесом нового покоління.", "en": "a next-generation business management system.", "de": "ein Business-Management-System der neuen Generation."}
 {"uk": "скаже, що сталося б. Нічого не записується: перевірка йде в транзакції, яка завжди відкочується.", "en": "will tell what would happen. Nothing is written: the check runs in a transaction that is always rolled back.", "de": "sagt, was passieren würde. Es wird nichts gespeichert: Die Prüfung läuft in einer Transaktion, die immer zurückgerollt wird."}
 {"uk": "скарга (problem), твердий строк (deadline), поставка (delivery), оплата (payment). Привітання, подяки, дрібниці", "en": "complaint (problem), a firm deadline (deadline), a delivery (delivery), a payment (payment). Greetings, thanks, trifles —", "de": "Beschwerde (problem), fester Termin (deadline), Lieferung (delivery), Zahlung (payment). Grüße, Dank, Kleinigkeiten —"}
+{"uk": "скасована", "en": "cancelled", "de": "storniert"}
 {"uk": "скасовано", "en": "cancelled", "de": "abgesagt"}
 {"uk": "скасовано в JLCPCB", "en": "cancelled in JLCPCB", "de": "in JLCPCB storniert"}
 {"uk": "скасовано в Mouser", "en": "cancelled at Mouser", "de": "bei Mouser storniert"}
@@ -29173,6 +29322,7 @@
 {"uk": "у розробці", "en": "in development", "de": "in Entwicklung"}
 {"uk": "у рядках таблиці, а не «", "en": "in the table rows, not “", "de": "in den Tabellenzeilen, nicht „"}
 {"uk": "у рядку — повернути, «💾 Зберегти план» — записати.", "en": "in a row — undo, «💾 Save plan» — write it.", "de": "in einer Zeile — zurücksetzen, «💾 Plan speichern» — übernehmen."}
+{"uk": "у сайту немає активного вебхука — події нікуди не підуть", "en": "the site has no active webhook — events will go nowhere", "de": "die Website hat keinen aktiven Webhook — Ereignisse gehen nirgendwohin"}
 {"uk": "у системі DHL.", "en": "in the DHL system.", "de": "im DHL-System."}
 {"uk": "у системі DHL. Буде згенеровано трекінг-номер та PDF-етикетку.", "en": "in the DHL system. A tracking number and a PDF label will be generated.", "de": "im DHL-System. Es werden eine Sendungsnummer und ein PDF-Etikett erzeugt."}
 {"uk": "у системі FedEx.", "en": "in the FedEx system.", "de": "im FedEx-System."}
@@ -29302,6 +29452,7 @@
 {"uk": "усе, що просили", "en": "everything requested", "de": "alles Angefragte"}
 {"uk": "усього {0}", "en": "{0} in total", "de": "insgesamt {0}"}
 {"uk": "усього вистачає", "en": "enough of everything", "de": "alles reicht aus"}
+{"uk": "уся (передано перевізнику)", "en": "all of it (handed over to the carrier)", "de": "vollständig (an den Versanddienst übergeben)"}
 {"uk": "уся пошта", "en": "all mail", "de": "alle E-Mails"}
 {"uk": "уся пошта, без обмеження датою", "en": "all mail, no date limit", "de": "alle E-Mails, ohne Datumsbegrenzung"}
 {"uk": "уся таблиця у ⬇ файлі.", "en": "the whole table is in the ⬇ file.", "de": "die ganze Tabelle ist in der ⬇ Datei."}
@@ -29658,6 +29809,7 @@
 {"uk": "чеську", "en": "Czech", "de": "Tschechische"}
 {"uk": "четвер", "en": "Thursday", "de": "Donnerstag"}
 {"uk": "чий це акаунт", "en": "whose account it is", "de": "wessen Konto es ist"}
+{"uk": "чинна", "en": "valid", "de": "gültig"}
 {"uk": "числа", "en": "dates", "de": "Datumsangaben"}
 {"uk": "числовий ідентифікатор застосунку.", "en": "numeric application identifier.", "de": "numerische Anwendungskennung."}
 {"uk": "читання", "en": "reading", "de": "Lesen"}
@@ -29750,6 +29902,7 @@
 {"uk": "ще не вирішено", "en": "not decided yet", "de": "noch nicht entschieden"}
 {"uk": "ще не внесено", "en": "not entered yet", "de": "noch nicht eingetragen"}
 {"uk": "ще не внесені ({0})", "en": "not entered yet ({0})", "de": "noch nicht eingetragen ({0})"}
+{"uk": "ще не вся", "en": "not all yet", "de": "noch nicht vollständig"}
 {"uk": "ще не відповіли: {0}", "en": "not replied yet: {0}", "de": "noch nicht geantwortet: {0}"}
 {"uk": "ще не забрав", "en": "not fetched yet", "de": "noch nicht abgeholt"}
 {"uk": "ще не закінчилась", "en": "has not ended yet", "de": "noch nicht beendet"}
@@ -29839,6 +29992,7 @@
 {"uk": "як «Підтвердження email…» — ⚠ там не скринька", "en": "as «Підтвердження email…» — ⚠ no mailbox chosen there", "de": "wie «Підтвердження email…» — ⚠ dort ist kein Postfach gewählt"}
 {"uk": "як «🔑 Кабінет покупця» ({0})", "en": "as «🔑 Buyer account» ({0})", "de": "wie „🔑 Käuferbereich“ ({0})"}
 {"uk": "як «🔑 Кабінет покупця» — ⚠ там не скринька", "en": "as «🔑 Buyer account» — ⚠ that is not a mailbox", "de": "wie „🔑 Käuferbereich“ – ⚠ dort ist kein Postfach"}
+{"uk": "як було", "en": "as before", "de": "wie bisher"}
 {"uk": "як в акаунті", "en": "as in the account", "de": "wie im Konto"}
 {"uk": "як востаннє на цьому проєкті", "en": "as last time on this project", "de": "wie zuletzt in diesem Projekt"}
 {"uk": "як джерело.", "en": "as the source.", "de": "als Quelle."}

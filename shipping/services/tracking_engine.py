@@ -201,6 +201,72 @@ def _track_fedex(shipment) -> dict:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Передача перевізнику (Übergabe): перший справжній скан, не етикетка
+# ─────────────────────────────────────────────────────────────────────────────
+
+# UPS: M — лише дані / етикетка (Manifest), перевізник посилки ще не має; решта (P, I, O, X, D) — посилка в UPS.
+_UPS_NOT_HANDED = {"", "M"}
+# DHL (dhl_track): pre-transit — дані отримано, посилки ще немає; unknown — незрозуміло.
+_DHL_NOT_HANDED = {"", "pre-transit", "unknown"}
+
+
+def _berlin(dt):
+    """Час події: з поясом — як є; без поясу — Europe/Berlin (сканування в Німеччині, як просить сайт)."""
+    from zoneinfo import ZoneInfo
+    from django.utils import timezone as djtz
+    if dt is None:
+        return None
+    if djtz.is_naive(dt):
+        dt = dt.replace(tzinfo=ZoneInfo("Europe/Berlin"))
+    return dt
+
+
+def handover_from(tracker_name: str, raw: dict):
+    """→ (datetime, джерело) найранішого скану, коли посилка вже в перевізника, або (None, '').
+    Лише UPS і DHL (dhl_track) розрізняють «етикетка» і «посилка в перевізника»; FedEx, Jumingo, DHL без коду
+    події — ні: такі дати вносить людина («Передано перевізнику» на сторінці відправлення)."""
+    from datetime import datetime as _dt
+    found = []
+    for ev in raw.get("events") or []:
+        try:
+            if tracker_name == "ups":
+                if (ev.get("status_type") or "") in _UPS_NOT_HANDED:
+                    continue
+                d, t = ev.get("date") or "", ev.get("time") or ""
+                if len(d) != 10:
+                    continue
+                found.append(_dt.fromisoformat(f"{d}T{t[:5] if len(t) >= 5 else '00:00'}"))
+            elif tracker_name == "dhl_track":
+                if (ev.get("status_code") or "") in _DHL_NOT_HANDED:
+                    continue
+                ts = (ev.get("ts") or "").replace("Z", "+00:00")
+                if ts:
+                    found.append(_dt.fromisoformat(ts))
+        except (TypeError, ValueError):
+            continue
+    if not found:
+        return None, ""
+    found = [_berlin(x) for x in found]
+    return min(found), ("ups" if tracker_name == "ups" else "dhl")
+
+
+def note_handover(shipment, tracker_name: str, raw: dict) -> bool:
+    """Записати Shipment.handed_over_at з трекінгу — лише якщо ще порожньо (людина або раніший скан — головні)."""
+    if getattr(shipment, "handed_over_at", None) or not shipment.pk:
+        return False
+    when, source = handover_from(tracker_name, raw)
+    if when is None:
+        return False
+    shipment.handed_over_at, shipment.handed_over_source = when, source
+    try:
+        shipment.save(update_fields=["handed_over_at", "handed_over_source"])
+    except Exception:  # noqa: BLE001 — трекінг уже застосовано, дата передачі — не головне
+        logger.exception("note_handover: shipment %s", shipment.pk)
+        return False
+    return True
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Нормалізація у формат Jumingo (для _apply_tracking_update)
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -522,6 +588,8 @@ def track_with_fallback(shipment, dry_run: bool = False) -> tuple:
 
         try:
             changed = _apply_tracking_update(shipment, normalized, upgrade_only=upgrade_only)
+            if note_handover(shipment, rule.tracker, raw):
+                changed = True
             return changed, log_entries
         except Exception as e:
             logger.exception("track_with_fallback: _apply_tracking_update error: %s", e)

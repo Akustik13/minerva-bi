@@ -493,7 +493,9 @@ Views — `api/product_numbers.py`, логіка — `product_numbers/services.p
 | `stock.changed` | змінився залишок (прихід, продаж, коригування, скасування) | `{"items": [<як у /stock/>]}` — усі товари однієї транзакції БД в одній події |
 | `order.created` | створено замовлення (з будь-якого джерела) | `id, source, order_number, status, order_date, total_price, currency, …` |
 | `order.status_changed` | змінився статус замовлення | те саме + `previous_status` |
-| `shipment.updated` | з'явився трекінг-номер або змінився статус відправлення | як у `/shipments/` + `previous_status` |
+| `shipment.updated` | з'явився трекінг-номер, змінився статус, вміст посилки або час передачі перевізнику | як у `/shipments/` + `previous_status`, `shipped_at` (передача перевізнику) |
+| `order.payment_changed` | оплата замовлення: оплачено, день оплати, повернення. **Сайту магазину — лише з «🔔 Подіями оплати й документів» (розділ 11e)**, іншим — якщо вибрали | `{"id", "order_number"}` |
+| `order.documents_changed` | нова / замінена / скасована версія документа, вибір для покупця, квитанція сайту. Як вище | `{"id", "order_number"}` |
 | `purchase_order.updated` | закупівля: стан, отримано на склад, трекінг, орієнтовна дата, доставка. **Лише вебхукам, які вибрали саме цю подію** («усі події» її не отримують), підписатись через API — ключ з `purchases:read` | `{"purchase_order": <як у /purchase-orders/>, "changed_by": "crm"}` — `changed_by` = хто змінив: джерело ключа API або `minerva`, щоб CRM не реагувала на власні зміни |
 | `ping` | тест з адмінки або `POST /webhooks/{id}/test/` | `{"message": …}` |
 
@@ -1040,6 +1042,107 @@ app.listen(3000);
 `shop/tests_intake.py`. Сайт: `api/marketplace/index.php` (вхід, сесія — файл у
 `private/runtime/marketplace`, cookie `sevskiy_market` HttpOnly SameSite=Strict, POST — лише з того самого сайту) і
 сторінка `marketplace/` (`index.php`, `portal.js`, `portal.css`). Помилки — `{ok: false, code, message}`.
+
+## 11e. Обмін даними з сайтом магазину (Datenaustausch)
+
+Розширення для сайту магазину — **кожне окремо для магазину й вимкнене за замовчуванням** (картка магазину →
+«🔁 Обмін даними з сайтом»; гід — `/guide/shop/site-bridge/`). Вимкнено — відповіді як раніше (наявні поля й
+адреси не змінювались). Логіка — `shop/bridge.py` (поля, оплата, відправка, повтори), `shop/doc_versions.py`
+(версії документів, квитанції), події — `api/webhooks.py`. Тести: `shop/tests_bridge.py`.
+
+| Перемикач (`Shop`) | Що додає |
+|---|---|
+| `bridge_fields` | поля нижче в `POST/GET/PATCH /orders/`, `GET /orders/` (список), `GET shop/orders/{PO}/`; `409 site_ref_conflict`; `allow_backorder` у `GET /shop/products/` |
+| `bridge_documents` | `documents[]` з версіями в `GET shop/orders/{PO}/` і кабінеті, `GET shop/orders/{PO}/documents/versions/{version_id}/` |
+| `bridge_backchannel` | `POST /orders/{id}/shop-documents/` (інакше `403 disabled`) |
+| `bridge_events` | події `order.payment_changed`, `order.documents_changed` вебхуку сайту |
+
+**Номер замовлення клієнта** — `customer_ref` у `POST /orders/`: ≤ 60 знаків, зовнішні пробіли прибираються,
+керуючі символи → `400`, провідні нулі зберігаються, порожньо → `null`. Без поля — з `note` (Kompatibilitätsmodus:
+рівно один розділ `Bestell-Nr. Kunde: …` у заголовку перед ` | Kunde: `); явне поле має пріоритет, розбіжність —
+у `review`. Давні замовлення — лише пропозиції (`manage.py shop_customer_refs [--mark]`).
+
+**Під замовлення** — `allow_backorder` у `GET /shop/products/` (лише з `bridge_fields` магазину ключа): `true` — `POST /orders/` з `shop: true` приймає кількість понад вільний залишок (резерв + `stock_status: "backorder"`); `false` — товар знятий з виробництва (`lifecycle_status: "discontinued"`), лише із залишку, інакше `409 insufficient_stock`. `check_stock: true` у запиті — завжди лише із залишку.
+
+**Повтор з тим самим номером сайту** (`order_number` у `POST /orders/` з `shop: true`): той самий вміст — `200`,
+`created: false`, той самий `id` / `order_number` (PO); інший вміст — `409 {"code": "site_ref_conflict", "id",
+"order_number"}`. Вміст = позиції (артикул, кількість), ставка ПДВ, платіжна адреса, покупець, адреса доставки,
+спосіб оплати, `customer_ref`; не входять сесія кабінету, дата, мова, нотатка, `check_stock`.
+
+**Відповідь `GET /orders/{id}/`** (і `POST` / `PATCH`) — додатково:
+```json
+{
+  "site_ref": "WS-261217-AAAA", "customer_ref": "0045001234", "kind": "order",
+  "totals": {"net": "40.00", "shipping": "5.90", "vat_rate": "19.00", "vat": "8.72", "gross": "54.62", "currency": "EUR"},
+  "paid_at": null, "payment_date": "2026-12-18", "payment_processing": false,
+  "stock_status": "reserved",
+  "shipment_complete": true, "shipped_at": "2026-12-18T14:05:00+01:00",
+  "review": [],
+  "lines": [{"id": 101, "product_sku": "AN-1", "qty": "2.000", "unit_price": "20.00", "total_price": "40.00",
+             "shipped_qty": 2, "hs_code": "85291039", "origin": "DE", "net_weight_g": 42.5, "unit_type": "pcs"}],
+  "shipments": [{"id": 7, "tracking_number": "1Z…", "shipped_at": "2026-12-18T14:05:00+01:00",
+                 "items": [{"line_id": 101, "qty": 2}], "…": "…"}]
+}
+```
+- `gross` = `net` + `shipping` + `vat` (рядки з центами); запит пропозиції — `totals: null`.
+- `paid_at` — лише одна підтверджена оплата Stripe, сума й валюта = `gross`; `payment_date` — банківський день
+  переказу (від сайту в `PATCH` або з «💶 Переказів»). Без доказу — `null` і код у `review` (`no_payment_proof`,
+  `stripe_amount`, `double_payment`, `refund`).
+- `stock_status`: `reserved` / `backorder` / `released` (скасовано) / `shipped`; без впливу на склад — `null`.
+- `shipment_complete`: `true` — кожна позиція рівно в посилках, переданих перевізнику, і в кожної є час передачі;
+  `false` — ще не все; `null` — невідомо (`handover_time_missing`, `over_shipped`, `no_handover_proof` у `review`).
+  `shipments[].shipped_at` — фактична передача перевізнику (`Shipment.handed_over_at`: перший скан UPS / DHL або
+  вручну), не етикетка й не `submitted_at`; головний `shipped_at` — остання передача, лише коли `true`.
+  Час — ISO 8601 з поясом (Europe/Berlin).
+- Митні дані позиції — знімок картки товару на момент замовлення (без значень за замовчуванням); старі замовлення —
+  `null`.
+
+**Список:** `GET /orders/?site_ref=…`, `?order_number=…`, `page` / `page_size`; рядок має `site_ref`, `customer_ref`,
+`kind`. `GET shop/orders/` — стабільний порядок, `results` + `next`. Картка `GET shop/orders/{PO}/` — `customer_ref`,
+`lines[].id` + митні дані + `shipped_qty`, `payments[].id` (`stripe-<n>`), `livemode` (bool), `transfers[].id`
+(`transfer-<n>`) зі `state` `paid_auto` / `paid_manual` / `review`, `shipments[].shipped_at` / `items`.
+
+**Vorkasse — `PATCH /orders/{id}/`** ключем сайту: `{"payment_status": "paid", "payment_reference": "FINTS-…",
+"payment_date": "2026-12-18"}`. Той самий переказ удруге — `200` без змін; `payment_date` не `РРРР-ММ-ДД` /
+у майбутньому — `400 bad_payment_date`; інший день до вже записаного — `409 payment_date_conflict`; інший переказ
+до оплаченого — `409 payment_conflict`; той самий переказ до іншого замовлення — `409 reference_used`; скасоване —
+`409 order_cancelled`; оплачено Stripe — `409 double_payment`; SEPA в обробці — `409 payment_processing`.
+
+**Документи** (`bridge_documents`): `documents[]` — до 60 записів (`documents_total`, `documents_truncated`, без
+мовчазного обрізання), кожен: `kind`, `title`, `name`, `number`, `size`, `date`, `document_id`, `version_id`
+(UUID), `sha256`, `source` (`minerva` / `webshop`), `state` (`draft` / `issued` / `replaced` / `cancelled`),
+`customer_visible`, `send_history` [{receipt_id, source, recipient_role, channel, state, sent_at, version_id}].
+Покупець (кабінет) бачить на документ лише одну версію: вибрану людиною → єдину чинну → єдину справді надіслану
+покупцю; кілька без вибору — жодної. `GET shop/orders/{PO}/documents/versions/{version_id}/` — незмінний PDF
+версії (заголовок `X-Content-SHA256`), PDF ≤ 12 МіБ.
+
+**Квитанція сайту — `POST /orders/{id}/shop-documents/`** (`bridge_backchannel`, ключ сайту з `orders:write`):
+```json
+{"receipt_id": "rcpt-0001-abcd", "order_number": "PO-31728-001", "kind": "invoice",
+ "document_number": "CI-31728-001", "revision": "1", "filename": "Rechnung_CI-31728-001.pdf",
+ "sha256": "<64 hex>", "sent_at": "2026-12-18T15:00:00+01:00", "source": "webshop",
+ "recipient_role": "customer", "state": "accepted", "pdf_base64": "<необов'язково>"}
+```
+`kind` — `confirmation` / `invoice`; `source=webshop` — PDF сайту (з `pdf_base64` Minerva кладе його в теку
+замовлення як версію сайту), `source=minerva` — без `pdf_base64`, з `document_id` / `version_id` (або однозначний
+збіг номера, назви й SHA-256). Відповідь — `201` (новий) / `200` (та сама квитанція з тим самим вмістом):
+`{receipt_id, sha256, created, order_number, kind, document_number, source, recipient_role, state, sent_at,
+document_id, version_id}`. Помилки: `409 receipt_conflict` (той самий `receipt_id`, інші дані), `409 order_mismatch`,
+`409 number_mismatch`, `409 version_*` (версію Minerva не знайдено / неоднозначно / не та), `422 bad_pdf` /
+`bad_base64` / `not_pdf` / `pdf_too_large` / `sha256_mismatch` / `pdf_not_allowed`, `413` (тіло > 18 МіБ). Квитанція Bestellbestätigung покупцю ставить
+«підтвердження надіслано», якщо ще порожньо. Нічого не надсилає й рахунків не створює.
+
+**Відповідальність за документи** (`Shop.doc_duty` {OC, CI, copy, reminder, prepay, team: minerva | webshop},
+знімок — `ShopOrder.duty` при створенні замовлення): Minerva не створює й не надсилає автоматично те, за що
+відповідає сайт (`invoice_service.auto_send` → `shop_duty`, підтвердження замовлення, email «Нове замовлення»);
+зміна для одного замовлення — у його картці, з записом у журнал аудиту.
+
+**Події** (`bridge_events`): `order.payment_changed`, `order.documents_changed` — `data: {"id", "order_number"}`
+(сайт перечитує `GET /orders/{id}/`), ті самі заголовки й підпис, що розділ 6; одна подія на замовлення в
+транзакції; іншим вебхукам — лише якщо вибрали саме їх. `shipment.updated` тепер і при зміні вмісту посилки
+(`ShipmentLine`) та часу передачі перевізнику, у `data` — `shipped_at`. Увімкнення не надсилає старих подій.
+
+---
 
 ## 12. Зовнішня RAG-система (читання каталогу і складу)
 

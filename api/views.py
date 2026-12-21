@@ -275,8 +275,10 @@ class ShopAssistantView(APIView):
 # ── Ключ сайту магазину ───────────────────────────────────────────────────────
 
 # Поля замовлення, які сайт магазину може змінити (PATCH /orders/{id}/ — після онлайн-оплати, README 7):
-# суми, позиції, склад і статус доставки веде лише Minerva.
+# суми, позиції, склад і статус доставки веде лише Minerva. З «🔁 Додатковими полями» — ще payment_date (день переказу).
 SHOP_ORDER_FIELDS = ("payment_status", "payment_reference", "payment_method")
+# Деталі замовлення: позиції, посилки з вмістом, оплати Stripe — без запиту на кожну (shop/bridge.py)
+DETAIL_PREFETCH = ("lines__product", "shipments__carrier", "shipments__lines", "shop_payments")
 
 
 def _bound_shop(request):
@@ -357,27 +359,59 @@ class SalesOrderViewSet(NoDeleteMixin, viewsets.ModelViewSet):
         if shop is not None:     # ключ сайту бачить і змінює лише замовлення свого магазину
             qs = qs.filter(source=shop.slug)
         if self.action in ("retrieve", "cancel"):
-            return qs.prefetch_related("lines__product", "shipments__carrier")
+            return qs.prefetch_related(*DETAIL_PREFETCH)
         return qs
+
+    def retrieve(self, request, *args, **kwargs):
+        return Response(self._detail(self.get_object()))
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        rows = response.data.get("results") if isinstance(response.data, dict) else response.data
+        if rows:      # магазин з «🔁 Додатковими полями»: site_ref, customer_ref, kind (shop/bridge.py)
+            from shop.bridge import list_extras
+            extras = list_extras(SalesOrder.objects.filter(pk__in=[r["id"] for r in rows if r.get("id")]))
+            for r in rows:
+                r.update(extras.get(r.get("id"), {}))
+        return response
 
     def update(self, request, *args, **kwargs):
         if _bound_shop(request) is None:
             return super().update(request, *args, **kwargs)
         # ключ сайту: лише поля оплати; решту відкидаємо (не помилка — старі сайти можуть слати зайве)
+        from shop import bridge
         data = request.data if hasattr(request.data, "items") else {}
-        allowed = {k: v for k, v in data.items() if k in SHOP_ORDER_FIELDS}
-        ignored = sorted(k for k in data.keys() if k not in SHOP_ORDER_FIELDS)
         order = self.get_object()
-        s = SalesOrderDetailSerializer(order, data=allowed, partial=True, context=self.get_serializer_context())
-        s.is_valid(raise_exception=True)
-        self.perform_update(s)
+        shop = _bound_shop(request)
+        fields = SHOP_ORDER_FIELDS + (("payment_date",) if bridge.fields_on(shop) else ())
+        allowed = {k: v for k, v in data.items() if k in SHOP_ORDER_FIELDS}
+        ignored = sorted(k for k in data.keys() if k not in fields)
+        extra_save = {}
+        if bridge.fields_on(shop):      # 🔁 перевірка оплати: чужа / суперечлива — 409, той самий переказ — без змін
+            try:
+                with transaction.atomic():
+                    locked = SalesOrder.objects.select_for_update().get(pk=order.pk)
+                    extra_save = bridge.check_payment_patch(locked, data)
+                    s = SalesOrderDetailSerializer(locked, data=allowed, partial=True,
+                                                   context=self.get_serializer_context())
+                    s.is_valid(raise_exception=True)
+                    self.perform_update(s)
+                    if "payment_date" in extra_save:
+                        bridge.save_payment_date(locked, extra_save["payment_date"], "site")
+            except bridge.BridgeError as e:
+                return Response(e.body(), status=e.status)
+        else:
+            s = SalesOrderDetailSerializer(order, data=allowed, partial=True, context=self.get_serializer_context())
+            s.is_valid(raise_exception=True)
+            self.perform_update(s)
         extra = {"ignored_fields": ignored} if ignored else {}
         return Response(self._detail(order, **extra))
 
     def _detail(self, order, **extra):
-        order = SalesOrder.objects.prefetch_related(
-            "lines__product", "shipments__carrier").get(pk=order.pk)
+        from shop.bridge import apply_order_extras
+        order = SalesOrder.objects.prefetch_related(*DETAIL_PREFETCH).get(pk=order.pk)
         data = SalesOrderDetailSerializer(order, context=self.get_serializer_context()).data
+        apply_order_extras(order, data)    # 🔁 магазин з «Додатковими полями» (shop/bridge.py); інакше — як раніше
         data.update(extra)
         return data
 
@@ -389,6 +423,11 @@ class SalesOrderViewSet(NoDeleteMixin, viewsets.ModelViewSet):
         check_stock = d.pop("check_stock", False)
         is_shop     = d.pop("shop", False)
         is_quote    = d.pop("quote", False)
+        from shop import bridge
+        explicit_ref = d.pop("customer_ref", "") or ""
+        d["customer_ref"], ref_review = bridge.resolve_customer_ref(explicit_ref, d.get("internal_note"))
+        fp = bridge.fingerprint({**s.validated_data, "customer_ref": d["customer_ref"]},
+                                "quote" if is_quote else "order")
         account = {  # кабінет покупця: зберігається в shop.ShopOrder, не в SalesOrder
             "session_token": d.pop("customer_session", "") or request.META.get("HTTP_X_CUSTOMER_SESSION", ""),
             "vat_rate": d.pop("vat_rate", None), "billing": d.pop("billing", None), "lang": d.pop("lang", ""),
@@ -436,7 +475,7 @@ class SalesOrderViewSet(NoDeleteMixin, viewsets.ModelViewSet):
             from shop.numbering import find_by_site_ref
             existing = find_by_site_ref(shop, site_ref)
         if existing:
-            return Response(self._detail(existing, created=False), status=status.HTTP_200_OK)
+            return self._repeat(existing, shop, fp, lines_in)
 
         # Розпізнавання SKU
         resolved, errors, unknown = [], [], []
@@ -536,11 +575,19 @@ class SalesOrderViewSet(NoDeleteMixin, viewsets.ModelViewSet):
                     from shop.accounts import record_order
                     try:  # замовлення вже створено — кабінет не повинен його зламати (savepoint)
                         with transaction.atomic():
-                            extra["account_linked"] = record_order(order, shop, **account).customer_id is not None
+                            info = record_order(order, shop, email_link=not bridge.fields_on(shop), **account)
+                            extra["account_linked"] = info.customer_id is not None
+                            self._linked_by_session = getattr(info, "_linked_by", "") == "session"
                     except Exception:
                         import logging
                         logging.getLogger("shop").exception("record_order failed for %s", order)
                         extra["account_linked"] = False
+                    # 🔁 відбиток вмісту, хто відповідає за документи, що перевірити — у тій самій транзакції:
+                    # лист команді й автоматичний рахунок (on_commit) уже бачать, за що відповідає сайт
+                    from shop.models import ShopOrder
+                    ShopOrder.objects.filter(order=order).update(request_hash=fp,
+                                                                 duty=bridge.clean_duty(shop.doc_duty))
+                    bridge.add_review(ShopOrder.objects.filter(order=order).first(), *ref_review)
         except IntegrityError:
             dup = None
             if is_shop:   # той самий номер сайту паралельним запитом — те саме замовлення
@@ -548,10 +595,23 @@ class SalesOrderViewSet(NoDeleteMixin, viewsets.ModelViewSet):
                 dup = find_by_site_ref(shop, site_ref)
             if dup is None:
                 raise
-            return Response(self._detail(dup, created=False), status=status.HTTP_200_OK)
+            return self._repeat(dup, shop, fp, lines_in)
+        if shop is not None and bridge.fields_on(shop):   # кабінет — лише за перевіреною сесією, не за email
+            extra["account_linked"] = bool(getattr(self, "_linked_by_session", False))
         return Response(self._detail(order, created=True, **extra), status=status.HTTP_201_CREATED)
 
+    def _repeat(self, existing, shop, fp, lines_in):
+        """Повтор з тим самим номером сайту: той самий вміст — 200 created=false (те саме замовлення й PO);
+        інший вміст — 409 site_ref_conflict (лише з «🔁 Додатковими полями» магазину; інакше — як раніше, 200)."""
+        from shop import bridge
+        if bridge.fields_on(shop) and bridge.repeat_conflict(existing, fp, lines_in):
+            return Response({"detail": "Замовлення з цим номером сайту вже є з іншим вмістом.",
+                             "code": "site_ref_conflict", "id": existing.pk,
+                             "order_number": existing.order_number}, status=status.HTTP_409_CONFLICT)
+        return Response(self._detail(existing, created=False), status=status.HTTP_200_OK)
+
     def _create_order(self, request, d, resolved, listings, shop, site_ref, is_shop, is_quote, currency):
+        from shop.bridge import customs_snapshot
         with transaction.atomic():
             order = SalesOrder(**d)
             order.status_source = _key_label(request)
@@ -574,6 +634,7 @@ class SalesOrderViewSet(NoDeleteMixin, viewsets.ModelViewSet):
                 SalesOrderLine.objects.create(
                     order=order, product=product, sku_raw=raw, qty=ln["qty"],
                     unit_price=unit, total_price=line_total, currency=currency,
+                    customs=customs_snapshot(product) if shop is not None else {},
                 )
                 total += line_total or 0
             if d.get("total_price") is None and not is_quote:
@@ -583,6 +644,31 @@ class SalesOrderViewSet(NoDeleteMixin, viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         serializer.save(status_source=_key_label(self.request))
+
+    @action(detail=True, methods=["post"], url_path="shop-documents")
+    def shop_documents(self, request, pk=None):
+        """🔁 Сайт повідомляє, що надіслав документ покупцю (shop/doc_versions.record_shop_send): власну
+        Rechnung / Bestellbestätigung (квитанція або PDF у pdf_base64) чи вибраний PDF з Minerva (source=minerva,
+        document_id, version_id). 201 — записано, 200 — та сама квитанція ще раз; 409 / 422 — див. code.
+        Лише ключ сайту магазину з увімкненим «Сайт повідомляє про надіслані документи»."""
+        from shop import doc_versions
+        shop = _bound_shop(request)
+        if shop is None or not shop.bridge_backchannel:
+            return Response({"detail": "Зворотний канал документів у магазині вимкнено.", "code": "disabled"},
+                            status=status.HTTP_403_FORBIDDEN)
+        try:
+            size = int(request.META.get("CONTENT_LENGTH") or 0)
+        except ValueError:
+            size = 0
+        if size > doc_versions.MAX_BODY:
+            return Response({"detail": "Запит завеликий (PDF до 12 МіБ).", "code": "too_large"},
+                            status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+        order = self.get_object()
+        try:
+            code, body = doc_versions.record_shop_send(order, shop, request.data)
+        except doc_versions.DocError as e:
+            return Response(e.body(), status=e.status)
+        return Response(body, status=code)
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):

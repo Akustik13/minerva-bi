@@ -211,8 +211,9 @@ def old_name(row, name: str) -> str:
     return f"{OLD_PREFIX}{day}_{name}"
 
 
-def save(row, hook, d) -> tuple[str, bool]:
-    """Один документ → тека замовлення. → (стан, чи завантажували файл з сайту)."""
+def save(row, hook, d, data: bytes | None = None) -> tuple[str, bool]:
+    """Один документ → тека замовлення. → (стан, чи завантажували файл з сайту). data — PDF, який сайт уже
+    надіслав сам (зворотний канал shop/doc_versions.record_shop_send): тоді з сайту нічого не завантажується."""
     from email_assistant.attachment_docs import _folder_hashes, _unique, _write, order_dir, safe_name
     from .models import ShopSiteDocument as D
     order = find_order(row.shop, row.order_number)
@@ -228,7 +229,8 @@ def save(row, hook, d) -> tuple[str, bool]:
     if row.sha256 in known:             # уже лежить у теці (менеджер зберіг сам або інша квитанція того ж PDF)
         _mark(row, D.SAVED, "Такий файл уже був у теці замовлення.", order=order, saved_as=known[row.sha256])
         return D.SAVED, False
-    data = _fetch(hook, row.sha256)
+    if data is None:
+        data = _fetch(hook, row.sha256)
     name = safe_name(row.filename)
     if not name.lower().endswith(".pdf"):
         name += ".pdf"
@@ -253,6 +255,8 @@ def save(row, hook, d) -> tuple[str, bool]:
         except OSError:
             pass
     _mark(row, D.SAVED, "", order=order, saved_as=target)
+    from .doc_versions import touch
+    touch(order)
     return D.SAVED, True
 
 

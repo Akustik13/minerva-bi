@@ -157,6 +157,11 @@ class SalesOrder(models.Model):
         "VAT ID отримувача", max_length=50, blank=True, default="",
         help_text="ПДВ отримувача (якщо є)",
     )
+    customer_ref = models.CharField(
+        "Номер замовлення клієнта (Your Reference)", max_length=60, blank=True, default="",
+        help_text="Bestell-Nr. Kunde — номер, з яким клієнт замовляє у себе (провідні нулі зберігаються). Друкується "
+                  "в англійських Order Confirmation / Invoice як «Your Reference». Не номер оплати й не трек-номер.",
+    )
 
     class Meta:
         verbose_name = "Замовлення"
@@ -236,6 +241,11 @@ class SalesOrderLine(models.Model):
     unit_price  = models.DecimalField("Ціна за од.", max_digits=18, decimal_places=4, null=True, blank=True)
     total_price = models.DecimalField("Сума", max_digits=18, decimal_places=4,  null=True, blank=True)
     currency    = models.CharField(max_length=8, blank=True, default="USD", verbose_name="Валюта")
+    customs     = models.JSONField(
+        "Митні дані на момент замовлення", default=dict, blank=True,
+        help_text='{"hs_code", "origin", "net_weight_g", "unit_type", "source", "at"} — з картки товару, коли '
+                  "замовлення прийшло з сайту (shop/bridge.py); пізніші зміни товару сюди не потрапляють.",
+    )
 
     class Meta:
         verbose_name = "Позиція замовлення"

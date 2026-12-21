@@ -454,6 +454,13 @@ def order_detail(o, *, money=True) -> dict:
                           "delivered_at": s.delivered_at}
                          for s in o.shipments.all() if s.status != "cancelled"]
     data["status_source"] = o.status_source
+    from . import bridge, doc_versions
+    bridge.card_extras(o, data, money=money)          # 🔁 «Додаткові поля» магазину (shop/bridge.py)
+    if doc_versions.enabled(bridge.shop_of(o)):        # 🔁 «Версії документів»: усі версії з ID і SHA-256
+        try:
+            data.update(doc_versions.documents_payload(o, info))
+        except doc_versions.Unreadable:
+            raise DataError(503, "documents_unreadable", "Теку документів замовлення не прочитано — спробуйте пізніше.")
     return data
 
 

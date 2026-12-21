@@ -11,6 +11,7 @@
   ProductMedia — фото / даташит товару для сайту: звідки взято (URL → файл Minerva), перевірена копія
   ShopMediaSite— що з цих файлів уже зберіг у себе сайт магазину (звіт сайту)
 """
+import uuid
 from decimal import Decimal
 
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
@@ -398,6 +399,36 @@ class Shop(models.Model):
         "Змінити після копіювання", default=dict, blank=True,
         help_text="{поле: значення в момент копіювання}; поле підсвічене червоним, доки його не змінили.",
     )
+    # ── 🔁 Обмін даними з сайтом (shop/bridge.py, shop/doc_versions.py) — кожне вмикається окремо, після тесту ──
+    bridge_fields = models.BooleanField(
+        "Додаткові поля замовлень", default=False,
+        help_text="site_ref, customer_ref, totals, оплата (paid_at / payment_date), склад, повна відправка й дата "
+                  "передачі посилок у /orders/ і картці магазину; той самий номер сайту з іншим вмістом — 409; PATCH "
+                  "оплати з чужою / суперечливою оплатою — 409. Вимкнено — відповіді як раніше.",
+    )
+    bridge_documents = models.BooleanField(
+        "Версії документів", default=False,
+        help_text="У картці магазину — document_id, version_id, SHA-256, джерело, стан і історія надсилань; "
+                  "версія PDF за ID; у кабінеті покупця — лише одна вибрана версія кожного документа.",
+    )
+    bridge_backchannel = models.BooleanField(
+        "Сайт повідомляє про надіслані документи", default=False,
+        help_text="POST /orders/{id}/shop-documents/: сайт надіслав покупцю свою Rechnung / Bestellbestätigung "
+                  "(квитанція або PDF) чи вибраний PDF з Minerva. Нічого не надсилає й не створює рахунків.",
+    )
+    bridge_events = models.BooleanField(
+        "Події оплати й документів на сайт", default=False,
+        help_text="Вебхуки order.payment_changed і order.documents_changed сайту. Старі події не надсилаються.",
+    )
+    DUTY_KINDS = [("OC", "Bestellbestätigung (OC)"), ("CI", "Rechnung (CI)"),
+                  ("copy", "Копія рахунку для бухгалтерії"), ("reminder", "Нагадування про оплату"),
+                  ("prepay", "Підтвердження передоплати (Vorkasse)"), ("team", "Внутрішній лист про нове замовлення")]
+    DUTY_MINERVA, DUTY_WEBSHOP = "minerva", "webshop"
+    doc_duty = models.JSONField(
+        "Хто відповідає за документи", default=dict, blank=True,
+        help_text='{вид: "minerva" | "webshop"}; немає — як було. Записується в кожне нове замовлення сайту; '
+                  "Minerva не створює й не надсилає автоматично те, за що відповідає сайт.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -727,6 +758,22 @@ class ShopOrder(models.Model):
                                           "замовлення); у Minerva замовлення отримує PO-<Kundennummer>-NNN.")
     doc_numbers = models.JSONField("Номери документів", default=dict, blank=True,
                                    help_text='Видані номери документів замовлення: {"OC": "OC-31728-001", …}.')
+    # ── 🔁 Обмін даними з сайтом (shop/bridge.py) ──
+    request_hash = models.CharField(
+        "Відбиток вмісту з сайту", max_length=64, blank=True, default="",
+        help_text="SHA-256 позицій, адрес і оплати першого запиту: повтор із тим самим номером сайту й іншим вмістом "
+                  "— 409 (без ключів сесії).")
+    payment_date = models.DateField(
+        "День оплати (банк)", null=True, blank=True,
+        help_text="День зарахування переказу (Vorkasse): з PATCH сайту або з розпізнаного переказу. Без доказу — "
+                  "порожньо.")
+    payment_date_source = models.CharField("Звідки день оплати", max_length=12, blank=True, default="")
+    duty = models.JSONField(
+        "Хто відповідає за документи", default=dict, blank=True,
+        help_text="Знімок «Хто відповідає за документи» магазину в момент замовлення; змінюється лише явно (журнал).")
+    review = models.JSONField(
+        "На перевірку", default=list, blank=True,
+        help_text="[{code, text, at}] — розбіжності, які людина має переглянути (Kundenreferenz, оплата, відправка).")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -850,6 +897,99 @@ class ShopSiteDocument(models.Model):
 
     def __str__(self):
         return f"{self.order_number} · {self.get_kind_display()} {self.number}".strip()
+
+
+class OrderDocument(models.Model):
+    """📄 Документ замовлення (OC / CI / PL / PI з одним номером) зі стабільним ID для сайту (shop/doc_versions.py).
+    Кожен різний вміст PDF — окрема версія; яку бачить покупець — `released`, інакше правило doc_versions.visible."""
+    uid = models.UUIDField("ID документа", default=uuid.uuid4, unique=True, editable=False)
+    order = models.ForeignKey("sales.SalesOrder", on_delete=models.CASCADE, related_name="doc_registry",
+                              verbose_name="Замовлення")
+    kind = models.CharField("Вид", max_length=4)
+    number = models.CharField("Номер", max_length=64, blank=True, default="")
+    released = models.ForeignKey("OrderDocumentVersion", on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name="+", verbose_name="Показувати покупцю")
+    released_by = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="+", verbose_name="Вибрав")
+    released_at = models.DateTimeField("Вибрано", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Документ замовлення"
+        verbose_name_plural = "Документи замовлень"
+        constraints = [models.UniqueConstraint(fields=["order", "kind", "number"], name="order_document_unique")]
+
+    def __str__(self):
+        return f"{self.order} · {self.kind} {self.number}".strip()
+
+
+class OrderDocumentVersion(models.Model):
+    """Одна незмінна версія документа: байти PDF (SHA-256), приватна копія, звідки (Minerva / сайт) і стан."""
+    DRAFT, ISSUED, REPLACED, CANCELLED = "draft", "issued", "replaced", "cancelled"
+    STATES = [(DRAFT, "Чернетка"), (ISSUED, "Видано"), (REPLACED, "Замінено"), (CANCELLED, "Скасовано")]
+    MINERVA, WEBSHOP = "minerva", "webshop"
+    SOURCES = [(MINERVA, "Minerva"), (WEBSHOP, "Сайт магазину")]
+
+    uid = models.UUIDField("ID версії", default=uuid.uuid4, unique=True, editable=False)
+    document = models.ForeignKey(OrderDocument, on_delete=models.CASCADE, related_name="versions",
+                                 verbose_name="Документ")
+    sha256 = models.CharField("SHA-256", max_length=64)
+    size = models.PositiveIntegerField("Розмір, байт", default=0)
+    name = models.CharField("Назва файлу", max_length=200)
+    original_name = models.CharField("Початкова назва", max_length=200, blank=True, default="")
+    source = models.CharField("Звідки", max_length=8, choices=SOURCES, default=MINERVA)
+    state = models.CharField("Стан", max_length=10, choices=STATES, default=ISSUED)
+    stored = models.CharField("Приватна копія", max_length=200, blank=True, default="",
+                              help_text="Шлях у MEDIA_ROOT/order_doc_versions/ — байти версії не змінюються.")
+    in_folder = models.BooleanField("Є в теці замовлення", default=True)
+    created_at = models.DateTimeField("Знайдено", auto_now_add=True)
+    updated_at = models.DateTimeField("Змінено", auto_now=True)
+
+    class Meta:
+        verbose_name = "Версія документа"
+        verbose_name_plural = "Версії документів"
+        ordering = ["created_at", "pk"]
+        constraints = [models.UniqueConstraint(fields=["document", "sha256"], name="order_document_version_unique")]
+
+    def __str__(self):
+        return f"{self.document} · {self.name}"
+
+
+class OrderDocumentSend(models.Model):
+    """✉️ Надсилання документа: яка версія, звідки, кому (роль), коли, результат. Прийняття поштовим сервером —
+    не доставка; невідома історія — state unknown."""
+    CUSTOMER, ACCOUNTING, INTERNAL = "customer", "accounting", "internal"
+    ROLES = [(CUSTOMER, "Покупець"), (ACCOUNTING, "Бухгалтерія"), (INTERNAL, "Внутрішній")]
+    ACCEPTED, DELIVERED, FAILED, UNKNOWN = "accepted", "delivered", "failed", "unknown"
+    RESULTS = [(ACCEPTED, "Прийнято поштовим сервером"), (DELIVERED, "Доставлено"), (FAILED, "Помилка"),
+               (UNKNOWN, "Невідомо")]
+
+    order = models.ForeignKey("sales.SalesOrder", on_delete=models.CASCADE, related_name="doc_sends",
+                              verbose_name="Замовлення")
+    version = models.ForeignKey(OrderDocumentVersion, on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name="sends", verbose_name="Версія")
+    receipt_id = models.CharField("Квитанція", max_length=64)
+    kind = models.CharField("Вид", max_length=4, blank=True, default="")
+    number = models.CharField("Номер документа", max_length=64, blank=True, default="")
+    filename = models.CharField("Назва файлу", max_length=200, blank=True, default="")
+    sha256 = models.CharField("SHA-256", max_length=64, blank=True, default="")
+    revision = models.CharField("Ревізія сайту", max_length=64, blank=True, default="")
+    source = models.CharField("Хто надіслав", max_length=8, choices=OrderDocumentVersion.SOURCES)
+    recipient_role = models.CharField("Кому", max_length=12, choices=ROLES, default=CUSTOMER)
+    channel = models.CharField("Канал", max_length=12, default="email")
+    state = models.CharField("Результат", max_length=10, choices=RESULTS, default=ACCEPTED)
+    sent_at = models.DateTimeField("Надіслано", null=True, blank=True)
+    request_hash = models.CharField("Відбиток запиту", max_length=64, blank=True, default="")
+    created_at = models.DateTimeField("Записано", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Надсилання документа"
+        verbose_name_plural = "Надсилання документів"
+        ordering = ["sent_at", "pk"]
+        constraints = [models.UniqueConstraint(fields=["order", "receipt_id"], name="order_document_send_unique")]
+
+    def __str__(self):
+        return f"{self.order} · {self.kind} {self.number} · {self.receipt_id}"
 
 
 class ShopMailTemplate(models.Model):

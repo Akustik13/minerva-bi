@@ -63,7 +63,12 @@ class _ShopView(APIView):
     def paged(self, qs, row):
         limit, offset = _page(self.request)
         total = qs.count()
-        return Response({"count": total, "limit": limit, "offset": offset,
+        nxt = None
+        if offset + limit < total:       # наступна сторінка — та сама адреса з новим offset (порядок стабільний)
+            params = self.request.query_params.copy()
+            params["offset"], params["limit"] = str(offset + limit), str(limit)
+            nxt = self.request.build_absolute_uri(self.request.path + "?" + params.urlencode())
+        return Response({"count": total, "limit": limit, "offset": offset, "next": nxt,
                          "results": [row(x) for x in qs[offset:offset + limit]]})
 
 
@@ -137,12 +142,23 @@ class ShopOrderView(_ShopView):
 
 
 class ShopOrderDocumentView(_ShopView):
-    """PDF документа замовлення — лише з переліку documents (те, що покупець бачить у кабінеті)."""
+    """PDF документа замовлення — лише з переліку documents (те, що покупець бачить у кабінеті; з «🔁 Версіями
+    документів» — будь-яка версія з переліку картки)."""
     queryset = ShopOrder.objects.none()
 
     def get(self, request, number, name):
+        from shop import bridge, doc_versions
         from shop.accounts import AccountError, document_file
         o = data.order(number, self.shop(), only=self.only())
+        if doc_versions.enabled(bridge.shop_of(o)):
+            try:
+                path = doc_versions.file_by_name(o, str(name))
+            except doc_versions.Unreadable:
+                raise data.DataError(503, "documents_unreadable", "Теку документів замовлення не прочитано.")
+            if path is None:
+                raise data.DataError(404, "not_found", "Документ не знайдено.")
+            return FileResponse(open(path, "rb"), as_attachment=True, filename=str(name),
+                                content_type="application/pdf")
         info = data._info(o)
         if not info.pk:
             raise data.DataError(404, "not_found", "Документ не знайдено.")
@@ -152,6 +168,26 @@ class ShopOrderDocumentView(_ShopView):
             raise data.DataError(e.status, e.code, e.message)
         return FileResponse(open(path, "rb"), as_attachment=True, filename=path.name,
                             content_type="application/pdf")
+
+
+class ShopOrderDocumentVersionView(_ShopView):
+    """🔁 Незмінний PDF версії документа за ID (shop/doc_versions.py) — лише з «Версіями документів» магазину."""
+    queryset = ShopOrder.objects.none()
+
+    def get(self, request, number, version_id):
+        from shop import bridge, doc_versions
+        o = data.order(number, self.shop(), only=self.only())
+        if not doc_versions.enabled(bridge.shop_of(o)):
+            raise data.DataError(404, "disabled", "Версії документів у магазині вимкнено.")
+        try:
+            path, name = doc_versions.version_file(o, version_id)
+        except doc_versions.DocError as e:
+            raise data.DataError(e.status, e.code, e.message)
+        except doc_versions.Unreadable:
+            raise data.DataError(503, "documents_unreadable", "Теку документів замовлення не прочитано.")
+        response = FileResponse(open(path, "rb"), as_attachment=True, filename=name, content_type="application/pdf")
+        response["X-Content-SHA256"] = path.stem
+        return response
 
 
 class ShopStatsView(_ShopView):

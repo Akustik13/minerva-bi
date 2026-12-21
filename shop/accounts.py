@@ -664,15 +664,19 @@ def clean_billing(data) -> dict:
 
 
 def record_order(order, shop: Shop, *, session_token=None, vat_rate=None, billing=None, lang="",
-                 requested=None) -> ShopOrder:
-    """Замовлення / запит із сайту: зв'язок з акаунтом (сесія або підтверджений email) і дані для кабінету."""
-    customer = None
+                 requested=None, email_link=True) -> ShopOrder:
+    """Замовлення / запит із сайту: зв'язок з акаунтом (сесія або підтверджений email) і дані для кабінету.
+    email_link=False («🔁 Додаткові поля» магазину) — гостьове замовлення не прив'язується до акаунта лише за email
+    з форми замовлення. info._linked_by — "session" / "email" / ""."""
+    customer, linked_by = None, ""
     if session_token:
         found = authenticate(shop, session_token)
         customer = found[0] if found else None
-    if customer is None and order.email:
+        linked_by = "session" if customer is not None else ""
+    if customer is None and order.email and email_link:
         customer = ShopCustomer.objects.filter(shop=shop, email=normalize_email(order.email),
                                                email_verified_at__isnull=False, is_active=True).first()
+        linked_by = "email" if customer is not None else ""
     billing = clean_billing(billing)
     requested = [{"sku": str(r["sku"])[:64], "qty": float(r["qty"])} for r in (requested or [])][:60]
     info, _ = ShopOrder.objects.update_or_create(order=order, defaults={
@@ -686,6 +690,7 @@ def record_order(order, shop: Shop, *, session_token=None, vat_rate=None, billin
         if session_token and customer.cart:  # каса надсилає весь кошик — після замовлення він порожній
             customer.cart, customer.cart_updated_at = {}, timezone.now()
             customer.save(update_fields=["cart", "cart_updated_at", "updated_at"])
+    info._linked_by = linked_by
     return info
 
 
@@ -820,8 +825,16 @@ def _doc_folder(order):
 
 def order_documents(info: ShopOrder) -> list[dict]:
     """Документи замовлення для кабінету: PDF Auftragsbestätigung / Proforma / Rechnung / Lieferschein з теки
-    замовлення (їх створює й зберігає менеджер у Minerva — «💾»). Інші файли теки покупцю не показуються."""
+    замовлення (їх створює й зберігає менеджер у Minerva — «💾»). Інші файли теки покупцю не показуються.
+    Магазин з «🔁 Версіями документів» — лише одна вибрана версія кожного документа (shop/doc_versions.py)."""
     from .numbering import KINDS
+    if info.pk and getattr(info.shop, "bridge_documents", False):
+        from . import doc_versions
+        try:
+            rows = doc_versions.customer_documents(info.order)
+        except doc_versions.Unreadable:
+            raise AccountError(503, "documents_unreadable", "Документи зараз недоступні. Спробуйте пізніше.")
+        return [{k: v for k, v in r.items() if k != "_version"} for r in rows]
     folder = _doc_folder(info.order)
     if not folder.is_dir():
         return []
@@ -840,6 +853,13 @@ def order_documents(info: ShopOrder) -> list[dict]:
 
 def document_file(info: ShopOrder, name):
     """Файл документа з order_documents (лише з цього списку — без довільних шляхів)."""
+    if info.pk and getattr(info.shop, "bridge_documents", False):
+        from . import doc_versions
+        if str(name or "") in {d["name"] for d in order_documents(info)}:
+            path = doc_versions.file_by_name(info.order, str(name))
+            if path is not None:
+                return path
+        raise AccountError(404, "not_found", "Документ не знайдено.")
     for doc in order_documents(info):
         if doc["name"] == str(name or ""):
             return _doc_folder(info.order) / doc["name"]

@@ -15,10 +15,12 @@ class SalesOrderFilter(django_filters.FilterSet):
     date_to      = django_filters.DateFilter(field_name="order_date", lookup_expr="lte")
     order_number = django_filters.CharFilter(field_name="order_number")
     email        = django_filters.CharFilter(field_name="email", lookup_expr="iexact")
+    site_ref     = django_filters.CharFilter(field_name="shop_info__site_ref",
+                                             help_text="Номер, з яким сайт надіслав замовлення (повтор після тайм-ауту)")
 
     class Meta:
         model  = SalesOrder
-        fields = ["status", "source", "order_number", "email", "date_from", "date_to"]
+        fields = ["status", "source", "order_number", "email", "date_from", "date_to", "site_ref"]
 
 
 class ProductFilter(django_filters.FilterSet):

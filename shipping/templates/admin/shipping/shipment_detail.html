@@ -1501,6 +1501,26 @@ details.sd-card[open] summary.sd-card-title  { margin-bottom: 14px; }
           </details>
           {% endif %}
 
+          <!-- Handover to the carrier (Übergabe) -->
+          {% if shipment.status != "cancelled" and shipment.direction != "in" %}
+          <details class="sd-divider" id="handover" {% if not shipment.handed_over_at and shipment.status in "in_transit,delivered" %}open{% endif %}>
+            <summary class="sd-section-label" style="cursor:pointer">🚚 {% trans "Передано перевізнику" %}:
+              {% if shipment.handed_over_at %}{{ shipment.handed_over_at|date:"d.m.Y H:i" }}
+                <span style="font-weight:400;color:var(--text-muted)">({% if shipment.handed_over_source == "manual" %}{% trans "вручну" %}{% else %}{% trans "з трекінгу" %} <span translate="no">{{ shipment.handed_over_source|upper }}</span>{% endif %})</span>
+              {% else %}<span style="font-weight:400;color:var(--text-muted)">{% trans "ще невідомо" %}</span>{% endif %}
+            </summary>
+            <div class="sd-section-note">{% trans "Коли перевізник справді забрав посилку (перший скан). Не етикетка і не «передано в API». UPS і DHL ставлять самі з трекінгу; інакше — вручну. Сайт магазину бачить цей час як дату відправки." %}</div>
+            <form method="post" action="{% url 'admin:shipping_shipment_handover' shipment.pk %}">
+              {% csrf_token %}
+              <div style="display:flex;gap:8px;margin-top:6px">
+                <input type="datetime-local" name="handed_over_at" class="sd-field-input"
+                  value="{% if shipment.handed_over_at %}{{ shipment.handed_over_at|date:'Y-m-d\TH:i' }}{% endif %}">
+                <button type="submit" class="sd-btn-save-sm">💾 {% trans "Зберегти" %}</button>
+              </div>
+            </form>
+          </details>
+          {% endif %}
+
           <!-- Manual Jumingo ID -->
           {% if shipment.carrier.carrier_type == "jumingo" and shipment.status not in "cancelled,delivered" %}
           <div class="sd-divider">

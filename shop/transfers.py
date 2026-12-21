@@ -386,6 +386,8 @@ def evaluate(shop, number: str, quiet: bool = False, now=None) -> str:
         else:
             site = (order.payment_reference or "").startswith(REF_PREFIX)
             _set(pending, ShopTransfer.PAID_BEFORE, NOTES["paid_site" if site else "paid_before"], order, expected)
+            if site:      # сайт позначив оплату цим переказом — день зарахування відомий
+                _payment_date(order, rows)
             if not quiet:
                 _paid_notice(shop, order, pending, lang)
             return "known"
@@ -401,6 +403,7 @@ def evaluate(shop, number: str, quiet: bool = False, now=None) -> str:
     elif total == expected:
         if _mark_paid(order, REF_PREFIX + pending[0].booking_id[:40]):
             _set(pending, ShopTransfer.PAID_AUTO, NOTES["paid_auto"], order, expected)
+            _payment_date(order, rows)
             _paid_notice(shop, order, rows, lang)
             return "paid"
         return evaluate(shop, number, quiet=quiet, now=now) if _changed_meanwhile(order) else "none"
@@ -415,6 +418,14 @@ def evaluate(shop, number: str, quiet: bool = False, now=None) -> str:
     for r in pending:
         _alert_row(shop, r, code, lang, **dict(ctx, **extra))
     return "review"
+
+
+def _payment_date(order, rows) -> None:
+    from .bridge import transfer_paid
+    try:
+        transfer_paid(order, rows)
+    except Exception:  # noqa: BLE001 — день оплати не головне: позначка «оплачено» вже є
+        logger.exception("Shop transfer: payment date for %s", order.order_number)
 
 
 def _changed_meanwhile(order) -> bool:
@@ -567,6 +578,8 @@ def accept(row, user, request=None) -> str:
         except PortalError as e:
             raise TransferError(e.message, e.status)
         paid = True
+        _payment_date(o, list(ShopTransfer.objects.filter(shop=row.shop, order_number=row.order_number,
+                                                    state__in=ShopTransfer.OPEN)) or [row])
     ShopTransfer.objects.filter(shop=row.shop, order_number=row.order_number, state__in=ShopTransfer.OPEN).update(
         state=ShopTransfer.ACCEPTED, decided_by=user, decided_at=timezone.now(), updated_at=timezone.now())
     return f"Замовлення {o.order_number} — «Оплачено»." if paid else f"Переказ {row.order_number} позначено розібраним."

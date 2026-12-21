@@ -98,6 +98,12 @@ def _payload_for(hook, event, data, source):
     if event == "ping":
         return data
     shop = hook_shop(hook)
+    from .models import BRIDGE_EVENTS
+    if event in BRIDGE_EVENTS:     # 🔁 нові події: сайту — лише з «Подіями оплати й документів», іншим — якщо вибрали
+        if shop is None:
+            return data if event in (hook.events or []) else None
+        if not shop.bridge_events or source != shop.slug:
+            return None
     key = hook.api_key if hook.api_key_id else None
     if key is not None:
         scope = event_scope(event, shop is not None)
@@ -301,6 +307,7 @@ def shipment_payload(shipment, previous_status=None):
     data = dict(ShipmentSerializer(shipment).data)
     if previous_status is not None:
         data["previous_status"] = previous_status
+    data["shipped_at"] = shipment.handed_over_at       # фактична передача перевізнику (не етикетка / submitted_at)
     return data
 
 
@@ -362,14 +369,19 @@ def _product_post_save(sender, instance, created, **kwargs):
 
 def _order_pre_save(sender, instance, **kwargs):
     if not hasattr(instance, "_wh_old_status"):
-        instance._wh_old_status = (sender.objects.filter(pk=instance.pk)
-                                   .values_list("status", flat=True).first()) if instance.pk else None
+        row = (sender.objects.filter(pk=instance.pk).values_list("status", "payment_status", "payment_reference")
+               .first()) if instance.pk else None
+        instance._wh_old_status = row[0] if row else None
+        instance._wh_old_pay = row[1:] if row else None
 
 
 def _order_post_save(sender, instance, created, **kwargs):
     old = getattr(instance, "_wh_old_status", None)
+    old_pay = getattr(instance, "_wh_old_pay", None)
     if hasattr(instance, "_wh_old_status"):
         del instance._wh_old_status
+    if hasattr(instance, "_wh_old_pay"):
+        del instance._wh_old_pay
     pk = instance.pk
 
     def _send(event, prev=None):
@@ -387,6 +399,32 @@ def _order_post_save(sender, instance, created, **kwargs):
     elif old and old != instance.status:
         _send("order.status_changed", old)
         _queue_order_products(instance)
+    if not created and old_pay is not None and tuple(old_pay) != (instance.payment_status,
+                                                                  instance.payment_reference):
+        payment_changed(pk)
+
+
+def bridge_payload(order) -> dict:
+    """order.payment_changed / order.documents_changed: лише ID і номер — сайт сам читає GET /orders/{id}/."""
+    return {"id": order.pk, "order_number": order.order_number}
+
+
+def payment_changed(order_pk) -> None:
+    """🔁 order.payment_changed після commit (оплата, день оплати, повернення, конфлікт) — отримують лише сайти
+    магазинів з «Подіями оплати й документів» і вебхуки, що вибрали цю подію. Одна подія на замовлення
+    в транзакції (поле оплати й день оплати разом — одна)."""
+    if not _once("payment_ids", order_pk, _reset_payments):
+        return
+
+    def run():
+        from sales.models import SalesOrder
+        try:
+            order = SalesOrder.objects.filter(pk=order_pk).first()
+            if order is not None:
+                emit("order.payment_changed", bridge_payload(order), source=order.source)
+        except Exception:
+            logger.exception("webhooks: order.payment_changed failed")
+    transaction.on_commit(run)
 
 
 # «available» залежить і від відкритих замовлень, які ще не списані (inventory/services/stock.py → reserved):
@@ -414,17 +452,29 @@ def _order_line_post_delete(sender, instance, **kwargs):
 
 def _shipment_pre_save(sender, instance, **kwargs):
     instance._wh_old = (sender.objects.filter(pk=instance.pk)
-                        .values_list("status", "tracking_number").first()) if instance.pk else None
+                        .values_list("status", "tracking_number", "handed_over_at").first()) if instance.pk else None
 
 
 def _shipment_post_save(sender, instance, created, **kwargs):
     old = getattr(instance, "_wh_old", None)
-    old_status, old_tn = old or (None, "")
-    if not created and old_status == instance.status and old_tn == instance.tracking_number:
+    old_status, old_tn, old_handed = old or (None, "", None)
+    if (not created and old_status == instance.status and old_tn == instance.tracking_number
+            and old_handed == instance.handed_over_at):
         return
     if created and not instance.tracking_number:
         return  # чернетка без трекінгу — шлемо, коли з'явиться номер або зміниться статус
-    pk = instance.pk
+    _send_shipment(instance.pk, old_status)
+
+
+def _shipment_line_changed(sender, instance, **kwargs):
+    """Змінився вміст посилки (ShipmentLine) — shipment.updated: сайт перечитує кількості й повну відправку."""
+    if instance.shipment_id:
+        _send_shipment(instance.shipment_id, None, once=True)
+
+
+def _send_shipment(pk, old_status, once=False):
+    if once and not _once("shipment_ids", pk, _reset_shipments):   # кілька рядків посилки в транзакції — одна подія
+        return
 
     def run():
         from shipping.models import Shipment
@@ -434,6 +484,51 @@ def _shipment_post_save(sender, instance, created, **kwargs):
                  source=s.order.source if s.order_id else None)
         except Exception:
             logger.exception("webhooks: shipment.updated failed")
+    transaction.on_commit(run)
+
+
+def _reset_shipments():
+    _local.shipment_ids = None
+
+
+def _reset_payments():
+    _local.payment_ids = None
+
+
+def _reset_documents():
+    _local.document_ids = None
+
+
+def _once(attr, pk, reset) -> bool:
+    """Перший раз у цій транзакції → True (поза транзакцією — завжди True)."""
+    if not connection.in_atomic_block:
+        return True
+    seen = getattr(_local, attr, None)
+    registered = any(item[1] is reset for item in connection.run_on_commit)
+    if seen is None or not registered:
+        seen = set()
+        setattr(_local, attr, seen)
+        transaction.on_commit(reset)
+    if pk in seen:
+        return False
+    seen.add(pk)
+    return True
+
+
+def documents_changed(order_pk) -> None:
+    """🔁 order.documents_changed після commit: нова / замінена / скасована версія, вибір для покупця,
+    надсилання (зворотний канал). Одна подія на замовлення в транзакції."""
+    if not _once("document_ids", order_pk, _reset_documents):
+        return
+
+    def run():
+        from sales.models import SalesOrder
+        try:
+            order = SalesOrder.objects.filter(pk=order_pk).first()
+            if order is not None:
+                emit("order.documents_changed", bridge_payload(order), source=order.source)
+        except Exception:
+            logger.exception("webhooks: order.documents_changed failed")
     transaction.on_commit(run)
 
 
@@ -525,8 +620,10 @@ def connect_signals():
     from inventory.models import (IncomingShipment, InventoryTransaction, Product, PurchaseOrder,
                                   PurchaseOrderLine, PurchaseReceipt)
     from sales.models import SalesOrder, SalesOrderLine
-    from shipping.models import Shipment
+    from shipping.models import Shipment, ShipmentLine
 
+    post_save.connect(_shipment_line_changed, sender=ShipmentLine, dispatch_uid="wh_ship_line_save")
+    post_delete.connect(_shipment_line_changed, sender=ShipmentLine, dispatch_uid="wh_ship_line_delete")
     post_save.connect(_on_tx_change, sender=InventoryTransaction, dispatch_uid="wh_tx_save")
     post_delete.connect(_on_tx_change, sender=InventoryTransaction, dispatch_uid="wh_tx_delete")
     pre_save.connect(_product_pre_save, sender=Product, dispatch_uid="wh_product_pre")

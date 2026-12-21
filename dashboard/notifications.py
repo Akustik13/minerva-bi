@@ -1184,6 +1184,10 @@ def notify_new_order(order, is_test: bool = False):
 
     send_email = ns.email_enabled and ns.new_order_email
     send_tg    = ns.telegram_enabled and ns.new_order_telegram
+    if send_email and not is_test:
+        from shop.bridge import webshop_duty
+        if webshop_duty(order, 'team'):   # 🔁 лист команді про нове замовлення надсилає сайт; Telegram — як було
+            send_email = False
     if not send_email and not send_tg:
         return
 
@@ -2168,6 +2172,9 @@ def send_order_confirm_notification(order):
 
     allowed_srcs = [s.strip() for s in (getattr(ns, 'order_confirm_notify_sources', '') or '').split(',') if s.strip()]
     if allowed_srcs and (order.source not in allowed_srcs):
+        return False
+    from shop.bridge import webshop_duty
+    if webshop_duty(order, 'OC'):   # 🔁 підтвердження цього замовлення надсилає сайт магазину
         return False
 
     from .notify_routes import blocked, order_address

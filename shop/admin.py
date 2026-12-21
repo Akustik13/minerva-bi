@@ -252,7 +252,7 @@ class ShopAdmin(admin.ModelAdmin):
                        "accounts_tools",
                        "mail_tools", "mail_map_col", "order_flow_col", "intake_col", "publish_col",
                        "site_mail_col",
-                       "stripe_col", "transfers_col", "site_docs_col",
+                       "stripe_col", "transfers_col", "site_docs_col", "bridge_col",
                        "assistant_col", "assistant_test_col", "site_admin_col"]
     inlines = [ShippingZoneInline, ShopStaffInline]
     autocomplete_fields = ["intake_notify", "intake_handover", "publish_notify"]
@@ -343,6 +343,18 @@ class ShopAdmin(admin.ModelAdmin):
                            "«Після оплати — статус»; сума інша, замовлення скасоване чи номера немає — сповіщення "
                            "команді й кнопки в картці замовлення. На сайті потрібен файл api/shop/payment-check.php.",
         }),
+        ("🔁 Обмін даними з сайтом (Datenaustausch)", {
+            "classes": ["collapse"],
+            "fields": ["bridge_fields", "bridge_documents", "bridge_backchannel", "bridge_events",
+                       ("duty_OC", "duty_CI"), ("duty_copy", "duty_reminder"), ("duty_prepay", "duty_team"),
+                       "bridge_col"],
+            "description": "Розширений обмін із сайтом: номер замовлення клієнта, повторні замовлення без дублів, "
+                           "суми, оплата й відправка з доказами, митні дані позицій, версії документів, квитанції "
+                           "сайту про надіслане й події. Кожен перемикач — окремо для цього магазину; вимкнено — "
+                           "сайт отримує все як раніше. «Хто відповідає» записується в кожне нове замовлення: "
+                           "Minerva сама не створює й не надсилає документ, за який відповідає сайт. Опис полів — "
+                           "<a href='/guide/shop/site-bridge/'>📚 Гід → «Обмін даними з сайтом»</a>.",
+        }),
         ("📄 Документи з сайту (Bestellbestätigung, Rechnung)", {
             "fields": ["site_docs_col"],
             "description": "Документи, які сайт сам формує й надсилає покупцю, Minerva кожні 30 хв забирає й кладе PDF "
@@ -395,6 +407,11 @@ class ShopAdmin(admin.ModelAdmin):
             widget.can_add_related = widget.can_change_related = widget.can_delete_related = False
             widget.can_view_related = False
         return form
+
+    @admin.display(description="Зараз")
+    def bridge_col(self, obj):
+        from .admin_bridge import shop_status
+        return shop_status(obj)
 
     @admin.display(description="Стан Stripe")
     def stripe_col(self, obj):
@@ -821,7 +838,24 @@ class ShopAdmin(admin.ModelAdmin):
             }
         return super().render_change_form(request, context, *args, **kwargs)
 
+    def _audit_bridge(self, request, obj):
+        """🔁 Зміна перемикачів обміну або відповідальності за документи — у журнал аудиту (було → стало)."""
+        if not obj.pk:
+            return
+        names = ["bridge_fields", "bridge_documents", "bridge_backchannel", "bridge_events", "doc_duty"]
+        old = Shop.objects.filter(pk=obj.pk).values(*names).first() or {}
+        before = {k: old.get(k) for k in names}
+        after = {k: getattr(obj, k) for k in names}
+        if before == after:
+            return
+        from core.models import AuditLog
+        from django.contrib.contenttypes.models import ContentType
+        AuditLog.objects.create(user=request.user, action=AuditLog.Action.SETTINGS,
+                                content_type=ContentType.objects.get_for_model(Shop), object_id=str(obj.pk),
+                                object_repr=str(obj)[:200], extra={"site_bridge": {"before": before, "after": after}})
+
     def save_model(self, request, obj, form, change):
+        self._audit_bridge(request, obj)
         field = form.fields.get("invoice_auto_send")
         if field is not None and not field.disabled and "invoice_auto_send" in form.cleaned_data:
             from sales.models_invoice import InvoiceSettings   # спільне для всіх магазинів (🧾 Рахунки)

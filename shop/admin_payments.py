@@ -14,6 +14,9 @@ STRIPE_EVENTS = ["checkout.session.completed", "checkout.session.async_payment_s
                  "checkout.session.async_payment_failed", "checkout.session.expired", "charge.refunded"]
 
 
+DUTY_CHOICES = [("", "— як було —"), ("minerva", "Minerva"), ("webshop", "Сайт магазину")]
+
+
 def _valid(validator, value) -> bool:
     try:
         validator(value)
@@ -54,6 +57,13 @@ class ShopForm(forms.ModelForm):
                   "і журнал — <a href=\"/rechnungen/#auto\">🧾 Рахунки → «✉️ Рахунок покупцю автоматично»</a>.")
     payment_default = forms.ChoiceField(
         label="Вибрано за замовчуванням", required=False, choices=[("", "— перший зі списку —")] + Shop.PAYMENT_CHOICES)
+    # 🔁 хто відповідає за документ нових замовлень сайту (Shop.doc_duty) — по одному полю на вид
+    duty_OC = forms.ChoiceField(label="Bestellbestätigung (OC)", required=False, choices=DUTY_CHOICES)
+    duty_CI = forms.ChoiceField(label="Rechnung (CI)", required=False, choices=DUTY_CHOICES)
+    duty_copy = forms.ChoiceField(label="Копія рахунку для бухгалтерії", required=False, choices=DUTY_CHOICES)
+    duty_reminder = forms.ChoiceField(label="Нагадування про оплату", required=False, choices=DUTY_CHOICES)
+    duty_prepay = forms.ChoiceField(label="Підтвердження передоплати", required=False, choices=DUTY_CHOICES)
+    duty_team = forms.ChoiceField(label="Лист команді про нове замовлення", required=False, choices=DUTY_CHOICES)
 
     class Meta:
         model = Shop
@@ -73,6 +83,10 @@ class ShopForm(forms.ModelForm):
                 ["prepayment", "invoice"] + (["stripe"] if getattr(self.instance, "stripe_enabled", False) else []))
         if "payment_default" in self.fields and methods:
             self.initial["payment_default"] = methods[0]
+        duty = getattr(self.instance, "doc_duty", None) or {}
+        for kind, _ in Shop.DUTY_KINDS:
+            if f"duty_{kind}" in self.fields:
+                self.initial[f"duty_{kind}"] = duty.get(kind, "") if isinstance(duty, dict) else ""
         if "invoice_auto_send" in self.fields:
             try:
                 from sales.models_invoice import InvoiceSettings
@@ -131,9 +145,17 @@ class ShopForm(forms.ModelForm):
         if not errors:
             self.instance.mail_letters = letters
 
+    def _clean_duty(self):
+        """Поля duty_<вид> → instance.doc_duty (лише коли вони є у формі; порожнє — «як було»)."""
+        if not any(f"duty_{k}" in self.fields for k, _ in Shop.DUTY_KINDS):
+            return
+        from .bridge import clean_duty
+        self.instance.doc_duty = clean_duty({k: self.cleaned_data.get(f"duty_{k}") for k, _ in Shop.DUTY_KINDS})
+
     def clean(self):
         d = super().clean()
         self._clean_letter_copies()
+        self._clean_duty()
         if "payment_methods" not in self.fields:
             return d
         if d.get("stripe_clear"):

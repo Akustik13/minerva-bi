@@ -2249,6 +2249,11 @@ class ShipmentAdmin(AuditableMixin, admin.ModelAdmin):
                 name="shipping_shipment_set_jumingo_id",
             ),
             path(
+                "<int:shipment_id>/handover/",
+                self.admin_site.admin_view(self.handover_view),
+                name="shipping_shipment_handover",
+            ),
+            path(
                 "<int:shipment_id>/jumingo-sync/",
                 self.admin_site.admin_view(self.jumingo_sync_view),
                 name="shipping_shipment_jumingo_sync",
@@ -5123,6 +5128,37 @@ class ShipmentAdmin(AuditableMixin, admin.ModelAdmin):
         return redirect(reverse("admin:shipping_shipment_changelist"))
 
     # ── Set tracking number manually ─────────────────────────────────────────
+
+    def handover_view(self, request, shipment_id):
+        """POST — «🚚 Передано перевізнику» вручну (Übergabe: коли посилку справді забрав перевізник; не етикетка й
+        не «передано в API»). Час — Europe/Berlin; порожньо — прибрати. Сайт магазину бачить його як shipped_at."""
+        from datetime import datetime as _dt, timedelta as _td
+        from zoneinfo import ZoneInfo
+        from django.core.exceptions import PermissionDenied
+        back = reverse("admin:shipping_shipment_detail", args=[shipment_id]) + "#handover"
+        if request.method != "POST":
+            return redirect(back)
+        shipment = get_object_or_404(Shipment, pk=shipment_id)
+        if not self.has_change_permission(request, shipment):
+            raise PermissionDenied
+        raw = (request.POST.get("handed_over_at") or "").strip()
+        if not raw:
+            shipment.handed_over_at, shipment.handed_over_source = None, ""
+            shipment.save(update_fields=["handed_over_at", "handed_over_source"])
+            messages.success(request, "Час передачі перевізнику прибрано.")
+            return redirect(back)
+        try:
+            when = _dt.fromisoformat(raw[:16]).replace(tzinfo=ZoneInfo("Europe/Berlin"))
+        except ValueError:
+            messages.error(request, "❌ Не вдалося прочитати дату й час.")
+            return redirect(back)
+        if when > timezone.now() + _td(minutes=10):
+            messages.error(request, "❌ Передача перевізнику не може бути в майбутньому.")
+            return redirect(back)
+        shipment.handed_over_at, shipment.handed_over_source = when, "manual"
+        shipment.save(update_fields=["handed_over_at", "handed_over_source"])
+        messages.success(request, f"🚚 Передано перевізнику: {timezone.localtime(when):%d.%m.%Y %H:%M}.")
+        return redirect(back)
 
     def set_tracking_view(self, request, shipment_id):
         """POST — зберігає трекінг-номер вручну і оновлює статус відправлення."""

@@ -182,6 +182,16 @@ class ShopProductSerializer(serializers.ModelSerializer):
         listing = self._listing(obj)
         return listing.effective_lifecycle if listing else obj.lifecycle_status
 
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        listing = self._listing(obj)
+        shop = getattr(listing, "shop", None)
+        if shop is not None and shop.bridge_fields:   # 🔁 правило Minerva для POST /orders/ (shop: true)
+            # «під замовлення» при нульовому залишку приймається, якщо товар не знятий з виробництва (EOL —
+            # лише із залишку, 409 insufficient_stock); check_stock: true від сайту — завжди лише із залишку
+            data["allow_backorder"] = data.get("lifecycle_status") != Product.Lifecycle.DISCONTINUED
+        return data
+
     def get_successor(self, obj):
         listing = self._listing(obj)
         s = listing.effective_successor if listing else (obj.successor if obj.successor_id else None)
@@ -455,6 +465,11 @@ class OrderCreateSerializer(serializers.ModelSerializer):
     billing = serializers.DictField(required=False, write_only=True,
                                     help_text="Платіжна адреса: company, name, street, zip, city, country, vat_id …")
     lang = serializers.ChoiceField(choices=["de", "en"], required=False, write_only=True)
+    customer_ref = serializers.CharField(
+        required=False, allow_blank=True, allow_null=True, max_length=60,
+        help_text="Номер замовлення клієнта (Bestell-Nr. Kunde, «Your Reference»): текст до 60 знаків, провідні нулі "
+                  "зберігаються. Без поля — з note «Bestell-Nr. Kunde: …» (Kompatibilitätsmodus).",
+    )
 
     class Meta:
         model  = SalesOrder
@@ -467,12 +482,19 @@ class OrderCreateSerializer(serializers.ModelSerializer):
             "ship_name", "ship_company", "ship_phone", "ship_email", "ship_vat_id",
             "shipping_address", "note", "lines", "check_stock", "shop", "quote",
             "payment_method", "payment_status", "payment_reference",
-            "customer_session", "vat_rate", "billing", "lang",
+            "customer_session", "vat_rate", "billing", "lang", "customer_ref",
         ]
         validators = []  # дублікат (source, order_number) обробляється ідемпотентно у view
 
     def validate_addr_country(self, v):
         return (v or "").upper()
+
+    def validate_customer_ref(self, v):
+        from shop.bridge import clean_customer_ref
+        try:
+            return clean_customer_ref(v)
+        except ValueError as e:
+            raise serializers.ValidationError(str(e))
 
 
 class CustomerSerializer(serializers.ModelSerializer):

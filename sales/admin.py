@@ -907,7 +907,7 @@ class SalesOrderAdmin(ProjectsBlockMixin, AuditableMixin, admin.ModelAdmin):
         # "customer_link",  # disabled - no FK
     )
     search_fields = ("order_number", "tracking_number", "client", "email", "phone",
-                     "addr_city", "addr_street")
+                     "addr_city", "addr_street", "customer_ref")
     list_filter   = (StatusFilter, SourceFilter, ShopOrdersFilter, PaymentStatusFilter, "payment_method", CountryFilter,
                      UnshippedFilter, OverdueFilter, ShippedThisMonthFilter, DelayedShipmentFilter, InTransitFilter,
                      FlaggedFilter)
@@ -1317,7 +1317,7 @@ class SalesOrderAdmin(ProjectsBlockMixin, AuditableMixin, admin.ModelAdmin):
     fieldsets = (
         ("📦 Замовлення", {
             "fields": ("source", "status", "status_source", "document_type", "affects_stock",
-                       "order_number", "order_date", "is_flagged", "internal_note",
+                       "order_number", "customer_ref", "order_date", "is_flagged", "internal_note",
                        ("payment_method", "payment_status", "payment_reference"))
         }),
         ("👤 Клієнт (білінг)", {
@@ -1374,18 +1374,41 @@ class SalesOrderAdmin(ProjectsBlockMixin, AuditableMixin, admin.ModelAdmin):
             "fields": ("documents_list", "upload_widget"),
             "description": "Завантаження документів: етикетки, декларації, чеки тощо. Автоматичне збереження на сервер та локально.",
         }),
+        ("🔁 Сайт магазину — документи, оплата, перевірка", {
+            "fields": ("shop_bridge_panel",),
+            "description": "Що бачить сайт магазину про це замовлення: хто відповідає за документи, яку версію "
+                           "документа бачить покупець, оплата й відправка — і що перевірити людині.",
+        }),
     )
 
     readonly_fields = ['stock_summary', 'label_buttons_detail',
                        'documents_list', 'upload_widget', 'doc_buttons', 'doc_templates_panel',
                        'packaging_panel', 'status_source', 'crm_link', 'bom_assembly_status',
                        'documents_view', 'doc_buttons_view', 'parcel_tracking', 'payment_invoice_panel',
-                       'stock_summary_view']
+                       'stock_summary_view', 'shop_bridge_panel', 'shop_bridge_view']
 
     # Хто замовлення лише переглядає — документи без «🗑️», «📤 Завантажити» й «💾», склад без «📌» (ті самі дії
     # сервер і так відхиляє: _list_edit_refused)
     _VIEW_ONLY_FIELDS = {'documents_list': 'documents_view', 'doc_buttons': 'doc_buttons_view', 'upload_widget': None,
-                         'stock_summary': 'stock_summary_view'}
+                         'stock_summary': 'stock_summary_view', 'shop_bridge_panel': 'shop_bridge_view'}
+
+    @admin.display(description="")
+    def shop_bridge_panel(self, obj):
+        from shop.admin_bridge import order_panel
+        return order_panel(obj, editable=True)
+
+    @admin.display(description="")
+    def shop_bridge_view(self, obj):
+        from shop.admin_bridge import order_panel
+        return order_panel(obj, editable=False)
+
+    def shop_bridge_action_view(self, request, pk):
+        """POST JSON — дії панелі «🔁 Сайт магазину» (shop/admin_bridge.order_action); право змінювати замовлення."""
+        order, refused = self._order_to_change(request, pk)
+        if refused is not None:
+            return refused
+        from shop.admin_bridge import order_action
+        return order_action(request, order)
 
     @staticmethod
     def _parcel_shipments(obj):
@@ -1500,6 +1523,10 @@ class SalesOrderAdmin(ProjectsBlockMixin, AuditableMixin, admin.ModelAdmin):
 
     def get_fieldsets(self, request, obj=None):
         fieldsets = super().get_fieldsets(request, obj)
+        from shop.bridge import info_of
+        if obj is None or info_of(obj) is None:    # «🔁 Сайт магазину» — лише замовлення з сайту магазину
+            fieldsets = [(name, options) for name, options in fieldsets
+                         if "shop_bridge_panel" not in options.get("fields", ())]
         if not self._parcels_to_show(obj):
             fieldsets = [(name, {**options, "fields": tuple(f for f in options.get("fields", ())
                                                             if f != "parcel_tracking")})
@@ -3350,6 +3377,9 @@ class SalesOrderAdmin(ProjectsBlockMixin, AuditableMixin, admin.ModelAdmin):
             path('<int:pk>/upload-docs/',
                  self.admin_site.admin_view(self.upload_docs_view),
                  name='sales_salesorder_upload_docs'),
+            path('<int:pk>/shop-bridge/',
+                 self.admin_site.admin_view(self.shop_bridge_action_view),
+                 name='sales_salesorder_shop_bridge'),
             path('check-local-path/',
                  self.admin_site.admin_view(self.check_local_path_view),
                  name='sales_salesorder_check_local_path'),
@@ -4056,6 +4086,11 @@ class SalesOrderAdmin(ProjectsBlockMixin, AuditableMixin, admin.ModelAdmin):
         refused = self._notify_refused(request, order, ns, 'order_confirm')
         if refused is not None:
             return refused
+        from shop.bridge import webshop_duty
+        if webshop_duty(order, 'OC'):   # 🔁 підтвердження цього замовлення надсилає сайт — другого не шлемо
+            return JsonResponse({'ok': False, 'code': 'shop_duty',
+                                 'error': 'За Bestellbestätigung цього замовлення відповідає сайт магазину. '
+                                          'Змінити — «📄 Документи для сайту» в картці замовлення.'}, status=409)
 
         if request.method == 'GET':
             to_email = (order.ship_email or order.email or '').strip()

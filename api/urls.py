@@ -65,6 +65,8 @@ urlpatterns = [
     path("shop/customers/<str:ref>/orders/", sd.ShopCustomerOrdersView.as_view(), name="api-shop-customer-orders"),
     path("shop/customers/<str:ref>/", sd.ShopCustomerView.as_view(), name="api-shop-customer"),
     path("shop/orders/", sd.ShopOrdersView.as_view(), name="api-shop-orders"),
+    path("shop/orders/<str:number>/documents/versions/<str:version_id>/", sd.ShopOrderDocumentVersionView.as_view(),
+         name="api-shop-order-document-version"),
     path("shop/orders/<str:number>/documents/<str:name>/", sd.ShopOrderDocumentView.as_view(),
          name="api-shop-order-document"),
     path("shop/orders/<str:number>/", sd.ShopOrderView.as_view(), name="api-shop-order"),

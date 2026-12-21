@@ -55,7 +55,7 @@ LABELS = {
     },
     "en": {
         "title": "Invoice", "number": "Invoice No.", "date": "Invoice date", "service_date": "Date of supply",
-        "due_date": "Payment due", "customer_no": "Customer No.", "order": "Order No.", "po": "Your order No.",
+        "due_date": "Payment due", "customer_no": "Customer No.", "order": "Order No.", "po": "Your Reference",
         "ship_to": "Delivery address", "same_address": "same as invoice address", "contact": "Contact person",
         "shipping_row": "Shipping costs", "total_net": "Total net", "vat": "VAT", "gross": "Total gross",
         "regards": "Kind regards",
@@ -325,6 +325,7 @@ def initial_data(order=None, s: InvoiceSettings | None = None) -> dict:
         data.update({
             "language": lang, "currency": currency, "bill_to": bill, "ship_to": ship,
             "customer_number": _customer_number(order), "order_ref": order.order_number or "",
+            "customer_po": (order.customer_ref or "")[:60],
             "lines": order_lines(order), "shipping_cost": _dec(order.shipping_cost), "vat_mode": mode,
             "vat_rate": rate, "payment_method": order.payment_method or "",
             "service_date": order.shipped_at,
@@ -333,6 +334,13 @@ def initial_data(order=None, s: InvoiceSettings | None = None) -> dict:
     data["pay_kind"] = kind
     data.update(standard_texts(data["language"], data["vat_mode"], kind, s, has_order=order is not None))
     return data
+
+
+def _from_order_ref(inv) -> bool:
+    """Номер у рахунку — це «Your Reference» замовлення (покупець указав його на сайті): друкується завжди."""
+    order = getattr(inv, "sales_order", None)
+    ref = (getattr(order, "customer_ref", "") or "").strip() if order is not None else ""
+    return bool(ref) and (inv.customer_po or "").strip() == ref
 
 
 def _has_shop(order) -> bool:
@@ -591,7 +599,8 @@ def build_context(inv: SalesInvoice, s: InvoiceSettings | None = None) -> dict:
         "service_date": _date(inv.service_date, lang) if s.show_service_date else "",
         "due_date": vals["due_date"] if s.show_due_date else "",
         "customer_number": inv.customer_number if s.show_customer_number else "", "order_ref": inv.order_ref,
-        "customer_po": inv.customer_po if s.show_customer_po else "",
+        # номер замовлення клієнта з замовлення (Your Reference) — завжди; вписаний вручну — за налаштуванням
+        "customer_po": inv.customer_po if (s.show_customer_po or _from_order_ref(inv)) else "",
         "bill": address_view(inv.bill_to or {}, lang), "salutation": doc._listing(salutation(inv.bill_to or {}, lang)),
         "seller": seller(lang), "F": footer(lang), "ship_line": ship_line, "ship_text": ship_text,
         "rows": items, "has_shipping": bool(ship_cost), "shipping_pos": len(items) + 1,
@@ -793,6 +802,9 @@ def copy_to_order(inv: SalesInvoice) -> None:
                 shutil.copyfile(f.path, dest / Path(f.name).name)
     except OSError as e:
         logger.warning("invoice %s: copy to order folder failed: %s", inv.number, e)
+        return
+    from shop.doc_versions import touch
+    touch(order)
 
 
 # ── Лист ─────────────────────────────────────────────────────────────────────
@@ -914,6 +926,9 @@ def auto_send(order_pk) -> str:
         return "not_shop"
     if order.status == "cancelled" or (order.document_type or "SALE") != "SALE":
         return "skip"
+    from shop.bridge import webshop_duty
+    if webshop_duty(order, "CI"):       # 🔁 за рахунок цього замовлення відповідає сайт — другого не створюємо
+        return "shop_duty"
     if order.payment_method in ONLINE_METHODS and order.payment_status != "paid":
         return "wait_payment"
     from core.shared_cache import cache

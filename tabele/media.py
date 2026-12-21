@@ -28,9 +28,10 @@ MODULES = (                          # тека → розділ Minerva (пер
     ("jlcpcb/", "jlcpcb"),                       # 🧭 Gerber / BOM / координати чернеток замовлень JLCPCB
 )
 ADMIN_ONLY = ("knowledge/", "knowledge_sources/")
-NOBODY = ("meetings/", "email_ai/", "agent_files/")  # 🎙 наради, 📎 файли до запиту AI в пошті, файли від агента
-                                     # (MCP / API) — лише власник і лише через свою сторінку (нарада,
-                                     # /email/ai-file/<pk>/, /agent/file/, API), не через /media/
+NOBODY = ("meetings/", "email_ai/", "agent_files/",   # 🎙 наради, 📎 файли до запиту AI в пошті, файли від агента
+          "order_doc_versions/")     # (MCP / API) — лише власник і лише через свою сторінку (нарада,
+                                     # /email/ai-file/<pk>/, /agent/file/, API), не через /media/; версії документів
+                                     # замовлень (shop/doc_versions.py) — лише API сайту й сторінка замовлення
 UNSAFE_TYPES = ("text/html", "image/svg+xml", "application/xhtml+xml", "text/xml", "application/xml",
                 "text/javascript", "application/javascript", "application/x-javascript")
 

@@ -465,6 +465,13 @@ class Shipment(models.Model):
         "Фактична дата доставки", null=True, blank=True,
         help_text="Фактична дата і час доставки від API перевізника",
     )
+    handed_over_at = models.DateTimeField(
+        "Передано перевізнику (Übergabe)", null=True, blank=True,
+        help_text="Коли посилку фізично забрав перевізник — перше сканування в перевізника (трекінг UPS / DHL) або "
+                  "вручну. Не етикетка, не «Передано перевізнику» в Minerva і не доставка. З цього сайт бере дату "
+                  "відправки й повну відправку замовлення.",
+    )
+    handed_over_source = models.CharField("Звідки час передачі", max_length=12, blank=True, default="")
 
     # ── Технічні поля ─────────────────────────────────────────────────────────
     raw_request  = models.JSONField("Запит (JSON)", null=True, blank=True)
