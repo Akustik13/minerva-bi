@@ -26,7 +26,8 @@ from .services import settings_
 logger = logging.getLogger(__name__)
 
 BATCH = 60
-WISH_CHARS = 1200
+WISH_CHARS = 6000  # побажання цілком: з 1200 AI бачив пів тексту й писав у «Неясне» «текст обрізаний»
+PROMPT_CHARS = 150_000  # усі побажання одного виклику; решта лишаються новими до наступного аналізу
 MAX_SPECS = 15
 BACKGROUND = True
 STATE_KEY = "evolve-analysis"
@@ -99,6 +100,18 @@ def _wish_text(w) -> str:
         if value:
             parts.append(label + value)
     return "\n".join(parts)[:WISH_CHARS]
+
+
+def fit(wishes) -> list:
+    """Скільки побажань влазить в один виклик (`PROMPT_CHARS`); перше — завжди."""
+    out, total = [], 0
+    for w in wishes:
+        size = len(_wish_text(w)) + 2
+        if out and total + size > PROMPT_CHARS:
+            break
+        out.append(w)
+        total += size
+    return out
 
 
 def prompt_for(wishes) -> str:
@@ -226,7 +239,7 @@ def pending(ids=None):
 
 def analyse(user, ids=None) -> dict:
     """Нові побажання → завдання (стан «👀 Чекає рішення»). → {specs: [pk], skipped: N, wishes: N}."""
-    wishes = pending(ids)
+    wishes = fit(pending(ids))
     if not wishes:
         raise AnalysisError("немає нових побажань для аналізу")
     model = settings_().ai_model

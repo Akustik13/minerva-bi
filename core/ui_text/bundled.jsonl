@@ -18462,6 +18462,7 @@
 {"uk": "Примітка до руху", "en": "Movement note", "de": "Notiz zur Bewegung"}
 {"uk": "Примітка до рішення", "en": "Decision note", "de": "Notiz zur Entscheidung"}
 {"uk": "Примітка до рішення (необов’язково)", "en": "Decision note (optional)", "de": "Notiz zur Entscheidung (optional)"}
+{"uk": "Примітка до рішення: відповіді на «Неясне» й вказівки — Claude Code отримає їх разом із завданням (необов’язково)", "en": "Decision note: answers to «Unclear» and instructions — Claude Code receives them together with the task (optional)", "de": "Notiz zur Entscheidung: Antworten auf «Unklar» und Anweisungen — Claude Code erhält sie zusammen mit der Aufgabe (optional)"}
 {"uk": "Примітка експорт (DE)", "en": "Export note (DE)", "de": "Hinweis Ausfuhr (DE)"}
 {"uk": "Примітка експорт (EN)", "en": "Export note (EN)", "de": "Hinweis Ausfuhr (EN)"}
 {"uk": "Примітка про ПДВ", "en": "VAT note", "de": "MwSt.-Hinweis"}

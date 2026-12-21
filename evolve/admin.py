@@ -220,7 +220,7 @@ class SpecAdmin(AdminOnlyMixin, admin.ModelAdmin):
         spec = get_object_or_404(Spec, pk=pk)
         if not self.has_view_permission(request, spec):
             return HttpResponse(status=403)
-        response = HttpResponse(spec.md or analysis.build_md(spec), content_type="text/markdown; charset=utf-8")
+        response = HttpResponse(services.task_md(spec), content_type="text/markdown; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="minerva-task-{spec.pk}.md"'
         return response
 
@@ -244,7 +244,8 @@ class SpecAdmin(AdminOnlyMixin, admin.ModelAdmin):
                 extra.update({"evx": spec, "evx_buttons": self._buttons(spec, s), "evx_settings": s,
                               "evx_changes": spec.lines("changes"), "evx_acceptance": spec.lines("acceptance"),
                               "evx_questions": spec.lines("questions"),
-                              "evx_md_url": reverse("admin:evolve_spec_md", args=[spec.pk])})
+                              "evx_md_url": reverse("admin:evolve_spec_md", args=[spec.pk]),
+                              "evx_md": services.task_md(spec)})
         return super().changeform_view(request, object_id, form_url, extra)
 
     @staticmethod

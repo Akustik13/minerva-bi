@@ -26,9 +26,9 @@ from .models import EvolveSettings, Spec, Wish
 logger = logging.getLogger(__name__)
 
 TITLE_MAX = 200
-TEXT_MAX = 4000
+TEXT_MAX = 12000  # LLM-чати пишуть детально: 4000 обрізало побажання на середині
 FIELD_MAX = 2000
-APPEND_MAX = 8000
+APPEND_MAX = 20000
 LOG_MAX = 20000
 STALE_MINUTES = 60
 MAX_ATTEMPTS = 2
@@ -172,7 +172,7 @@ def _decide(spec, user, status, note=""):
     spec.decided_by = user
     spec.decided_at = timezone.now()
     if note:
-        spec.decision_note = str(note)[:FIELD_MAX]
+        spec.decision_note = str(note)[:TEXT_MAX]
     spec.save(update_fields=["status", "decided_by", "decided_at", "decision_note", "updated_at"])
 
 
@@ -312,12 +312,31 @@ def report(pk, *, ok, runner="", branch="", commit="", result="", tests="", diff
     return spec
 
 
+NOTE_HEAD = "## Рішення власника — відповіді на «Неясне» й вказівки (від людини, виконати)"
+RULES_HEAD = "## Правила виконання (Minerva)"
+
+
+def task_md(spec) -> str:
+    """MD, який отримує Claude Code (виконавець, «📋 Копіювати MD», файл): збережений MD + «Примітка до
+    рішення» людини — перед правилами Minerva, щоб відповіді на «Неясне» дійшли до виконавця."""
+    from .analysis import build_md
+    md = (spec.md or "").strip() or build_md(spec).strip()
+    note = (spec.decision_note or "").strip()
+    if not note or NOTE_HEAD in md:
+        return md + "\n"
+    block = NOTE_HEAD + "\n" + note
+    if RULES_HEAD in md:
+        head, rules = md.split(RULES_HEAD, 1)
+        return head.rstrip() + "\n\n" + block + "\n\n" + RULES_HEAD + rules.rstrip() + "\n"
+    return md + "\n\n" + block + "\n"
+
+
 def task_payload(spec, s=None) -> dict:
     """Що отримує виконавець: MD, гілка, розділи для тестів, ліміт."""
     s = s or settings_()
     slug = re.sub(r"[^a-z0-9]+", "-", _translit(spec.title).lower()).strip("-")[:40] or "task"
     areas = [a.strip() for a in re.split(r"[,\s]+", spec.areas or "") if re.fullmatch(r"[a-z_]{2,40}", a.strip())]
-    return {"id": spec.pk, "title": spec.title, "risk": spec.risk, "md": spec.md,
+    return {"id": spec.pk, "title": spec.title, "risk": spec.risk, "md": task_md(spec),
             "branch": f"evolve/{spec.pk}-{slug}", "areas": areas, "budget_usd": float(s.runner_budget_usd or 0),
             "attempt": spec.attempts}
 

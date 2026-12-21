@@ -35,7 +35,8 @@
       злийте гілку в main, оновіть сервер (<code translate="no">./update.sh</code>, за потреби <code translate="no">migrate</code>)
       і натисніть «🚀 Злито й впроваджено».</div>
   {% endif %}
-  <textarea name="_evolve_note" class="evx-note" placeholder="Примітка до рішення (необов’язково)"></textarea>
+  {% if evx.decision_note %}<div class="evx-warn">📝 Примітка до рішення: <span translate="no">{{ evx.decision_note|linebreaksbr }}</span></div>{% endif %}
+  <textarea name="_evolve_note" class="evx-note" placeholder="Примітка до рішення: відповіді на «Неясне» й вказівки — Claude Code отримає їх разом із завданням (необов’язково)"></textarea>
   <div class="evx-row">
     {% for key, label, disabled in evx_buttons %}
       <button type="submit" name="_evolve" value="{{ key }}" class="button evx-btn{% if key == 'approve' %} evx-main{% endif %}"
@@ -49,8 +50,8 @@
   </div>
   <div class="evx-hint">Кнопки спершу зберігають ваші правки в полях нижче. Змінили поля, а MD — ні: MD складеться заново.</div>
   <details style="margin-top:10px"><summary>👁 MD-завдання для Claude Code</summary>
-    <pre class="evx-pre" translate="no">{{ evx.md }}</pre></details>
-  {{ evx.md|json_script:"evx-md" }}
+    <pre class="evx-pre" translate="no">{{ evx_md }}</pre></details>
+  {{ evx_md|json_script:"evx-md" }}
   <script>
   (function(){
     var btn = document.getElementById('evx-copy');

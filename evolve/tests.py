@@ -223,6 +223,26 @@ class DecisionAndRunnerTests(Base):
         s = EvolveSettings.load()
         self.assertEqual(s.runner_name, "PC-1")
 
+    def test_decision_note_reaches_claude_code(self):
+        # відповіді на «Неясне» з поля «Примітка до рішення» — у MD виконавця перед правилами Minerva
+        services.approve(self.spec, self.admin, note="Підпис за замовчуванням лишається user.")
+        md = services.task_payload(self.spec)["md"]
+        self.assertIn(services.NOTE_HEAD + "\nПідпис за замовчуванням лишається user.", md)
+        self.assertLess(md.index(services.NOTE_HEAD), md.index(services.RULES_HEAD))
+        self.assertEqual(md.count(services.NOTE_HEAD), 1)
+        self.client.force_login(self.admin)
+        self.assertIn("Підпис за замовчуванням", self.client.get(f"/admin/evolve/spec/{self.spec.pk}/md/")
+                      .content.decode())
+
+    def test_long_wish_kept_and_analysis_batch_fits(self):
+        text = "Деталі. " * 1400          # ≈ 11 000 символів — раніше обрізалось на 4000
+        w, _ = services.add_wish("Довге детальне побажання з чату", text, source=Wish.MCP, author=self.admin)
+        self.assertGreater(len(w.text), 10000)
+        self.assertGreater(len(analysis._wish_text(w)), 5000)   # AI бачить побажання цілком (до WISH_CHARS)
+        with mock.patch.object(analysis, "PROMPT_CHARS", 7000):
+            many = [w, w, w]
+            self.assertEqual(len(analysis.fit(many)), 1)       # решта — наступним аналізом
+
     def test_runner_key_rules(self):
         EvolveSettings.objects.update_or_create(pk=1, defaults={"runner_enabled": True})
         reader = APIKey.objects.create(name="r", scopes=["evolve:read"], owner=self.admin)
