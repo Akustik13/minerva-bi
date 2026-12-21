@@ -4,6 +4,7 @@ python manage.py test agent.tests_tasks --settings=tabele.settings_test
 """
 import shutil
 import tempfile
+from datetime import date, timedelta
 from decimal import Decimal
 from types import SimpleNamespace as NS
 from unittest import mock
@@ -16,6 +17,9 @@ from agent import decide, tasks
 from agent.models import AgentProposal, AgentTask
 from email_assistant.tests_attachment_links import pdf_bytes
 from inventory.models import Product
+
+# Дата забору — від сьогодні: propose_event приймає дати не старші за місяць (фіксована 12.11.2026 зламала тест)
+PICKUP = date.today() + timedelta(days=20)
 
 DATASHEET = pdf_bytes('AN220213 Antenna 2.4 GHz', 'Mechanical data', 'Weight: 45 g', 'Country of origin: Germany')
 
@@ -276,7 +280,7 @@ class MailStockCalendarTests(Base):
         os.makedirs(os.path.join(self.media, os.path.dirname(rel)), exist_ok=True)
         with open(os.path.join(self.media, rel), 'wb') as fh:
             fh.write(pdf_bytes('Lieferschein 4711', 'AN220213-01C  10 Stk', 'FT999001  5 Stk',
-                               'Abholung am 12.11.2026'))
+                               f'Abholung am {PICKUP:%d.%m.%Y}'))
         self.msg = EmailMessage.objects.create(
             account=self.account, folder='inbox', imap_folder_name='INBOX', imap_uid=1, subject='Lieferung 4711',
             from_email='versand@lieferant.de', to_emails=['slava@sevskiy.de'], cc_emails=[],
@@ -301,8 +305,8 @@ class MailStockCalendarTests(Base):
                       evidence='FT999001  5 Stk', source='Lieferschein.pdf'),
                  tool('t5', 'propose_stock_in', sku='AN220213-01C', qty=10, location='B2',
                       reference='Lieferschein 4711', evidence='AN220213-01C  10 Stk', source='Lieferschein.pdf'),
-                 tool('t6', 'propose_event', title='Забір 4711', type='reminder', start='2026-11-12',
-                      evidence='Abholung am 12.11.2026', source='Lieferschein.pdf')),
+                 tool('t6', 'propose_event', title='Забір 4711', type='reminder', start=PICKUP.isoformat(),
+                      evidence=f'Abholung am {PICKUP:%d.%m.%Y}', source='Lieferschein.pdf')),
             resp('end_turn', text('Запропоновано 2 приходи, новий фільтр і нагадування.')),
         ])
         names = [t['name'] for t in fake.calls[0]['tools']]
