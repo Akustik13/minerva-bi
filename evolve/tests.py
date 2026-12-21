@@ -313,11 +313,21 @@ class RunnerScriptTests(TestCase):
             self.assertEqual(env["CLAUDE_CODE_OAUTH_TOKEN"], "o")
             self.assertEqual(self.mod.child_env({"python": "", "auth": "any"})["ANTHROPIC_API_KEY"], "key-x")
 
+    def test_token_written_by_setx_is_seen_without_restart(self):
+        # setx пише в HKCU\\Environment — запущений термінал його не бачить, виконавець читає реєстр
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("CLAUDE_CODE_OAUTH_TOKEN", None)
+            with mock.patch.object(self.mod, "user_env", return_value="from-registry"):
+                self.assertEqual(self.mod.child_env({"python": ""})["CLAUDE_CODE_OAUTH_TOKEN"], "from-registry")
+
     def test_login_method(self):
         out = "Login method: Claude Pro account\nEmail: someone@example.com"
         self.assertEqual(self.mod.parse_login_method(out), "Claude Pro account")
         self.assertFalse(self.mod.is_api_login("Claude Max account"))
         self.assertTrue(self.mod.is_api_login("Anthropic Console API key"))
+        self.assertEqual(self.mod.parse_login_method("Auth token: CLAUDE_CODE_OAUTH_TOKEN"),
+                         "токен підписки Claude (setup-token)")
+        self.assertTrue(self.mod.is_api_login("apiKey"))
 
 
 class PostgresLockTests(TestCase):

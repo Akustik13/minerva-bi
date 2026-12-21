@@ -108,7 +108,7 @@ Claude Code.
    Minerva.
 2. Вхід Claude Code — **ваша підписка Claude** (Pro / Max), та сама, що в Claude Code і claude.ai. Виконавець
    запускає `claude` без вікна, тож потрібен діючий вхід: у терміналі `claude setup-token` (відкриє браузер, увійдіть
-   своїм акаунтом Claude) → скопіюйте токен → `setx CLAUDE_CODE_OAUTH_TOKEN <токен>` → новий термінал. Токен діє
+   своїм акаунтом Claude) → скопіюйте токен → `setx CLAUDE_CODE_OAUTH_TOKEN <токен>` (виконавець бачить його одразу, без перезапуску). Токен діє
    рік, лишається на ПК, у Minerva не передається.
 3. `python evolve\runner\evolve_runner.py --setup` — адреса Minerva, ключ, тека репозиторію, куди класти теки
    завдань, Python з пакетами Minerva (venv). Файл — `%USERPROFILE%\.minerva-evolve\config.json`.
@@ -171,7 +171,7 @@ schtasks /Create /SC ONLOGON /TN "Minerva Evolve" /TR "C:\tabele_mvp\venv\Script
 ## Проблеми
 
 - **Виконавець пише «Claude Code: не увійшов або вхід прострочено»** — `claude setup-token`, потім
-  `setx CLAUDE_CODE_OAUTH_TOKEN <токен>` і новий термінал; `--check` ще раз.
+  `setx CLAUDE_CODE_OAUTH_TOKEN <токен>`; `--check` ще раз.
 - **`--check`: «Тариф: … API key» з ✗** — Claude Code збережено з ключем API, а не з акаунтом Claude:
   `claude /logout`, потім `claude setup-token` і `setx CLAUDE_CODE_OAUTH_TOKEN <токен>`.
 - **Чат пише, що вичерпано ліміт** — виконавець і чати ділять ліміти підписки; зупиніть `--loop` (Ctrl+C) або

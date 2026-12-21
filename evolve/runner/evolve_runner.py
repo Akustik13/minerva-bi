@@ -181,10 +181,34 @@ API_BILLING_VARS = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_US
                     "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
 
 
+TOKEN_VAR = "CLAUDE_CODE_OAUTH_TOKEN"
+
+
+def user_env(name) -> str:
+    """Змінна користувача Windows (HKCU\\Environment) — те, що записав `setx`: уже запущені програми (термінал,
+    з якого стартував виконавець) бачать нове значення лише після перезапуску, а реєстр — одразу."""
+    if os.name != "nt":
+        return ""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
+            value, _kind = winreg.QueryValueEx(key, name)
+        return str(value or "").strip()
+    except OSError:
+        return ""
+
+
+def oauth_token() -> str:
+    return (os.environ.get(TOKEN_VAR) or "").strip() or user_env(TOKEN_VAR)
+
+
 def child_env(cfg) -> dict:
     """Середовище для Claude Code і тестів: `python` = venv Minerva першим у PATH, UTF-8; без ключа API
-    (`auth` = subscription) — Claude Code працює лише на підписці."""
+    (`auth` = subscription) — Claude Code працює лише на підписці; токен підписки — і щойно записаний `setx`."""
     env = dict(os.environ)
+    token = oauth_token()
+    if token:
+        env[TOKEN_VAR] = token
     if (cfg.get("auth") or "subscription") != "any":
         for name in API_BILLING_VARS:
             env.pop(name, None)
@@ -224,12 +248,12 @@ def check(cfg) -> bool:
     rc, out = run([cl, "--version"], timeout=60) if cl else (127, "")
     line(rc == 0, f"Claude Code: {out.strip()[:60] or 'не знайдено (' + str(cfg.get('claude')) + ')'}")
     if rc == 0:
-        how = ("токен підписки CLAUDE_CODE_OAUTH_TOKEN" if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")
+        how = ("токен підписки CLAUDE_CODE_OAUTH_TOKEN" if oauth_token()
                else "вхід claude на цьому ПК")
         why = login_problem(cfg)
         line(not why, f"Claude Code увійшов ({how})" if not why else f"Claude Code: {why}")
         if why:
-            print("  → claude setup-token, потім: setx CLAUDE_CODE_OAUTH_TOKEN <токен> і новий термінал")
+            print("  → claude setup-token, потім: setx CLAUDE_CODE_OAUTH_TOKEN <токен> (виконавець бачить його одразу)")
         method = login_method(cfg)
         subscription = (cfg.get("auth") or "subscription") != "any"
         line(not (subscription and is_api_login(method)),
@@ -245,35 +269,49 @@ def check(cfg) -> bool:
 
 
 def login_problem(cfg) -> str:
-    """Короткий тестовий запит (Haiku, ≤ $0.02): '' — вхід діє, інакше — що не так."""
+    """Короткий тестовий запит (Haiku, оцінка ≈ $0.01, на підписці не оплачується): '' — вхід діє, інакше — що
+    не так. Зупинка за лімітом оцінки (`error_max_budget_usd`) теж означає, що Claude відповів, — вхід діє."""
     with_tmp = Path(cfg.get("worktrees") or Path.home())
     with_tmp.mkdir(parents=True, exist_ok=True)
     code, out = run([claude_path(cfg), "-p", "Reply with one word: PONG", "--output-format", "json",
-                     "--model", "haiku", "--max-budget-usd", "0.02", "--strict-mcp-config"],
+                     "--model", "haiku", "--max-budget-usd", "0.2", "--strict-mcp-config"],
                     cwd=with_tmp, timeout=120, env=child_env(cfg))
     data = parse_result(out)
-    if code == 0 and data and not data.get("is_error"):
+    if data and (not data.get("is_error") or data.get("subtype") == "error_max_budget_usd"):
         return ""
     return auth_hint(data, out)
 
 
+# `claude auth status` (JSON) → authMethod; невідоме показується як є
+AUTH_METHODS = {"oauth_token": "токен підписки Claude (setup-token)", "claude.ai": "вхід Claude (підписка)"}
+
+
 def login_method(cfg) -> str:
-    """«Claude Pro account» / «Claude Max account» / … з `claude auth status --text` (без запиту до моделі)."""
-    code, out = run([claude_path(cfg), "auth", "status", "--text"], timeout=60, env=child_env(cfg))
+    """Як Claude Code увійде (без запиту до моделі): `claude auth status` → authMethod, інакше рядок
+    «Login method: Claude Pro account» з `--text`."""
+    env = child_env(cfg)
+    code, out = run([claude_path(cfg), "auth", "status"], timeout=60, env=env)
+    method = str((parse_result(out) if code == 0 else {}).get("authMethod") or "")
+    if method:
+        return AUTH_METHODS.get(method, method)
+    code, out = run([claude_path(cfg), "auth", "status", "--text"], timeout=60, env=env)
     return parse_login_method(out) if code == 0 else ""
 
 
 def parse_login_method(out) -> str:
     for row in str(out or "").splitlines():
-        if row.strip().lower().startswith("login method:"):
+        low = row.strip().lower()
+        if low.startswith("login method:"):
             return row.split(":", 1)[1].strip()
+        if low.startswith("auth token:") and "claude_code_oauth_token" in low:
+            return AUTH_METHODS["oauth_token"]
     return ""
 
 
 def is_api_login(method) -> bool:
     """Вхід ключем API / Console — оплата за API, а не підписка."""
     m = str(method or "").lower()
-    return "api key" in m or "api_key" in m or "console" in m
+    return "api key" in m or "api_key" in m or "apikey" in m or "console" in m
 
 
 def parse_result(out) -> dict:
