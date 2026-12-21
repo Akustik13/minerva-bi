@@ -106,17 +106,35 @@ Claude Code.
 
 1. [REST API → API Ключі](/admin/api/apikey/) → новий ключ з правом **evolve:write**; власник — адміністратор
    Minerva.
-2. Вхід Claude Code. Виконавець запускає `claude` без вікна, тож потрібен діючий вхід: у терміналі
-   `claude setup-token` → скопіюйте токен → `setx CLAUDE_CODE_OAUTH_TOKEN <токен>` → новий термінал. Токен лишається
-   на ПК, у Minerva не передається.
+2. Вхід Claude Code — **ваша підписка Claude** (Pro / Max), та сама, що в Claude Code і claude.ai. Виконавець
+   запускає `claude` без вікна, тож потрібен діючий вхід: у терміналі `claude setup-token` (відкриє браузер, увійдіть
+   своїм акаунтом Claude) → скопіюйте токен → `setx CLAUDE_CODE_OAUTH_TOKEN <токен>` → новий термінал. Токен діє
+   рік, лишається на ПК, у Minerva не передається.
 3. `python evolve\runner\evolve_runner.py --setup` — адреса Minerva, ключ, тека репозиторію, куди класти теки
    завдань, Python з пакетами Minerva (venv). Файл — `%USERPROFILE%\.minerva-evolve\config.json`.
-4. `python evolve\runner\evolve_runner.py --check` — зв'язок з Minerva, ключ, git, Python, Claude Code і чи він
-   увійшов (короткий тестовий запит).
+4. `python evolve\runner\evolve_runner.py --check` — зв'язок з Minerva, ключ, git, Python, Claude Code, чи він
+   увійшов (короткий тестовий запит) і **тариф** — рядок «Тариф: Claude Pro account» (або Max) означає підписку.
 5. У [⚙️ Налаштування саморозвитку](/admin/evolve/evolvesettings/) увімкніть **«Виконавець Claude Code може брати
    завдання»**; там же — ліміт на одне завдання.
 6. Запуск: `python evolve\runner\evolve_runner.py --loop` (перевіряє чергу кожні 10 хв, `--every N`) або
    Планувальник завдань Windows з `--once`.
+
+### 💳 Тариф: підписка, а не оплата за API
+
+- Виконавець працює на вашій підписці Claude — окремо за токени не платите. Але він витрачає **ті самі ліміти**
+  підписки (5 годин / тиждень), що й ваші чати та Claude Code: велике завдання може «з'їсти» ліміт, і чат на
+  якийсь час упреться в нього. Тому краще брати завдання ввечері або вночі (`--loop` сам чекає черги).
+- Якщо на ПК задано змінну `ANTHROPIC_API_KEY` (ключ API Anthropic), Claude Code без вікна взяв би **її** й
+  рахував би гроші за API. Виконавець такі змінні для Claude Code прибирає сам. Дозволити ключ API —
+  `"auth": "any"` у `config.json`.
+- «Ліміт на одне завдання, $» у налаштуваннях саморозвитку на підписці — не рахунок, а гальмо: Claude Code рахує
+  витрати за цінами API й зупиняється, коли оцінка дійде до ліміту. Для великих завдань його можна підняти.
+- Щоб виконавець запускався сам після входу у Windows — Планувальник завдань (одна команда в PowerShell,
+  шляхи — ваші):
+
+```
+schtasks /Create /SC ONLOGON /TN "Minerva Evolve" /TR "C:\tabele_mvp\venv\Scripts\python.exe C:\tabele_mvp\evolve\runner\evolve_runner.py --loop"
+```
 
 Що робить виконавець з кожним завданням:
 
@@ -154,6 +172,10 @@ Claude Code.
 
 - **Виконавець пише «Claude Code: не увійшов або вхід прострочено»** — `claude setup-token`, потім
   `setx CLAUDE_CODE_OAUTH_TOKEN <токен>` і новий термінал; `--check` ще раз.
+- **`--check`: «Тариф: … API key» з ✗** — Claude Code збережено з ключем API, а не з акаунтом Claude:
+  `claude /logout`, потім `claude setup-token` і `setx CLAUDE_CODE_OAUTH_TOKEN <токен>`.
+- **Чат пише, що вичерпано ліміт** — виконавець і чати ділять ліміти підписки; зупиніть `--loop` (Ctrl+C) або
+  беріть завдання вночі.
 - **«Minerva 409: виконавця вимкнено»** — увімкніть його в налаштуваннях саморозвитку.
 - **Завдання не береться** — ризик 🔴: лише через чат, або змініть ризик.
 - **LLM не записують побажань** — перевірте «Приймати побажання від LLM» і що програма перепідключилась до MCP

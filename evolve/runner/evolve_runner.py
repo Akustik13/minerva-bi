@@ -8,8 +8,10 @@ merge, інтернету й інших тек. Потім сам проганя
 оновити сервер — людина.
 
 Лише стандартна бібліотека Python 3.10+. Налаштування — %USERPROFILE%\\.minerva-evolve\\config.json (`--setup`).
-Вхід Claude Code — як у вас на цьому ПК (`claude` уже увійшов) або змінна CLAUDE_CODE_OAUTH_TOKEN
-(`claude setup-token`); токен у Minerva не передається.
+Вхід Claude Code — ваша підписка Claude (Pro / Max): змінна CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`, діє рік)
+або вхід `claude` на цьому ПК; токен у Minerva не передається. Ключ API Anthropic у змінних середовища Claude Code
+у режимі -p бере ПЕРШИМ (оплата за API) — виконавець прибирає його (`API_BILLING_VARS`), хіба в config.json
+`"auth": "any"`.
 
     python evolve_runner.py --setup        # адреса Minerva, ключ (evolve:write), тека репозиторію
     python evolve_runner.py --check        # зв'язок, ключ, Claude Code, git, Python
@@ -43,6 +45,7 @@ DEFAULTS = {
     "python": "",
     "claude": "claude",
     "model": "",
+    "auth": "subscription",  # subscription — лише підписка Claude; any — і ключ API, якщо заданий
     "push": False,
     "runner_name": platform.node() or "ПК",
     "test_settings": "tabele.settings_test",
@@ -172,9 +175,19 @@ def claude_path(cfg) -> str:
     return shutil.which(name) or ""
 
 
+# Будь-яка з цих змінних перемагає CLAUDE_CODE_OAUTH_TOKEN і вхід підпискою (docs: Authentication precedence;
+# «In non-interactive mode (-p), the key is always used when present») — тоді платили б за API.
+API_BILLING_VARS = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK",
+                    "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
+
+
 def child_env(cfg) -> dict:
-    """Середовище для Claude Code і тестів: `python` = venv Minerva першим у PATH, UTF-8."""
+    """Середовище для Claude Code і тестів: `python` = venv Minerva першим у PATH, UTF-8; без ключа API
+    (`auth` = subscription) — Claude Code працює лише на підписці."""
     env = dict(os.environ)
+    if (cfg.get("auth") or "subscription") != "any":
+        for name in API_BILLING_VARS:
+            env.pop(name, None)
     py = cfg.get("python") or ""
     if py:
         env["PATH"] = str(Path(py).parent) + os.pathsep + env.get("PATH", "")
@@ -211,11 +224,23 @@ def check(cfg) -> bool:
     rc, out = run([cl, "--version"], timeout=60) if cl else (127, "")
     line(rc == 0, f"Claude Code: {out.strip()[:60] or 'не знайдено (' + str(cfg.get('claude')) + ')'}")
     if rc == 0:
-        how = "CLAUDE_CODE_OAUTH_TOKEN" if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") else "вхід claude на цьому ПК"
+        how = ("токен підписки CLAUDE_CODE_OAUTH_TOKEN" if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")
+               else "вхід claude на цьому ПК")
         why = login_problem(cfg)
         line(not why, f"Claude Code увійшов ({how})" if not why else f"Claude Code: {why}")
         if why:
             print("  → claude setup-token, потім: setx CLAUDE_CODE_OAUTH_TOKEN <токен> і новий термінал")
+        method = login_method(cfg)
+        subscription = (cfg.get("auth") or "subscription") != "any"
+        line(not (subscription and is_api_login(method)),
+             f"Тариф: {method or 'невідомо'}" + (" — підписка Claude" if method and not is_api_login(method)
+                                                   else ""))
+        if subscription and is_api_login(method):
+            print("  → claude збережено з ключем API: claude /logout, потім claude setup-token")
+        dropped = [n for n in API_BILLING_VARS if os.environ.get(n)]
+        if dropped and subscription:
+            print(f"  ℹ {', '.join(dropped)} задано в системі — виконавець прибирає для Claude Code "
+                  "(лише підписка; дозволити — \"auth\": \"any\" у config.json)")
     return ok
 
 
@@ -230,6 +255,25 @@ def login_problem(cfg) -> str:
     if code == 0 and data and not data.get("is_error"):
         return ""
     return auth_hint(data, out)
+
+
+def login_method(cfg) -> str:
+    """«Claude Pro account» / «Claude Max account» / … з `claude auth status --text` (без запиту до моделі)."""
+    code, out = run([claude_path(cfg), "auth", "status", "--text"], timeout=60, env=child_env(cfg))
+    return parse_login_method(out) if code == 0 else ""
+
+
+def parse_login_method(out) -> str:
+    for row in str(out or "").splitlines():
+        if row.strip().lower().startswith("login method:"):
+            return row.split(":", 1)[1].strip()
+    return ""
+
+
+def is_api_login(method) -> bool:
+    """Вхід ключем API / Console — оплата за API, а не підписка."""
+    m = str(method or "").lower()
+    return "api key" in m or "api_key" in m or "console" in m
 
 
 def parse_result(out) -> dict:

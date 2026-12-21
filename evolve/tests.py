@@ -4,6 +4,7 @@ python manage.py test evolve --settings=tabele.settings_test
 """
 import importlib.util
 import json
+import os
 from pathlib import Path
 from unittest import mock
 
@@ -301,6 +302,22 @@ class RunnerScriptTests(TestCase):
         self.assertNotIn("push", allowed)
         self.assertNotIn("merge", allowed)
         self.assertIn("Bash(git push:*)", self.mod.DISALLOWED_TOOLS)
+
+    def test_claude_runs_on_subscription_not_api_key(self):
+        # Claude Code у -p бере ключ API першим — виконавець його прибирає, токен підписки лишає
+        env_in = {"ANTHROPIC_API_KEY": "key-x", "ANTHROPIC_AUTH_TOKEN": "t", "CLAUDE_CODE_OAUTH_TOKEN": "o"}
+        with mock.patch.dict(os.environ, env_in):
+            env = self.mod.child_env({"python": ""})
+            self.assertNotIn("ANTHROPIC_API_KEY", env)
+            self.assertNotIn("ANTHROPIC_AUTH_TOKEN", env)
+            self.assertEqual(env["CLAUDE_CODE_OAUTH_TOKEN"], "o")
+            self.assertEqual(self.mod.child_env({"python": "", "auth": "any"})["ANTHROPIC_API_KEY"], "key-x")
+
+    def test_login_method(self):
+        out = "Login method: Claude Pro account\nEmail: someone@example.com"
+        self.assertEqual(self.mod.parse_login_method(out), "Claude Pro account")
+        self.assertFalse(self.mod.is_api_login("Claude Max account"))
+        self.assertTrue(self.mod.is_api_login("Anthropic Console API key"))
 
 
 class PostgresLockTests(TestCase):
