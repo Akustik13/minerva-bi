@@ -456,8 +456,9 @@ def model_of(cfg) -> str:
 
 class SubscriptionUsage:
     """Ліміт підписки Claude за подіями `rate_limit_event` Claude Code (stream-json): utilization 0…1 вікна
-    five_hour (5 год) / seven_day… Завдання взяло понад limit_pct п'ятигодинного ліміту → «pct» (зупинити);
-    status rejected (ліміт вичерпано) → «limit» (пауза до resetsAt)."""
+    five_hour (5 год) / seven_day… Завдання взяло понад limit_pct п'ятигодинного ліміту → «pct» (зупинити).
+    status rejected лише запам'ятовується (`rejected`): Claude Code буває й далі працює (перевищення, інша модель) —
+    пауза до resetsAt, лише якщо він сам закінчив з помилкою."""
 
     def __init__(self, limit_pct=0):
         try:
@@ -467,6 +468,7 @@ class SubscriptionUsage:
         self.start = self.now = None
         self.spent = 0.0                 # до скидання вікна посеред завдання
         self.resets_at, self.status, self.window = 0, "", ""
+        self.rejected = False
 
     def __call__(self, ev) -> str:
         if not isinstance(ev, dict) or ev.get("type") != "rate_limit_event":
@@ -489,7 +491,7 @@ class SubscriptionUsage:
             except (TypeError, ValueError):
                 pass
         if self.status == "rejected":
-            return "limit"
+            self.rejected = True
         if self.limit_pct and self.taken() is not None and self.taken() >= self.limit_pct:
             return "pct"
         return ""
@@ -601,7 +603,7 @@ def claude(cfg, task, workdir, usage=None) -> dict:
     text = str(data.get("result") or out[-TAIL:])
     if data.get("api_error_status") == 401:
         text = "Claude Code " + auth_hint(data) + " → на ПК: claude setup-token і CLAUDE_CODE_OAUTH_TOKEN"
-    if not why and data.get("is_error") and LIMIT_RE.search(text):
+    if not why and (data.get("is_error") or not data) and (usage.rejected or LIMIT_RE.search(text)):
         why = "limit"
     if why == "timeout":
         text = f"⏱ перевищено {int(cfg['timeout_minutes'])} хв. " + text[-TAIL // 2:]

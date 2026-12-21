@@ -462,6 +462,30 @@ class RunnerScriptTests(TestCase):
         self.assertTrue(cmd[cmd.index("--settings") + 1].endswith("settings.json"))
         self.assertEqual(cmd[cmd.index("--model") + 1], self.mod.DEFAULT_MODEL)
 
+    def test_limit_pause_only_when_claude_code_stopped(self):
+        rejected = ('{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","rateLimitType":"five_hour",'
+                    '"resetsAt":1797861000}}\n')
+        cfg = {"timeout_minutes": 1, "test_settings": "tabele.settings_test", "python": "", "model": ""}
+        task = {"branch": "evolve/1-x"}
+
+        def fake(code, out):            # як stream_run: кожен рядок — у watch
+            def run(cmd, **kw):
+                for line in out.splitlines():
+                    kw["watch"](json.loads(line))
+                return code, out, ""
+            return run
+
+        failed = rejected + '{"type":"result","is_error":true,"result":"Claude AI usage limit reached|1797861000"}\n'
+        with mock.patch.object(self.mod, "stream_run", side_effect=fake(1, failed)):
+            res = self.mod.claude(cfg, task, "W")
+        self.assertEqual(res["stopped"], "limit")
+        self.assertEqual(res["usage"].resets_at, 1797861000)
+        went_on = rejected + '{"type":"result","is_error":false,"result":"ok","num_turns":9}\n'
+        with mock.patch.object(self.mod, "stream_run", side_effect=fake(0, went_on)):
+            res = self.mod.claude(cfg, task, "W")
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["stopped"], "")
+
     def test_subscription_percent_brake(self):
         # гальмо у % п'ятигодинного ліміту підписки — за подіями rate_limit_event Claude Code
         def ev(util, status="allowed", kind="five_hour"):
@@ -480,7 +504,8 @@ class RunnerScriptTests(TestCase):
         self.assertEqual(w(ev(0.95)), "")
         self.assertEqual(w(ev(0.03)), "")                              # вікно скинулось — рахунок триває
         self.assertAlmostEqual(w.taken(), 85.0)
-        self.assertEqual(w(ev(1.0, "rejected")), "limit")              # ліміт вичерпано — пауза
+        self.assertEqual(w(ev(1.0, "rejected")), "")                   # лише позначка: Claude Code сам вирішить
+        self.assertTrue(w.rejected)
         self.assertEqual(w.resets_at, 1797861000)
         self.assertEqual(w.payload()["status"], "rejected")
 
@@ -488,12 +513,13 @@ class RunnerScriptTests(TestCase):
         # справжній процес: подія — і виконавець зупиняє програму, не чекаючи кінця
         import sys
         import time
-        code = ("import json, time; print(json.dumps({'type': 'rate_limit_event', 'rate_limit_info': "
-                "{'status': 'rejected'}}), flush=True); time.sleep(60)")
+        code = ("import json, time; e = lambda u: print(json.dumps({'type': 'rate_limit_event', 'rate_limit_info': "
+                "{'status': 'allowed', 'rateLimitType': 'five_hour', 'utilization': u}}), flush=True); "
+                "e(0.2); e(0.5); time.sleep(60)")
         started = time.time()
         rc, out, why = self.mod.stream_run([sys.executable, "-c", code], timeout=50,
                                            watch=self.mod.SubscriptionUsage(10))
-        self.assertEqual(why, "limit")
+        self.assertEqual(why, "pct")
         self.assertIn("rate_limit_event", out)
         self.assertLess(time.time() - started, 30)
 
