@@ -1,0 +1,38 @@
+{% extends "admin/change_list.html" %}
+{% block content %}
+{% include "admin/evolve/_styles.html" %}
+<div class="evx-card">
+  <h2>🧬 Саморозвиток Minerva</h2>
+  <div class="evx-hint">LLM-чати (через MCP) і агент Minerva записують сюди, чого бракує, що незручно, помилки, ключові
+    механізми й критичні моменти. Minerva групує їх у завдання на доробку, ви вирішуєте — і Claude Code робить
+    прийняте на окремій гілці.</div>
+  <div class="evx-tiles">
+    <div class="evx-tile"><b>{{ evx_counts.new }}</b>🆕 нових побажань</div>
+    <div class="evx-tile"><b>{{ evx_counts.ready }}</b><a href="{{ evx_spec_url }}?status__exact=ready">👀 завдань чекають рішення</a></div>
+    <div class="evx-tile"><b>{{ evx_counts.queue }}</b><a href="{{ evx_spec_url }}?status__in=approved,running">⚙️ у черзі виконавця</a></div>
+    <div class="evx-tile"><b>{{ evx_counts.done }}</b><a href="{{ evx_spec_url }}?status__exact=done">🏁 готово на гілці</a></div>
+  </div>
+  {% if evx_state.state == "running" %}
+    <div class="evx-warn">⏳ Аналіз іде — Minerva групує {{ evx_state.count }} побажань у завдання. Сторінка оновиться сама.</div>
+    <script>setTimeout(function(){ location.reload(); }, 5000);</script>
+  {% elif evx_state.state == "done" %}
+    <div class="evx-hint">✓ Останній аналіз: складено завдань — {{ evx_state.specs|length }}, не взято в завдання — {{ evx_state.skipped }}.
+      <a href="{{ evx_spec_url }}?status__exact=ready">Переглянути завдання →</a></div>
+  {% elif evx_state.state == "failed" %}
+    <div class="evx-warn">⚠️ Аналіз не вдався: <span translate="no">{{ evx_state.error }}</span></div>
+  {% elif evx_state.state == "stalled" %}
+    <div class="evx-warn">⚠️ Аналіз зупинився без відповіді — можна запустити знову.</div>
+  {% endif %}
+  {% if not evx_settings.enabled %}
+    <div class="evx-warn">Приймання побажань від LLM вимкнено — <a href="{% url 'admin:evolve_evolvesettings_changelist' %}">увімкнути</a>.</div>
+  {% endif %}
+  <form method="post" action="{% url 'admin:evolve_wish_analyse' %}" class="evx-row">{% csrf_token %}
+    <button type="submit" class="button evx-btn evx-main" {% if not evx_counts.new or evx_state.state == "running" %}disabled{% endif %}
+      onclick="return confirm('Проаналізувати всі нові побажання ({{ evx_counts.new }})? Це один запит до AI.');">🧠 Проаналізувати всі нові ({{ evx_counts.new }})</button>
+    <a class="button evx-btn" href="{{ evx_spec_url }}">🧾 Завдання на доробку</a>
+    <a class="button evx-btn" href="{% url 'admin:evolve_evolvesettings_changelist' %}">⚙️ Налаштування</a>
+    <a class="button evx-btn" href="/guide/system/self-evolve/">📚 Як це працює</a>
+  </form>
+</div>
+{{ block.super }}
+{% endblock %}

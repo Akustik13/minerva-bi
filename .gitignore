@@ -108,3 +108,6 @@ C:
 
 # скомпільовані переклади Django — entrypoint.sh робить compilemessages
 *.mo
+
+# 🧬 Саморозвиток: завдання й підсумок виконавця Claude Code (evolve/runner) — не в git
+.evolve/

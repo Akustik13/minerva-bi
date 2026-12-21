@@ -76,6 +76,7 @@ INSTALLED_APPS = [
     'documents',        # 📄 Документи
     'faq',              # ❓ FAQ та підтримка
     'guide',            # 📚 Гід по Minerva (docs/guide/, без моделей)
+    'evolve',           # 🧬 Саморозвиток Minerva — побажання від LLM → завдання (MD) → Claude Code на гілці
     'labels_app',       # 🏷️ Етикетки
     'backup',           # 💾 Резервне копіювання
     'scraper_hub',      # 📥 Scraper рахунків (JLCPCB, UPS)

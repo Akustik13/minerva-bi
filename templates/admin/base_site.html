@@ -1384,6 +1384,13 @@ window.MV_GROUPS = [
       { href:'/admin/agent/agentrule/',                          icon:'🤖', label:'Доручення агента', app:'agent', model:'AgentRule', cls:'mg-sub' },
       { href:'/admin/agent/agentrun/',                           icon:'📜', label:'Журнал агента',   app:'agent', model:'AgentRun', cls:'mg-sub' },
     ], apps:['agent'] },
+  /* 🧬 Саморозвиток Minerva — побажання від LLM → завдання (MD) → рішення → Claude Code на гілці (evolve/) */
+  { id:'evolve', icon:'🧬', label:'🧬 Саморозвиток', href:'/admin/evolve/wish/', after:'agent',
+    links:[
+      { href:'/admin/evolve/wish/',            icon:'💡', label:'Побажання до Minerva',  app:'evolve', model:'Wish' },
+      { href:'/admin/evolve/spec/',            icon:'🧾', label:'Завдання на доробку',   app:'evolve', model:'Spec' },
+      { href:'/admin/evolve/evolvesettings/',  icon:'⚙️', label:'Налаштування саморозвитку', app:'evolve', model:'EvolveSettings' },
+    ], apps:['evolve'] },
   { id:'calendar', icon:'📅', label:'📅 Календар', href:'/calendar/',
     links:[
       { href:'/calendar/',                                      icon:'📅', label:'Мій календар',  app:'calendar_app' },
@@ -1699,6 +1706,7 @@ document.addEventListener('DOMContentLoaded', function(){
     '/email/':                'email',
     '/admin/email_assistant/': 'email',
     '/admin/agent/':          'agent',
+    '/admin/evolve/':         'evolve',
     '/calendar/':              'calendar',
     '/calendar/settings/':     'calendar',
     '/admin/calendar_app/':    'calendar',

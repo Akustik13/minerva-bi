@@ -1,0 +1,73 @@
+{% extends "admin/change_form.html" %}
+{% block form_top %}
+{% include "admin/evolve/_styles.html" %}
+{% if evx %}
+<div class="evx-card" id="evx-decide">
+  <div class="evx-row" style="margin-top:0">
+    <span class="evx-badge">{{ evx.get_status_display }}</span>
+    <span class="evx-badge">Ризик: {{ evx.get_risk_display }}</span>
+    {% if evx.areas %}<span class="evx-badge" translate="no">{{ evx.areas }}</span>{% endif %}
+    <span class="evx-badge">Побажань: {{ evx.wishes.count }}</span>
+  </div>
+  <h2 style="margin-top:10px" translate="no">#{{ evx.pk }} {{ evx.title }}</h2>
+  {% if evx.summary %}<div translate="no">{{ evx.summary|linebreaksbr }}</div>{% endif %}
+  {% if evx_changes %}<h3>Що буде впроваджено</h3>
+    <ul translate="no">{% for c in evx_changes %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+  {% if evx_acceptance %}<h3>Як перевірити, що готово</h3>
+    <ul translate="no">{% for c in evx_acceptance %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+  {% if evx_questions %}<h3>Неясне</h3>
+    <ul translate="no">{% for c in evx_questions %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+  {% if evx.risk_reasons %}<h3>Чому такий ризик</h3><div translate="no">{{ evx.risk_reasons }}</div>{% endif %}
+  {% if evx.risk == "critical" %}
+    <div class="evx-warn">🔴 Критичне завдання виконавець не бере: скопіюйте MD і дайте Claude Code в чаті, де ви бачите кожен
+      крок. Якщо ви певні, що ризик менший, — змініть «Ризик» нижче й збережіть.</div>
+  {% endif %}
+  {% if evx.status == "approved" and not evx_settings.runner_enabled %}
+    <div class="evx-warn">Виконавця вимкнено в <a href="{% url 'admin:evolve_evolvesettings_changelist' %}">«⚙️ Налаштування саморозвитку»</a>
+      — завдання чекає в черзі. Або скопіюйте MD і дайте Claude Code в чаті.</div>
+  {% endif %}
+  {% if evx.status == "running" %}
+    <div class="evx-warn">⚙️ Виконується на «<span translate="no">{{ evx.runner }}</span>» — сторінка оновиться сама.</div>
+    <script>setTimeout(function(){ location.reload(); }, 15000);</script>
+  {% endif %}
+  {% if evx.status == "done" %}
+    <div class="evx-warn">🏁 Готово на гілці <code translate="no">{{ evx.branch }}</code>. Перегляньте зміни (нижче — що зробив Claude Code і тести),
+      злийте гілку в main, оновіть сервер (<code translate="no">./update.sh</code>, за потреби <code translate="no">migrate</code>)
+      і натисніть «🚀 Злито й впроваджено».</div>
+  {% endif %}
+  <textarea name="_evolve_note" class="evx-note" placeholder="Примітка до рішення (необов’язково)"></textarea>
+  <div class="evx-row">
+    {% for key, label, disabled in evx_buttons %}
+      <button type="submit" name="_evolve" value="{{ key }}" class="button evx-btn{% if key == 'approve' %} evx-main{% endif %}"
+        {% if disabled %}disabled title="Критичне — лише вручну через чат"{% endif %}
+        {% if key == 'reject' %}onclick="return confirm('Відхилити завдання й усі його побажання?');"{% endif %}
+        {% if key == 'approve' %}onclick="return confirm('Прийняти? Виконавець Claude Code зробить це завдання на окремій гілці git. Злити в main — ви.');"{% endif %}
+        >{{ label }}</button>
+    {% endfor %}
+    <button type="button" class="button evx-btn" id="evx-copy">📋 Копіювати MD</button>
+    <a class="button evx-btn" href="{{ evx_md_url }}">⬇ MD-файл</a>
+  </div>
+  <div class="evx-hint">Кнопки спершу зберігають ваші правки в полях нижче. Змінили поля, а MD — ні: MD складеться заново.</div>
+  <details style="margin-top:10px"><summary>👁 MD-завдання для Claude Code</summary>
+    <pre class="evx-pre" translate="no">{{ evx.md }}</pre></details>
+  {{ evx.md|json_script:"evx-md" }}
+  <script>
+  (function(){
+    var btn = document.getElementById('evx-copy');
+    if (!btn) return;
+    btn.addEventListener('click', function(){
+      var md = JSON.parse(document.getElementById('evx-md').textContent || '""');
+      function done(){ btn.textContent = '✓ Скопійовано'; setTimeout(function(){ btn.textContent = '📋 Копіювати MD'; }, 2500); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md).then(done, function(){ fallback(); });
+      } else { fallback(); }
+      function fallback(){
+        var t = document.createElement('textarea'); t.value = md; document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(t);
+      }
+    });
+  })();
+  </script>
+</div>
+{% endif %}
+{% endblock %}

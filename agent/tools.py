@@ -164,6 +164,8 @@ def definitions(task, single=False) -> list:
         from agent import inbox_tools
         if inbox_tools.can_read(owner):  # пошта й календар власника (лише читання)
             tools += inbox_tools.TOOLS
+    from agent import tools_evolve       # 🧬 побажання до Minerva — попутно, і в режимі «окремо для кожного»
+    tools += tools_evolve.tools_for(task.owner if task.owner_id else None)
     return tools + ([web_search_for(task.model)] if task.web else [])
 
 

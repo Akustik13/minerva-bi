@@ -32,7 +32,7 @@ GROUPS = [
     ("stock", "Склад", "📦", ["stock", "purchases", "suppliers", "rfq", "labels"]),
     ("projects", "Проєкти", "📁", ["portfolio", "projects", "risks", "meetings", "pnumbers"]),
     ("comms", "Комунікації й час", "💬", ["mail", "agent", "mail_phone", "mail_desktop", "calendar", "worktime"]),
-    ("more", "Ще", "⋯", ["shipments", "dashboard", "signals", "settings", "guide"]),
+    ("more", "Ще", "⋯", ["shipments", "dashboard", "signals", "evolve", "settings", "guide"]),
 ]
 GROUP_IDS = tuple(g[0] for g in GROUPS)
 

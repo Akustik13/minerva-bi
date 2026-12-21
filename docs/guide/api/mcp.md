@@ -6,7 +6,7 @@ where: 🤖 API та скрипти → REST API → 🔑 API ключі → к�
 urls: /admin/api/apikey/, /admin/api/apikey/add/, /admin/agent/agenttask/, /admin/api/oauthclient/
 roles: адміністратор (ключ), менеджер (перевірка пропозицій)
 keywords: MCP, право на MCP, покупці магазину через MCP, find_shop_orders, хто може підключати агентів, Model Context Protocol, rfq_table, свої колонки RFQ через агента, /api/v1/agent/tools/, інструменти агента через REST, файли через MCP, вкладення в лист через агента, upload_file, get_file, list_files, search_history, RFQ через MCP, запит постачальникам через агента, пропозиції постачальників, пошта через MCP, календар, CRM, продажі, аналітика, проєкти, постачальники, askDANTE, робочий час, повідомлення DigiKey, особистий ключ, RAG, search_datasheets, Claude Code, Claude Desktop, mcp-remote, агент, зовнішній агент, інструменти, tools, Bearer, підключити Claude, connector, Konnektor, OAuth, Custom connector, Claude.ai, ChatGPT, «Дозволити», без ключа, Authorize
-related: api/files, api/suppliers, api/projects, api/product-numbers, api/shop-customers, inventory/agent-tasks, ai/product-assistant, api/keys, api/overview, api/key-insight, mail/agent
+related: system/self-evolve, api/files, api/suppliers, api/projects, api/product-numbers, api/shop-customers, inventory/agent-tasks, ai/product-assistant, api/keys, api/overview, api/key-insight, mail/agent
 ---
 
 ## Що це
@@ -200,6 +200,7 @@ Claude Desktop підключається через `mcp-remote` (потріб�
 | `propose_email` | 🔒 лист або відповідь (`reply_to_id`) з вашої скриньки з вкладеннями (`attachments` — будь-які ref файлів) і, як галочки під листом у «Написати», `important` (❗ важливо), `read_receipt` (📬 запит на прочитання), `remind_days` + `remind_until` (⏰ нагадати, якщо немає реакції — [докладно](guide:mail/importance)); ті самі поля — у `propose_rfq_reply` і `propose_project_send` — надсилаєте ви ✓ | `agent:write` |
 | `calendar_days`, `calendar_events` | 🔒 ваш календар: сьогодні й наступні дні, період | `agent:read` |
 | `my_worktime`, `worktime_projects`, `propose_worktime` | 🔒 ваш робочий час askDANTE, проєкти askDANTE, запис часу (записує Minerva після ✓) | `agent:read` / `agent:write` |
+| `suggest_improvement`, `list_improvements` | 🧬 побажання до самої Minerva: чого бракує, помилка, ключовий механізм, критичний момент — попутно під час роботи; людина розбирає їх у [🧬 Саморозвиток](guide:system/self-evolve), нічого не змінюється | `agent:read` |
 
 🔒 — лише через особистий ключ. Кожен інструмент з’являється лише тоді, коли людина ключа має право на свій розділ
 Minerva (див. [👁 Як бачить Minerva](/admin/core/userprofile/)): немає права на CRM — немає й `find_customers`.

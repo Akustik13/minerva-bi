@@ -40,6 +40,7 @@ MODULES = [
     {'app_label': 'documents',       'name': 'Документи',                   'tier': 'standard', 'order': 63},
     {'app_label': 'jlcpcb',          'name': 'JLCPCB виробництво',          'tier': 'premium',  'order': 64},
     {'app_label': 'scraper_hub',     'name': 'Scraper рахунків',            'tier': 'premium',  'order': 65},
+    {'app_label': 'evolve',          'name': 'Саморозвиток Minerva',        'tier': 'premium',  'order': 66},
     {'app_label': 'backup',          'name': 'Резервне копіювання',         'tier': 'standard', 'order': 70},
 ]
 

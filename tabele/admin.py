@@ -56,6 +56,7 @@ def _get_app_list(self, request, app_label=None):
         'bots',             # 🤖 Боти та AI
         'jlcpcb',           # 🔬 JLCPCB виробництво
         'documents',        # 📄 Документи
+        'evolve',           # 🧬 Саморозвиток Minerva
         'api',        # 🔑 API Ключі
         'config',     # ⚙️ Конфігурація
         'auth',       # 🔐 Аутентифікація та авторизація
@@ -78,6 +79,7 @@ def _get_app_list(self, request, app_label=None):
         'worktime':        ['workday', 'danteproject', 'workreport', 'danteuser', 'booking', 'dantesettings'],
         'email_assistant': ['emailaccount', 'emailsettings', 'mailcategory', 'emailmessage', 'emailthread'],
         'agent':           ['agenttask', 'agentschedule', 'agentrule', 'agentrun'],
+        'evolve':          ['wish', 'spec', 'evolvesettings'],
         'suppliers':       ['supplierrequest', 'suppliercategory', 'bomestimate', 'mousersettings'],
         'sales': ['salesorder', 'salesorderline', 'salessource', 'salescategory', 'salessettings',
                   'invoicesettings'],

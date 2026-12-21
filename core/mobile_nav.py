@@ -37,6 +37,7 @@ ITEMS = {
     "worktime":  ("⏱", "Робочий час", "/admin/worktime/workday/", "worktime.view_workday"),
     "signals":   ("🚨", "Сигнали", "/dashboard/signals/", "module:dashboard"),
     "dashboard": ("📊", "Дашборд", "/dashboard/", "module:dashboard"),
+    "evolve":    ("🧬", "Саморозвиток Minerva", "/admin/evolve/wish/", "evolve.view_wish"),
     "settings":  ("⚙️", "Мої налаштування", "/core/my-settings/", None),
     "guide":     ("📚", "Гід по Minerva", "/guide/", None),
 }

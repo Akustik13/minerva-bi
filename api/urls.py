@@ -107,6 +107,8 @@ urlpatterns = [
          name="knowledge-snapshot"),
     path("knowledge/status/", kv.StatusView.as_view(), name="knowledge-status"),
     path("knowledge/summary/", kv.SummaryView.as_view(), name="knowledge-summary"),
+    # 🧬 Саморозвиток — побажання (evolve:read) і виконавець Claude Code на ПК (evolve:write) — evolve/api.py
+    path("evolve/", include("evolve.api_urls")),
     # 🎙 Наради — лише вікно запису на RAG-ПК (ключ meetings:write; логіка — meetings/services.py, README розділ 13)
     path("meetings/redeem/", mv.MeetingRedeemView.as_view(), name="meetings-redeem"),
     path("meetings/view/", mv.MeetingViewRedeemView.as_view(), name="meetings-view"),
