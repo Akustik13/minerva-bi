@@ -538,9 +538,40 @@ def do_task(cfg, task) -> None:
         print("report:", e)
 
 
+ANALYSIS_TIMEOUT = 20 * 60
+
+
+def do_analysis(cfg, job) -> None:
+    """Аналіз побажань: Claude Code БЕЗ інструментів (`--tools ""`) на підписці — лише текст і відповідь JSON;
+    перевіряє й складає завдання Minerva."""
+    print(f"🧠 Аналіз #{job['id']}: {job.get('wishes', '?')} побажань — Claude Code без інструментів (підписка)")
+    folder = Path(cfg["worktrees"]) / "_analysis"          # поза репозиторієм: без CLAUDE.md
+    folder.mkdir(parents=True, exist_ok=True)
+    cmd = [claude_path(cfg) or cfg.get("claude") or "claude", "-p",
+           "Answer the request above exactly as it asks: JSON only.",
+           "--output-format", "json", "--tools", "", "--strict-mcp-config", "--no-session-persistence",
+           "--model", job.get("model") or model_of(cfg)]
+    if job.get("budget_usd"):
+        cmd += ["--max-budget-usd", str(job["budget_usd"])]
+    code, out = run(cmd, cwd=folder, timeout=ANALYSIS_TIMEOUT, env=child_env(cfg), stdin=job["prompt"])
+    data = parse_result(out)
+    ok = code == 0 and bool(data) and not data.get("is_error")
+    error = "" if ok else ("Claude Code " + auth_hint(data, out))
+    status, resp = api(cfg, "POST", f"runner/analysis/{job['id']}/report/",
+                       {"ok": ok, "text": str(data.get("result") or ""), "error": error,
+                        "cost_usd": data.get("total_cost_usd") or 0})
+    if resp.get("status") == "done":
+        print(f"✅ Аналіз #{job['id']}: завдань — {len(resp.get('specs') or [])}, не взято — {resp.get('skipped', 0)}")
+    else:
+        print(f"⚠️ Аналіз #{job['id']}: {resp.get('error') or error or status}")
+
+
 def once(cfg) -> bool:
-    """True — було завдання."""
+    """True — було завдання (або аналіз побажань)."""
     status, data = api(cfg, "POST", "runner/claim/", {"runner": cfg["runner_name"]})
+    if data.get("analysis"):
+        do_analysis(cfg, data["analysis"])
+        return True
     if status == 204 or not data.get("task"):
         print("Черга порожня.")
         return False

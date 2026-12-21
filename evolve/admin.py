@@ -108,7 +108,12 @@ class WishAdmin(AdminOnlyMixin, admin.ModelAdmin):
         if not analysis.pending(ids):
             messages.warning(request, "Немає нових побажань для аналізу.")
         elif analysis.start(request.user, ids):
-            messages.info(request, "🧠 Аналіз запущено — Minerva групує побажання в завдання. Сторінка оновиться сама.")
+            if analysis.via_runner():
+                messages.info(request, "🧠 Аналіз у черзі виконавця Claude Code на ПК (підписка Claude) — він "
+                                       "візьме його протягом 10 хв. Сторінка оновиться сама.")
+            else:
+                messages.info(request, "🧠 Аналіз запущено — Minerva групує побажання в завдання. "
+                                       "Сторінка оновиться сама.")
         else:
             messages.warning(request, "Аналіз уже йде — зачекайте.")
 
@@ -320,7 +325,7 @@ class EvolveSettingsAdmin(AdminOnlyMixin, admin.ModelAdmin):
     readonly_fields = ("prompt_preview", "runner_status", "runner_howto")
     fieldsets = (
         ("💡 Побажання від LLM", {"fields": ("enabled", "daily_limit", "prompt", "prompt_preview")}),
-        ("🧠 Аналіз", {"fields": ("ai_model", "notify")}),
+        ("🧠 Аналіз", {"fields": ("analysis_via", "ai_model", "notify")}),
         ("🤖 Виконавець Claude Code на ПК", {"fields": ("runner_enabled", "runner_budget_usd", "runner_status",
                                                        "runner_howto")}),
     )

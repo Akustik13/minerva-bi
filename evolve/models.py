@@ -161,6 +161,13 @@ class EvolveSettings(models.Model):
         help_text="Додається до інструкцій MCP-сервера. Порожньо — стандартний текст (evolve/services.PROMPT)")
     ai_model = models.CharField("Модель аналізу побажань", max_length=40, choices=MODELS,
                                 default="claude-sonnet-5-5")
+    VIA_RUNNER, VIA_API = "runner", "api"
+    ANALYSIS_VIA = [(VIA_RUNNER, "Claude Code на ПК — підписка Claude"),
+                    (VIA_API, "AI-ключ Minerva — оплата за API")]
+    analysis_via = models.CharField(
+        "Хто аналізує побажання", max_length=10, choices=ANALYSIS_VIA, default=VIA_RUNNER,
+        help_text="Claude Code на ПК — аналіз бере той самий виконавець, на вашій підписці Claude (без оплати "
+                  "за API), протягом 10 хв. AI-ключ Minerva — одразу на сервері, оплата за ключем Anthropic")
     runner_enabled = models.BooleanField(
         "Виконавець Claude Code може брати завдання", default=False,
         help_text="Скрипт evolve_runner.py на ПК розробки бере прийняті завдання й робить їх на окремій гілці git. "
@@ -189,3 +196,33 @@ class EvolveSettings(models.Model):
     def load(cls):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
+
+class AnalysisRun(models.Model):
+    """Аналіз побажань виконавцем Claude Code на ПК (підписка Claude, без інструментів): Minerva ставить у чергу,
+    виконавець бере (`runner/claim/` → {analysis}), відповідає JSON (`runner/analysis/<pk>/report/`), Minerva
+    перевіряє й складає завдання тими самими правилами (`analysis.make_specs`)."""
+    QUEUED, RUNNING, DONE, FAILED = "queued", "running", "done", "failed"
+    STATUSES = [(QUEUED, "⏳ Чекає виконавця"), (RUNNING, "🧠 Аналізує Claude Code"), (DONE, "✓ Готово"),
+                (FAILED, "⚠️ Не вдалося")]
+    status = models.CharField("Стан", max_length=10, choices=STATUSES, default=QUEUED, db_index=True)
+    wish_ids = models.JSONField("Побажання", default=list, blank=True)
+    model = models.CharField("Модель", max_length=40, blank=True)
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name="+", verbose_name="Хто запустив")
+    runner = models.CharField("Виконавець", max_length=80, blank=True)
+    created_at = models.DateTimeField("Запущено", auto_now_add=True)
+    claimed_at = models.DateTimeField("Узято", null=True, blank=True)
+    finished_at = models.DateTimeField("Закінчено", null=True, blank=True)
+    specs = models.JSONField("Складені завдання", default=list, blank=True)
+    skipped = models.PositiveIntegerField("Не взято в завдання", default=0)
+    error = models.TextField("Помилка", blank=True)
+    cost_usd = models.DecimalField("Оцінка Claude Code, $", max_digits=8, decimal_places=4, null=True, blank=True)
+
+    class Meta:
+        ordering = ["-pk"]
+        verbose_name = "Аналіз на ПК"
+        verbose_name_plural = "Аналізи на ПК"
+
+    def __str__(self):
+        return f"Аналіз #{self.pk} · {self.get_status_display()}"

@@ -20,7 +20,7 @@ from django.conf import settings as dj_settings
 from django.db import transaction
 from django.utils import timezone
 
-from .models import Spec, Wish
+from .models import AnalysisRun, EvolveSettings, Spec, Wish
 from .services import settings_
 
 logger = logging.getLogger(__name__)
@@ -33,6 +33,8 @@ BACKGROUND = True
 STATE_KEY = "evolve-analysis"
 STATE_TTL = 6 * 3600
 STALE_SECONDS = 15 * 60
+RUN_STALE_MINUTES = 30     # виконавець узяв аналіз і мовчить — «не вдалося», можна запустити знову
+RUN_BUDGET_USD = 2         # --max-budget-usd для аналізу на ПК (на підписці — лише оцінка)
 RISK_ORDER = [Spec.LOW, Spec.MEDIUM, Spec.HIGH, Spec.CRITICAL]
 
 CRITICAL_WORDS = ("парол", "password", "секрет", "secret", "токен", "token", "ключ api", "api key", "api-ключ",
@@ -243,7 +245,12 @@ def analyse(user, ids=None) -> dict:
     if not wishes:
         raise AnalysisError("немає нових побажань для аналізу")
     model = settings_().ai_model
-    data = _parse(_call(prompt_for(wishes), user, model))
+    made, skipped = make_specs(_parse(_call(prompt_for(wishes), user, model)), wishes, user, model)
+    return {"specs": [s.pk for s in made], "skipped": skipped, "wishes": len(wishes)}
+
+
+def make_specs(data, wishes, user, model) -> tuple:
+    """Відповідь AI (API чи Claude Code на ПК) → перевірені завдання. → ([Spec], пропущено N)."""
     specs, skipped = validate(data, wishes)
     made = []
     with transaction.atomic():
@@ -261,7 +268,7 @@ def analyse(user, ids=None) -> dict:
             Wish.objects.filter(pk=pk, status=Wish.NEW).update(note=f"🧠 Аналіз: {reason}"[:2000])
     from .services import notify_ready
     notify_ready(made, user)
-    return {"specs": [s.pk for s in made], "skipped": len(skipped), "wishes": len(wishes)}
+    return made, len(skipped)
 
 
 def manual_spec(user, wishes) -> Spec:
@@ -339,7 +346,101 @@ def build_md(spec) -> str:
 
 # ── У фоні ───────────────────────────────────────────────────────────────────
 
+def via_runner() -> bool:
+    return settings_().analysis_via == EvolveSettings.VIA_RUNNER
+
+
+def _fail_stale_runs():
+    limit = timezone.now() - timezone.timedelta(minutes=RUN_STALE_MINUTES)
+    AnalysisRun.objects.filter(status=AnalysisRun.RUNNING, claimed_at__lt=limit).update(
+        status=AnalysisRun.FAILED, finished_at=timezone.now(),
+        error=f"виконавець узяв аналіз і не відповів за {RUN_STALE_MINUTES} хв — запустіть знову")
+
+
+def queue_run(user, ids=None) -> bool:
+    """Аналіз — у чергу виконавця на ПК. False — аналіз уже чекає або йде."""
+    _fail_stale_runs()
+    if AnalysisRun.objects.filter(status__in=(AnalysisRun.QUEUED, AnalysisRun.RUNNING)).exists():
+        return False
+    wishes = fit(pending(ids))
+    if not wishes:
+        raise AnalysisError("немає нових побажань для аналізу")
+    AnalysisRun.objects.create(wish_ids=[w.pk for w in wishes], model=settings_().ai_model,
+                               requested_by=user if getattr(user, "pk", None) else None)
+    return True
+
+
+def _run_wishes(run) -> list:
+    by_pk = {w.pk: w for w in Wish.objects.filter(pk__in=run.wish_ids or [], status=Wish.NEW)}
+    return [by_pk[pk] for pk in run.wish_ids if pk in by_pk]
+
+
+def claim_run(runner="") -> dict | None:
+    """Найстаріший аналіз у черзі → «аналізує» (атомарно). → {id, prompt, model, budget_usd} або None.
+    Діє й коли «виконавець може брати завдання» вимкнено: аналіз нічого не змінює в коді."""
+    from .services import _seen
+    _seen(runner)
+    _fail_stale_runs()
+    for run in AnalysisRun.objects.filter(status=AnalysisRun.QUEUED).order_by("pk")[:5]:
+        took = AnalysisRun.objects.filter(pk=run.pk, status=AnalysisRun.QUEUED).update(
+            status=AnalysisRun.RUNNING, claimed_at=timezone.now(), runner=" ".join(str(runner or "ПК").split())[:80])
+        if not took:
+            continue
+        wishes = _run_wishes(run)
+        if not wishes:
+            AnalysisRun.objects.filter(pk=run.pk).update(status=AnalysisRun.FAILED, finished_at=timezone.now(),
+                                                         error="побажання вже не нові — нічого аналізувати")
+            continue
+        return {"id": run.pk, "prompt": prompt_for(wishes), "model": run.model or settings_().ai_model,
+                "budget_usd": RUN_BUDGET_USD, "wishes": len(wishes)}
+    return None
+
+
+def finish_run(pk, ok, text="", error="", cost=None) -> AnalysisRun:
+    """Відповідь виконавця: JSON → перевірені завдання (як аналіз через API), інакше — «не вдалося»."""
+    run = AnalysisRun.objects.filter(pk=pk).first()
+    if run is None:
+        raise AnalysisError("такого аналізу немає")
+    if run.status != AnalysisRun.RUNNING:
+        raise AnalysisError(f"аналіз не виконується (стан «{run.get_status_display()}»)")
+    try:
+        run.cost_usd = round(float(cost), 4) if cost not in (None, "") else None
+    except (TypeError, ValueError):
+        run.cost_usd = None
+    run.finished_at = timezone.now()
+    try:
+        if not ok:
+            raise AnalysisError(str(error or text or "Claude Code не відповів")[:1000])
+        wishes = _run_wishes(run)
+        if not wishes:
+            raise AnalysisError("побажання вже не нові — нічого аналізувати")
+        made, skipped = make_specs(_parse(text), wishes, run.requested_by, run.model)
+        run.status, run.specs, run.skipped, run.error = AnalysisRun.DONE, [s.pk for s in made], skipped, ""
+    except AnalysisError as e:
+        run.status, run.error = AnalysisRun.FAILED, str(e)[:2000]
+    run.save()
+    return run
+
+
+def run_state() -> dict:
+    """Стан для сторінки побажань, коли аналізує виконавець на ПК."""
+    _fail_stale_runs()
+    run = AnalysisRun.objects.order_by("-pk").first()
+    if run is None:
+        return {}
+    base = {"via": "runner", "count": len(run.wish_ids or []), "runner": run.runner}
+    if run.status == AnalysisRun.QUEUED:
+        return {**base, "state": "waiting"}
+    if run.status == AnalysisRun.RUNNING:
+        return {**base, "state": "running"}
+    if run.status == AnalysisRun.DONE:
+        return {**base, "state": "done", "specs": run.specs or [], "skipped": run.skipped}
+    return {**base, "state": "failed", "error": run.error}
+
+
 def state() -> dict:
+    if via_runner():
+        return run_state()
     from core.shared_cache import cache
     data = cache.get(STATE_KEY) or {}
     if data.get("state") == "running":
@@ -373,7 +474,9 @@ def _work(user, ids):
 
 
 def start(user, ids=None) -> bool:
-    """False — аналіз уже йде."""
+    """False — аналіз уже йде. «Хто аналізує» = Claude Code на ПК — у чергу виконавця (`queue_run`)."""
+    if via_runner():
+        return queue_run(user, ids)
     if state().get("state") == "running":
         return False
     _set({"state": "running", "started": timezone.now().isoformat(), "user": getattr(user, "pk", None),

@@ -1266,6 +1266,7 @@
 {"uk": "AI-генерована", "en": "AI-generated", "de": "KI-generiert"}
 {"uk": "AI-заповнення картки", "en": "AI fill of a record", "de": "KI-Ausfüllen eines Eintrags"}
 {"uk": "AI-заповнення карток", "en": "AI fills of records", "de": "KI-Ausfüllen von Einträgen"}
+{"uk": "AI-ключ Minerva — оплата за API", "en": "Minerva AI key — paid per API use", "de": "Minerva-KI-Schlüssel — Abrechnung über die API"}
 {"uk": "AI-модель підказок", "en": "AI model for suggestions", "de": "KI-Modell für Vorschläge"}
 {"uk": "AI-огляд проєкту", "en": "AI project overview", "de": "KI-Projektübersicht"}
 {"uk": "AI-огляд проєкту від {0}", "en": "AI project overview from {0}", "de": "KI-Projektübersicht vom {0}"}
@@ -1518,6 +1519,9 @@
 {"uk": "Chat ID, напр. -1001234567890", "en": "Chat ID, e.g. -1001234567890", "de": "Chat-ID, z. B. -1001234567890"}
 {"uk": "Chrome/Edge — нативний діалог Windows · Firefox — вкажіть шлях у налаштуваннях", "en": "Chrome/Edge — native Windows dialog · Firefox — specify the path in settings", "de": "Chrome/Edge — nativer Windows-Dialog · Firefox — geben Sie den Pfad in den Einstellungen an"}
 {"uk": "Claude Code (у комплекті)", "en": "Claude Code (bundled)", "de": "Claude Code (mitgeliefert)"}
+{"uk": "Claude Code на ПК аналізує {0} побажань (підписка Claude). Сторінка оновиться сама.", "en": "Claude Code on the PC is analysing {0} wishes (Claude subscription). The page will refresh by itself.", "de": "Claude Code auf dem PC analysiert {0} Wünsche (Claude-Abo). Die Seite aktualisiert sich selbst."}
+{"uk": "Claude Code на ПК — аналіз бере той самий виконавець, на вашій підписці Claude (без оплати за API), протягом 10 хв. AI-ключ Minerva — одразу на сервері, оплата за ключем Anthropic", "en": "Claude Code on the PC — the same runner takes the analysis on your Claude subscription (no API charges) within 10 min. Minerva AI key — right away on the server, billed to the Anthropic key", "de": "Claude Code auf dem PC — derselbe Ausführer übernimmt die Analyse mit Ihrem Claude-Abo (ohne API-Kosten) innerhalb von 10 Min. Minerva-KI-Schlüssel — sofort auf dem Server, abgerechnet über den Anthropic-Schlüssel"}
+{"uk": "Claude Code на ПК — підписка Claude", "en": "Claude Code on the PC — Claude subscription", "de": "Claude Code auf dem PC — Claude-Abo"}
 {"uk": "Claude Fable 5.1 — найпотужніша, найдорожча · $10 / $50", "en": "Claude Fable 5.1 — most powerful, most expensive · $10 / $50", "de": "Claude Fable 5.1 — am leistungsstärksten, am teuersten · $10 / $50"}
 {"uk": "Claude Haiku 5.5 — найдешевша й найшвидша · $0.10 / $0.50", "en": "Claude Haiku 5.5 — cheapest and fastest · $0.10 / $0.50", "de": "Claude Haiku 5.5 — am günstigsten und am schnellsten · $0.10 / $0.50"}
 {"uk": "Claude Haiku 5.5 — найдешевше", "en": "Claude Haiku 5.5 — cheapest", "de": "Claude Haiku 5.5 — am günstigsten"}
@@ -5560,6 +5564,7 @@
 {"uk": "Аналоги на {0} за параметрами з опису", "en": "Alternatives on {0} by the parameters from the description", "de": "Alternativen bei {0} nach den Parametern aus der Beschreibung"}
 {"uk": "Аналіз", "en": "Analysis", "de": "Analyse"}
 {"uk": "Аналіз reorder — що замовити", "en": "Reorder analysis — what to order", "de": "Nachbestellanalyse — was bestellt werden sollte"}
+{"uk": "Аналіз {0} побажань чекає виконавця Claude Code на ПК (підписка Claude) — він бере роботу кожні 10 хв.", "en": "The analysis of {0} wishes is waiting for the Claude Code runner on the PC (Claude subscription) — it picks up work every 10 min.", "de": "Die Analyse von {0} Wünschen wartet auf den Claude-Code-Ausführer auf dem PC (Claude-Abo) — er holt sich alle 10 Min. Arbeit."}
 {"uk": "Аналіз журналу", "en": "Log analysis", "de": "Protokollanalyse"}
 {"uk": "Аналіз журналу API", "en": "API log analysis", "de": "API-Log-Analyse"}
 {"uk": "Аналіз журналу ключа", "en": "Key log analysis", "de": "Analyse des Schlüsselprotokolls"}
@@ -5569,17 +5574,21 @@
 {"uk": "Аналіз запущено — Minerva групує побажання в завдання. Сторінка оновиться сама.", "en": "Analysis started — Minerva is grouping wishes into tasks. The page will refresh by itself.", "de": "Analyse gestartet — Minerva fasst Wünsche zu Aufgaben zusammen. Die Seite aktualisiert sich selbst."}
 {"uk": "Аналіз зупинився без відповіді — можна запустити знову.", "en": "Analysis stopped without an answer — you can start it again.", "de": "Analyse ohne Antwort abgebrochen — Sie können sie erneut starten."}
 {"uk": "Аналіз клієнта", "en": "Customer analysis", "de": "Kundenanalyse"}
+{"uk": "Аналіз на ПК", "en": "Analysis on the PC", "de": "Analyse auf dem PC"}
 {"uk": "Аналіз не вдався", "en": "Analysis failed", "de": "Analyse fehlgeschlagen"}
 {"uk": "Аналіз оплат", "en": "Payment analysis", "de": "Zahlungsanalyse"}
 {"uk": "Аналіз по ньому", "en": "Analysis for this one", "de": "Auswertung nur hierfür"}
 {"uk": "Аналіз пошти з цим постачальником", "en": "Mail analysis with this supplier", "de": "Postanalyse mit diesem Lieferanten"}
+{"uk": "Аналіз у черзі виконавця Claude Code на ПК (підписка Claude) — він візьме його протягом 10 хв. Сторінка оновиться сама.", "en": "The analysis is queued for the Claude Code runner on the PC (Claude subscription) — it will pick it up within 10 min. The page will refresh by itself.", "de": "Die Analyse steht in der Warteschlange des Claude-Code-Ausführers auf dem PC (Claude-Abo) — er übernimmt sie innerhalb von 10 Min. Die Seite aktualisiert sich selbst."}
 {"uk": "Аналіз уже йде — зачекайте.", "en": "Analysis is already running — please wait.", "de": "Analyse läuft bereits — bitte warten."}
 {"uk": "Аналіз ще не запускали", "en": "The analysis has not been started yet", "de": "Die Analyse wurde noch nicht gestartet"}
 {"uk": "Аналіз іде — Minerva групує {0} побажань у завдання. Сторінка оновиться сама.", "en": "Analysis running — Minerva is grouping {0} wishes into tasks. The page will refresh by itself.", "de": "Analyse läuft — Minerva fasst {0} Wünsche zu Aufgaben zusammen. Die Seite aktualisiert sich selbst."}
 {"uk": "Аналіз: доходи й витрати", "en": "Analysis: income and expenses", "de": "Analyse: Einnahmen und Ausgaben"}
 {"uk": "Аналізатор запиту", "en": "Query analyzer", "de": "Anfrage-Analysator"}
+{"uk": "Аналізи на ПК", "en": "Analyses on the PC", "de": "Analysen auf dem PC"}
 {"uk": "Аналізувати", "en": "Analyze", "de": "Analysieren"}
 {"uk": "Аналізувати відправлення", "en": "Analyze shipments", "de": "Sendungen analysieren"}
+{"uk": "Аналізує Claude Code", "en": "Claude Code is analysing", "de": "Claude Code analysiert"}
 {"uk": "Аналізує всі минулі відправлення: для товарів без упаковки, а також коли в коробку вмістилось більше, ніж Minerva знає, запам'ятовує коробку, скільки одиниць у неї вмістилось (усі товари коробки разом) і вагу посилки. Знаходить або створює відповідний пакувальний матеріал.", "en": "Analyzes all past shipments: for products without packaging, and also when more fit in a box than Minerva knows, it remembers the box, how many units fit in it (all products of the box together) and the parcel weight. Finds or creates the matching packaging material.", "de": "Analysiert alle bisherigen Sendungen: Bei Artikeln ohne Verpackung sowie wenn mehr in einen Karton passte, als Minerva weiß, merkt sich Minerva den Karton, wie viele Einheiten hineinpassten (alle Artikel des Kartons zusammen) und das Paketgewicht. Findet oder erstellt das passende Verpackungsmaterial."}
 {"uk": "Аналізує параметри минулих відправлень і автоматично налаштовує упаковку для товарів що ніколи не пакувались вручну.", "en": "Analyzes the parameters of past shipments and automatically sets up packaging for products that have never been packed manually.", "de": "Analysiert die Parameter bisheriger Sendungen und richtet automatisch die Verpackung für Artikel ein, die noch nie manuell verpackt wurden."}
 {"uk": "Аналіз…", "en": "Analyzing…", "de": "Analyse…"}
@@ -6683,6 +6692,7 @@
 {"uk": "Виконавець {0}. У черзі: {1}, готово на гілці: {2}.", "en": "Runner {0}. In the queue: {1}, ready on a branch: {2}.", "de": "Ausführer {0}. In der Warteschlange: {1}, fertig im Branch: {2}."}
 {"uk": "Виконавець звертався", "en": "Runner last contacted", "de": "Ausführer zuletzt gemeldet"}
 {"uk": "Виконавець робить завдання в окремій теці на гілці", "en": "The runner does the task in a separate folder on the branch", "de": "Der Ausführer erledigt die Aufgabe in einem eigenen Ordner im Branch"}
+{"uk": "Виконавець ще не звертався — запустіть його на ПК.", "en": "The runner has not checked in yet — start it on the PC.", "de": "Der Ausführer hat sich noch nicht gemeldet — starten Sie ihn auf dem PC."}
 {"uk": "Виконавця вимкнено в", "en": "The runner is off in", "de": "Der Ausführer ist aus in"}
 {"uk": "Виконавця вимкнено в «⚙️ Налаштування саморозвитку» — завдання чекає в черзі. Або скопіюйте MD і дайте Claude Code в чаті.", "en": "The runner is off in «⚙️ Self-evolution settings» — the task waits in the queue. Or copy the MD and give it to Claude Code in a chat.", "de": "Der Ausführer ist in «⚙️ Einstellungen der Selbstentwicklung» aus — die Aufgabe wartet. Oder kopieren Sie das MD und geben Sie es Claude Code im Chat."}
 {"uk": "Виконавця не знайдено або його вимкнено", "en": "Assignee not found or deactivated", "de": "Bearbeiter nicht gefunden oder deaktiviert"}
@@ -7048,6 +7058,7 @@
 {"uk": "Востаннє", "en": "Last time", "de": "Zuletzt"}
 {"uk": "Востаннє забрано замовлення", "en": "Orders last fetched", "de": "Bestellungen zuletzt abgerufen"}
 {"uk": "Востаннє забрано покупки", "en": "Purchases last fetched", "de": "Einkäufe zuletzt abgerufen"}
+{"uk": "Востаннє звертався {0}.", "en": "Last checked in {0}.", "de": "Zuletzt gemeldet {0}."}
 {"uk": "Востаннє на зв'язку", "en": "Last seen", "de": "Zuletzt verbunden"}
 {"uk": "Востаннє надіслано", "en": "Last sent", "de": "Zuletzt gesendet"}
 {"uk": "Впевненість", "en": "Confidence", "de": "Sicherheit"}
@@ -14312,6 +14323,7 @@
 {"uk": "Не вдалося — спробуйте ще раз.", "en": "Failed — try again.", "de": "Fehlgeschlagen — bitte erneut versuchen."}
 {"uk": "Не вдалося.", "en": "That did not work.", "de": "Das hat nicht geklappt."}
 {"uk": "Не вдалося: {0}", "en": "Failed: {0}", "de": "Fehlgeschlagen: {0}"}
+{"uk": "Не взято в завдання", "en": "Not taken into tasks", "de": "Nicht in Aufgaben übernommen"}
 {"uk": "Не вибрано «Відправник листів покупцям» (активний акаунт пошти з SMTP) — сайт лишається на своїх налаштуваннях.", "en": "“Sender of customer e-mails” is not selected (an active mail account with SMTP) — the site stays on its own settings.", "de": "„Absender der Kunden-E-Mails“ ist nicht ausgewählt (ein aktives E-Mail-Konto mit SMTP) – die Website bleibt bei ihren eigenen Einstellungen."}
 {"uk": "Не вибрано жодного дня.", "en": "No day selected.", "de": "Kein Tag ausgewählt."}
 {"uk": "Не вибрано жодного кроку", "en": "No step selected", "de": "Kein Schritt ausgewählt"}
@@ -20220,6 +20232,7 @@
 {"uk": "Складена коробка", "en": "Folded box", "de": "Gefalteter Karton"}
 {"uk": "Складено", "en": "Compiled", "de": "Zusammengestellt"}
 {"uk": "Складено завдання #{0} — перевірте й вирішіть.", "en": "Task #{0} composed — review and decide.", "de": "Aufgabe #{0} erstellt — prüfen und entscheiden."}
+{"uk": "Складені завдання", "en": "Tasks created", "de": "Erstellte Aufgaben"}
 {"uk": "Складені листи й ваші правки пропадуть — скласти заново?", "en": "The composed letters and your edits will be lost — compose again?", "de": "Die erstellten Briefe und Ihre Änderungen gehen verloren — neu erstellen?"}
 {"uk": "Склади", "en": "Locations", "de": "Lager"}
 {"uk": "Склади email клієнту {0} з метою: {1}. Мова: {2}. Тон: професійний але дружній. Відповідай СТРОГО у такому форматі (без відхилень)", "en": "Compose an email to customer {0} with the purpose: {1}. Language: {2}. Tone: professional but friendly. Reply STRICTLY in the following format (no deviations)", "de": "Verfassen Sie eine E-Mail an den Kunden {0} mit dem Ziel: {1}. Sprache: {2}. Ton: professionell, aber freundlich. Antworten Sie STRENG im folgenden Format (keine Abweichungen)"}
@@ -22884,6 +22897,7 @@
 {"uk": "Хронологія подій клієнта: замовлення, листи, нотатки, аналізи, нагадування.", "en": "Customer event timeline: orders, emails, notes, analyses, reminders.", "de": "Ereignisverlauf eines Kunden: Aufträge, E-Mails, Notizen, Analysen, Erinnerungen."}
 {"uk": "Хронологія: подій немає.", "en": "Timeline: no events.", "de": "Chronik: keine Ereignisse."}
 {"uk": "Хто", "en": "Who", "de": "Wer"}
+{"uk": "Хто аналізує побажання", "en": "Who analyses the wishes", "de": "Wer die Wünsche analysiert"}
 {"uk": "Хто бачить", "en": "Who can see", "de": "Wer sieht es"}
 {"uk": "Хто бачить візитку", "en": "Who sees the business card", "de": "Wer die Visitenkarte sieht"}
 {"uk": "Хто бачить і до чого прив'язати", "en": "Who can see them and what to link them to", "de": "Wer sie sehen kann und womit sie verknüpft werden"}
@@ -22908,6 +22922,7 @@
 {"uk": "Хто запропонував", "en": "Proposed by", "de": "Vorgeschlagen von"}
 {"uk": "Хто запропонував (ім'я)", "en": "Proposed by (name)", "de": "Vorgeschlagen von (Name)"}
 {"uk": "Хто запускав", "en": "Started by", "de": "Gestartet von"}
+{"uk": "Хто запустив", "en": "Started by", "de": "Gestartet von"}
 {"uk": "Хто звертався за 2 год", "en": "Who made requests in the last 2 h", "de": "Wer in den letzten 2 Std. zugegriffen hat"}
 {"uk": "Хто змінив", "en": "Changed by", "de": "Geändert von"}
 {"uk": "Хто зняв і звідки", "en": "Who took it and from where", "de": "Wer sie aufgenommen hat und woher"}
@@ -23398,6 +23413,7 @@
 {"uk": "Чекають ✓ /", "en": "Awaiting ✓ /", "de": "Warten auf ✓ /"}
 {"uk": "Чекає", "en": "Waiting", "de": "Wartet"}
 {"uk": "Чекає вашої перевірки", "en": "Awaiting your review", "de": "Wartet auf Ihre Prüfung"}
+{"uk": "Чекає виконавця", "en": "Waiting for the runner", "de": "Wartet auf den Ausführer"}
 {"uk": "Чекає витрату в Pleo", "en": "Waiting for the Pleo expense", "de": "Wartet auf die Pleo-Ausgabe"}
 {"uk": "Чекає відправки", "en": "Waiting to be shipped", "de": "Wartet auf Versand"}
 {"uk": "Чекає відправки {0}", "en": "Waiting to be shipped {0}", "de": "Wartet auf Versand {0}"}
@@ -24825,6 +24841,7 @@
 {"uk": "виклик інструмента агента — без наслідків не перевірити (propose_* лягають у завдання)", "en": "calls an agent tool — cannot be checked without side effects (propose_* go into the task)", "de": "ruft ein Agenten-Werkzeug auf — ohne Folgen nicht prüfbar (propose_* landen in der Aufgabe)"}
 {"uk": "викликав інструмент агента", "en": "called an agent tool", "de": "hat ein Agenten-Werkzeug aufgerufen"}
 {"uk": "викликів {0} · з кешу {1} · помилок {2} · витрачено ≈ {3} · токенів: вхід {4}, з кешу промпту {5}, запис у кеш {6}, відповідь {7}", "en": "calls {0} · from cache {1} · errors {2} · spent ≈ {3} · tokens: input {4}, from prompt cache {5}, cache write {6}, output {7}", "de": "Aufrufe {0} · aus dem Cache {1} · Fehler {2} · ausgegeben ≈ {3} · Tokens: Eingabe {4}, aus dem Prompt-Cache {5}, Cache-Schreibvorgang {6}, Antwort {7}"}
+{"uk": "виконавець узяв аналіз і не відповів за {0} хв — запустіть знову", "en": "the runner took the analysis and did not answer within {0} min — start it again", "de": "der Ausführer hat die Analyse übernommen und {0} Min. lang nicht geantwortet — erneut starten"}
 {"uk": "виконано", "en": "done", "de": "erledigt"}
 {"uk": "виконано {0}", "en": "completed {0}", "de": "abgeschlossen {0}"}
 {"uk": "виконано за листом від {0}", "en": "done by the e-mail of {0}", "de": "erledigt laut E-Mail vom {0}"}
@@ -28068,6 +28085,7 @@
 {"uk": "по подіях (поле «Де взяли»), усі візитки", "en": "by event (field «Where obtained»), all business cards", "de": "nach Ereignis (Feld «Woher»), alle Visitenkarten"}
 {"uk": "по цій гілці вже є Angebot {0} — далі переговори, а не новий запит", "en": "this thread already has Angebot {0} — it is negotiation from here, not a new request", "de": "in diesem Verlauf gibt es bereits das Angebot {0} — jetzt folgen Verhandlungen, keine neue Anfrage"}
 {"uk": "по-різному", "en": "differently", "de": "unterschiedlich"}
+{"uk": "побажання вже не нові — нічого аналізувати", "en": "the wishes are no longer new — nothing to analyse", "de": "die Wünsche sind nicht mehr neu — nichts zu analysieren"}
 {"uk": "пов'язаного: {0}", "en": "linked: {0}", "de": "verknüpft: {0}"}
 {"uk": "поведінку клієнтів", "en": "customer behavior", "de": "das Kundenverhalten"}
 {"uk": "повернення на", "en": "returns to", "de": "Rücksprung zu"}

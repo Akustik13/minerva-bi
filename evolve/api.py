@@ -107,6 +107,10 @@ class StatusView(RunnerView):
 class ClaimView(RunnerView):
     def post(self, request):
         d = self._data(request)
+        from . import analysis
+        job = analysis.claim_run(d.get("runner", ""))      # аналіз побажань — першим і навіть з вимкненим
+        if job:                                              # «може брати завдання»: код він не змінює
+            return Response({"analysis": job})
         try:
             spec = services.claim(d.get("runner", ""))
         except services.EvolveError as e:
@@ -114,6 +118,19 @@ class ClaimView(RunnerView):
         if spec is None:
             return Response(status=http.HTTP_204_NO_CONTENT)
         return Response({"task": services.task_payload(spec)})
+
+
+class AnalysisReportView(RunnerView):
+    """Відповідь Claude Code на аналіз: {ok, text (JSON завдань), error, cost_usd}."""
+    def post(self, request, pk):
+        from . import analysis
+        d = self._data(request)
+        try:
+            run = analysis.finish_run(pk, bool(d.get("ok")), str(d.get("text") or ""), str(d.get("error") or ""),
+                                      d.get("cost_usd"))
+        except analysis.AnalysisError as e:
+            return _error("analysis_state", str(e), http.HTTP_409_CONFLICT)
+        return Response({"status": run.status, "specs": run.specs, "skipped": run.skipped, "error": run.error})
 
 
 class ProgressView(RunnerView):

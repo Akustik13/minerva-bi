@@ -5,6 +5,7 @@ python manage.py test evolve --settings=tabele.settings_test
 import importlib.util
 import json
 import os
+import tempfile
 from pathlib import Path
 from unittest import mock
 
@@ -162,9 +163,37 @@ class AnalysisTests(Base):
         self.assertIn("Minerva підняла ризик", spec.risk_reasons)
 
     def test_background_state(self):
+        EvolveSettings.objects.filter(pk=1).update(analysis_via=EvolveSettings.VIA_API)
         with fake_ai({"specs": [], "skip": []}):
             self.assertTrue(analysis.start(self.admin))
         self.assertEqual(analysis.state()["state"], "done")
+
+    def test_analysis_goes_to_runner_not_api(self):
+        # «Хто аналізує» = Claude Code на ПК (за замовчуванням): ключ API Minerva не викликається
+        with mock.patch("evolve.analysis._call", side_effect=AssertionError("API не можна")):
+            self.assertTrue(analysis.start(self.admin))
+            self.assertFalse(analysis.start(self.admin))            # уже чекає
+        self.assertEqual(analysis.state()["state"], "waiting")
+        job = analysis.claim_run("PC-1")
+        self.assertIn(self.w1.title, job["prompt"])
+        self.assertEqual(analysis.state()["state"], "running")
+        self.assertIsNone(analysis.claim_run("PC-2"))                # той самий не береться вдруге
+        answer = {"specs": [{"title": "Країна доставки", "summary": "Колонка й фільтр.", "changes": ["Колонка"],
+                             "acceptance": ["Працює"], "areas": ["sales"], "risk": "low",
+                             "wishes": [self.w1.pk, self.w2.pk]}], "skip": []}
+        run = analysis.finish_run(job["id"], True, "```json\n" + json.dumps(answer, ensure_ascii=False) + "\n```",
+                                  cost=0.12)
+        self.assertEqual(run.status, "done")
+        self.assertEqual(Spec.objects.get().wishes.count(), 2)
+        self.assertEqual(analysis.state()["state"], "done")
+
+    def test_runner_analysis_failure_keeps_wishes_new(self):
+        analysis.start(self.admin)
+        job = analysis.claim_run("PC")
+        run = analysis.finish_run(job["id"], True, "не JSON")
+        self.assertEqual(run.status, "failed")
+        self.assertEqual(Wish.objects.filter(status=Wish.NEW).count(), 3)
+        self.assertTrue(analysis.start(self.admin))                  # можна знову
 
     def test_manual_spec(self):
         spec = analysis.manual_spec(self.admin, [self.w1, self.w2])
@@ -203,6 +232,14 @@ class DecisionAndRunnerTests(Base):
 
     def test_runner_flow(self):
         self.assertEqual(self.post("runner/claim/").status_code, 409)        # виконавця вимкнено
+        services.add_wish("Аналіз іде навіть з вимкненим виконавцем", source=Wish.MCP)
+        analysis.start(self.admin)
+        r = self.post("runner/claim/", {"runner": "PC-1"})
+        job = r.json()["analysis"]
+        self.assertIn("prompt", job)
+        r = self.post(f"runner/analysis/{job['id']}/report/", {"ok": False, "error": "Claude Code впав"})
+        self.assertEqual(r.json()["status"], "failed")
+        self.assertEqual(self.post(f"runner/analysis/{job['id']}/report/", {"ok": True}).status_code, 409)
         EvolveSettings.objects.update_or_create(pk=1, defaults={"runner_enabled": True})
         self.assertEqual(self.post("runner/claim/").status_code, 204)        # ще нічого не прийнято
         services.approve(self.spec, self.admin)
@@ -310,6 +347,31 @@ class RunnerScriptTests(TestCase):
         spec = importlib.util.spec_from_file_location("evolve_runner", path)
         self.mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.mod)
+
+    def test_analysis_without_tools_on_subscription(self):
+        seen, sent = {}, {}
+
+        def fake_run(cmd, **kw):
+            seen["cmd"], seen["stdin"], seen["env"] = cmd, kw.get("stdin"), kw.get("env") or {}
+            return 0, '{"type":"result","is_error":false,"result":"{\\"specs\\": []}","total_cost_usd":0.05}'
+
+        def fake_api(cfg, method, path, data=None):
+            sent["path"], sent["data"] = path, data
+            return 200, {"status": "done", "specs": [], "skipped": 0}
+
+        cfg = {"worktrees": str(Path(tempfile.mkdtemp())), "model": "", "claude": "claude", "python": "",
+               "auth": "subscription"}
+        with mock.patch.object(self.mod, "run", side_effect=fake_run), \
+                mock.patch.object(self.mod, "api", side_effect=fake_api), \
+                mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test"}):
+            self.mod.do_analysis(cfg, {"id": 7, "prompt": "ПРОМПТ", "model": "claude-sonnet-5-5", "budget_usd": 2})
+        cmd = seen["cmd"]
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "")
+        self.assertEqual(seen["stdin"], "ПРОМПТ")
+        self.assertNotIn("ANTHROPIC_API_KEY", seen["env"])
+        self.assertEqual(sent["path"], "runner/analysis/7/report/")
+        self.assertTrue(sent["data"]["ok"])
+        self.assertEqual(sent["data"]["text"], '{"specs": []}')
 
     def test_parse_and_auth_hint(self):
         out = 'warning\n{"type":"result","is_error":true,"api_error_status":401,"result":"Failed to authenticate"}'
