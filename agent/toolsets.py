@@ -109,8 +109,10 @@ def clamp(value, default, low, high) -> int:
 
 
 def one_line(text, limit=200) -> str:
+    """Один рядок не довший за `limit` разом із «…» — його пишуть і в поля бази (CharField max_length = limit):
+    PostgreSQL довшого не приймає (SQLite у тестах — приймає)."""
     text = ' '.join(str(text or '').split())
-    return text if len(text) <= limit else text[:limit].rstrip() + '…'
+    return text if len(text) <= limit else text[:max(limit - 1, 0)].rstrip() + '…'
 
 
 def money(value, currency='') -> str:

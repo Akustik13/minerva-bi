@@ -340,3 +340,45 @@ class RestTests(Base):
         self.assertEqual(r.status_code, 200, r.content)
         self.assertTrue(AgentProposal.objects.filter(kind=AgentProposal.PROJECT, data__action='status').exists())
         self.assertEqual(self.api('/api/v1/projects/P-1999-999/').status_code, 404)
+
+
+class LongTextTests(Base):
+    """Довгі тексти агента після ✓ уміщаються в поля бази: «…» обрізання — у межах max_length (завдання 36 на
+    робочій базі: наступна дія 255 + «…» = 256 → PostgreSQL «value too long» → 500; SQLite довжину не перевіряє)."""
+
+    def assert_fits(self, objs):
+        from django.db import models
+        for obj in objs:
+            obj.refresh_from_db()
+            for f in obj._meta.concrete_fields:
+                if isinstance(f, models.CharField) and f.max_length:
+                    value = getattr(obj, f.attname) or ''
+                    self.assertLessEqual(len(value), f.max_length, f'{type(obj).__name__}.{f.name}')
+
+    def test_long_values_fit_fields(self):
+        long = ' '.join(['Schweizer Bauteilersatz GNSS-LED Freigabe'] * 20)
+        steps = self.make_plan()
+        phase = ProjectPhase.objects.filter(project=self.p).first()
+        ctx = self.ctx()
+        self.call('propose_project', ctx, project=self.p.code, name=long, next_action=long, evidence='Kunde')
+        self.call('propose_project_steps', ctx, project=self.p.code,
+                  phases=[{'id': f'#{phase.pk}', 'name': long, 'gate': long}, {'name': 'Neu ' + long, 'gate': long}],
+                  steps=[{'id': f'#{steps["Muster bauen"].pk}', 'title': long},
+                         {'title': 'Neu ' + long, 'phase': 'Neu ' + long, 'duration': 2}])
+        self.call('propose_project_risks', ctx, project=self.p.code,
+                  risks=[{'title': long, 'probability': 2, 'impact': 2}])
+        self.call('propose_project_status', ctx, project=self.p.code, health='at_risk', text=long)
+        out = self.apply_all(ctx)
+        self.assertEqual(out, {'applied': 4, 'failed': []})
+        self.p.refresh_from_db()
+        self.assertEqual(len(self.p.next_action), 255)
+        self.assertTrue(self.p.next_action.endswith('…'))
+        self.assert_fits([self.p, *ProjectPhase.objects.filter(project=self.p),
+                          *ProjectStep.objects.filter(project=self.p), *ProjectRisk.objects.filter(project=self.p),
+                          *ctx.task.proposals.all()])
+
+    def test_one_line_limit(self):
+        self.assertEqual(toolsets.one_line('abc', 3), 'abc')
+        self.assertEqual(toolsets.one_line('abcd', 3), 'ab…')
+        self.assertLessEqual(len(toolsets.one_line('x ' * 500, 255)), 255)
+        self.assertEqual(len(toolsets.one_line('x' * 500, 255)), 255)

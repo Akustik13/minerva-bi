@@ -1043,7 +1043,7 @@ def _step_changes(p, item, new_phases) -> tuple:
             raise ToolError('назва кроку не може бути порожньою')
         out['title'] = texts['title'] = t
     if item.get('phase') is not None:
-        v = str(item['phase']).strip()
+        v = one_line(item['phase'], 120)               # як назва нової фази в phases (обрізана так само)
         if not v:
             out['phase'], texts['phase'] = None, 'без фази'
         elif v.lower() in new_phases:
