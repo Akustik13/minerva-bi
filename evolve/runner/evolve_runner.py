@@ -512,12 +512,15 @@ def main(argv=None):
         print("Спершу: python evolve_runner.py --setup")
         return 2
     if args.loop:
+        print(f"🧬 Виконавець працює: черга — кожні {max(1, args.every)} хв. Зупинити — Ctrl+C або закрити вікно.")
         while True:
             try:
                 while once(cfg):
                     pass
             except MinervaError as e:
-                print(e)
+                print(time.strftime("%d.%m %H:%M"), e)
+            except Exception as e:  # noqa: BLE001 — автозапуск: збій (тайм-аут, git…) не зупиняє цикл
+                print(time.strftime("%d.%m %H:%M"), f"⚠ {type(e).__name__}: {e}")
             time.sleep(max(1, args.every) * 60)
     try:
         once(cfg)

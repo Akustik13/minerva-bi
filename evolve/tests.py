@@ -320,6 +320,17 @@ class RunnerScriptTests(TestCase):
             with mock.patch.object(self.mod, "user_env", return_value="from-registry"):
                 self.assertEqual(self.mod.child_env({"python": ""})["CLAUDE_CODE_OAUTH_TOKEN"], "from-registry")
 
+    def test_loop_survives_unexpected_error(self):
+        # автозапуск у фоні: тайм-аут чи збій завдання не має тихо зупиняти виконавця
+        cfg = {"minerva_url": "https://m", "api_key": "k", "repo": "r"}
+        with mock.patch.object(self.mod, "load_config", return_value=cfg), \
+                mock.patch.object(self.mod, "once", side_effect=[TimeoutError("read"), False]) as once, \
+                mock.patch.object(self.mod.time, "sleep", side_effect=[None, KeyboardInterrupt]), \
+                mock.patch("builtins.print"):
+            with self.assertRaises(KeyboardInterrupt):
+                self.mod.main(["--loop"])
+        self.assertEqual(once.call_count, 2)
+
     def test_login_method(self):
         out = "Login method: Claude Pro account\nEmail: someone@example.com"
         self.assertEqual(self.mod.parse_login_method(out), "Claude Pro account")
