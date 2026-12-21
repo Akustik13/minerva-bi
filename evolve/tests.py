@@ -301,3 +301,25 @@ class RunnerScriptTests(TestCase):
         self.assertNotIn("push", allowed)
         self.assertNotIn("merge", allowed)
         self.assertIn("Bash(git push:*)", self.mod.DISALLOWED_TOOLS)
+
+
+class PostgresLockTests(TestCase):
+    """Тести йдуть на SQLite, де select_for_update нічого не робить; тут — SQL, який отримає PostgreSQL."""
+
+    def pg_sql(self, qs):
+        try:
+            from django.db.backends.postgresql.base import DatabaseWrapper
+        except Exception:  # noqa: BLE001 — немає psycopg
+            self.skipTest("немає драйвера PostgreSQL")
+        conn = DatabaseWrapper({
+            "NAME": "x", "USER": "", "PASSWORD": "", "HOST": "", "PORT": "", "OPTIONS": {}, "TIME_ZONE": None,
+            "CONN_MAX_AGE": 0, "CONN_HEALTH_CHECKS": False, "AUTOCOMMIT": False, "ATOMIC_REQUESTS": False,
+            "TEST": {}}, alias="pg-sql-check")
+        conn.connection, conn.autocommit = object(), False  # без з'єднання: лише складаємо SQL
+        return qs.query.get_compiler(connection=conn).as_sql()[0]
+
+    def test_wish_lock_does_not_lock_outer_join(self):
+        # PostgreSQL: «FOR UPDATE cannot be applied to the nullable side of an outer join» → NotSupportedError
+        sql = self.pg_sql(services.same_wishes("x"))
+        self.assertIn("LEFT OUTER JOIN", sql)
+        self.assertTrue(sql.endswith('FOR UPDATE OF "evolve_wish"'), sql)

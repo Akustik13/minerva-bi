@@ -92,6 +92,16 @@ def _today_count(key=None, author=None) -> int:
     return qs.count()
 
 
+def same_wishes(fp):
+    """Ще не вирішені побажання з тим самим змістом, заблоковані для запису.
+
+    `of=("self",)` обов'язково: `exclude(spec__…)` — LEFT JOIN на завдання, а PostgreSQL не блокує
+    «nullable side of an outer join» (NotSupportedError; SQLite у тестах блокування ігнорує)."""
+    return (Wish.objects.select_for_update(of=("self",))
+            .filter(fingerprint=fp, status__in=(Wish.NEW, Wish.GROUPED))
+            .exclude(spec__status__in=(Spec.MERGED, Spec.REJECTED)).order_by("pk"))
+
+
 def add_wish(title, text="", *, kind=Wish.IMPROVE, area="", where="", example="", source=Wish.MANUAL,
              client="", key=None, author=None, check_limit=True) -> tuple:
     """(побажання, created). Той самий зміст серед нових / у ще не вирішеному завданні — «просили N разів»."""
@@ -108,9 +118,7 @@ def add_wish(title, text="", *, kind=Wish.IMPROVE, area="", where="", example=""
     area = " ".join(_clean(area, 60).split())
     fp = fingerprint(title)
     with transaction.atomic():
-        same = (Wish.objects.select_for_update()
-                .filter(fingerprint=fp, status__in=(Wish.NEW, Wish.GROUPED))
-                .exclude(spec__status__in=(Spec.MERGED, Spec.REJECTED)).order_by("pk").first())
+        same = same_wishes(fp).first()
         if same is not None:
             extra = "\n".join(x for x in (text, f"Де: {where}" if where else "", f"Приклад: {example}" if example
                                           else "") if x)
