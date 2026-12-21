@@ -1055,12 +1055,12 @@ app.listen(3000);
 | `bridge_fields` | поля нижче в `POST/GET/PATCH /orders/`, `GET /orders/` (список), `GET shop/orders/{PO}/`; `409 site_ref_conflict`; `allow_backorder` у `GET /shop/products/` |
 | `bridge_documents` | `documents[]` з версіями в `GET shop/orders/{PO}/` і кабінеті, `GET shop/orders/{PO}/documents/versions/{version_id}/` |
 | `bridge_backchannel` | `POST /orders/{id}/shop-documents/` (інакше `403 disabled`) |
-| `bridge_events` | події `order.payment_changed`, `order.documents_changed` вебхуку сайту |
+| `bridge_events` | події `order.payment_changed`, `order.documents_changed` вебхуку сайту; `shipment.updated` своїх замовлень — без права `shipments:read` (досить `orders:read`) |
 
 **Номер замовлення клієнта** — `customer_ref` у `POST /orders/`: ≤ 60 знаків, зовнішні пробіли прибираються,
 керуючі символи → `400`, провідні нулі зберігаються, порожньо → `null`. Без поля — з `note` (Kompatibilitätsmodus:
-рівно один розділ `Bestell-Nr. Kunde: …` у заголовку перед ` | Kunde: `); явне поле має пріоритет, розбіжність —
-у `review`. Давні замовлення — лише пропозиції (`manage.py shop_customer_refs [--mark]`).
+рівно один розділ `Bestell-Nr. Kunde: …` у заголовку перед ` | Kunde: `, а без коментаря покупця — у всьому
+`note`; розділ, обрізаний на 500 знаках, — у `review`); явне поле має пріоритет, розбіжність — у `review`. Давні замовлення — лише пропозиції (`manage.py shop_customer_refs [--mark]`).
 
 **Під замовлення** — `allow_backorder` у `GET /shop/products/` (лише з `bridge_fields` магазину ключа): `true` — `POST /orders/` з `shop: true` приймає кількість понад вільний залишок (резерв + `stock_status: "backorder"`); `false` — товар знятий з виробництва (`lifecycle_status: "discontinued"`), лише із залишку, інакше `409 insufficient_stock`. `check_stock: true` у запиті — завжди лише із залишку.
 

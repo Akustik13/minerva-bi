@@ -98,9 +98,23 @@ class CustomerRefTests(BridgeCase):
         self.assertIn("customer_ref_conflict", r.json()["review"])
 
     def test_truncated_or_double_note_is_not_guessed(self):
-        self.assertEqual(bridge.ref_from_note("Bestell-Nr. Kunde: 4711 und mehr")[0], "")
+        tail = " | Bestell-Nr. Kunde: 4711"          # die Website kürzt note auf 500 Zeichen — mitten im Wert
+        cut = ("Webshop | " + "x" * (bridge.NOTE_MAX - 10 - len(tail) + 2) + tail)[:bridge.NOTE_MAX]
+        self.assertEqual(bridge.ref_from_note(cut)[0], "")
+        self.assertTrue(bridge.ref_from_note(cut)[1])
         double = "Bestell-Nr. Kunde: 1 | Bestell-Nr. Kunde: 2 | Kunde: X"
         self.assertEqual(bridge.ref_from_note(double)[0], "")
+        self.assertEqual(bridge.ref_from_note("Kunde: Bitte Bestell-Nr. Kunde: 9 beachten")[0], "")
+
+    def test_site_note_without_customer_comment(self):
+        # so schreibt die Website den Kopf, wenn der Käufer keine Nachricht hinterlässt (kein « | Kunde: »)
+        self.on()
+        note = ("Webshop | Zahlung: Vorkasse (Überweisung) | Bestell-Nr. Kunde: 0045001234 | USt 19% | "
+                "Brutto: 37.96 EUR")
+        r = self.order(note=note, customer_ref="0045001234")
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual((r.json()["customer_ref"], r.json()["review"]), ("0045001234", []))
+        self.assertEqual(bridge.ref_from_note(note), ("0045001234", ""))
 
     def test_switch_off_keeps_old_answer(self):
         r = self.order(customer_ref="0045")
@@ -435,6 +449,15 @@ class EventTests(BridgeCase):
         self.assertIsNone(self.payload_for(self.admin_hook, "order.documents_changed", data, "webshop"))
         self.admin_hook.events = ["order.documents_changed"]
         self.assertEqual(self.payload_for(self.admin_hook, "order.documents_changed", data, "webshop"), data)
+
+    def test_shipment_events_for_own_orders_without_global_scope(self):
+        data = {"id": 7, "order": 1, "order_number": "PO-31728-001", "status": "in_transit"}
+        self.assertNotIn("shipments:read", self.key.scopes)
+        self.assertIsNone(self.payload_for(self.site_hook, "shipment.updated", data, "webshop"))   # wie bisher
+        self.on(bridge_events=True)
+        self.site_hook.refresh_from_db()
+        self.assertEqual(self.payload_for(self.site_hook, "shipment.updated", data, "webshop"), data)
+        self.assertIsNone(self.payload_for(self.site_hook, "shipment.updated", data, "other-shop"))
 
     def test_payment_change_emits_once_without_secrets(self):
         self.on()

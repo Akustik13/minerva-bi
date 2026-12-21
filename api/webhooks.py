@@ -107,6 +107,8 @@ def _payload_for(hook, event, data, source):
     key = hook.api_key if hook.api_key_id else None
     if key is not None:
         scope = event_scope(event, shop is not None)
+        if scope == "shipments:read" and shop is not None and shop.bridge_events:
+            scope = "orders:read"   # 🔁 посилки своїх замовлень сайт бачить і в GET orders/{id}/ — без доступу до всіх
         if scope and not key.has_scope(scope):
             return None
     if shop is None:

@@ -117,7 +117,7 @@ Legende: **vorhanden und getestet** · **neu umgesetzt** (mit automatischem Test
 | Keine Kennung erfinden; fehlende `site_ref` bei Altaufträgen | umgesetzt | Altaufträge ohne `site_ref` liefern `null`; Minerva trägt nichts nach |
 | Schalter je Shop, keine automatische Aktivierung, keine rückwirkende Freigabe | umgesetzt | |
 
-## Abnahmetests (automatisiert in Minerva, `shop/tests_bridge.py`, 43 Tests, dazu 1 164 bestehende Tests der Module Shop, API, Verkauf, Versand und Dashboard grün)
+## Abnahmetests (automatisiert in Minerva, `shop/tests_bridge.py`, 45 Tests, dazu 1 164 bestehende Tests der Module Shop, API, Verkauf, Versand und Dashboard grün)
 
 | Nr. | Abdeckung |
 |---|---|
@@ -132,6 +132,33 @@ Legende: **vorhanden und getestet** · **neu umgesetzt** (mit automatischem Test
 | 09 | receipt / pdf, Wiederholung, falscher Hash, Konflikt, `source=minerva` (`BackchannelTests`) |
 | 10 | Ereignisse nur mit Schalter, nur eigener Shop, einmal je Transaktion (`EventTests`); Signatur bestehend |
 | 11 | Altaufträge: Zuständigkeit wie bisher, keine Mail, kein erfundener Vollversand (`DutyTests`, `PaymentTests`) |
+
+## Prüfstand mit dem Code der Website (21.12.2026)
+
+Isoliert auf einem Arbeitsplatzrechner: Minerva mit diesem Stand (leere SQLite-Datenbank, fiktive Artikel, HTTPS mit
+eigenem Zertifikat) und eine **unveränderte Kopie des Website-Codes** von sevskiy.de (Stand 19.12., nur gelesen) in
+PHP 8.3, eigene Testkonfiguration, alle Schalter auf beiden Seiten an. E-Mails gehen in eine lokale Falle, keine
+Verbindung zur produktiven Minerva oder zum Hosting. Die Belegerzeugung der Website (Word-Vorlagen, Renderer, Worker
+in `private/`) lief nicht mit; deren Stellen wurden über die öffentlichen Funktionen der Website angesprochen
+(`order.php` per HTTP, `shop_doc_sync_order`, `shop_m_sync`, `shop_bridge_export`, `shop_bridge_tick`,
+`webhook.php` mit echter Signatur).
+
+**Ergebnis: 40 von 40 Prüfungen bestanden** (01 Wiederholung/Konflikt, 02 Kundenreferenz, 03 auf Bestellung /
+abgekündigt, 04 Summen und Abgleich ohne Abweichung, 05 Vorkasse über den Bankabgleich der Website mit Buchungstag,
+06 Etikett → Teilpaket → Vollversand mit Übergabezeit, 07 Zolldaten-Momentaufnahme, 08 zwei CI-Fassungen mit
+Versionsabruf und Prüfsumme, 09 Versandnachweis einer Minerva-Fassung und einer eigenen OC, 10 Ereignisse,
+11 keine E-Mail aus Minerva).
+
+Dabei in Minerva korrigiert (vor der Abnahme, mit Tests):
+
+1. **Kundenreferenz aus `note`:** Die Website schreibt ` | Kunde: ` nur, wenn der Käufer eine Nachricht hinterlässt.
+   Ohne diesen Teil gilt jetzt die ganze Notiz als Kopf; nur ein auf 500 Zeichen abgeschnittener Abschnitt
+   `Bestell-Nr. Kunde:` geht zur Prüfung. Vorher landete jede Bestellung ohne Käufernachricht in `review`.
+2. **`shipment.updated` für den Website-Schlüssel:** Ohne `shipments:read` kam das Ereignis bisher nicht an. Mit
+   `bridge_events` genügt jetzt `orders:read` (nur eigene Bestellungen).
+
+Hinweis aus dem Prüfstand: Die Freigabeprüfung der Website für die Rechnung meldete nach Vollversand und Zahlung
+korrekt „Bestellbestätigung noch nicht versandt.“ — die OC lief im Prüfstand nicht über den Versand der Website.
 
 ## Anonymisierte Anfragen und Antworten (isolierte Testdatenbank)
 
@@ -190,7 +217,9 @@ Historie enthält beide Belege); falscher Hash → `422 sha256_mismatch`; gleich
 
 `orders:write` (POST, PATCH, Rückkanal), `orders:read` (Detail, Liste), `shop:read` (Shopkarte, Dokumente,
 Versionsabruf), `products:read` (`allow_backorder`). Webhook wie bisher über die Kopplung der Website; die neuen
-Ereignisse erhält nur der Webhook dieses Shops und nur mit eingeschaltetem `bridge_events`.
+Ereignisse erhält nur der Webhook dieses Shops und nur mit eingeschaltetem `bridge_events`. Mit `bridge_events`
+erhält er auch `shipment.updated` der eigenen Bestellungen ohne `shipments:read` (es genügt `orders:read`) —
+kein globaler Zugang zu Sendungen.
 
 ## Migration
 

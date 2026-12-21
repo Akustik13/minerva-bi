@@ -91,19 +91,20 @@ def clean_customer_ref(value) -> str:
 
 def ref_from_note(note) -> tuple[str, str]:
     """(значення, причина відмови) з note у Kompatibilitätsmodus: лише один розділ «Bestell-Nr. Kunde: …» у
-    структурованому заголовку перед « | Kunde: ». Обрізаний note, кілька розділів, задовге / керуючі символи —
+    структурованому заголовку — перед « | Kunde: » (коментар покупця); без коментаря покупця заголовок — увесь note.
+    Обрізаний note (розділ останній у note довжиною NOTE_MAX), кілька розділів, задовге / керуючі символи —
     ("", причина): жодного вгадування."""
     text = note if isinstance(note, str) else ""
     if NOTE_MARK not in text:
         return "", ""
-    if NOTE_HEAD_END not in text:
-        return "", "note без « | Kunde: » (обрізаний або не структурований) — номер клієнта не взято"
     head = text.split(NOTE_HEAD_END, 1)[0]
     parts = [p.strip() for p in head.split(" | ")]
     hits = [p for p in parts if p.startswith(NOTE_MARK)]
     if len(hits) != 1:
         return "", ("кілька «Bestell-Nr. Kunde:» у note" if hits
                     else "«Bestell-Nr. Kunde:» не в заголовку note — номер клієнта не взято")
+    if NOTE_HEAD_END not in text and len(text) >= NOTE_MAX and parts[-1] == hits[0]:
+        return "", "note обрізано на розділі «Bestell-Nr. Kunde:» — номер клієнта не взято"
     try:
         value = clean_customer_ref(hits[0][len(NOTE_MARK):])
     except ValueError as e:
