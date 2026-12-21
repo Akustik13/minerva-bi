@@ -174,6 +174,8 @@ schtasks /Create /SC ONLOGON /TN "Minerva Evolve" /TR "C:\tabele_mvp\venv\Script
 
 ## Проблеми
 
+- **Вікно виконавця пише «Черга порожня»** — це нормально: виконавець кожні 10 хвилин питає Minerva й бере лише
+  завдання, які ви прийняли кнопкою «✅ Прийняти й реалізувати».
 - **Виконавець пише «Claude Code: не увійшов або вхід прострочено»** — `claude setup-token`, потім
   `setx CLAUDE_CODE_OAUTH_TOKEN <токен>`; `--check` ще раз.
 - **`--check`: «Тариф: … API key» з ✗** — Claude Code збережено з ключем API, а не з акаунтом Claude:
