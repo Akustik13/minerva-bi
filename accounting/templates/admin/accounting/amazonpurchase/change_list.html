@@ -1,0 +1,30 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+  {% if ap_is_admin %}
+  <li><a href="{% url 'admin:accounting_amazonpleosettings_change' 1 %}">🔌 Підключення Amazon і Pleo</a></li>
+  <li>
+    <form method="post" action="{% url 'admin:accounting_amazonpleosettings_run' %}" style="display:inline">
+      {% csrf_token %}
+      <button type="submit" class="button" style="padding:3px 10px">▶ Забрати зараз</button>
+    </form>
+  </li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
+
+{% block content_title %}
+  {{ block.super }}
+  <div class="help" style="margin:4px 0 10px">
+    {% if not ap_settings.amazon_enabled %}
+      ⚠️ Забирання покупок Amazon Business вимкнено{% if ap_is_admin %} — <a href="{% url 'admin:accounting_amazonpleosettings_change' 1 %}">🔌 Підключення</a>{% endif %}.
+    {% else %}
+      Останній запуск:
+      {% if ap_settings.last_run_at %}{{ ap_settings.last_run_at|date:"d.m.Y H:i" }} —
+        {% if ap_settings.last_ok %}✓{% elif ap_settings.last_ok == False %}✗{% endif %}
+        <span translate="no">{{ ap_settings.last_note }}</span>
+      {% else %}ще не було{% endif %}.
+      {% if not ap_settings.pleo_enabled %}Надсилання в Pleo вимкнено.{% endif %}
+    {% endif %}
+  </div>
+{% endblock %}

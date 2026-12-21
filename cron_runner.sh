@@ -33,6 +33,7 @@ echo "   send_webhooks           every loop (~60s) — retries of API webhooks"
 echo "   check_stripe_payments   every loop — polls Stripe only while no webhook arrives (interval per shop)"
 echo "   shop_transfers --if-due every 30 min — transfers the website recognised by order number → order paid"
 echo "   shop_site_documents --if-due every 30 min — documents the website sent to the buyer → order folder"
+echo "   amazon_invoices --if-due  Amazon Business purchases → invoice PDFs → Pleo receipts (interval in DB, when enabled)"
 echo "   index_shop_media        every 5 min — product photos / datasheets for the shop site (when enabled)"
 echo "   send_digest             daily / weekly / monthly — day & time from NotificationSettings in DB, once per day"
 echo "   morning_briefing        daily at BriefingSettings.send_time (env BRIEFING_HOUR only as fallback)"
@@ -135,6 +136,7 @@ while true; do
   python manage.py calendar_sync --if-due 2>&1 || true
   python manage.py mouser_orders --if-due 2>&1 || true    # замовлення Mouser -> закупівлі (якщо увімкнено)
   python manage.py fetch_confirmations --if-due 2>&1 || true   # 💳 підтвердження оплат: зашифровані файли з сайту
+  python manage.py amazon_invoices --if-due 2>&1 || true   # 🛒 Amazon Business: покупки, PDF рахунків, чеки в Pleo (якщо увімкнено)
 
   # ── Email синхронізація — кожні EMAIL_SYNC_INTERVAL секунд ──
   if [ $((NOW - LAST_EMAIL_SYNC)) -ge "$EMAIL_SYNC_INTERVAL" ]; then

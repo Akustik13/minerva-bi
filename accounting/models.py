@@ -392,3 +392,191 @@ class ConfirmationCategory(models.Model):
 
     def __str__(self):
         return f"{self.icon} {self.name}".strip()
+
+
+# ── 🛒 Amazon Business → рахунки → Pleo (логіка — лише accounting/amazon/) ────────────────────────────────
+
+class AmazonPleoSettings(models.Model):
+    """Підключення Amazon Business і Pleo — єдиний запис (pk=1). Ключі вписує людина, у формі вони приховані."""
+
+    amazon_enabled = models.BooleanField(
+        "Забирати покупки й рахунки Amazon Business", default=False,
+        help_text="Cron забирає нові покупки (Reconciliation API) і PDF рахунків (Document API).")
+    amazon_app_id = models.CharField(
+        "App ID застосунку", max_length=200, blank=True, default="",
+        help_text="amzn1.sp.solution.… — Solution Provider Portal → ваш застосунок. Потрібен для «🔑 Авторизувати».")
+    amazon_client_id = models.CharField(
+        "Client ID застосунку (LWA)", max_length=200, blank=True, default="",
+        help_text="Solution Provider Portal → ваш застосунок → «View» біля LWA credentials.")
+    amazon_client_secret = models.CharField("Client Secret застосунку (LWA)", max_length=300, blank=True, default="")
+    amazon_refresh_token = models.CharField(
+        "Refresh token", max_length=1000, blank=True, default="",
+        help_text="З’являється один раз після «Allow» на сторінці авторизації Amazon Business (див. гід).")
+    amazon_user_email = models.EmailField(
+        "Email адміністратора Amazon Business", blank=True, default="",
+        help_text="Надсилається в заголовку x-amz-user-email (частина запитів Amazon його вимагає). Порожньо — ні.")
+    amazon_site = models.CharField("Сайт Amazon для авторизації", max_length=60, default="www.amazon.de",
+                                   help_text="Де адміністратор Amazon Business натискає «Allow».")
+    amazon_api_base = models.CharField("Адреса API", max_length=200, default="https://eu.business-api.amazon.com",
+                                       help_text="Європа (amazon.de) — https://eu.business-api.amazon.com")
+    amazon_marketplace_id = models.CharField("Marketplace ID", max_length=40, default="A1PA6795UKMFR9",
+                                             help_text="A1PA6795UKMFR9 — Німеччина (amazon.de).")
+    amazon_since = models.DateField(
+        "Покупки від дати", null=True, blank=True,
+        help_text="З якої дати забрати покупки першого разу. Порожньо — за останні 30 днів.")
+    interval_minutes = models.PositiveSmallIntegerField(
+        "Нові покупки — як часто, хв", default=60,
+        help_text="Рахунки, які ще готуються, і надсилання в Pleo перевіряються щохвилини, поки є що робити.")
+
+    pleo_enabled = models.BooleanField(
+        "Прикріплювати рахунки до витрат у Pleo", default=False,
+        help_text="Рахунок прикріплюється лише до витрати по картці, яку Minerva знайшла в Pleo "
+                  "(та сама сума й валюта, дата поруч, продавець — Amazon, чека ще немає).")
+    pleo_api_key = models.CharField(
+        "Ключ API Pleo", max_length=500, blank=True, default="",
+        help_text="Pleo → Settings → API Keys (права accounting-entries:read і accounting-entries:write). "
+                  "Ключі API Pleo вмикає для компанії підтримка Pleo.")
+    pleo_api_base = models.CharField("Адреса API Pleo", max_length=200, default="https://external.pleo.io")
+    pleo_company_id = models.CharField(
+        "ID компанії в Pleo", max_length=64, blank=True, default="",
+        help_text="Порожньо — Minerva візьме його з ключа сама (під час перевірки чи першого надсилання).")
+    pleo_cards = models.CharField(
+        "Картки Pleo (останні 4 цифри)", max_length=200, blank=True, default="",
+        help_text="Через кому, напр. «4821, 0937». Порожньо — будь-яка картка: покупку іншою карткою Minerva "
+                  "просто не знайде серед витрат Pleo.")
+    pleo_days = models.PositiveSmallIntegerField("Дата витрати — різниця до, днів", default=3)
+    pleo_wait_days = models.PositiveSmallIntegerField(
+        "Чекати витрату в Pleo, днів", default=14,
+        help_text="Не знайшлась за цей час — «пари в Pleo немає» (можна знову: дія «🔄 Шукати в Pleo ще раз»).")
+
+    started_at = models.DateTimeField(null=True, blank=True)
+    synced_until = models.DateTimeField("Покупки забрано до", null=True, blank=True)
+    last_fetch_at = models.DateTimeField("Востаннє забрано покупки", null=True, blank=True)
+    last_run_at = models.DateTimeField("Останній запуск", null=True, blank=True)
+    last_ok = models.BooleanField(null=True, blank=True)
+    last_note = models.CharField("Результат", max_length=500, blank=True, default="")
+    cron_seen_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "🛒 Amazon Business → Pleo: підключення"
+        verbose_name_plural = "🛒 Amazon Business → Pleo: підключення"
+
+    def __str__(self):
+        return "Amazon Business → Pleo"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get(cls) -> "AmazonPleoSettings":
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    @property
+    def amazon_ready(self) -> bool:
+        return bool(self.amazon_client_id and self.amazon_client_secret and self.amazon_refresh_token)
+
+    @property
+    def pleo_ready(self) -> bool:
+        return bool(self.pleo_api_key)
+
+    def card_list(self) -> list[str]:
+        import re
+        return re.findall(r"\b\d{4}\b", self.pleo_cards or "")
+
+
+class AmazonPurchase(models.Model):
+    """Покупка Amazon Business = одна транзакція (списання / повернення) з Reconciliation API."""
+
+    CHARGE, REFUND, OVERREFUND = "CHARGE", "REFUND", "OVERREFUND"
+    KINDS = [(CHARGE, "Покупка"), (REFUND, "Повернення"), (OVERREFUND, "Повернення понад суму")]
+
+    INV_NEW, INV_WAIT, INV_DONE, INV_NONE = "new", "wait", "done", "none"
+    INVOICE_STATES = [(INV_NEW, "⏳ Ще не запитано"), (INV_WAIT, "⏳ Amazon готує"), (INV_DONE, "📄 Є"),
+                      (INV_NONE, "⚠️ Немає")]
+
+    P_WAIT, P_SENDING, P_SENT, P_ACCEPTED, P_INBOX = "wait", "sending", "sent", "accepted", "inbox"
+    P_NOT_FOUND, P_UNRESOLVED, P_ERROR, P_SKIP, P_NA = "not_found", "unresolved", "error", "skip", "na"
+    P_HAS = "has"
+    PLEO_STATES = [
+        (P_WAIT, "⏳ Чекає витрату в Pleo"), (P_SENDING, "📤 Надсилається"), (P_SENT, "✅ Прикріплено в Pleo"),
+        (P_ACCEPTED, "🕓 Pleo ще зіставляє"), (P_INBOX, "📥 У Receipt Inbox Pleo"),
+        (P_HAS, "☑️ У Pleo вже є чек"),
+        (P_NOT_FOUND, "❔ Пари в Pleo немає"), (P_UNRESOLVED, "⚠️ Pleo не знайшов картку / людину"),
+        (P_ERROR, "⚠️ Помилка"), (P_SKIP, "🙈 Не надсилати"), (P_NA, "— Не для Pleo"),
+    ]
+
+    transaction_id = models.CharField("ID транзакції Amazon", max_length=120, unique=True)
+    kind = models.CharField("Вид", max_length=12, choices=KINDS, default=CHARGE)
+    date = models.DateTimeField("Дата")
+    amount = models.DecimalField("Сума", max_digits=12, decimal_places=2, default=Decimal("0"))
+    currency = models.CharField("Валюта", max_length=3, default="EUR")
+    payment = models.CharField("Спосіб оплати", max_length=60, blank=True, default="")
+    card_last4 = models.CharField("Картка (4 цифри)", max_length=4, blank=True, default="")
+    buyer = models.CharField("Хто купив", max_length=200, blank=True, default="")
+    seller = models.CharField("Продавець", max_length=300, blank=True, default="")
+    title = models.CharField("Що куплено", max_length=500, blank=True, default="")
+    order_ids = models.CharField("Замовлення Amazon", max_length=300, blank=True, default="")
+    invoice_number = models.CharField("Номер рахунку", max_length=120, blank=True, default="")
+    raw = models.JSONField("Дані Amazon", default=dict, blank=True)
+
+    invoice_state = models.CharField("Рахунок", max_length=8, choices=INVOICE_STATES, default=INV_NEW)
+    docs = models.JSONField(
+        "Запити рахунків", default=list, blank=True,
+        help_text="[{order, shipment, report, state, tries, at, note}] — один запит Document API на відправку.")
+    invoice_note = models.CharField("Примітка до рахунку", max_length=300, blank=True, default="")
+
+    pleo_state = models.CharField("Pleo", max_length=12, choices=PLEO_STATES, default=P_WAIT)
+    pleo_entry_id = models.CharField("Витрата в Pleo", max_length=64, blank=True, default="")
+    pleo_merchant = models.CharField("Продавець у Pleo", max_length=120, blank=True, default="")
+    pleo_note = models.CharField("Примітка Pleo", max_length=300, blank=True, default="")
+    pleo_sent_at = models.DateTimeField("Надіслано в Pleo", null=True, blank=True)
+    pleo_since = models.DateTimeField("Шукати в Pleo від", null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Покупка Amazon Business"
+        verbose_name_plural = "🛒 Покупки Amazon Business → Pleo"
+        ordering = ["-date", "-pk"]
+        indexes = [models.Index(fields=["invoice_state"], name="acc_amz_invoice_state"),
+                   models.Index(fields=["pleo_state"], name="acc_amz_pleo_state")]
+
+    def __str__(self):
+        return f"{self.date:%d.%m.%Y} · {self.amount} {self.currency} · {self.order_ids or self.transaction_id}"
+
+    def order_list(self) -> list[str]:
+        return [o for o in (self.order_ids or "").split(", ") if o]
+
+
+def _amazon_upload(instance, filename):
+    from django.utils import timezone
+    when = instance.purchase.date if instance.purchase_id and instance.purchase.date else timezone.now()
+    return f"accounting/amazon/{when:%Y}/{when:%m}/{filename}"
+
+
+class AmazonInvoiceFile(models.Model):
+    """PDF рахунку чи кредит-ноти з Document API (файл — у MEDIA accounting/amazon/<рік>/<місяць>/)."""
+
+    INVOICE, CREDIT = "invoice", "credit"
+
+    purchase = models.ForeignKey(AmazonPurchase, on_delete=models.CASCADE, related_name="files",
+                                 verbose_name="Покупка")
+    file = models.FileField("Файл", upload_to=_amazon_upload, max_length=300)
+    name = models.CharField("Назва", max_length=200)
+    kind = models.CharField("Вид", max_length=8, default=INVOICE,
+                            choices=[(INVOICE, "Рахунок"), (CREDIT, "Кредит-нота")])
+    sha256 = models.CharField(max_length=64)
+    size = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Рахунок Amazon (PDF)"
+        verbose_name_plural = "Рахунки Amazon (PDF)"
+        ordering = ["pk"]
+        constraints = [models.UniqueConstraint(fields=["purchase", "sha256"], name="acc_amz_file_unique")]
+
+    def __str__(self):
+        return self.name

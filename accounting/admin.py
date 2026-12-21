@@ -361,3 +361,6 @@ def _accounting_app_index(request, app_label, extra_context=None):
 
 
 admin.site.app_index = _accounting_app_index
+
+
+from . import admin_amazon  # noqa: E402,F401 — 🛒 Amazon Business → Pleo
