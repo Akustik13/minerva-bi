@@ -1525,6 +1525,9 @@
 {"uk": "Claude Code закінчив, проганяються тести — {0} хв від початку", "en": "Claude Code has finished, tests are running — {0} min since the start", "de": "Claude Code ist fertig, die Tests laufen — {0} Min. seit dem Start"}
 {"uk": "Claude Code зараз робить", "en": "Claude Code is now working on", "de": "Claude Code arbeitet gerade an"}
 {"uk": "Claude Code на ПК аналізує {0} побажань (підписка Claude). Сторінка оновиться сама.", "en": "Claude Code on the PC is analysing {0} wishes (Claude subscription). The page will refresh by itself.", "de": "Claude Code auf dem PC analysiert {0} Wünsche (Claude-Abo). Die Seite aktualisiert sich selbst."}
+{"uk": "Claude Code на ПК застарілий", "en": "Claude Code on the PC is outdated", "de": "Claude Code auf dem PC ist veraltet"}
+{"uk": "Claude Code на ПК застарілий для вибраної моделі", "en": "Claude Code on the PC is too old for the selected model", "de": "Claude Code auf dem PC ist zu alt für das gewählte Modell"}
+{"uk": "Claude Code на ПК застарілий: стоїть {0}, ця модель вимагає {1} або новішу. Оновіть на ПК у PowerShell: {2}", "en": "Claude Code on the PC is outdated: {0} is installed, this model needs {1} or newer. Update it on the PC in PowerShell: {2}", "de": "Claude Code auf dem PC ist veraltet: installiert ist {0}, dieses Modell braucht {1} oder neuer. Auf dem PC in PowerShell aktualisieren: {2}"}
 {"uk": "Claude Code на ПК — аналіз бере той самий виконавець, на вашій підписці Claude (без оплати за API), протягом 10 хв. AI-ключ Minerva — одразу на сервері, оплата за ключем Anthropic", "en": "Claude Code on the PC — the same runner takes the analysis on your Claude subscription (no API charges) within 10 min. Minerva AI key — right away on the server, billed to the Anthropic key", "de": "Claude Code auf dem PC — derselbe Ausführer übernimmt die Analyse mit Ihrem Claude-Abo (ohne API-Kosten) innerhalb von 10 Min. Minerva-KI-Schlüssel — sofort auf dem Server, abgerechnet über den Anthropic-Schlüssel"}
 {"uk": "Claude Code на ПК — підписка Claude", "en": "Claude Code on the PC — Claude subscription", "de": "Claude Code auf dem PC — Claude-Abo"}
 {"uk": "Claude Code не зміг зробити завдання — причина нижче в «Результаті»", "en": "Claude Code could not do the task — the reason is in “Result” below", "de": "Claude Code konnte die Aufgabe nicht erledigen — der Grund steht unten unter „Ergebnis“"}
@@ -1552,7 +1555,11 @@
 {"uk": "Claude Sonnet складає чернетку плану з ваших листів, шаблонів, тривалостей минулих проєктів і вашої підказки (що врахувати, що вже відбулось); перед застосуванням ви її переглядаєте", "en": "Claude Sonnet drafts a plan from your e-mails, templates, durations of past projects and your hint (what to take into account, what has already happened); you review it before applying", "de": "Claude Sonnet erstellt einen Planentwurf aus Ihren E-Mails, Vorlagen, Dauern früherer Projekte und Ihrem Hinweis (was zu berücksichtigen ist, was schon geschehen ist); vor dem Übernehmen sehen Sie ihn durch"}
 {"uk": "Claude аналізує цінову стратегію…", "en": "Claude is analyzing the pricing strategy…", "de": "Claude analysiert die Preisstrategie…"}
 {"uk": "Claude аналізує…", "en": "Claude is analyzing…", "de": "Claude analysiert…"}
+{"uk": "Claude вибрав", "en": "Claude chose", "de": "Claude hat gewählt"}
+{"uk": "Claude вибрав сам: {0}", "en": "Claude chose it itself: {0}", "de": "Claude hat selbst gewählt: {0}"}
 {"uk": "Claude звіряє розшифровку з назвами з Minerva — клієнт, проєкти, артикули, учасники, порядок денний — і пропонує правки «було → стало» для слів, які RAG-ПК розпізнав неправильно. Текст змінюється лише після ✓. Надсилається лише текст, без аудіо; ключ Minerva, витрати — у бюджеті AI.", "en": "Claude checks the transcript against names from Minerva — customer, projects, articles, participants, agenda — and suggests “before → after” corrections for words the RAG PC misrecognized. The text changes only after ✓. Only the text is sent, no audio; Minerva’s key, costs count towards the AI budget.", "de": "Claude gleicht das Transkript mit Namen aus Minerva ab — Kunde, Projekte, Artikel, Teilnehmende, Tagesordnung — und schlägt Korrekturen „vorher → nachher“ für Wörter vor, die der RAG-PC falsch erkannt hat. Der Text ändert sich erst nach ✓. Gesendet wird nur Text, kein Audio; Minerva-Schlüssel, Kosten im KI-Budget."}
+{"uk": "Claude оцінив завдання: {0} — {1}", "en": "Claude assessed the task: {0} — {1}", "de": "Claude hat die Aufgabe bewertet: {0} — {1}"}
+{"uk": "Claude оцінить складність і вибере модель сам, коли виконавець візьме завдання.", "en": "Claude will assess the complexity and choose the model itself when the runner takes the task.", "de": "Claude bewertet die Komplexität und wählt das Modell selbst, sobald der Runner die Aufgabe übernimmt."}
 {"uk": "Claude порівняє план проєкту з підсумком цієї наради й запропонує зміни — на діаграмі іншим кольором; застосовуєте ви", "en": "Claude compares the project plan with the summary of this meeting and proposes changes — shown on the chart in another colour; you apply them", "de": "Claude vergleicht den Projektplan mit der Zusammenfassung dieser Besprechung und schlägt Änderungen vor — im Diagramm in anderer Farbe; übernehmen tun Sie"}
 {"uk": "Claude читає план (кроки, дати, стан) і «📝 Підсумок наради» вибраних нарад та пропонує, що змінити: строки, виконане, нові кроки чи віхи — кожну зміну з тезою наради. Кілька нарад (наприклад, з клієнтом, потім внутрішня) — у порядку дат, рішення пізнішої наради важливіше. Галочка стоїть сама, якщо учасники всіх вибраних нарад уже погодились на хмару. Плату — з бюджету AI.", "en": "Claude reads the plan (steps, dates, status) and the «📝 Meeting summary» of the selected meetings and suggests what to change: dates, what is done, new steps or milestones — each change with a point from a meeting. Several meetings (for example, with the customer, then internal) are read in date order; a later meeting's decision counts more. The box is ticked already if the participants of all selected meetings agreed to the cloud. Paid from the AI budget.", "de": "Claude liest den Plan (Schritte, Termine, Status) und die «📝 Besprechungszusammenfassung» der ausgewählten Besprechungen und schlägt Änderungen vor: Termine, Erledigtes, neue Schritte oder Meilensteine — jede Änderung mit einem Punkt aus einer Besprechung. Mehrere Besprechungen (z. B. mit dem Kunden, dann intern) werden nach Datum gelesen; die Entscheidung der späteren Besprechung zählt mehr. Das Häkchen ist schon gesetzt, wenn die Teilnehmer aller ausgewählten Besprechungen der Cloud zugestimmt haben. Bezahlt aus dem KI-Budget."}
 {"uk": "Claude читає план (кроки, дати, стан) і «📝 Підсумок наради» та пропонує, що змінити: строки, виконане, нові кроки чи віхи — кожну зміну з тезою наради. Галочка стоїть сама, якщо учасники цієї наради вже погодились на хмару. Плату — з бюджету AI.", "en": "Claude reads the plan (steps, dates, status) and the «📝 Meeting summary» and suggests what to change: dates, what is done, new steps or milestones — each change with a point from the meeting. The box is ticked already if the participants of this meeting agreed to the cloud. Paid from the AI budget.", "de": "Claude liest den Plan (Schritte, Termine, Status) und die «📝 Besprechungszusammenfassung» und schlägt Änderungen vor: Termine, Erledigtes, neue Schritte oder Meilensteine — jede Änderung mit einem Punkt aus der Besprechung. Das Häkchen ist schon gesetzt, wenn die Teilnehmer dieser Besprechung der Cloud zugestimmt haben. Bezahlt aus dem KI-Budget."}
@@ -2006,6 +2013,7 @@
 {"uk": "HTTP-код", "en": "HTTP code", "de": "HTTP-Code"}
 {"uk": "HTTPS для production, HTTP для локальної мережі", "en": "HTTPS for production, HTTP for the local network", "de": "HTTPS für Produktion, HTTP für das lokale Netzwerk"}
 {"uk": "HTTPS-адреса, куди Minerva надсилатиме POST з подією", "en": "HTTPS address to which Minerva will send a POST with the event", "de": "HTTPS-Adresse, an die Minerva einen POST mit dem Ereignis sendet"}
+{"uk": "Haiku 5.5 — дрібні зміни, найменше ліміту", "en": "Haiku 5.5 — small changes, uses the least of the limit", "de": "Haiku 5.5 — kleine Änderungen, verbraucht am wenigsten vom Limit"}
 {"uk": "Haiku 5.5 — найдешевше", "en": "Haiku 5.5 — cheapest", "de": "Haiku 5.5 — am günstigsten"}
 {"uk": "Height - Max — висота макс.", "en": "Height - Max — max. height", "de": "Height - Max — Höhe max."}
 {"uk": "Hover фон (--bg-hover)", "en": "Hover background (--bg-hover)", "de": "Hover-Hintergrund (--bg-hover)"}
@@ -2482,6 +2490,7 @@
 {"uk": "Operating Temperature — температура", "en": "Operating Temperature — temperature", "de": "Operating Temperature — Temperatur"}
 {"uk": "Opus 5.5 — найточніше", "en": "Opus 5.5 — most accurate", "de": "Opus 5.5 — am genauesten"}
 {"uk": "Opus 5.5 — найякісніше, найдорожче", "en": "Opus 5.5 — best quality, most expensive", "de": "Opus 5.5 — beste Qualität, am teuersten"}
+{"uk": "Opus 5.5 — складні завдання, найбільше ліміту", "en": "Opus 5.5 — complex tasks, uses the most of the limit", "de": "Opus 5.5 — komplexe Aufgaben, verbraucht am meisten vom Limit"}
 {"uk": "Order UUID і текст повідомлення обов'язкові", "en": "Order UUID and message text are required", "de": "Order UUID und Nachrichtentext sind erforderlich"}
 {"uk": "OrderPackaging }o--|| PackagingMaterial : \"матеріал\"", "en": "OrderPackaging }o--|| PackagingMaterial : \"material\"", "de": "OrderPackaging }o--|| PackagingMaterial : \"Material\""}
 {"uk": "OrderStatus API (2-legged, legacy), спроб: {0}", "en": "OrderStatus API (2-legged, legacy), attempts: {0}", "de": "OrderStatus-API (2-legged, legacy), Versuche: {0}"}
@@ -2864,6 +2873,7 @@
 {"uk": "Solution Provider Portal → ваш застосунок → «View» біля LWA credentials.", "en": "Solution Provider Portal → your app → “View” next to LWA credentials.", "de": "Solution Provider Portal → Ihre App → „View“ neben LWA credentials."}
 {"uk": "Sonderangebot: знижка на ціну і всі ступені. 0 — без акції.", "en": "Sonderangebot: discount on the price and all price breaks. 0 — no promotion.", "de": "Sonderangebot: Rabatt auf den Preis und alle Staffelpreise. 0 – keine Aktion."}
 {"uk": "Sonnet 5.5 — збалансовано", "en": "Sonnet 5.5 — balanced", "de": "Sonnet 5.5 — ausgewogen"}
+{"uk": "Sonnet 5.5 — звичайні завдання", "en": "Sonnet 5.5 — ordinary tasks", "de": "Sonnet 5.5 — normale Aufgaben"}
 {"uk": "Sonnet 5.5 — швидше й дешевше", "en": "Sonnet 5.5 — faster and cheaper", "de": "Sonnet 5.5 — schneller und günstiger"}
 {"uk": "Sonnet 5.5 — якісно (рекомендую)", "en": "Sonnet 5.5 — good quality (recommended)", "de": "Sonnet 5.5 — gute Qualität (empfohlen)"}
 {"uk": "Sonnet 5.5 — якісніше", "en": "Sonnet 5.5 — better quality", "de": "Sonnet 5.5 — bessere Qualität"}
@@ -4269,6 +4279,7 @@
 {"uk": "{0}. {1} — {2}{3} · замовлень: {4}", "en": "{0}. {1} — {2}{3} · orders: {4}", "de": "{0}. {1} — {2}{3} · Aufträge: {4}"}
 {"uk": "{0}. {1}: {2} (подій {3})", "en": "{0}. {1}: {2} (events {3})", "de": "{0}. {1}: {2} (Ereignisse {3})"}
 {"uk": "{0}. Перевіряються збережені налаштування — після змін спершу «Зберегти і продовжити редагування».", "en": "{0}. The saved settings are checked — after changes first click «Save and continue editing».", "de": "{0}. Geprüft werden die gespeicherten Einstellungen — nach Änderungen zuerst «Sichern und weiter bearbeiten»."}
+{"uk": "{0}. Поки що роблю моделлю {1}", "en": "{0}. For now working with {1}", "de": "{0}. Vorerst arbeite ich mit {1}"}
 {"uk": "{0}. Порожньо — автоматично.", "en": "{0}. Empty — automatic.", "de": "{0}. Leer — automatisch."}
 {"uk": "{0}.dymo відсутній", "en": "{0}.dymo is missing", "de": "{0}.dymo fehlt"}
 {"uk": "{0}.dymo — завантажте нижче", "en": "{0}.dymo — upload below", "de": "{0}.dymo – unten hochladen"}
@@ -5178,6 +5189,7 @@
 {"uk": "Авто · {0} px", "en": "Auto · {0} px", "de": "Automatisch · {0} px"}
 {"uk": "Авто з рекомендації — перевір", "en": "Auto from recommendation — check", "de": "Automatisch aus Empfehlung — bitte prüfen"}
 {"uk": "Авто зі відправлення #{0}", "en": "Auto from shipment #{0}", "de": "Automatisch aus Sendung #{0}"}
+{"uk": "Авто — Claude вирішить сам", "en": "Auto — Claude decides itself", "de": "Auto — Claude entscheidet selbst"}
 {"uk": "Авто-витрата в бухгалтерії", "en": "Auto expense in accounting", "de": "Automatische Ausgabe in der Buchhaltung"}
 {"uk": "Авто-відправка (без підтвердження)", "en": "Auto-send (no confirmation)", "de": "Automatischer Versand (ohne Bestätigung)"}
 {"uk": "Авто-відправка при створенні замовлення", "en": "Auto-send when an order is created", "de": "Automatischer Versand beim Anlegen eines Auftrags"}
@@ -5224,6 +5236,8 @@
 {"uk": "Авто-імпорт: {0}", "en": "Auto-import: {0}", "de": "Auto-Import: {0}"}
 {"uk": "Авто: брутто ÷ к-сть (не з каталогу)", "en": "Auto: gross ÷ qty (not from the catalog)", "de": "Auto: Brutto ÷ Menge (nicht aus dem Katalog)"}
 {"uk": "Авто: брутто ÷ к-сть. Можна ввести вручну", "en": "Auto: gross ÷ qty. Can be entered manually", "de": "Auto: Brutto ÷ Menge. Kann manuell eingegeben werden"}
+{"uk": "Авто: чому", "en": "Auto: why", "de": "Auto: warum"}
+{"uk": "Авто: що вибрав Claude", "en": "Auto: what Claude chose", "de": "Auto: was Claude gewählt hat"}
 {"uk": "Автобекап увімкнено", "en": "Auto-backup enabled", "de": "Automatische Sicherung aktiviert"}
 {"uk": "Автовідповідь", "en": "Auto-reply", "de": "Automatische Antwort"}
 {"uk": "Автозаповнення", "en": "Auto-fill", "de": "Automatisches Ausfüllen"}
@@ -5590,6 +5604,7 @@
 {"uk": "Аналіз клієнта", "en": "Customer analysis", "de": "Kundenanalyse"}
 {"uk": "Аналіз на ПК", "en": "Analysis on the PC", "de": "Analyse auf dem PC"}
 {"uk": "Аналіз не вдався", "en": "Analysis failed", "de": "Analyse fehlgeschlagen"}
+{"uk": "Аналіз не вдався — причина написана над списком", "en": "The analysis failed — the reason is shown above the list", "de": "Die Analyse ist fehlgeschlagen — der Grund steht über der Liste"}
 {"uk": "Аналіз не зробив із цього завдання — причина в «Примітці»", "en": "The analysis did not make a task out of this — the reason is in “Note”", "de": "Die Analyse hat daraus keine Aufgabe gemacht — der Grund steht in der „Notiz“"}
 {"uk": "Аналіз оплат", "en": "Payment analysis", "de": "Zahlungsanalyse"}
 {"uk": "Аналіз по ньому", "en": "Analysis for this one", "de": "Auswertung nur hierfür"}
@@ -6009,6 +6024,7 @@
 {"uk": "Буде згенеровано трекінг-номер та PDF-етикетку.", "en": "A tracking number and a PDF label will be generated.", "de": "Es werden eine Sendungsnummer und ein PDF-Etikett erzeugt."}
 {"uk": "Буде надруковано на етикетці", "en": "Will be printed on the label", "de": "Wird auf dem Etikett gedruckt"}
 {"uk": "Буде оновлено рядки", "en": "The following rows will be updated", "de": "Folgende Zeilen werden aktualisiert"}
+{"uk": "Буде саме ця модель, порада Claude не враховується.", "en": "Exactly this model will be used, Claude's advice is ignored.", "de": "Es wird genau dieses Modell verwendet, der Rat von Claude zählt nicht."}
 {"uk": "Буде списано кошти з акаунту", "en": "Funds will be debited from the account", "de": "Der Betrag wird vom Konto abgebucht"}
 {"uk": "Буде створено: SKU «", "en": "Will be created: SKU “", "de": "Wird angelegt: SKU „"}
 {"uk": "Буде: {0}{1}", "en": "Will be: {0}{1}", "de": "Wird: {0}{1}"}
@@ -7087,6 +7103,7 @@
 {"uk": "Востаннє звертався {0}.", "en": "Last checked in {0}.", "de": "Zuletzt gemeldet {0}."}
 {"uk": "Востаннє на зв'язку", "en": "Last seen", "de": "Zuletzt verbunden"}
 {"uk": "Востаннє надіслано", "en": "Last sent", "de": "Zuletzt gesendet"}
+{"uk": "Востаннє робила", "en": "Last done by", "de": "Zuletzt gemacht von"}
 {"uk": "Впевненість", "en": "Confidence", "de": "Sicherheit"}
 {"uk": "Вперше", "en": "First time", "de": "Erstmals"}
 {"uk": "Вписав 🤖 агент (MCP) — після вашого", "en": "Entered by 🤖 the agent (MCP) — after your", "de": "Eingetragen von 🤖 Agent (MCP) — nach Ihrem"}
@@ -11226,6 +11243,7 @@
 {"uk": "Зробити фото", "en": "Take photo", "de": "Foto aufnehmen"}
 {"uk": "Зроблено", "en": "Done", "de": "Erledigt"}
 {"uk": "Зроблено за тиждень", "en": "Done this week", "de": "Diese Woche erledigt"}
+{"uk": "Зроблено моделлю", "en": "Done by model", "de": "Erledigt mit Modell"}
 {"uk": "Зроблено на окремій гілці, тести пройшли", "en": "Done on a separate branch, tests passed", "de": "Auf einem eigenen Branch erledigt, Tests bestanden"}
 {"uk": "Зроблено, але тести не пройшли", "en": "Done, but tests failed", "de": "Erledigt, aber Tests fehlgeschlagen"}
 {"uk": "Зроблено, але тести не пройшли: #{0} {1}", "en": "Done, but tests failed: #{0} {1}", "de": "Erledigt, aber Tests fehlgeschlagen: #{0} {1}"}
@@ -13229,6 +13247,7 @@
 {"uk": "Модель", "en": "Model", "de": "Modell"}
 {"uk": "Модель AI", "en": "AI model", "de": "KI-Modell"}
 {"uk": "Модель AI завдання", "en": "Task AI model", "de": "KI-Modell der Aufgabe"}
+{"uk": "Модель Claude для виконання", "en": "Claude model for the work", "de": "Claude-Modell für die Umsetzung"}
 {"uk": "Модель Minerva AI вибирає сама: швидка (Haiku) для простих запитань, потужніша (Sonnet) — для аналітики й пошуку в інтернеті. Бюджет — у «⚙️ Налаштуваннях AI».", "en": "Minerva AI chooses the model itself: a fast one (Haiku) for simple questions, a more powerful one (Sonnet) for analytics and web search. The budget is in “⚙️ AI settings”.", "de": "Minerva AI wählt das Modell selbst: ein schnelles (Haiku) für einfache Fragen, ein leistungsfähigeres (Sonnet) für Analysen und die Internetsuche. Das Budget finden Sie unter „⚙️ KI-Einstellungen“."}
 {"uk": "Модель аналізу", "en": "Analysis model", "de": "Analysemodell"}
 {"uk": "Модель аналізу побажань", "en": "Model for analysing wishes", "de": "Modell für die Analyse der Wünsche"}
@@ -13238,6 +13257,8 @@
 {"uk": "Модель і ліміт — як у завданні ({0}, {1} $ на кожне).", "en": "Model and limit — as in the task ({0}, {1} $ each).", "de": "Modell und Limit — wie in der Aufgabe ({0}, {1} $ pro Aufgabe)."}
 {"uk": "Модель і ліміт — як у завданні ({0}, {1} $ на кожне). Пропозиції — на сторінці кожного нового завдання; застосовуєте ви ✓.", "en": "Model and limit — as in the task ({0}, {1} $ each). Proposals are on the page of each new task; you apply them ✓.", "de": "Modell und Limit — wie in der Aufgabe ({0}, {1} $ pro Aufgabe). Vorschläge stehen auf der Seite jeder neuen Aufgabe; Sie übernehmen sie mit ✓."}
 {"uk": "Модель — у смузі «🧠 AI» над таблицею", "en": "Model — in the «🧠 AI» bar above the table", "de": "Modell — in der Leiste «🧠 AI» über der Tabelle"}
+{"uk": "Модель: {0}", "en": "Model: {0}", "de": "Modell: {0}"}
+{"uk": "Модель: {0} — {1}", "en": "Model: {0} — {1}", "de": "Modell: {0} — {1}"}
 {"uk": "Моделі вивантажено.", "en": "Models unloaded.", "de": "Modelle entladen."}
 {"uk": "Модуль", "en": "Module", "de": "Modul"}
 {"uk": "Модуль bots недоступний.", "en": "The bots module is unavailable.", "de": "Das Modul bots ist nicht verfügbar."}
@@ -15800,6 +15821,7 @@
 {"uk": "Оновлюється кожні 5 с, поки сторінка відкрита. «⏹ Зупинити» — як «Зупинити запит» у GUI на", "en": "Refreshes every 5 s while the page is open. “⏹ Stop” works like “Stop request” in the GUI on", "de": "Wird alle 5 s aktualisiert, solange die Seite geöffnet ist. „⏹ Stoppen“ entspricht „Anfrage stoppen“ in der GUI auf"}
 {"uk": "Оновлюється кожні 5 с, поки сторінка відкрита. «⏹ Зупинити» — як «Зупинити запит» у GUI на RAG-ПК: потік відповіді закривається, програми й моделі не зупиняються.", "en": "Refreshes every 5 s while the page is open. “⏹ Stop” works like “Stop request” in the GUI on the RAG PC: the response stream is closed; programs and models are not stopped.", "de": "Wird alle 5 s aktualisiert, solange die Seite geöffnet ist. „⏹ Stoppen“ entspricht „Anfrage stoppen“ in der GUI auf dem RAG-PC: Der Antwortstrom wird geschlossen, Programme und Modelle werden nicht angehalten."}
 {"uk": "Оновіть NAS (./update.sh) — Minerva сама позначить «Впроваджено»", "en": "Update the NAS (./update.sh) — Minerva marks it “Deployed” by itself", "de": "Aktualisieren Sie das NAS (./update.sh) — Minerva markiert es selbst als „Eingespielt“"}
+{"uk": "Оновіть його командою з «Результату» і натисніть «↺ Ще раз» — або поставте модель «🤖 Авто»", "en": "Update it with the command from “Result” and press “↺ Again” — or set the model to “🤖 Auto”", "de": "Aktualisieren Sie es mit dem Befehl aus „Ergebnis“ und klicken Sie auf „↺ Noch einmal“ — oder stellen Sie das Modell auf „🤖 Auto“"}
 {"uk": "Оновіть список", "en": "Refresh the list", "de": "Liste aktualisieren"}
 {"uk": "Оновіть сторінку, щоб побачити нові документи (спершу збережіть змінені поля).", "en": "Refresh the page to see the new documents (first save the changed fields).", "de": "Aktualisieren Sie die Seite, um die neuen Dokumente zu sehen (speichern Sie zuvor die geänderten Felder)."}
 {"uk": "Операцій", "en": "Transactions", "de": "Buchungen"}
@@ -19515,6 +19537,7 @@
 {"uk": "Ризик", "en": "Risk", "de": "Risiko"}
 {"uk": "Ризик «{0}» — бал {1}", "en": "Risk “{0}” — score {1}", "de": "Risiko „{0}“ — Punktzahl {1}"}
 {"uk": "Ризик видалено", "en": "Risk deleted", "de": "Risiko gelöscht"}
+{"uk": "Ризик високий — не нижче Sonnet.", "en": "High risk — not below Sonnet.", "de": "Hohes Risiko — nicht unter Sonnet."}
 {"uk": "Ризик відкрило правило — закриється сам, коли умова зникне.", "en": "A rule opened this risk — it will close by itself when the condition is gone.", "de": "Eine Regel hat dieses Risiko eröffnet — es schließt sich selbst, sobald die Bedingung entfällt."}
 {"uk": "Ризик додано до проєкту", "en": "Risk added to the project", "de": "Risiko zum Projekt hinzugefügt"}
 {"uk": "Ризик додано: {0}", "en": "Risk added: {0}", "de": "Risiko hinzugefügt: {0}"}
@@ -22479,6 +22502,7 @@
 {"uk": "Успішні", "en": "Successful", "de": "Erfolgreich"}
 {"uk": "Успішні (2xx)", "en": "Successful (2xx)", "de": "Erfolgreich (2xx)"}
 {"uk": "Усунення проблем", "en": "Troubleshooting", "de": "Fehlerbehebung"}
+{"uk": "Усуньте її й натисніть «🧠 Проаналізувати всі нові» ще раз", "en": "Fix it and press “🧠 Analyse all new” again", "de": "Beheben Sie ihn und klicken Sie erneut auf „🧠 Alle neuen analysieren“"}
 {"uk": "Усього", "en": "Total", "de": "Gesamt"}
 {"uk": "Уся пошта", "en": "All mail", "de": "Alle E-Mails"}
 {"uk": "Уся розмова теми DigiKey наживо (запит до DigiKey): дата, хто писав (покупець / оператор DigiKey / ми), текст, файли; номер замовлення й замовлення в Minerva. Прочитаним у хабі тему не робить.", "en": "The whole conversation of a DigiKey topic live (request to DigiKey): date, who wrote (buyer / DigiKey operator / us), text, files; order number and the order in Minerva. Does not mark the topic as read in the hub.", "de": "Das ganze Gespräch eines DigiKey-Themas live (Anfrage an DigiKey): Datum, wer geschrieben hat (Käufer / DigiKey-Operator / wir), Text, Dateien; Auftragsnummer und der Auftrag in Minerva. Markiert das Thema im Hub nicht als gelesen."}
@@ -24319,6 +24343,7 @@
 {"uk": "Який крок виконано? Номер", "en": "Which step is done? Number", "de": "Welcher Schritt ist erledigt? Nummer"}
 {"uk": "Який магазин бачить ключ", "en": "Which shop the key sees", "de": "Welchen Shop der Schlüssel sieht"}
 {"uk": "Який номер буде наступним у групі (нічого не бере)", "en": "Which number comes next in the group (takes nothing)", "de": "Welche Nummer als Nächstes in der Gruppe kommt (übernimmt nichts)"}
+{"uk": "Якою моделлю Claude робити", "en": "Which Claude model does it", "de": "Mit welchem Claude-Modell umsetzen"}
 {"uk": "Яку наступну дію рекомендуєш для цього клієнта? Відповідь до 3 речень.", "en": "What next action do you recommend for this customer? Answer in up to 3 sentences.", "de": "Welche nächste Aktion empfiehlst du für diesen Kunden? Antwort in bis zu 3 Sätzen."}
 {"uk": "Якщо", "en": "If", "de": "Wenn"}
 {"uk": "Якщо API перевізника недоступний — використати кешований статус з попереднього запиту. ВИМКНЕНО за замовчуванням: старий кеш «Доставлено» може хибно закрити замовлення яке ще в дорозі.", "en": "If the carrier API is unavailable — use the cached status from the previous request. DISABLED by default: an old “Delivered” cache may wrongly close an order that is still in transit.", "de": "Ist die API des Versanddienstleisters nicht verfügbar — den zwischengespeicherten Status der vorherigen Abfrage verwenden. STANDARDMÄSSIG DEAKTIVIERT: Ein alter Cache-Eintrag „Zugestellt“ kann einen Auftrag fälschlich schließen, der noch unterwegs ist."}
@@ -24900,6 +24925,7 @@
 {"uk": "вибраний раніше", "en": "chosen earlier", "de": "früher gewählt"}
 {"uk": "вибрано", "en": "selected", "de": "ausgewählt"}
 {"uk": "вибрано {0}", "en": "chosen {0}", "de": "ausgewählt {0}"}
+{"uk": "вибрано в завданні", "en": "selected in the task", "de": "in der Aufgabe gewählt"}
 {"uk": "вибрано в налаштуваннях JLCPCB", "en": "selected in the JLCPCB settings", "de": "in den JLCPCB-Einstellungen gewählt"}
 {"uk": "вибрано вручну", "en": "chosen manually", "de": "manuell gewählt"}
 {"uk": "вибрано побажання, що вже в завданні або вирішені", "en": "the selected wishes are already in a task or decided", "de": "die ausgewählten Wünsche sind bereits in einer Aufgabe oder entschieden"}
@@ -25753,6 +25779,7 @@
 {"uk": "за добу", "en": "per day", "de": "pro Tag"}
 {"uk": "за замовленнями", "en": "by orders", "de": "nach Aufträgen"}
 {"uk": "за замовчуванням", "en": "by default", "de": "standardmäßig"}
+{"uk": "за замовчуванням (Claude не відповів, яку взяти)", "en": "default (Claude did not answer which one to take)", "de": "Standard (Claude hat nicht geantwortet, welches)"}
 {"uk": "за замовчуванням Windows", "en": "Windows default", "de": "Windows-Standard"}
 {"uk": "за замовчуванням для ключів без прив'язки", "en": "default for keys without a binding", "de": "Standard für Schlüssel ohne Zuordnung"}
 {"uk": "за замовчуванням — завжди", "en": "by default — always", "de": "standardmäßig — immer"}

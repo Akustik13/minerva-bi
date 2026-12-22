@@ -9,6 +9,7 @@ done (зроблено) · active (робиться саме) · wait (у чер
 from django.template.loader import render_to_string
 from django.utils import timezone
 
+from .build_model import name as model_name
 from .models import AnalysisRun, Spec, Wish
 
 STEPS = [("wish", "💡", "Побажання"), ("analysis", "🧠", "Аналіз"), ("decision", "👀", "Рішення"),
@@ -100,6 +101,16 @@ def _why_failed(spec) -> str:
     return _last_line(spec.log)
 
 
+def old_claude(text) -> bool:
+    """Claude Code на ПК старіший, ніж вимагає модель (пише виконавець, evolve_runner.old_claude)."""
+    return "Claude Code на ПК застарілий" in (text or "")
+
+
+def _built(spec) -> str:
+    """Під кроком «Реалізація»: коли закінчено і якою моделлю."""
+    return " · ".join(x for x in (_when(spec.finished_at), model_name(spec.model_used)) if x)
+
+
 def _when(value) -> str:
     return timezone.localtime(value).strftime("%d.%m %H:%M") if value else ""
 
@@ -159,6 +170,10 @@ def for_wish(wish, ctx) -> dict:
         return _build(states, texts, AUTO, "Аналіз у черзі — виконавець візьме його протягом 10 хв",
                       "Нічого не треба: за кілька хвилин з'явиться завдання", "⏳ Чекає аналізу")
     states["analysis"] = "you"
+    if run is not None and run.status == run.FAILED and wish.pk in (run.wish_ids or []):
+        states["analysis"] = "bad"
+        return _build(states, texts, YOU, "Аналіз не вдався — причина написана над списком",
+                      "Усуньте її й натисніть «🧠 Проаналізувати всі нові» ще раз", "⚠️ Аналіз не вдався")
     if (wish.note or "").startswith("🧠 Аналіз:"):
         return _build(states, texts, YOU, "Аналіз не зробив із цього завдання — причина в «Примітці»",
                       "Уточніть текст і проаналізуйте ще раз або відхиліть побажання", "🆕 Нове")
@@ -217,6 +232,8 @@ def _running(spec, ctx, states, texts):
     if where == "tests":
         states["build"] = "done"
     states[where], texts[where] = "active", f"{minutes} хв"
+    if spec.model_used:
+        texts["build"] = " · ".join(x for x in (texts.get("build"), model_name(spec.model_used)) if x)
     if quiet >= OFFLINE_MINUTES:
         states[where] = "you"
         return YOU, f"Немає ознак роботи вже {quiet} хв", "Перевірте вікно «Minerva Evolve» на ПК, чи воно відкрите"
@@ -229,11 +246,14 @@ def _running(spec, ctx, states, texts):
 def _fix(spec, ctx, states, texts):
     if work_done(spec):
         states["build"], states["tests"] = "done", "bad"
-        texts["build"], texts["tests"] = _when(spec.finished_at), ", ".join(failed_checks(spec))[:60]
+        texts["build"], texts["tests"] = _built(spec), ", ".join(failed_checks(spec))[:60]
         return YOU, "Claude Code усе зробив, але не пройшла перевірка", \
             f"Напишіть Claude в чаті «перевір і злий #{spec.pk}» або натисніть «↺ Ще раз — у чергу виконавця»"
     states["build"] = "bad"
-    texts["build"] = _when(spec.finished_at)
+    texts["build"] = _built(spec)
+    if old_claude(spec.result):
+        return YOU, "Claude Code на ПК застарілий для вибраної моделі", \
+            "Оновіть його командою з «Результату» і натисніть «↺ Ще раз» — або поставте модель «🤖 Авто»"
     if braked(spec):
         return YOU, "Зупинено гальмом: завдання взяло більше ліміту підписки, ніж дозволено", \
             "Підніміть % у налаштуваннях і натисніть «↺ Ще раз» — продовжить з того, що вже зроблено"
@@ -243,7 +263,7 @@ def _fix(spec, ctx, states, texts):
 
 def _done(spec, texts, states):
     states["build"], states["tests"] = "done", "done"
-    texts["build"] = _when(spec.finished_at)
+    texts["build"] = _built(spec)
     if failed_checks(spec):
         texts["tests"] = "виправлено під час злиття"
 
@@ -271,7 +291,7 @@ def _chat(spec, ctx, states, texts):
 
 def _live(spec, ctx, states, texts):
     states.update({key: "done" for key, _i, _t in STEPS})
-    texts["build"], texts["merge"] = _when(spec.finished_at), _when(spec.merged_at)
+    texts["build"], texts["merge"] = _built(spec), _when(spec.merged_at)
     texts["deploy"], texts["decision"] = _when(spec.decided_at), ""      # decided_at тепер — коли впроваджено
     return END, "Уже працює на сервері", ""
 

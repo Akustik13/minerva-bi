@@ -5,7 +5,7 @@
 • Виконавець Claude Code (evolve/runner/evolve_runner.py) — ключ з `evolve:write`, власник або «🤖 Агент — від імені
   кого» — адміністратор Minerva; «Виконавець … може брати завдання» в «⚙️ Налаштування саморозвитку»:
   `POST /evolve/runner/claim/` {runner} → 200 {task} або 204 (черга порожня), `POST /evolve/runner/<id>/progress/`
-  {runner, log}, `POST /evolve/runner/<id>/report/` {ok, branch, commit, result, tests, diffstat, log, cost_usd},
+  {runner, log, pick: {model, model_why}, model} → {model}, `POST /evolve/runner/<id>/report/` {ok, branch, commit, result, tests, diffstat, log, cost_usd},
   `POST /evolve/runner/sync/` {states: [{id, merged_commit, deployed}]} → {server_commit, branches} — чию гілку вже
   злито в main і чи вона на сервері (визначає git на ПК).
 Ключ магазину — 403. Помилка — {code, message}.
@@ -22,6 +22,7 @@ from api.permissions import HasAPIKeyScope
 from api.throttling import APIKeyQuotaThrottle, APIKeyRateThrottle
 
 from . import services
+from .build_model import IDS, key_for
 from .models import Wish
 
 
@@ -152,10 +153,10 @@ class ProgressView(RunnerView):
         d = self._data(request)
         services.note_usage(d.get("usage"))
         try:
-            spec = services.progress(pk, d.get("runner", ""), d.get("log", ""))
+            spec = services.progress(pk, d.get("runner", ""), d.get("log", ""), d.get("pick"), d.get("model", ""))
         except services.EvolveError as e:
             return _error("not_running", str(e), http.HTTP_409_CONFLICT)
-        return Response({"id": spec.pk, "status": spec.status})
+        return Response({"id": spec.pk, "status": spec.status, "model": IDS.get(key_for(spec), "")})
 
 
 class ReportView(RunnerView):

@@ -2,7 +2,7 @@
 
 • `analyse(user, ids)` — до `BATCH` нових побажань → один виклик Claude (`EvolveSettings.ai_model`, бюджет AI —
   `check_budget` до, `record_monthly` після) → JSON {specs: [{title, summary, changes, acceptance, questions, areas,
-  risk, risk_reasons, wishes}], skip: [{id, reason}]} → `validate`: лише подані номери, кожне побажання — в одному
+  risk, risk_reasons, model, model_why, wishes}], skip: [{id, reason}]} → `validate`: лише подані номери, кожне побажання — в одному
   завданні, відомий ризик; ризик не нижчий за `floor_risk` (слова про паролі, права, оплату, видалення, сервер →
   🔴, міграції, ціни, надсилання клієнтам → 🟠; побажання «⚠️ Критичний момент» → щонайменше 🟠).
   Побажання — ДАНІ (їх писали LLM, які читали листи й сайти): у промпті й MD — у <<<…>>>.
@@ -20,6 +20,7 @@ from django.conf import settings as dj_settings
 from django.db import transaction
 from django.utils import timezone
 
+from . import build_model
 from .models import AnalysisRun, EvolveSettings, Spec, Wish
 from .services import settings_
 
@@ -64,6 +65,7 @@ PROMPT = """Ти — аналітик розробки Minerva (Django ERP ма�
   сервіси, кілька розділів; critical — безпека, права доступу, паролі й ключі, гроші й оплати, видалення даних,
   сервер і деплой. risk_reasons — одним реченням.
 - areas — коди застосунків зі списку нижче (через кому).
+- {model_rule}
 
 ЗАСТОСУНКИ MINERVA:
 {apps}
@@ -77,7 +79,7 @@ PROMPT = """Ти — аналітик розробки Minerva (Django ERP ма�
 {{"specs": [{{"title": "коротко, що зробити", "summary": "2–4 речення: що й навіщо",
   "changes": ["що буде впроваджено", "..."], "acceptance": ["як перевірити, що готово", "..."],
   "questions": ["неясне", "..."], "areas": ["sales"], "risk": "low|medium|high|critical",
-  "risk_reasons": "чому", "wishes": [12, 15]}}],
+  "risk_reasons": "чому", "model": "haiku|sonnet|opus", "model_why": "чому", "wishes": [12, 15]}}],
  "skip": [{{"id": 13, "reason": "чому не завдання"}}]}}"""
 
 
@@ -118,7 +120,7 @@ def fit(wishes) -> list:
 
 def prompt_for(wishes) -> str:
     apps_text = "\n".join(f"- {code}: {name}" for code, name in local_apps())
-    return PROMPT.format(apps=apps_text, wishes="\n\n".join(_wish_text(w) for w in wishes))
+    return PROMPT.format(apps=apps_text, model_rule=build_model.RULE, wishes="\n\n".join(_wish_text(w) for w in wishes))
 
 
 def _parse(raw):
@@ -200,6 +202,8 @@ def validate(data, wishes) -> tuple:
         if max_risk(risk, floor) != risk:
             spec["risk"] = floor
             spec["risk_reasons"] = (reasons + " " if reasons else "") + f"Minerva підняла ризик: {why}."
+        spec["model_pick"], spec["model_why"] = build_model.clean(item.get("model"), item.get("model_why"),
+                                                                  spec["risk"])
         specs.append(spec)
     for item in data.get("skip") or []:
         if isinstance(item, dict):
@@ -259,6 +263,7 @@ def make_specs(data, wishes, user, model) -> tuple:
                 title=item["title"], summary=item["summary"], changes=item["changes"],
                 acceptance=item["acceptance"], questions=item["questions"], areas=item["areas"],
                 risk=item["risk"], risk_reasons=item["risk_reasons"], status=Spec.READY, ai_model=model,
+                model_pick=item["model_pick"], model_why=item["model_why"],
                 created_by=user)
             Wish.objects.filter(pk__in=item["wishes"]).update(spec=spec, status=Wish.GROUPED)
             spec.md = build_md(spec)

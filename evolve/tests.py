@@ -18,8 +18,8 @@ from django.utils import timezone
 from agent.models import AgentTask
 from api.models import APIKey
 
-from . import analysis, roadmap, services
-from .models import EvolveSettings, Spec, Wish
+from . import analysis, build_model, roadmap, services
+from .models import AnalysisRun, EvolveSettings, Spec, Wish
 
 MCP = "/api/v1/mcp/"
 
@@ -490,6 +490,95 @@ class RoadmapTests(Base):
         self.assertEqual(queries(), before)
 
 
+class BuildModelTests(Base):
+    """🧠 Якою моделлю робити завдання: Авто (вирішує Claude) / Haiku / Sonnet / Opus."""
+
+    def setUp(self):
+        super().setUp()
+        self.wish, _ = services.add_wish("Фільтр за країною в замовленнях", source=Wish.MCP)
+
+    def spec(self, **fields):
+        spec = analysis.manual_spec(self.admin, [services.add_wish("Щось " + "абвгдежз"[Spec.objects.count()] * 4,
+                                                                   source=Wish.MCP)[0]])
+        for name, value in fields.items():
+            setattr(spec, name, value)
+        spec.save()
+        return spec
+
+    def test_analysis_advises_model(self):
+        data = {"specs": [{"title": "Фільтр за країною", "changes": ["фільтр"], "risk": "low", "wishes": [self.wish.pk],
+                           "model": "Haiku", "model_why": "один  фільтр"}]}
+        self.assertIn("model_why", analysis.prompt_for([self.wish]))
+        spec = analysis.make_specs(data, [self.wish], self.admin, "m")[0][0]
+        self.assertEqual((spec.build_model, spec.model_pick, spec.model_why), ("auto", "haiku", "один фільтр"))
+        p = services.task_payload(spec)
+        self.assertEqual((p["model"], p["model_auto"]), ("claude-haiku-5-5", True))
+        self.assertNotIn("model_question", p)
+        spec.risk = Spec.HIGH                                      # високий ризик — не нижче Sonnet
+        self.assertEqual(services.task_payload(spec)["model"], "claude-sonnet-5-5")
+        for bad in (None, "", "gpt", "claude-opus-5-5", 7):
+            self.assertEqual(build_model.clean(bad, "x", Spec.LOW), ("", ""))
+
+    def test_without_advice_runner_asks_and_human_choice_wins(self):
+        spec = self.spec(status=Spec.RUNNING, summary="Суть", decision_note="зроби просто")
+        p = services.task_payload(spec)
+        self.assertEqual(p["model"], "")
+        self.assertIn("Суть", p["model_question"])
+        self.assertIn("зроби просто", p["model_question"])
+        services.progress(spec.pk, "PC", "x", {"model": "opus", "model_why": "складно"}, "claude-opus-5-5")
+        spec.refresh_from_db()
+        self.assertEqual((spec.model_pick, spec.model_why, spec.model_used), ("opus", "складно", "claude-opus-5-5"))
+        spec.build_model = "haiku"
+        spec.save()
+        services.progress(spec.pk, "PC", "x", {"model": "sonnet"})
+        spec.refresh_from_db()
+        self.assertEqual(spec.model_pick, "opus")                  # людина вибрала — порада не записується
+        p = services.task_payload(spec)
+        self.assertEqual((p["model"], p["model_auto"]), ("claude-haiku-5-5", False))
+
+    def test_requeue_asks_again_with_last_result(self):
+        spec = self.spec(status=Spec.FAILED, model_pick="haiku", model_used="claude-haiku-5-5", diffstat="a | 1 +",
+                         tests="✗ test agent: FAILED (failures=1)")
+        services.requeue(spec, self.admin)
+        spec.refresh_from_db()
+        q = services.task_payload(spec)["model_question"]
+        self.assertIn("Haiku 5.5: не пройшли перевірки: test agent", q)
+
+    def test_card_saves_choice_and_shows_reason(self):
+        self.client.force_login(self.admin)
+        spec = self.spec(model_pick="sonnet", model_why="звичайна функція")
+        url = f"/admin/evolve/spec/{spec.pk}/change/"
+        page = self.client.get(url)
+        self.assertContains(page, '<option value="auto" selected>')
+        self.assertContains(page, "звичайна функція")
+        form = page.context["adminform"].form
+        data = {k: v if v is not None else "" for k, v in form.initial.items()}
+        data.update({"wishes-TOTAL_FORMS": 0, "wishes-INITIAL_FORMS": 0, "_evolve": "approve", "_evolve_model": "opus"})
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        spec.refresh_from_db()
+        self.assertEqual((spec.build_model, spec.status, spec.model_pick), ("opus", Spec.APPROVED, "sonnet"))
+        self.assertContains(self.client.get("/admin/evolve/spec/"), "🧠 Opus 5.5")
+        data.update({"_evolve": "", "_evolve_model": "нема", "title": "Зовсім інше завдання"})
+        self.client.post(url, data)
+        spec.refresh_from_db()
+        self.assertEqual((spec.build_model, spec.model_pick), ("opus", ""))   # текст інший — порада застаріла
+
+    def test_runner_api_returns_model(self):
+        key = APIKey.objects.create(name="pc", key="k" * 40, owner=self.admin, scopes=["evolve:write"])
+        spec = self.spec(status=Spec.RUNNING, risk=Spec.HIGH)
+        r = self.client.post(f"/api/v1/evolve/runner/{spec.pk}/progress/",
+                             json.dumps({"runner": "PC", "log": "x", "pick": {"model": "haiku", "model_why": "дрібне"}}),
+                             content_type="application/json", HTTP_AUTHORIZATION=f"Token {key.key}")
+        self.assertEqual((r.status_code, r.json()["model"]), (200, "claude-sonnet-5-5"))
+
+    def test_failed_analysis_is_visible_on_the_wish(self):
+        AnalysisRun.objects.create(wish_ids=[self.wish.pk], status=AnalysisRun.FAILED, error="Claude Code застарілий")
+        rm = roadmap.for_wish(self.wish, roadmap.context())
+        self.assertEqual((rm["steps"][1]["state"], rm["badge"]), ("bad", "⚠️ Аналіз не вдався"))
+        spec = self.spec(status=Spec.FAILED, result="⚠️ Claude Code закінчив з помилкою: Claude Code на ПК застарілий: …")
+        self.assertIn("застарілий", roadmap.for_spec(spec, roadmap.context())["now"])
+
+
 class RunnerScriptTests(TestCase):
     def setUp(self):
         path = Path(__file__).resolve().parent / "runner" / "evolve_runner.py"
@@ -521,6 +610,92 @@ class RunnerScriptTests(TestCase):
         self.assertEqual(sent["path"], "runner/analysis/7/report/")
         self.assertTrue(sent["data"]["ok"])
         self.assertEqual(sent["data"]["text"], '{"specs": []}')
+
+    OLD = ("API Error: 400 Claude Code 2.1.132 does not support this model; version 2.1.280 or newer is required. "
+           "Run 'claude update', or update the Claude desktop app, then try again.")
+
+    def test_old_claude_code_is_explained(self):
+        cfg = {"worktrees": str(Path(tempfile.mkdtemp())), "model": "", "claude": "claude", "python": ""}
+        out = json.dumps({"type": "result", "is_error": True, "result": self.OLD})
+        for path, command in (("C:\\x\\WinGet\\Packages\\claude.exe", "winget upgrade --id Anthropic.ClaudeCode"),
+                              ("C:\\x\\npm\\claude.cmd", "npm install -g @anthropic-ai/claude-code@latest"),
+                              ("/home/x/.local/bin/claude", "claude update")):
+            sent = {}
+            with mock.patch.object(self.mod, "claude_path", return_value=path), \
+                    mock.patch.object(self.mod, "run", return_value=(1, out)), mock.patch("builtins.print"), \
+                    mock.patch.object(self.mod, "api", side_effect=lambda c, m, p, d=None: (sent.update(d), (200, {}))[1]):
+                self.mod.do_analysis(cfg, {"id": 7, "prompt": "П", "model": "claude-opus-5-5"})
+            self.assertFalse(sent["ok"])
+            self.assertIn("стоїть 2.1.132", sent["error"])
+            self.assertIn("2.1.280 або новішу", sent["error"])
+            self.assertTrue(sent["error"].endswith(command), sent["error"])
+        self.assertEqual(self.mod.old_claude(cfg, "інша помилка"), "")
+
+    def choose(self, task, answer="", said=None):
+        seen, sent = [], []
+        cfg = {"worktrees": str(Path(tempfile.mkdtemp())), "model": "", "claude": "claude", "python": "",
+               "runner_name": "PC"}
+
+        def fake_run(cmd, **kw):
+            seen.append((cmd, kw.get("stdin")))
+            return (0, json.dumps({"type": "result", "is_error": False, "result": answer})) if answer else (1, "збій")
+
+        def fake_api(c, method, path, data=None):
+            sent.append(data)
+            return 200, said or {}
+
+        with mock.patch.object(self.mod, "run", side_effect=fake_run), mock.patch("builtins.print"), \
+                mock.patch.object(self.mod, "api", side_effect=fake_api):
+            return self.mod.choose_model(cfg, task), seen, sent
+
+    def test_model_from_task_or_claude(self):
+        models = dict(build_model.IDS)
+        model, seen, _ = self.choose({"id": 1})                                    # стара Minerva
+        self.assertEqual((model, seen), (self.mod.DEFAULT_MODEL, []))
+        model, seen, sent = self.choose({"id": 1, "models": models, "model": "claude-opus-5-5", "model_auto": False})
+        self.assertEqual((model, seen, sent[-1]["model"]), ("claude-opus-5-5", [], "claude-opus-5-5"))
+        ask = {"id": 1, "models": models, "model": "", "model_auto": True, "model_question": "ПИТАННЯ"}
+        model, seen, sent = self.choose(ask, 'ось: {"model": "haiku", "model_why": "дрібне"}',
+                                        {"model": "claude-sonnet-5-5"})
+        self.assertEqual(model, "claude-sonnet-5-5")                               # останнє слово — за Minerva
+        cmd, stdin = seen[0]
+        self.assertEqual((cmd[cmd.index("--tools") + 1], stdin), ("", "ПИТАННЯ"))
+        self.assertEqual(sent[0]["pick"], {"model": "haiku", "model_why": "дрібне"})
+        for bad in ("", "не JSON", '{"model": "gpt-9"}'):                          # не зрозуміли — за замовчуванням
+            model, _, sent = self.choose(ask, bad)
+            self.assertEqual(model, self.mod.DEFAULT_MODEL)
+            self.assertFalse([d for d in sent if "pick" in d])
+
+    def test_auto_falls_back_when_claude_code_is_old(self):
+        used, log, reports = [], [], []
+        ok = {"code": 0, "ok": True, "text": "ok", "cost": 0, "session": "", "turns": 1, "stopped": "", "old": ""}
+        bad = {**ok, "ok": False, "text": "застарілий", "old": "Claude Code на ПК застарілий"}
+
+        def fake_claude(cfg, task, workdir, usage=None, model=""):
+            used.append(model)
+            return bad if model == "claude-opus-5-5" else ok
+
+        def fake_api(c, method, path, data=None):
+            (reports if path.endswith("report/") else log).append(data)
+            return 200, {}
+
+        cfg = {"worktrees": str(Path(tempfile.mkdtemp())), "runner_name": "PC", "model": ""}
+        work = Path(tempfile.mkdtemp())
+        for auto, expected in ((True, ["claude-opus-5-5", self.mod.DEFAULT_MODEL]), (False, ["claude-opus-5-5"])):
+            used.clear()
+            task = {"id": 1, "title": "x", "branch": "evolve/1-x", "models": dict(build_model.IDS),
+                    "model": "claude-opus-5-5", "model_auto": auto}
+            with mock.patch.object(self.mod, "claude", side_effect=fake_claude), mock.patch("builtins.print"), \
+                    mock.patch.object(self.mod, "prepare", return_value=work), \
+                    mock.patch.object(self.mod, "commit_rest"), \
+                    mock.patch.object(self.mod, "git", return_value=(0, "1")), \
+                    mock.patch.object(self.mod, "touched_apps", return_value=[]), \
+                    mock.patch.object(self.mod, "checks", return_value=(True, "✓ check: OK")), \
+                    mock.patch.object(self.mod, "api", side_effect=fake_api):
+                self.mod.do_task(cfg, task)
+            self.assertEqual(used, expected)                                       # вибір людини не підмінюється
+            self.assertEqual(reports[-1]["ok"], auto)
+        self.assertIn(self.mod.DEFAULT_MODEL, [d.get("model") for d in log])
 
     def test_parse_and_auth_hint(self):
         out = 'warning\n{"type":"result","is_error":true,"api_error_status":401,"result":"Failed to authenticate"}'

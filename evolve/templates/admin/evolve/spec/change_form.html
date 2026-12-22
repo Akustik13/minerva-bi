@@ -32,6 +32,17 @@
     <script>setTimeout(function(){ location.reload(); }, 15000);</script>
   {% endif %}
   {% if evx.decision_note %}<div class="evx-warn">📝 Примітка до рішення: <span translate="no">{{ evx.decision_note|linebreaksbr }}</span></div>{% endif %}
+  <div class="evx-model">
+    <label for="evx-model"><b>🧠 Якою моделлю Claude робити</b></label>
+    <select name="_evolve_model" id="evx-model"{% if evx_model.locked %} disabled{% endif %}>
+      {% for key, label in evx_model.choices %}<option value="{{ key }}"{% if key == evx_model.value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <div class="evx-hint">
+      <span id="evx-model-auto"{% if not evx_model.auto %} hidden{% endif %}>{% if evx_model.pick %}<span>Claude вибрав:</span> <b translate="no">{{ evx_model.pick }}</b>{% if evx_model.why %} — <span translate="no">{{ evx_model.why }}</span>{% endif %}{% else %}Claude оцінить складність і вибере модель сам, коли виконавець візьме завдання.{% endif %}</span>
+      <span id="evx-model-own"{% if evx_model.auto %} hidden{% endif %}>Буде саме ця модель, порада Claude не враховується.</span>
+      {% if evx_model.used %}<div><span>Востаннє робила:</span> <b translate="no">{{ evx_model.used }}</b></div>{% endif %}
+    </div>
+  </div>
   <textarea name="_evolve_note" class="evx-note" placeholder="Примітка до рішення: відповіді на «Неясне» й вказівки — Claude Code отримає їх разом із завданням (необов’язково)"></textarea>
   <div class="evx-row">
     {% for key, label, disabled in evx_buttons %}
@@ -50,6 +61,11 @@
   {{ evx_md|json_script:"evx-md" }}
   <script>
   (function(){
+    var sel = document.getElementById('evx-model');
+    if (sel) sel.addEventListener('change', function(){
+      document.getElementById('evx-model-auto').hidden = sel.value !== 'auto';
+      document.getElementById('evx-model-own').hidden = sel.value === 'auto';
+    });
     var btn = document.getElementById('evx-copy');
     if (!btn) return;
     btn.addEventListener('click', function(){

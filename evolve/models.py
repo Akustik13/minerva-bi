@@ -94,6 +94,12 @@ class Spec(models.Model):
         (HIGH, "🟠 Високий"),
         (CRITICAL, "🔴 Критичний — лише вручну"),
     ]
+    BUILD_MODELS = [                       # ID моделей — evolve/build_model.IDS
+        ("auto", "🤖 Авто — Claude вирішить сам"),
+        ("haiku", "Haiku 5.5 — дрібні зміни, найменше ліміту"),
+        ("sonnet", "Sonnet 5.5 — звичайні завдання"),
+        ("opus", "Opus 5.5 — складні завдання, найбільше ліміту"),
+    ]
 
     title = models.CharField("Назва", max_length=200)
     summary = models.TextField("Коротко: що й навіщо", blank=True)
@@ -113,6 +119,11 @@ class Spec(models.Model):
                                    related_name="+", verbose_name="Хто вирішив")
     decided_at = models.DateTimeField("Коли вирішено", null=True, blank=True)
     decision_note = models.TextField("Примітка до рішення", blank=True)
+    # ── якою моделлю робити (evolve/build_model.py) ──
+    build_model = models.CharField("Модель Claude для виконання", max_length=10, choices=BUILD_MODELS, default="auto")
+    model_pick = models.CharField("Авто: що вибрав Claude", max_length=10, blank=True, default="")
+    model_why = models.CharField("Авто: чому", max_length=500, blank=True, default="")
+    model_used = models.CharField("Зроблено моделлю", max_length=60, blank=True, default="")
     # ── виконавець Claude Code на ПК (evolve/runner/evolve_runner.py) ──
     runner = models.CharField("Виконавець", max_length=80, blank=True)
     claimed_at = models.DateTimeField("Узято в роботу", null=True, blank=True)

@@ -21,7 +21,7 @@ from django.utils.safestring import mark_safe
 
 from core.utils import is_minerva_admin
 
-from . import analysis, roadmap, services
+from . import analysis, build_model, roadmap, services
 from .models import EvolveSettings, Spec, Wish
 
 
@@ -243,14 +243,15 @@ class SpecAdmin(AdminOnlyMixin, RoadmapMixin, admin.ModelAdmin):
     @admin.display(description="Завдання і на якій стадії", ordering="title")
     def title_col(self, obj):
         return self._title(reverse("admin:evolve_spec_change", args=[obj.pk]), f"#{obj.pk} {obj.title}",
-                           (f"Ризик: {obj.get_risk_display()}", obj.areas, f"Побажань: {obj.wishes_n}"),
+                           (f"Ризик: {obj.get_risk_display()}", obj.areas, f"Побажань: {obj.wishes_n}",
+                            build_model.short(obj)),
                            roadmap.html(roadmap.for_spec(obj, self._evx_ctx)))
 
     @admin.display(description="Результат")
     def runner_panel(self, obj):
         if not obj or not (obj.claimed_at or obj.result or obj.log):
             return "Ще не виконувалось."
-        rows = [("Виконавець", obj.runner), ("Узято", _dt(obj.claimed_at)), ("Закінчено", _dt(obj.finished_at)),
+        rows = [("Виконавець", obj.runner), ("Модель", build_model.name(obj.model_used)), ("Узято", _dt(obj.claimed_at)), ("Закінчено", _dt(obj.finished_at)),
                 ("Спроб", obj.attempts), ("Гілка", obj.branch), ("Коміт", obj.commit),
                 ("Злито в main", " · ".join(x for x in (_dt(obj.merged_at), obj.merged_commit[:8]) if x)),
                 ("Витрати", f"${obj.cost_usd}" if obj.cost_usd else "")]
@@ -278,8 +279,13 @@ class SpecAdmin(AdminOnlyMixin, RoadmapMixin, admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         if not change:
             obj.created_by = request.user
-        super().save_model(request, obj, form, change)
         changed = set(form.changed_data or ())
+        model = request.POST.get("_evolve_model", "")          # вибір — у вікні рішення, поруч із «✅ Прийняти»
+        if model in dict(Spec.BUILD_MODELS) and obj.status not in (Spec.RUNNING, Spec.MERGED):
+            obj.build_model = model
+        if changed & {"title", "summary", "changes", "acceptance"}:   # інше завдання — порада Claude не про нього
+            obj.model_pick = obj.model_why = ""
+        super().save_model(request, obj, form, change)
         # CharField обрізає пробіли й \r\n → «md змінено» навіть без правки: порівнюємо самі тексти
         md_edited = _norm(form.cleaned_data.get("md")) != _norm(form.initial.get("md"))
         if not obj.md.strip() or (changed & set(SPEC_TEXT_FIELDS) and not md_edited):
@@ -296,7 +302,7 @@ class SpecAdmin(AdminOnlyMixin, RoadmapMixin, admin.ModelAdmin):
                 rm = roadmap.for_spec(spec, ctx, wish=spec.wishes.order_by("created_at").first())
                 extra.update({"evx": spec, "evx_buttons": self._buttons(spec, s), "evx_settings": s,
                               "evx_rm": rm, "evx_label": rm["badge"],
-                              "evx_main": self._main_button(spec),
+                              "evx_main": self._main_button(spec), "evx_model": _model_box(spec),
                               "evx_changes": spec.lines("changes"), "evx_acceptance": spec.lines("acceptance"),
                               "evx_questions": spec.lines("questions"),
                               "evx_md_url": reverse("admin:evolve_spec_md", args=[spec.pk]),
@@ -363,6 +369,14 @@ _DONE_TEXT = {
     "to_chat": "Позначено: реалізується в чаті Claude Code.",
     "merged": "🚀 Позначено як впроваджене — побажання «зроблено».",
 }
+
+
+def _model_box(spec) -> dict:
+    """Вибір моделі у вікні рішення й рядок під ним: що й чому вирішив Claude, чим зроблено."""
+    return {"choices": Spec.BUILD_MODELS, "value": spec.build_model, "auto": spec.build_model == build_model.AUTO,
+            "locked": spec.status in (Spec.RUNNING, Spec.MERGED, Spec.REJECTED),
+            "pick": build_model.name(build_model.clean(spec.model_pick, "", spec.risk)[0]), "why": spec.model_why,
+            "used": "" if spec.status == Spec.RUNNING else build_model.name(spec.model_used)}
 
 
 def _norm(text) -> str:

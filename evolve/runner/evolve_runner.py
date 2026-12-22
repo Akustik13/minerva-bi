@@ -78,7 +78,8 @@ PROMPT = """Ти — розробник Minerva (Django ERP). Зроби зав�
 5. Запиши .evolve/RESULT.md українською: що зроблено, що ні й чому, що перевірити людині, чи потрібен migrate.
 Наприкінці — короткий підсумок українською."""
 HEARTBEAT_SECONDS = 120
-# Модель, коли в config.json порожньо: старий Claude Code сам брав би Sonnet 4.6
+# Модель завдання каже Minerva (вибір людини або «🤖 Авто» — вирішує Claude, evolve/build_model.py); ця — коли авто не
+# вийшло або Claude Code застарий для вибраної. Без --model старий Claude Code сам брав би Sonnet 4.6
 DEFAULT_MODEL = "claude-sonnet-5-5"
 # CLAUDE.md репозиторію ~1 МБ (≈ 290 тис. токенів): Claude Code вантажить його в кожну сесію, контекст
 # переповнюється, автостиснення «молотить» і задача на рядок падає за лімітом. Тому — claudeMdExcludes, а
@@ -261,7 +262,8 @@ def check(cfg) -> bool:
     line(bool(py) and Path(py).exists(), f"Python Minerva: {py or '—'}")
     cl = claude_path(cfg)
     rc, out = run([cl, "--version"], timeout=60) if cl else (127, "")
-    line(rc == 0, f"Claude Code: {out.strip()[:60] or 'не знайдено (' + str(cfg.get('claude')) + ')'}")
+    line(rc == 0, f"Claude Code: {out.strip()[:60] or 'не знайдено (' + str(cfg.get('claude')) + ')'}"
+                  + (f" · {cl}" if rc == 0 else ""))
     if rc == 0:
         how = ("токен підписки CLAUDE_CODE_OAUTH_TOKEN" if oauth_token()
                else "вхід claude на цьому ПК")
@@ -340,6 +342,27 @@ def parse_result(out) -> dict:
     return {}
 
 
+OLD_RE = re.compile(r"Claude Code v?([\d.]+) does not support this model; version ([\d.]+)", re.I)
+
+
+def old_claude(cfg, text) -> str:
+    """Модель новіша за Claude Code на ПК → зрозумілий текст з командою оновлення для цієї копії, інакше ''."""
+    m = OLD_RE.search(str(text or ""))
+    if not m:
+        return ""
+    path = claude_path(cfg).lower()
+    command = ("winget upgrade --id Anthropic.ClaudeCode" if "winget" in path else
+               "npm install -g @anthropic-ai/claude-code@latest" if "npm" in path else "claude update")
+    return (f"Claude Code на ПК застарілий: стоїть {m[1].rstrip('.')}, ця модель вимагає {m[2].rstrip('.')} або новішу. "
+            f"Оновіть на ПК у PowerShell: {command}")
+
+
+def model_name(model) -> str:
+    """«claude-sonnet-5-5» → «Sonnet 5.5»."""
+    m = re.fullmatch(r"claude-([a-z]+)-(\d+)-(\d+)(?:-\d{8})?", str(model or ""))
+    return f"{m[1].capitalize()} {m[2]}.{m[3]}" if m else str(model or "")
+
+
 def auth_hint(data, out="") -> str:
     text = str((data or {}).get("result") or out or "").strip()
     if (data or {}).get("api_error_status") == 401 or "authenticate" in text.lower() or "login" in text.lower():
@@ -371,12 +394,13 @@ class Heartbeat(threading.Thread):
                 print("heartbeat:", e)
 
 
-def progress(cfg, pk, text):
+def progress(cfg, pk, text, **extra) -> dict:
     print(text)
     try:
-        api(cfg, "POST", f"runner/{pk}/progress/", {"runner": cfg["runner_name"], "log": text})
+        return api(cfg, "POST", f"runner/{pk}/progress/", {"runner": cfg["runner_name"], "log": text, **extra})[1] or {}
     except MinervaError as e:
         print("progress:", e)
+        return {}
 
 
 def branch_ahead(cfg, branch) -> int:
@@ -586,13 +610,45 @@ def result_event(out) -> dict:
     return parse_result(out)
 
 
-def claude(cfg, task, workdir, usage=None) -> dict:
+def choose_model(cfg, task) -> str:
+    """Якою моделлю робити: вибір людини або порада Claude з Minerva; поради ще немає — коротке запитання до Claude
+    (без інструментів), остаточно вирішує Minerva (високий ризик — не нижче Sonnet). Стара Minerva — config.json."""
+    if "models" not in task:
+        return model_of(cfg)
+    pk = task["id"]
+    if task.get("model"):
+        why = f"Claude вибрав сам: {task.get('model_why') or 'за складністю'}" if task.get("model_auto") else \
+            "вибрано в завданні"
+        progress(cfg, pk, f"🧠 Модель: {model_name(task['model'])} — {why}", model=task["model"])
+        return task["model"]
+    folder = Path(cfg["worktrees"]) / "_analysis"
+    folder.mkdir(parents=True, exist_ok=True)
+    code, out = run([claude_path(cfg) or cfg.get("claude") or "claude", "-p",
+                     "Answer the request above exactly as it asks: JSON only.", "--output-format", "json",
+                     "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--model", DEFAULT_MODEL],
+                    cwd=folder, timeout=300, env=child_env(cfg), stdin=task.get("model_question") or "")
+    data = parse_result(out)
+    pick = parse_result(str(data.get("result") or "")) if code == 0 and not data.get("is_error") else {}
+    if pick.get("model") in task["models"]:
+        why = " ".join(str(pick.get("model_why") or "").split())
+        said = progress(cfg, pk, f"🧠 Claude оцінив завдання: {model_name(task['models'][pick['model']])} — {why}",
+                        pick={"model": pick["model"], "model_why": why})
+        model = said.get("model") or task["models"][pick["model"]]
+    else:
+        model = model_of(cfg)
+        print("вибір моделі:", auth_hint(data, out))
+    progress(cfg, pk, f"🧠 Модель: {model_name(model)}"
+                      + ("" if pick else " — за замовчуванням (Claude не відповів, яку взяти)"), model=model)
+    return model
+
+
+def claude(cfg, task, workdir, usage=None, model="") -> dict:
     # Інструкція — через stdin (без лапок і «<>» командного рядка Windows), в аргументі — коротко латиницею.
     usage = usage if usage is not None else SubscriptionUsage(task.get("limit_pct"))
     cmd = [claude_path(cfg) or cfg.get("claude") or "claude", "-p",
            "Follow the instructions above (Ukrainian): do the task from .evolve/TASK.md in this folder.",
            "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits", "--strict-mcp-config",
-           "--settings", str(Path(workdir) / ".evolve" / "settings.json"), "--model", model_of(cfg),
+           "--settings", str(Path(workdir) / ".evolve" / "settings.json"), "--model", model or model_of(cfg),
            "--allowedTools", *ALLOWED_TOOLS, "--disallowedTools", *DISALLOWED_TOOLS]
     if task.get("budget_usd"):
         cmd += ["--max-budget-usd", str(task["budget_usd"])]
@@ -605,6 +661,8 @@ def claude(cfg, task, workdir, usage=None) -> dict:
     text = str(data.get("result") or out[-TAIL:])
     if data.get("api_error_status") == 401:
         text = "Claude Code " + auth_hint(data) + " → на ПК: claude setup-token і CLAUDE_CODE_OAUTH_TOKEN"
+    old = old_claude(cfg, text) if data.get("is_error") or not data else ""
+    text = old or text
     if not why and (data.get("is_error") or not data) and (usage.rejected or LIMIT_RE.search(text)):
         why = "limit"
     if why == "timeout":
@@ -614,7 +672,7 @@ def claude(cfg, task, workdir, usage=None) -> dict:
         LAST_USAGE.update(usage.payload())
     return {"code": code, "ok": code == 0 and not why and bool(data) and not data.get("is_error"),
             "text": text[-TAIL:], "cost": data.get("total_cost_usd") or 0, "session": data.get("session_id") or "",
-            "turns": data.get("num_turns") or 0, "stopped": why, "usage": usage}
+            "turns": data.get("num_turns") or 0, "stopped": why, "usage": usage, "old": old}
 
 
 def touched_apps(cfg, workdir, areas) -> list:
@@ -664,12 +722,17 @@ def do_task(cfg, task) -> None:
     report = {"runner": cfg["runner_name"], "ok": False, "branch": task["branch"]}
     try:
         progress(cfg, pk, f"🧬 Завдання #{pk}: {task['title']} — готую теку")
+        model = choose_model(cfg, task)
         workdir = prepare(cfg, task)
         progress(cfg, pk, f"📁 {workdir} · гілка {task['branch']}"
                           + (f" (продовжую: комітів з минулої спроби — {task['resume']})" if task.get("resume") else "")
                           + " — запускаю Claude Code")
         beat.start()
-        res = claude(cfg, task, workdir, usage)
+        res = claude(cfg, task, workdir, usage, model)
+        if res["old"] and task.get("model_auto") and model != DEFAULT_MODEL:
+            model = DEFAULT_MODEL            # авто: робимо тією, яку ця версія вміє, а людині — як оновити
+            progress(cfg, pk, f"⚠ {res['old']}. Поки що роблю моделлю {model_name(model)}", model=model)
+            res = claude(cfg, task, workdir, usage, model)
         beat.testing = True
         report["usage"] = usage.payload()
         if res["stopped"] == "limit":
@@ -742,7 +805,7 @@ def do_analysis(cfg, job) -> None:
     code, out = run(cmd, cwd=folder, timeout=ANALYSIS_TIMEOUT, env=child_env(cfg), stdin=job["prompt"])
     data = parse_result(out)
     ok = code == 0 and bool(data) and not data.get("is_error")
-    error = "" if ok else ("Claude Code " + auth_hint(data, out))
+    error = "" if ok else (old_claude(cfg, data.get("result") or out) or "Claude Code " + auth_hint(data, out))
     if not ok and LIMIT_RE.search(str(data.get("result") or out)):
         global PAUSED_UNTIL
         PAUSED_UNTIL = time.time() + LIMIT_WAIT_SECONDS

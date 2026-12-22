@@ -13,7 +13,7 @@
   найстаріше прийняте; зависле без ознак роботи понад `STALE_MINUTES` — знову в черзі, до `MAX_ATTEMPTS`), `progress`,
   `report` (гілка, коміт, підсумок, тести; нічого не зливає й не деплоїть — це людина), `sync_states` (виконавець
   за git каже, чию гілку вже злито в main і чи цей коміт є на сервері → «🚀 Впроваджено» само).
-• Стадії й «що далі» для людини — evolve/roadmap.py.
+• Стадії й «що далі» для людини — evolve/roadmap.py; якою моделлю робити завдання — evolve/build_model.py.
 """
 import hashlib
 import logging
@@ -222,7 +222,8 @@ def requeue(spec, user):
     if spec.risk == Spec.CRITICAL:
         raise EvolveError("критичне завдання виконавець не бере")
     spec.attempts, spec.merged_commit, spec.merged_at = 0, "", None
-    spec.save(update_fields=["attempts", "merged_commit", "merged_at", "updated_at"])
+    spec.model_pick = spec.model_why = ""      # авто: Claude вирішить знову — вже знаючи, чим скінчилась ця спроба
+    spec.save(update_fields=["attempts", "merged_commit", "merged_at", "model_pick", "model_why", "updated_at"])
     _decide(spec, user, Spec.APPROVED)
 
 
@@ -293,14 +294,22 @@ def _running(pk) -> Spec:
     return spec
 
 
-def progress(pk, runner="", log=""):
+def progress(pk, runner="", log="", pick=None, model=""):
+    """pick — {model, model_why}: що вирішив Claude для «🤖 Авто»; model — чим зараз робиться."""
+    from . import build_model
     spec = _running(pk)
     _seen(runner)
     text = str(log or "").strip()
     spec.heartbeat_at = timezone.now()
+    fields = ["heartbeat_at", "log", "updated_at"]
+    if isinstance(pick, dict) and build_model.advise(spec, pick.get("model"), pick.get("model_why")):
+        fields += ["model_pick", "model_why"]
+    if model:
+        spec.model_used = str(model)[:60]
+        fields.append("model_used")
     if text:
         spec.log = (spec.log + "\n" + text)[-LOG_MAX:].lstrip("\n")
-    spec.save(update_fields=["heartbeat_at", "log", "updated_at"])
+    spec.save(update_fields=fields)
     return spec
 
 
@@ -394,13 +403,14 @@ def task_md(spec) -> str:
 
 
 def task_payload(spec, s=None) -> dict:
-    """Що отримує виконавець: MD, гілка, розділи для тестів, ліміт."""
+    """Що отримує виконавець: MD, гілка, розділи для тестів, модель, ліміт."""
+    from . import build_model
     s = s or settings_()
     slug = re.sub(r"[^a-z0-9]+", "-", _translit(spec.title).lower()).strip("-")[:40] or "task"
     areas = [a.strip() for a in re.split(r"[,\s]+", spec.areas or "") if re.fullmatch(r"[a-z_]{2,40}", a.strip())]
     return {"id": spec.pk, "title": spec.title, "risk": spec.risk, "md": task_md(spec),
             "branch": f"evolve/{spec.pk}-{slug}", "areas": areas, "budget_usd": float(s.runner_budget_usd or 0),
-            "limit_pct": int(s.runner_limit_pct or 0), "attempt": spec.attempts}
+            "limit_pct": int(s.runner_limit_pct or 0), "attempt": spec.attempts, **build_model.payload(spec)}
 
 
 USAGE_KEY = "evolve-subscription-usage"
