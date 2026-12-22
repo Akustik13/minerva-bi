@@ -5,7 +5,7 @@ summary: Minerva сама забирає покупки й PDF рахунків 
 where: 💰 Бухгалтерія → 🛒 Amazon Business → Pleo
 urls: /admin/accounting/amazonpurchase/, /admin/accounting/amazonpleosettings/
 roles: адміністратор (підключення), бухгалтерія (покупки й рахунки)
-keywords: Amazon, Amazon Business, Rechnung, рахунок, invoice, PDF, Pleo, чек, receipt, Beleg, витрата, картка, Reconciliation API, Document API
+keywords: Amazon, Amazon Business, анкета, questionnaire, Rechnung, рахунок, invoice, PDF, Pleo, чек, receipt, Beleg, витрата, картка, Reconciliation API, Document API
 related: system/settings
 ---
 
@@ -28,13 +28,41 @@ related: system/settings
 
 ### 1. Застосунок Amazon Business (роль «Business Purchase Reconciliation»)
 
-Amazon видає доступ до API лише через свій портал розробників. Це робить адміністратор акаунта Amazon Business:
+Amazon видає доступ до API у два етапи: спершу схвалює **анкету**, потім — реєстрація в порталі розробників. Це
+робить адміністратор акаунта Amazon Business.
+
+**Етап 1 — анкета.** Заповніть
+[Amazon Business API Onboarding questionnaire](https://pulse.amazon/application/JJBFV1ON?p=0) (4 сторінки,
+англійською, 10–15 хвилин). Не оновлюйте сторінку, поки не надіслали: введене може зникнути.
+
+| Питання анкети | Що відповісти для Minerva |
+|---|---|
+| Why is this API integration needed? | **For our own company — internal / operational use** |
+| Regions | **EU** (для amazon.de) |
+| Which Amazon Business APIs | **Reconciliation API** і **Invoice / Document API** |
+| Use case | Minerva за розкладом читає власні покупки, забирає PDF рахунків і кредит-нот; лише читання |
+| Share data with third parties? | **Yes**, якщо підключаєте Pleo: туди йдуть PDF, сума, валюта, дата, продавець і 4 цифри картки |
+| Order volume | **N/A** — Minerva нічого не замовляє |
+| Will AI interact with Amazon Business data? | **No** — AI в Minerva цих покупок не читає |
+| Development status | **Ready to integrate (testing only)** |
+
+Питання про фірму, контактну особу й AI для ваших клієнтів (наприклад, чат-помічник на сайті) — відповідайте, як є
+насправді. Наприкінці — два підтвердження від імені фірми й **Submit**.
+
+> ⚠️ В анкеті ви обіцяєте протягом 30 днів повідомляти Amazon про зміни: AI, що працює з даними Amazon, місце
+> зберігання даних, нові сервіси, які їх отримують. Перш ніж переносити сервер Minerva чи давати AI доступ до
+> покупок — напишіть Amazon.
+
+Далі чекайте листа від Amazon Business (перевіряйте й спам): у ньому рішення та інструкція. Строку Amazon не називає.
+
+**Етап 2 — портал і застосунок** (після схвалення анкети):
 
 1. В Amazon Business: **Business Settings → Add people** — додайте email розробника з роллю **Tech** і прийміть
    запрошення.
 2. Увійдіть у [Solution Provider Portal](https://solutionproviderportal.amazon.com/) і зареєструйтесь:
    виберіть **«Build applications that use SP APIs»** (не «Offer services»).
-3. Пройдіть перевірку особи (документ, адреса, відеодзвінок — так вимагає Amazon).
+3. Пройдіть перевірку особи: паспорт або ID, банківська виписка, відеодзвінок — так вимагає Amazon. Проходить її
+   людина з правом підпису за фірму.
 4. У профілі розробника виберіть роль **Business Purchase Reconciliation** — вона дає і покупки, і PDF рахунків.
    Amazon затверджує ролі після перевірки.
 5. Створіть застосунок (**app client**). Запишіть **App ID** (`amzn1.sp.solution.…`), **Client ID** і
