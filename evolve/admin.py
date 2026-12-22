@@ -11,6 +11,7 @@
   запустити на ПК.
 """
 from django.contrib import admin, messages
+from django.db.models import Count
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import path, reverse
@@ -20,7 +21,7 @@ from django.utils.safestring import mark_safe
 
 from core.utils import is_minerva_admin
 
-from . import analysis, services
+from . import analysis, roadmap, services
 from .models import EvolveSettings, Spec, Wish
 
 
@@ -41,12 +42,43 @@ class AdminOnlyMixin:
         return is_minerva_admin(request.user)
 
 
+class RoadmapMixin:
+    """Під назвою кожного рядка — дорожня карта (evolve/roadmap.py), над списком — плитки по стадіях."""
+    @admin.display(description="Змінено", ordering="updated_at")
+    def changed_col(self, obj):
+        return timezone.localtime(obj.updated_at).strftime("%d.%m.%y %H:%M")
+
+    @staticmethod
+    def _title(url, title, meta, roadmap_html):
+        """Назва, під нею дрібно — вид / ризик, розділ і звідки, далі дорожня карта."""
+        return format_html('<a class="evx-title" href="{}" translate="no">{}</a><div class="evx-meta">{}</div>{}',
+                           url, title, format_html_join(" · ", "<span>{}</span>", ((x,) for x in meta if x)),
+                           roadmap_html)
+
+    def _roadmap_context(self, request):
+        if not hasattr(request, "_evx_ctx"):
+            request._evx_ctx = roadmap.context()
+        return request._evx_ctx
+
+    def get_changelist_instance(self, request):
+        self._evx_ctx = self._roadmap_context(request)       # до малювання рядків
+        return super().get_changelist_instance(request)
+
+    def changelist_view(self, request, extra_context=None):
+        ctx = self._roadmap_context(request)
+        extra = {**(extra_context or {}), "evx_over": roadmap.overview(ctx),
+                 "evx_wish_url": reverse("admin:evolve_wish_changelist"),
+                 "evx_spec_url": reverse("admin:evolve_spec_changelist")}
+        return super().changelist_view(request, extra)
+
+
 # ── 💡 Побажання ─────────────────────────────────────────────────────────────
 
 @admin.register(Wish)
-class WishAdmin(AdminOnlyMixin, admin.ModelAdmin):
-    list_display = ("kind_col", "title", "area", "times_col", "status", "source_col", "spec_link", "updated_at")
-    list_display_links = ("title",)
+class WishAdmin(AdminOnlyMixin, RoadmapMixin, admin.ModelAdmin):
+    list_display = ("title_col", "times_col", "changed_col")
+    list_display_links = None                                # посилання — у title_col, під ним дорожня карта
+    list_select_related = ("spec",)
     list_filter = ("status", "kind", "source")
     search_fields = ("title", "text", "area", "client", "where")
     readonly_fields = ("times", "source", "client", "api_key", "author", "spec_link", "created_at", "updated_at")
@@ -59,18 +91,19 @@ class WishAdmin(AdminOnlyMixin, admin.ModelAdmin):
     change_list_template = "admin/evolve/wish/change_list.html"
     list_per_page = 100
 
-    @admin.display(description="Вид", ordering="kind")
-    def kind_col(self, obj):
-        return format_html('<span title="{}">{}</span>', obj.get_kind_display(), obj.kind_icon)
+    @admin.display(description="Що зробити і на якій стадії", ordering="title")
+    def title_col(self, obj):
+        rm = roadmap.for_wish(obj, self._evx_ctx)
+        spec = obj.spec if obj.spec_id else None
+        return self._title(
+            reverse("admin:evolve_wish_change", args=[obj.pk]), obj.title,
+            (obj.get_kind_display(), obj.area, obj.get_source_display(), obj.client),
+            roadmap.html(rm, link=reverse("admin:evolve_spec_change", args=[spec.pk]) if spec else "",
+                         link_text=f"{spec.risk_icon} Завдання #{spec.pk}" if spec else ""))
 
     @admin.display(description="Просили", ordering="times")
     def times_col(self, obj):
         return format_html("<b>{}×</b>", obj.times) if obj.times > 1 else "1"
-
-    @admin.display(description="Звідки")
-    def source_col(self, obj):
-        return format_html('{} <span style="color:var(--body-quiet-color)" translate="no">{}</span>',
-                           obj.get_source_display(), obj.client)
 
     @admin.display(description="Завдання")
     def spec_link(self, obj):
@@ -94,8 +127,7 @@ class WishAdmin(AdminOnlyMixin, admin.ModelAdmin):
     def changelist_view(self, request, extra_context=None):
         extra = extra_context or {}
         extra.update({"evx_counts": services.counts(), "evx_state": analysis.state(),
-                      "evx_settings": services.settings_(),
-                      "evx_spec_url": reverse("admin:evolve_spec_changelist")})
+                      "evx_settings": services.settings_()})
         return super().changelist_view(request, extra)
 
     def analyse_view(self, request):
@@ -156,6 +188,17 @@ BUTTONS = {
 }
 
 
+class StageFilter(admin.SimpleListFilter):
+    title = "стадією"
+    parameter_name = "stage"
+
+    def lookups(self, request, model_admin):
+        return [(key, label) for key, (label, _who) in roadmap.STAGES.items()]
+
+    def queryset(self, request, queryset):
+        return roadmap.in_stage(queryset, self.value()) if self.value() else queryset
+
+
 class WishInline(admin.TabularInline):
     model = Wish
     fields = ("kind", "title", "times", "status", "source", "client")
@@ -170,10 +213,10 @@ class WishInline(admin.TabularInline):
 
 
 @admin.register(Spec)
-class SpecAdmin(AdminOnlyMixin, admin.ModelAdmin):
-    list_display = ("risk_col", "title", "status", "wishes_col", "areas", "branch", "updated_at")
-    list_display_links = ("title",)
-    list_filter = ("status", "risk")
+class SpecAdmin(AdminOnlyMixin, RoadmapMixin, admin.ModelAdmin):
+    list_display = ("title_col", "changed_col")
+    list_display_links = None                                # посилання — у title_col, під ним дорожня карта
+    list_filter = (StageFilter, "risk", "status")
     search_fields = ("title", "summary", "changes", "md", "branch")
     readonly_fields = ("status", "ai_model", "created_by", "decided_by", "decided_at", "runner_panel",
                        "created_at", "updated_at")
@@ -186,6 +229,10 @@ class SpecAdmin(AdminOnlyMixin, admin.ModelAdmin):
     )
     inlines = [WishInline]
     change_form_template = "admin/evolve/spec/change_form.html"
+    change_list_template = "admin/evolve/spec/change_list.html"
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(wishes_n=Count("wishes"))
 
     def get_readonly_fields(self, request, obj=None):
         fields = list(super().get_readonly_fields(request, obj))
@@ -193,13 +240,11 @@ class SpecAdmin(AdminOnlyMixin, admin.ModelAdmin):
             fields += [f for f in SPEC_TEXT_FIELDS + ("md",) if f not in fields]
         return fields
 
-    @admin.display(description="Ризик", ordering="risk")
-    def risk_col(self, obj):
-        return format_html('<span title="{}">{}</span>', obj.get_risk_display(), obj.risk_icon)
-
-    @admin.display(description="Побажань")
-    def wishes_col(self, obj):
-        return obj.wishes.count()
+    @admin.display(description="Завдання і на якій стадії", ordering="title")
+    def title_col(self, obj):
+        return self._title(reverse("admin:evolve_spec_change", args=[obj.pk]), f"#{obj.pk} {obj.title}",
+                           (f"Ризик: {obj.get_risk_display()}", obj.areas, f"Побажань: {obj.wishes_n}"),
+                           roadmap.html(roadmap.for_spec(obj, self._evx_ctx)))
 
     @admin.display(description="Результат")
     def runner_panel(self, obj):
@@ -207,6 +252,7 @@ class SpecAdmin(AdminOnlyMixin, admin.ModelAdmin):
             return "Ще не виконувалось."
         rows = [("Виконавець", obj.runner), ("Узято", _dt(obj.claimed_at)), ("Закінчено", _dt(obj.finished_at)),
                 ("Спроб", obj.attempts), ("Гілка", obj.branch), ("Коміт", obj.commit),
+                ("Злито в main", " · ".join(x for x in (_dt(obj.merged_at), obj.merged_commit[:8]) if x)),
                 ("Витрати", f"${obj.cost_usd}" if obj.cost_usd else "")]
         head = format_html_join("", '<div><b>{}:</b> <span translate="no">{}</span></div>',
                                 ((k, v) for k, v in rows if v not in ("", None, 0)))
@@ -245,13 +291,22 @@ class SpecAdmin(AdminOnlyMixin, admin.ModelAdmin):
         if object_id:
             spec = Spec.objects.filter(pk=object_id).first()
             if spec is not None:
-                s = services.settings_()
+                ctx = roadmap.context()
+                s = ctx["settings"]
+                rm = roadmap.for_spec(spec, ctx, wish=spec.wishes.order_by("created_at").first())
                 extra.update({"evx": spec, "evx_buttons": self._buttons(spec, s), "evx_settings": s,
+                              "evx_rm": rm, "evx_label": rm["badge"],
+                              "evx_main": self._main_button(spec),
                               "evx_changes": spec.lines("changes"), "evx_acceptance": spec.lines("acceptance"),
                               "evx_questions": spec.lines("questions"),
                               "evx_md_url": reverse("admin:evolve_spec_md", args=[spec.pk]),
                               "evx_md": services.task_md(spec)})
         return super().changeform_view(request, object_id, form_url, extra)
+
+    @staticmethod
+    def _main_button(spec) -> str:
+        """Яку кнопку виділити — та, до якої веде «Далі» дорожньої карти."""
+        return {"decide": "approve", "fix": "requeue", "deploy": "merged", "chat": "merged"}.get(roadmap.stage(spec), "")
 
     @staticmethod
     def _buttons(spec, s) -> list:

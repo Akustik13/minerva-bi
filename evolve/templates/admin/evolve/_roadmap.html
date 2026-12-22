@@ -1,0 +1,13 @@
+<div class="evx-rm{% if full %} is-full{% endif %}">
+  <ol class="evx-steps">{% for s in rm.steps %}
+    <li class="is-{{ s.state }}"{% if s.state == "active" or s.state == "wait" or s.state == "you" %} aria-current="step"{% endif %}{% if s.text and not full %} title="{{ s.text }}"{% endif %}>
+      <i aria-hidden="true">{% if s.state == "done" %}✓{% elif s.state == "bad" %}✕{% elif s.state == "you" %}!{% elif s.state == "active" %}⚙{% elif s.state == "wait" %}…{% else %}{{ s.n }}{% endif %}</i>
+      <span>{{ s.title }}</span>{% if full and s.text %}<small>{{ s.text }}</small>{% endif %}
+    </li>{% endfor %}
+  </ol>
+  <div class="evx-now is-{{ rm.who }}">
+    <span class="evx-who">{{ rm.who_text }}</span>
+    <span class="evx-what"><b>{{ rm.now }}</b>{% if rm.next %} <span>→</span> <span>{{ rm.next }}</span>{% endif %}</span>
+    {% if link %}<a href="{{ link }}">{{ link_text }}</a>{% endif %}
+  </div>
+</div>

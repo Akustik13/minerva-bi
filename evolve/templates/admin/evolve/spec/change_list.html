@@ -1,0 +1,14 @@
+{% extends "admin/change_list.html" %}
+{% block content %}
+{% include "admin/evolve/_styles.html" %}
+<div class="evx-card">
+  <h2>🧾 Завдання на доробку</h2>
+  {% include "admin/evolve/_pipeline.html" %}
+  <div class="evx-row">
+    <a class="button evx-btn" href="{{ evx_wish_url }}">💡 Побажання до Minerva</a>
+    <a class="button evx-btn" href="{% url 'admin:evolve_evolvesettings_changelist' %}">⚙️ Налаштування</a>
+    <a class="button evx-btn" href="/guide/system/self-evolve/">📚 Як це працює</a>
+  </div>
+</div>
+{{ block.super }}
+{% endblock %}

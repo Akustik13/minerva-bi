@@ -11,7 +11,9 @@
   `merged` (побажання → зроблено).
 • Виконавець (evolve/runner/evolve_runner.py на ПК розробки, ключ API з `evolve:write`) — `claim` (атомарно бере
   найстаріше прийняте; зависле без ознак роботи понад `STALE_MINUTES` — знову в черзі, до `MAX_ATTEMPTS`), `progress`,
-  `report` (гілка, коміт, підсумок, тести; нічого не зливає й не деплоїть — це людина).
+  `report` (гілка, коміт, підсумок, тести; нічого не зливає й не деплоїть — це людина), `sync_states` (виконавець
+  за git каже, чию гілку вже злито в main і чи цей коміт є на сервері → «🚀 Впроваджено» само).
+• Стадії й «що далі» для людини — evolve/roadmap.py.
 """
 import hashlib
 import logging
@@ -25,6 +27,17 @@ from django.utils import timezone
 from .models import EvolveSettings, Spec, Wish
 
 logger = logging.getLogger(__name__)
+
+
+def _server_commit() -> str:
+    from django.conf import settings as dj_settings
+
+    from core.ui_text.catalog import _git_head
+    return _git_head(dj_settings.BASE_DIR)
+
+
+# Коміт коду, який зараз працює: під час старту процесу (після git pull без перезапуску працює ще старий код)
+SERVER_COMMIT = _server_commit()
 
 TITLE_MAX = 200
 TEXT_MAX = 12000  # LLM-чати пишуть детально: 4000 обрізало побажання на середині
@@ -208,8 +221,8 @@ def requeue(spec, user):
         raise EvolveError(f"завдання «{spec.get_status_display()}» — не в черзі")
     if spec.risk == Spec.CRITICAL:
         raise EvolveError("критичне завдання виконавець не бере")
-    spec.attempts = 0
-    spec.save(update_fields=["attempts", "updated_at"])
+    spec.attempts, spec.merged_commit, spec.merged_at = 0, "", None
+    spec.save(update_fields=["attempts", "merged_commit", "merged_at", "updated_at"])
     _decide(spec, user, Spec.APPROVED)
 
 
@@ -322,6 +335,43 @@ def report(pk, *, ok, runner="", branch="", commit="", result="", tests="", diff
     spec.save()
     notify_done(spec)
     return spec
+
+
+def merge_candidates() -> list:
+    """Закінчені виконавцем завдання зі змінами на гілці, ще не «Впроваджено» — про них виконавець питає git."""
+    rows = (Spec.objects.filter(status__in=(Spec.DONE, Spec.FAILED)).exclude(branch="").exclude(diffstat="")
+            .order_by("pk").values("pk", "branch", "commit", "merged_commit")[:50])
+    return [{"id": r["pk"], "branch": r["branch"], "commit": r["commit"], "merged_commit": r["merged_commit"]}
+            for r in rows]
+
+
+def sync_states(states) -> int:
+    """Що сказав git у виконавця: [{id, merged_commit, deployed}]. Злито — запам'ятати; той самий коміт уже є в коді
+    сервера — «🚀 Впроваджено», побажання «зроблено». → скільки завдань змінилось."""
+    changed = 0
+    for row in (states if isinstance(states, list) else [])[:50]:
+        if not isinstance(row, dict) or not re.fullmatch(r"[0-9a-f]{7,64}", str(row.get("merged_commit") or "")):
+            continue
+        try:
+            spec = Spec.objects.filter(pk=int(row.get("id")), status__in=(Spec.DONE, Spec.FAILED)).first()
+        except (TypeError, ValueError):
+            continue
+        if spec is None or not (spec.diffstat or "").strip():
+            continue
+        fields = []
+        if spec.merged_commit != row["merged_commit"]:
+            spec.merged_commit, spec.merged_at = row["merged_commit"], timezone.now()
+            spec.log = (spec.log + f"\n🔀 Злито в main: {spec.merged_commit[:8]}")[-LOG_MAX:].lstrip("\n")
+            fields = ["merged_commit", "merged_at", "log"]
+        if row.get("deployed") is True:
+            spec.status, spec.decided_at = Spec.MERGED, timezone.now()
+            spec.log = (spec.log + "\n🚀 Ця версія вже на сервері — впроваджено")[-LOG_MAX:].lstrip("\n")
+            fields += ["status", "decided_at", "log"]
+            spec.wishes.update(status=Wish.DONE)
+        if fields:
+            spec.save(update_fields=sorted(set(fields)) + ["updated_at"])
+            changed += 1
+    return changed
 
 
 NOTE_HEAD = "## Рішення власника — відповіді на «Неясне» й вказівки (від людини, виконати)"
@@ -438,9 +488,13 @@ def notify_ready(specs, user):
 
 
 def notify_done(spec):
+    from .roadmap import work_done
     user = spec.decided_by or spec.created_by
     if spec.status == Spec.DONE:
         head = f"🧬 Готово на гілці: #{spec.pk} {spec.title}"
+        lines = [f"Гілка: {spec.branch}", (spec.result or "")[:600], (spec.tests or "")[-300:]]
+    elif work_done(spec):
+        head = f"🧬 Зроблено, але тести не пройшли: #{spec.pk} {spec.title}"
         lines = [f"Гілка: {spec.branch}", (spec.result or "")[:600], (spec.tests or "")[-300:]]
     else:
         head = f"🧬 Не вдалося: #{spec.pk} {spec.title}"

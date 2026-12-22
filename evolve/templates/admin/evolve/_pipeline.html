@@ -1,0 +1,21 @@
+<div class="evx-tiles">
+  <a class="evx-tile{% if evx_over.new %} is-you{% endif %}" href="{{ evx_wish_url }}?status__exact=new"><b>{{ evx_over.new }}</b><span>🆕 Нові побажання</span></a>
+  {% for t in evx_over.tiles %}<a class="evx-tile{% if t.n %} is-{{ t.who }}{% endif %}" href="{{ evx_spec_url }}?stage={{ t.key }}"><b>{{ t.n }}</b><span>{{ t.label }}</span></a>{% endfor %}
+</div>
+<div class="evx-line">
+  {% if evx_over.running %}<span class="evx-dot is-active"></span> <span>Claude Code зараз робить</span> <a href="{% url 'admin:evolve_spec_change' evx_over.running.pk %}" translate="no">#{{ evx_over.running.pk }} {{ evx_over.running.title|truncatechars:70 }}</a> <span>— {{ evx_over.running_minutes }} хв</span>
+  {% elif not evx_over.enabled %}<span class="evx-dot is-you"></span> <span>Виконавця вимкнено в налаштуваннях</span>
+  {% elif not evx_over.online %}<span class="evx-dot is-bad"></span> {% if evx_over.seen %}<span>Виконавець на ПК не на зв'язку з {{ evx_over.seen|date:"d.m H:i" }}</span>{% else %}<span>Виконавець на ПК ще не звертався</span>{% endif %} <span>— запустіть «Minerva Evolve» на ПК</span>
+  {% elif evx_over.busy %}<span class="evx-dot is-active"></span> <span>Виконавець на зв'язку і візьме роботу протягом 10 хв</span>
+  {% else %}<span class="evx-dot is-done"></span> <span>Виконавець на зв'язку, зараз роботи немає</span>{% endif %}
+</div>
+<div class="evx-line">{% if evx_over.yours %}<span class="evx-dot is-you"></span> <span>Чекають вашого кроку: {{ evx_over.yours }}</span> <span class="evx-quiet">— жовті плитки; що саме зробити, написано під кожним рядком</span>{% else %}<span class="evx-dot is-done"></span> <span>Від вас зараз нічого не потрібно</span>{% endif %}</div>
+{% if evx_over.busy %}<script>
+(function(){   // поки щось робиться — оновлювати, але не заважати: вибрані рядки, пошук, відкрите меню
+  setInterval(function(){
+    var el = document.activeElement;
+    if (document.hidden || document.querySelector('#result_list input:checked') || (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName))) return;
+    location.reload();
+  }, 20000);
+})();
+</script>{% endif %}

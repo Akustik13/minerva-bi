@@ -126,6 +126,9 @@ class Spec(models.Model):
     diffstat = models.TextField("Змінені файли", blank=True)
     log = models.TextField("Журнал", blank=True)
     cost_usd = models.DecimalField("Витрати, $", max_digits=8, decimal_places=4, default=0)
+    # ── чи злито гілку в main: визначає виконавець за git (services.sync_states) ──
+    merged_commit = models.CharField("Коміт у main", max_length=64, blank=True, default="")
+    merged_at = models.DateTimeField("Злито в main", null=True, blank=True)
     created_at = models.DateTimeField("Створено", auto_now_add=True)
     updated_at = models.DateTimeField("Оновлено", auto_now=True)
 

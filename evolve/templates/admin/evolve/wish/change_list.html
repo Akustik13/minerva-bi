@@ -6,23 +6,15 @@
   <div class="evx-hint">LLM-чати (через MCP) і агент Minerva записують сюди, чого бракує, що незручно, помилки, ключові
     механізми й критичні моменти. Minerva групує їх у завдання на доробку, ви вирішуєте — і Claude Code робить
     прийняте на окремій гілці.</div>
-  <div class="evx-tiles">
-    <div class="evx-tile"><b>{{ evx_counts.new }}</b>🆕 нових побажань</div>
-    <div class="evx-tile"><b>{{ evx_counts.ready }}</b><a href="{{ evx_spec_url }}?status__exact=ready">👀 завдань чекають рішення</a></div>
-    <div class="evx-tile"><b>{{ evx_counts.queue }}</b><a href="{{ evx_spec_url }}?status__in=approved,running">⚙️ у черзі виконавця</a></div>
-    <div class="evx-tile"><b>{{ evx_counts.done }}</b><a href="{{ evx_spec_url }}?status__exact=done">🏁 готово на гілці</a></div>
-  </div>
+  {% include "admin/evolve/_pipeline.html" %}
   {% if evx_state.state == "waiting" %}
     <div class="evx-warn">⏳ Аналіз {{ evx_state.count }} побажань чекає виконавця Claude Code на ПК (підписка Claude) — він бере роботу кожні 10 хв.
       {% if evx_settings.runner_seen_at %}Востаннє звертався {{ evx_settings.runner_seen_at|date:"d.m H:i" }}.{% else %}Виконавець ще не звертався — запустіть його на ПК.{% endif %}
       Сторінка оновиться сама.</div>
-    <script>setTimeout(function(){ location.reload(); }, 15000);</script>
   {% elif evx_state.state == "running" and evx_state.via == "runner" %}
     <div class="evx-warn">🧠 Claude Code на ПК аналізує {{ evx_state.count }} побажань (підписка Claude). Сторінка оновиться сама.</div>
-    <script>setTimeout(function(){ location.reload(); }, 10000);</script>
   {% elif evx_state.state == "running" %}
     <div class="evx-warn">⏳ Аналіз іде — Minerva групує {{ evx_state.count }} побажань у завдання. Сторінка оновиться сама.</div>
-    <script>setTimeout(function(){ location.reload(); }, 5000);</script>
   {% elif evx_state.state == "done" %}
     <div class="evx-hint">✓ Останній аналіз: складено завдань — {{ evx_state.specs|length }}, не взято в завдання — {{ evx_state.skipped }}.
       <a href="{{ evx_spec_url }}?status__exact=ready">Переглянути завдання →</a></div>

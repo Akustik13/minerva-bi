@@ -4,12 +4,13 @@
 {% if evx %}
 <div class="evx-card" id="evx-decide">
   <div class="evx-row" style="margin-top:0">
-    <span class="evx-badge">{{ evx.get_status_display }}</span>
+    <span class="evx-badge">{{ evx_label }}</span>
     <span class="evx-badge">Ризик: {{ evx.get_risk_display }}</span>
     {% if evx.areas %}<span class="evx-badge" translate="no">{{ evx.areas }}</span>{% endif %}
     <span class="evx-badge">Побажань: {{ evx.wishes.count }}</span>
   </div>
   <h2 style="margin-top:10px" translate="no">#{{ evx.pk }} {{ evx.title }}</h2>
+  {% include "admin/evolve/_roadmap.html" with rm=evx_rm full=True %}
   {% if evx.summary %}<div translate="no">{{ evx.summary|linebreaksbr }}</div>{% endif %}
   {% if evx_changes %}<h3>Що буде впроваджено</h3>
     <ul translate="no">{% for c in evx_changes %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
@@ -27,19 +28,14 @@
       — завдання чекає в черзі. Або скопіюйте MD і дайте Claude Code в чаті.</div>
   {% endif %}
   {% if evx.status == "running" %}
-    <div class="evx-warn">⚙️ Виконується на «<span translate="no">{{ evx.runner }}</span>» — сторінка оновиться сама.</div>
+    <div class="evx-hint">⚙️ Виконується на «<span translate="no">{{ evx.runner }}</span>» — сторінка оновиться сама.</div>
     <script>setTimeout(function(){ location.reload(); }, 15000);</script>
-  {% endif %}
-  {% if evx.status == "done" %}
-    <div class="evx-warn">🏁 Готово на гілці <code translate="no">{{ evx.branch }}</code>. Перегляньте зміни (нижче — що зробив Claude Code і тести),
-      злийте гілку в main, оновіть сервер (<code translate="no">./update.sh</code>, за потреби <code translate="no">migrate</code>)
-      і натисніть «🚀 Злито й впроваджено».</div>
   {% endif %}
   {% if evx.decision_note %}<div class="evx-warn">📝 Примітка до рішення: <span translate="no">{{ evx.decision_note|linebreaksbr }}</span></div>{% endif %}
   <textarea name="_evolve_note" class="evx-note" placeholder="Примітка до рішення: відповіді на «Неясне» й вказівки — Claude Code отримає їх разом із завданням (необов’язково)"></textarea>
   <div class="evx-row">
     {% for key, label, disabled in evx_buttons %}
-      <button type="submit" name="_evolve" value="{{ key }}" class="button evx-btn{% if key == 'approve' %} evx-main{% endif %}"
+      <button type="submit" name="_evolve" value="{{ key }}" class="button evx-btn{% if key == evx_main %} evx-main{% endif %}"
         {% if disabled %}disabled title="Критичне — лише вручну через чат"{% endif %}
         {% if key == 'reject' %}onclick="return confirm('Відхилити завдання й усі його побажання?');"{% endif %}
         {% if key == 'approve' %}onclick="return confirm('Прийняти? Виконавець Claude Code зробить це завдання на окремій гілці git. Злити в main — ви.');"{% endif %}

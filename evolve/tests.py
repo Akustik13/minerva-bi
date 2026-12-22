@@ -10,13 +10,15 @@ from pathlib import Path
 from unittest import mock
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from agent.models import AgentTask
 from api.models import APIKey
 
-from . import analysis, services
+from . import analysis, roadmap, services
 from .models import EvolveSettings, Spec, Wish
 
 MCP = "/api/v1/mcp/"
@@ -357,6 +359,137 @@ class AdminTests(Base):
         self.assertIn(self.client.get("/admin/evolve/wish/").status_code, (302, 403))
 
 
+class RoadmapTests(Base):
+    """🧭 На якій стадії завдання, чий крок і що далі."""
+    TESTS_OK = "✓ check: OK\n✓ test agent: OK"
+    TESTS_BAD = "✓ check: OK\n✗ test agent: FAILED (failures=1)\nTraceback…\n✓ guide_check: OK"
+
+    def setUp(self):
+        super().setUp()
+        self.wish, _ = services.add_wish("Колонка країни у списку замовлень", source=Wish.MCP)
+        EvolveSettings.objects.update_or_create(pk=1, defaults={"runner_enabled": True,
+                                                                "runner_seen_at": timezone.now()})
+
+    def spec(self, status, **kw):
+        Wish.objects.filter(pk=self.wish.pk).update(spec=None, status=Wish.NEW)
+        spec = analysis.manual_spec(self.admin, [Wish.objects.get(pk=self.wish.pk)])
+        now = timezone.now()
+        Spec.objects.filter(pk=spec.pk).update(**{"status": status, "risk": Spec.LOW, "decided_at": now,
+                                                  "claimed_at": now, "heartbeat_at": now, **kw})
+        spec.refresh_from_db()
+        self.wish.refresh_from_db()
+        return spec
+
+    def look(self, spec):
+        rm = roadmap.for_spec(spec, roadmap.context())
+        return rm, {s["key"]: s["state"] for s in rm["steps"]}
+
+    def test_new_wish_then_analysis(self):
+        rm = roadmap.for_wish(self.wish, roadmap.context())
+        self.assertEqual((rm["who"], rm["steps"][1]["state"]), ("you", "you"))
+        analysis.start(self.admin)
+        rm = roadmap.for_wish(self.wish, roadmap.context())
+        self.assertEqual((rm["who"], rm["steps"][1]["state"]), ("auto", "wait"))
+        analysis.claim_run("PC")
+        self.assertEqual(roadmap.for_wish(self.wish, roadmap.context())["steps"][1]["state"], "active")
+
+    def test_queue_place_and_runner_offline(self):
+        spec = self.spec(Spec.APPROVED)
+        rm, st = self.look(spec)
+        self.assertEqual((rm["who"], st["decision"], st["build"]), ("auto", "done", "wait"))
+        EvolveSettings.objects.filter(pk=1).update(runner_seen_at=timezone.now() - timezone.timedelta(hours=2))
+        rm, st = self.look(spec)
+        self.assertEqual(rm["who"], "you")                             # саме не почнеться — ПК мовчить
+        self.assertIn("Minerva Evolve", rm["next"])
+        EvolveSettings.objects.filter(pk=1).update(runner_seen_at=timezone.now(), runner_enabled=False)
+        self.assertIn("вимкнено", self.look(spec)[0]["now"])
+
+    def test_running_shows_claude_then_tests(self):
+        spec = self.spec(Spec.RUNNING, log="🧬 Завдання #1: x — готую теку\n📁 t — запускаю Claude Code")
+        self.assertEqual(self.look(spec)[1]["build"], "active")
+        services.progress(spec.pk, "PC", "🧪 Перевірка: check, тести agent, guide_check")
+        spec.refresh_from_db()
+        _, st = self.look(spec)
+        self.assertEqual((st["build"], st["tests"]), ("done", "active"))
+        services.progress(spec.pk, "PC", "🧬 Завдання #1: x — готую теку")        # друга спроба
+        spec.refresh_from_db()
+        self.assertEqual(self.look(spec)[1]["build"], "active")
+
+    def test_failed_tests_are_not_failed_work(self):
+        spec = self.spec(Spec.FAILED, diffstat=" a.py | 1 +", tests=self.TESTS_BAD, result="Комітів: 1")
+        rm, st = self.look(spec)
+        self.assertEqual((st["build"], st["tests"], rm["badge"]), ("done", "bad", "⚠️ Зроблено, але тести не пройшли"))
+        self.assertEqual(rm["steps"][4]["text"], "test agent")
+        spec = self.spec(Spec.FAILED, result="⚠️ Claude Code закінчив з помилкою: x", tests="Змін немає")
+        self.assertEqual(self.look(spec)[1]["build"], "bad")
+
+    def test_merge_and_deploy_come_from_git(self):
+        spec = self.spec(Spec.DONE, branch="evolve/1-x", commit="abc1234", diffstat=" a.py | 1 +", tests=self.TESTS_OK)
+        self.assertEqual(self.look(spec)[1]["merge"], "you")
+        self.assertEqual([b["id"] for b in services.merge_candidates()], [spec.pk])
+        sha = "a" * 40
+        services.sync_states([{"id": spec.pk, "merged_commit": sha, "deployed": False}])
+        spec.refresh_from_db()
+        rm, st = self.look(spec)
+        self.assertEqual((roadmap.stage(spec), st["merge"], st["deploy"], rm["who"]), ("deploy", "done", "you", "you"))
+        self.assertEqual(list(roadmap.in_stage(Spec.objects.all(), "deploy")), [spec])
+        self.assertFalse(roadmap.in_stage(Spec.objects.all(), "merge").exists())
+        services.sync_states([{"id": spec.pk, "merged_commit": sha, "deployed": True}])
+        spec.refresh_from_db()
+        self.wish.refresh_from_db()
+        self.assertEqual((spec.status, self.wish.status), (Spec.MERGED, Wish.DONE))
+        self.assertEqual(set(self.look(spec)[1].values()), {"done"})
+        self.assertEqual(services.merge_candidates(), [])
+
+    def test_sync_ignores_garbage_and_tasks_without_changes(self):
+        empty = self.spec(Spec.FAILED, branch="evolve/1-x", commit="abc1234")      # змін не було
+        for states in (None, "x", [1], [{"id": "z", "merged_commit": "a" * 40}],
+                       [{"id": empty.pk, "merged_commit": "не хеш", "deployed": True}],
+                       [{"id": empty.pk, "merged_commit": "a" * 40, "deployed": True}]):
+            self.assertEqual(services.sync_states(states), 0)
+        empty.refresh_from_db()
+        self.assertEqual(empty.status, Spec.FAILED)
+
+    def test_requeue_forgets_merge(self):
+        spec = self.spec(Spec.DONE, merged_commit="a" * 40, merged_at=timezone.now(), diffstat="x")
+        services.requeue(spec, self.admin)
+        spec.refresh_from_db()
+        self.assertEqual((spec.merged_commit, roadmap.stage(spec)), ("", "queue"))
+
+    def test_every_status_has_a_stage_and_pages_show_it(self):
+        self.client.force_login(self.admin)
+        for status, _label in Spec.STATUSES:
+            spec = self.spec(status)
+            self.assertIn(spec, roadmap.in_stage(Spec.objects.all(), roadmap.stage(spec)))
+            rm, _ = self.look(spec)
+            self.assertTrue(rm["now"], status)
+            self.assertEqual(self.client.get(f"/admin/evolve/spec/{spec.pk}/change/").status_code, 200)
+        page = self.client.get("/admin/evolve/spec/?stage=queue")
+        self.assertContains(page, '<ol class="evx-steps">', count=1)
+        page = self.client.get("/admin/evolve/wish/")
+        self.assertContains(page, "Чекають вашого кроку")
+        self.assertContains(page, "evx-steps")
+
+    def test_lists_do_not_query_per_row(self):
+        self.client.force_login(self.admin)
+
+        def queries():
+            out = []
+            for url in ("/admin/evolve/wish/", "/admin/evolve/spec/"):
+                with CaptureQueriesContext(connection) as c:
+                    self.assertEqual(self.client.get(url).status_code, 200)
+                out.append(len(c))
+            return out
+
+        self.spec(Spec.DONE)
+        queries()
+        before = queries()
+        for i in range(6):
+            w, _ = services.add_wish(f"Побажання номер {'абвгде'[i] * 5}", source=Wish.MCP)
+            analysis.manual_spec(self.admin, [w])
+        self.assertEqual(queries(), before)
+
+
 class RunnerScriptTests(TestCase):
     def setUp(self):
         path = Path(__file__).resolve().parent / "runner" / "evolve_runner.py"
@@ -522,6 +655,60 @@ class RunnerScriptTests(TestCase):
         self.assertEqual(why, "pct")
         self.assertIn("rate_limit_event", out)
         self.assertLess(time.time() - started, 30)
+
+    def test_merged_and_deployed_from_real_git(self):
+        # справжній git: перенесена гілка (rebase), cherry-pick, незлита гілка; сервер — на старішому коміті
+        root = Path(tempfile.mkdtemp())
+        repo, cfg = root / "repo", {"repo": str(root / "repo"), "runner_name": "PC"}
+
+        def g(*args):
+            code, out = self.mod.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=repo)
+            self.assertEqual(code, 0, out)
+            return out.strip()
+
+        def commit(name):
+            (repo / name).write_text(name, encoding="utf-8")
+            g("add", "-A")
+            g("commit", "-q", "-m", f"feat: {name}")
+            return g("rev-parse", "HEAD")
+
+        self.assertEqual(self.mod.run(["git", "init", "-q", "-b", "main", str(repo)])[0], 0)
+        base = commit("base.txt")
+        for name in ("rebased", "picked", "open"):
+            g("checkout", "-q", "-b", f"evolve/{name}", base)
+            commit(f"{name}.txt")
+        g("checkout", "-q", "main")
+        server = commit("other.txt")
+        g("cherry-pick", "evolve/picked")
+        picked = g("rev-parse", "HEAD")
+        g("checkout", "-q", "evolve/rebased")
+        g("rebase", "-q", "main")
+        g("checkout", "-q", "main")
+        g("merge", "-q", "--ff-only", "evolve/rebased")
+        g("update-ref", "refs/remotes/origin/main", "main")
+        head = g("rev-parse", "HEAD")
+        self.assertEqual(self.mod.merged_in_main(cfg, "evolve/rebased", ""), head)
+        self.assertEqual(self.mod.merged_in_main(cfg, "evolve/picked", ""), picked)
+        self.assertEqual(self.mod.merged_in_main(cfg, "evolve/open", ""), "")
+        self.assertEqual(self.mod.merged_in_main(cfg, "evolve/nema", "fffffff"), "")
+
+        sent, real_git = [], self.mod.git
+        rows = [{"id": i, "branch": f"evolve/{n}", "commit": "", "merged_commit": ""}
+                for i, n in enumerate(("rebased", "picked", "open"), 1)]
+
+        def fake_api(cfg, method, path, data=None):
+            sent.append(data)
+            return 200, {"server_commit": picked, "branches": rows}
+
+        def no_fetch(cfg, *args, **kw):
+            return (0, "") if args[0] == "fetch" else real_git(cfg, *args, **kw)
+
+        with mock.patch.object(self.mod, "api", side_effect=fake_api), \
+                mock.patch.object(self.mod, "git", side_effect=no_fetch), mock.patch("builtins.print"):
+            self.mod.sync(cfg)
+        self.assertEqual(sent[1]["states"], [{"id": 1, "merged_commit": head, "deployed": False},
+                                             {"id": 2, "merged_commit": picked, "deployed": True}])
+        self.assertNotEqual(server, picked)
 
     def test_login_method(self):
         out = "Login method: Claude Pro account\nEmail: someone@example.com"

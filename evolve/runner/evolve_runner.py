@@ -353,14 +353,16 @@ class Heartbeat(threading.Thread):
     def __init__(self, cfg, pk, usage=None):
         super().__init__(daemon=True)
         self.cfg, self.pk, self.started, self.usage = cfg, pk, time.time(), usage
+        self.testing = False           # Claude Code закінчив, проганяються тести — теж ознака роботи
         self.stop = threading.Event()
 
     def run(self):
         while not self.stop.wait(HEARTBEAT_SECONDS):
             minutes = int((time.time() - self.started) // 60)
             try:
-                line = f"⏳ Claude Code працює {minutes} хв"
-                if self.usage is not None and self.usage.taken() is not None:
+                line = f"🧪 Перевірка триває — {minutes} хв від початку" if self.testing else \
+                    f"⏳ Claude Code працює {minutes} хв"
+                if self.usage is not None and self.usage.taken() is not None and not self.testing:
                     line += f" · ліміт підписки 5 год: {self.usage.now * 100:.0f}% (завдання ≈ {self.usage.taken():.0f}%)"
                 api(self.cfg, "POST", f"runner/{self.pk}/progress/",
                     {"runner": self.cfg["runner_name"], "log": line,
@@ -668,9 +670,10 @@ def do_task(cfg, task) -> None:
                           + " — запускаю Claude Code")
         beat.start()
         res = claude(cfg, task, workdir, usage)
-        beat.stop.set()
+        beat.testing = True
         report["usage"] = usage.payload()
         if res["stopped"] == "limit":
+            beat.stop.set()
             PAUSED_UNTIL = float(usage.resets_at or 0) or time.time() + LIMIT_WAIT_SECONDS
             commit_rest(cfg, workdir, task)
             when = time.strftime("%H:%M", time.localtime(PAUSED_UNTIL))
@@ -689,6 +692,7 @@ def do_task(cfg, task) -> None:
         apps = touched_apps(cfg, workdir, task.get("areas") or [])
         progress(cfg, pk, f"🧪 Перевірка: check, тести {', '.join(apps) or '—'}, guide_check")
         tests_ok, tests = checks(cfg, workdir, apps) if commits else (False, "Змін немає — нічого перевіряти.")
+        beat.stop.set()
         _, commit = git(cfg, "rev-parse", "--short", "HEAD", cwd=workdir)
         _, diffstat = git(cfg, "diff", "--stat", "origin/main...HEAD", cwd=workdir)
         result_md = workdir / ".evolve" / "RESULT.md"
@@ -752,6 +756,60 @@ def do_analysis(cfg, job) -> None:
         print(f"⚠️ Аналіз #{job['id']}: {resp.get('error') or error or status}")
 
 
+def merged_in_main(cfg, branch, commit) -> str:
+    """Коміт у origin/main, яким гілка завдання туди потрапила, або ''. Гілку після перенесення на свіжий main
+    (rebase) зливають з новим хешем — тоді її верхівка вже в main; перенесли cherry-pick — шукаємо той самий вміст."""
+    ref = f"refs/heads/{branch}"
+    code, tip = git(cfg, "rev-parse", "--verify", "--quiet", ref)
+    if code != 0:                                          # гілки вже немає — за комітом зі звіту
+        code, tip = git(cfg, "rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}") if commit else (1, "")
+        ref = tip.strip()
+    if code != 0 or not ref:
+        return ""
+    if git(cfg, "merge-base", "--is-ancestor", ref, "origin/main")[0] == 0:
+        return tip.strip()
+    _, out = git(cfg, "cherry", "origin/main", ref)
+    rows = [line for line in out.splitlines() if line[:2] in ("+ ", "- ")]
+    if not rows or any(line.startswith("+") for line in rows):
+        return ""
+    _, subject = git(cfg, "log", "-1", "--format=%s", ref)
+    _, found = git(cfg, "log", "-1", "--format=%H", "--fixed-strings", f"--grep={subject.strip()}", "origin/main")
+    return found.strip() if re.fullmatch(r"[0-9a-f]{40}", found.strip()) else ""
+
+
+def sync(cfg) -> None:
+    """Дорожня карта в Minerva: які гілки вже злито в main і чи ця версія на сервері. Нічого не змінює в git; збій
+    роботі не заважає."""
+    try:
+        _sync(cfg)
+    except Exception as e:  # noqa: BLE001 — лише позначки стадій
+        print(time.strftime("%d.%m %H:%M"), f"⚠ стадії: {type(e).__name__}: {e}")
+
+
+def _sync(cfg) -> None:
+    body = {"runner": cfg["runner_name"]}
+    try:
+        _, data = api(cfg, "POST", "runner/sync/", body)
+    except MinervaError:                                   # стара версія Minerva без цієї адреси
+        return
+    rows, server = data.get("branches") or [], str(data.get("server_commit") or "")
+    if not rows or git(cfg, "fetch", "-q", "origin", "main", timeout=600)[0] != 0:
+        return
+    states = []
+    for row in rows:
+        merged = merged_in_main(cfg, row["branch"], row.get("commit") or "")
+        if not merged:
+            continue
+        deployed = bool(server) and git(cfg, "merge-base", "--is-ancestor", merged, server)[0] == 0
+        if merged != row.get("merged_commit") or deployed:
+            states.append({"id": row["id"], "merged_commit": merged, "deployed": deployed})
+    if states:
+        api(cfg, "POST", "runner/sync/", {**body, "states": states})
+        for s in states:
+            print(f"{'🚀' if s['deployed'] else '🔀'} #{s['id']}: "
+                  + ("вже на сервері" if s["deployed"] else "злито в main, чекає оновлення сервера"))
+
+
 def once(cfg) -> bool:
     """True — було завдання (або аналіз побажань)."""
     if time.time() < PAUSED_UNTIL:
@@ -789,6 +847,7 @@ def main(argv=None):
         print(f"🧬 Виконавець працює: черга — кожні {max(1, args.every)} хв. Зупинити — Ctrl+C або закрити вікно.")
         while True:
             try:
+                sync(cfg)
                 while once(cfg):
                     pass
             except MinervaError as e:
@@ -797,6 +856,7 @@ def main(argv=None):
                 print(time.strftime("%d.%m %H:%M"), f"⚠ {type(e).__name__}: {e}")
             time.sleep(max(1, args.every) * 60)
     try:
+        sync(cfg)
         once(cfg)
     except MinervaError as e:
         print(e)

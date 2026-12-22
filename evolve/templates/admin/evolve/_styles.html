@@ -1,6 +1,6 @@
 <style>
 .evx-card{border:1px solid var(--hairline-color);border-radius:10px;padding:14px 16px;margin:0 0 16px;
-  background:var(--darkened-bg);max-width:1100px}
+  background:var(--darkened-bg)}
 .evx-card h2{margin:0 0 6px;font-size:16px;background:none;color:var(--body-fg);padding:0}
 .evx-card h3{margin:12px 0 4px;font-size:13px;color:var(--body-quiet-color);text-transform:none}
 .evx-card ul{margin:0;padding-left:20px}
@@ -15,9 +15,69 @@
 .evx-hint{color:var(--body-quiet-color);font-size:12px;margin-top:6px}
 .evx-pre{white-space:pre-wrap;font-size:12px;max-height:420px;overflow:auto;background:var(--body-bg);
   border:1px solid var(--hairline-color);border-radius:6px;padding:8px;margin:4px 0}
-.evx-tiles{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
-.evx-tile{border:1px solid var(--hairline-color);border-radius:8px;padding:8px 12px;background:var(--body-bg);
-  min-width:120px}
-.evx-tile b{display:block;font-size:20px}
+.evx-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:8px;margin:10px 0}
+.evx-tile{border:1px solid var(--hairline-color);border-top:3px solid var(--hairline-color);border-radius:8px;
+  padding:8px 10px;background:var(--body-bg);color:var(--body-fg)!important;text-decoration:none!important}
+.evx-tile:hover{border-color:var(--primary)}
+.evx-tile b{display:block;font-size:20px;line-height:1.2}
+.evx-tile span{font-size:12px;line-height:1.3;display:block}
+.evx-tile.is-you{border-top-color:#e0a100}
+.evx-tile.is-auto{border-top-color:#2f7fd6}
+.evx-tile.is-end{border-top-color:#2e9e5b}
+.evx-line{font-size:13px;margin-top:6px}
+.evx-quiet{color:var(--body-quiet-color)}
+.evx-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;background:#2e9e5b}
+.evx-dot.is-you{background:#e0a100}.evx-dot.is-bad{background:#d64545}
+.evx-dot.is-active{background:#2f7fd6;animation:evx-pulse 1.6s infinite}
+@keyframes evx-pulse{0%{box-shadow:0 0 0 0 rgba(47,127,214,.5)}70%{box-shadow:0 0 0 7px rgba(47,127,214,0)}
+  100%{box-shadow:0 0 0 0 rgba(47,127,214,0)}}
+/* дорожня карта: крапки з лінією, під ними — чий крок і що далі */
+#result_list .column-title_col{width:88%}
+#result_list td.field-title_col{padding-top:12px;padding-bottom:12px}
+.evx-title{font-weight:600;font-size:14px}
+.evx-meta{color:var(--body-quiet-color);font-size:12px;font-weight:400;margin-top:2px}
+.evx-rm{margin-top:9px;font-weight:400;max-width:860px}
+.evx-steps{display:flex;list-style:none;margin:0!important;padding:0!important}
+.evx-steps li{flex:1 1 0;min-width:0;position:relative;text-align:center;font-size:11.5px;line-height:1.25;
+  list-style:none;color:var(--body-quiet-color);padding:0 2px}
+.evx-steps li::before{content:'';position:absolute;top:10px;left:-50%;width:100%;height:2px;
+  background:var(--hairline-color)}
+.evx-steps li:first-child::before{display:none}
+.evx-steps i{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:22px;
+  height:22px;margin:0 auto 3px;border-radius:50%;font-style:normal;font-size:12px;font-weight:700;
+  box-sizing:border-box;background:var(--body-bg);border:2px solid var(--hairline-color);
+  color:var(--body-quiet-color)}
+.evx-steps small{display:block;font-size:11px;color:var(--body-quiet-color);overflow-wrap:anywhere}
+.evx-steps .is-done::before,.evx-steps .is-active::before,.evx-steps .is-you::before,.evx-steps .is-bad::before,
+.evx-steps .is-wait::before{background:#2e9e5b}
+.evx-steps .is-done i{background:#23804a;border-color:#23804a;color:#fff}
+.evx-steps .is-active i{background:#1f66b5;border-color:#1f66b5;color:#fff;animation:evx-pulse 1.6s infinite}
+.evx-steps .is-wait i{border-color:#2f7fd6;border-style:dashed;color:var(--body-fg)}
+.evx-steps .is-you i{background:#f2b705;border-color:#f2b705;color:#2b2100}
+.evx-steps .is-bad i{background:#c23a3a;border-color:#c23a3a;color:#fff}
+.evx-steps .is-off{opacity:.55}
+.evx-steps .is-active span,.evx-steps .is-you span,.evx-steps .is-bad span,.evx-steps .is-wait span{
+  color:var(--body-fg);font-weight:700}
+.evx-now{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-top:7px;font-size:12.5px;
+  line-height:1.4;color:var(--body-fg)}
+.evx-what{flex:1 1 320px}
+.evx-who{white-space:nowrap;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;
+  border:1px solid var(--hairline-color)}
+.evx-now.is-you .evx-who{background:#f2b705;border-color:#f2b705;color:#2b2100}
+.evx-now.is-auto .evx-who{background:#1f66b5;border-color:#1f66b5;color:#fff}
+.evx-now.is-off .evx-who{color:var(--body-quiet-color)}
+.evx-now.is-end .evx-who{background:#23804a;border-color:#23804a;color:#fff}
+.evx-rm.is-full{max-width:none;margin:12px 0;padding:14px 12px 12px;border:1px solid var(--hairline-color);
+  border-radius:10px;background:var(--body-bg)}
+.evx-rm.is-full .evx-now{font-size:14px;border-top:1px solid var(--hairline-color);padding-top:10px;margin-top:10px}
+.evx-rm.is-full .evx-steps li{font-size:12.5px}
+@media (max-width:640px){.evx-steps li{font-size:10px}.evx-steps small{display:none}
+  .evx-steps li:not([aria-current]):not(.is-bad) span{display:none}
+  .evx-tiles{grid-template-columns:repeat(2,1fr)}}
+/* телефон: рядок списку — картка, назва й карта на всю ширину без підпису колонки */
+@media (max-width:768px){#result_list tbody tr>td.field-title_col{display:block;grid-column:1/-1;text-align:left}
+  #result_list tbody tr:has(>.action-checkbox)>td.field-title_col{grid-column:2;grid-row:1}
+  #result_list tbody tr>td.field-title_col::before{display:none}
+  .evx-what{flex-basis:100%}}
 .evx-warn{border-left:3px solid #e0a100;padding:6px 10px;margin-top:10px;background:var(--body-bg)}
 </style>

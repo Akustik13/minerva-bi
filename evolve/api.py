@@ -5,7 +5,9 @@
 • Виконавець Claude Code (evolve/runner/evolve_runner.py) — ключ з `evolve:write`, власник або «🤖 Агент — від імені
   кого» — адміністратор Minerva; «Виконавець … може брати завдання» в «⚙️ Налаштування саморозвитку»:
   `POST /evolve/runner/claim/` {runner} → 200 {task} або 204 (черга порожня), `POST /evolve/runner/<id>/progress/`
-  {runner, log}, `POST /evolve/runner/<id>/report/` {ok, branch, commit, result, tests, diffstat, log, cost_usd}.
+  {runner, log}, `POST /evolve/runner/<id>/report/` {ok, branch, commit, result, tests, diffstat, log, cost_usd},
+  `POST /evolve/runner/sync/` {states: [{id, merged_commit, deployed}]} → {server_commit, branches} — чию гілку вже
+  злито в main і чи вона на сервері (визначає git на ПК).
 Ключ магазину — 403. Помилка — {code, message}.
 """
 from rest_framework import status as http
@@ -132,6 +134,17 @@ class AnalysisReportView(RunnerView):
         except analysis.AnalysisError as e:
             return _error("analysis_state", str(e), http.HTTP_409_CONFLICT)
         return Response({"status": run.status, "specs": run.specs, "skipped": run.skipped, "error": run.error})
+
+
+class SyncView(RunnerView):
+    """Стадії «злито» й «на сервері»: Minerva каже, які гілки чекають і на якому коміті вона сама, — виконавець
+    дивиться в git і повертає states."""
+    def post(self, request):
+        d = self._data(request)
+        services._seen(d.get("runner", ""))
+        changed = services.sync_states(d.get("states"))
+        return Response({"server_commit": services.SERVER_COMMIT, "branches": services.merge_candidates(),
+                         "changed": changed})
 
 
 class ProgressView(RunnerView):
