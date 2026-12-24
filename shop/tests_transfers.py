@@ -221,6 +221,27 @@ class TransferTests(TransferCase):
         self.check()
         self.assertEqual(self.shop.transfer_check["alerts"], {})
 
+    def test_no_second_alert_after_the_site_was_unreachable(self):
+        old = (timezone.now() - timedelta(hours=10)).isoformat()
+        self.site.reader = {"state": "configuration_error", "checked": old, "success": old}
+        self.check()
+        self.assertEqual(self.kinds(), ["team_transfer_check"])
+        self.site.status = 502   # сайт раз не відповів — проблема читання нікуди не поділась
+        self.check()
+        self.site.status = 200
+        self.check()
+        self.assertEqual(self.kinds(), ["team_transfer_check"])
+
+    def test_short_reading_failure_is_not_reported(self):
+        for state in ("configuration_error", "error"):
+            self.site.reader = {"state": state, "success": (timezone.now() - timedelta(hours=1)).isoformat()}
+            self.check()
+        self.assertEqual(self.kinds(), [])
+        self.assertFalse(transfers.site_lines(self.shop)[0]["reader_ok"])   # у картці магазину видно одразу
+        self.site.reader = {"state": "bank_rejected", "success": timezone.now().isoformat()}
+        self.check()
+        self.assertEqual(self.kinds(), ["team_transfer_check"])   # потрібна людина — одразу
+
     def test_reader_stale(self):
         old = (timezone.now() - timedelta(hours=10)).isoformat()
         self.site.reader = {"state": "ok", "checked": old, "success": old}

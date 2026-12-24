@@ -36,6 +36,7 @@ HOOK_TAIL = "/api/shop/webhook.php"
 TIMEOUT = 30
 INTERVAL_MINUTES = 30
 READER_STALE_HOURS = 6      # сайт не читав надходження довше — «зупинилось»
+SELF_HEALING = ("reader_configuration_error", "reader_error")   # збої читання, які сайт пробує сам ще раз
 FETCH_ALERT_HOURS = 6       # Minerva не може дістати сайт довше — сповіщення (лише якщо колись уже вдавалось)
 MAX_BOOKINGS = 1000
 PAY_METHODS = ("prepayment", "invoice")
@@ -523,15 +524,26 @@ def site_problem(entry: dict, now) -> tuple[str, dict] | None:
     return None
 
 
+def _read_recently(entry: dict, now) -> bool:
+    """Останнє вдале читання надходжень на сайті — менше ніж READER_STALE_HOURS тому."""
+    success = _when((entry.get("reader") or {}).get("success"))
+    return bool(success and now - success < timedelta(hours=READER_STALE_HOURS))
+
+
 def _site_alerts(shop, sites: dict, alerts: dict, now) -> dict:
-    """Сповіщення про проблему сайту — раз, поки вона триває; минула — можна повідомити знову, якщо повториться."""
+    """Сповіщення про проблему сайту — раз, поки вона триває; минула — можна повідомити знову, якщо повториться.
+    Сайт тимчасово не відповів — чи минула проблема, невідомо: уже надіслане про нього лишається в силі (інакше той
+    самий лист прийшов би вдруге). Збій читання (SELF_HEALING), який сайт пробує сам ще раз, — лише коли вдалого
+    читання немає понад READER_STALE_HOURS."""
     from django.urls import reverse
     from .mail import notify_team
     lang = shop.team_lang if shop.team_lang in ("de", "en") else "de"
     active = {}
     for host, entry in sites.items():
+        if not entry.get("ok"):
+            active.update({k: v for k, v in alerts.items() if k.startswith(f"{host}:")})
         p = site_problem(entry, now)
-        if p is None:
+        if p is None or p[0] in SELF_HEALING and _read_recently(entry, now):
             continue
         code, extra = p
         key = f"{host}:{code}"
