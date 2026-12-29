@@ -35,7 +35,7 @@ PAIR_TTL = 600                 # QR підключення діє 10 хв
 PAIR_PER_HOUR = 20             # спроб підключення з однієї адреси за годину
 SEEN_EVERY = 60                # «востаннє на зв'язку» — не частіше
 PAGE = 30                      # листів на сторінку (як у скриньці)
-APP_VERSION = '1.0.3'          # остання версія додатка — сторінка підключення й «є нова версія» в додатку
+APP_VERSION = '1.0.4'          # остання версія додатка — сторінка підключення й «є нова версія» в додатку
 APP_TAG = f'mail-app-v{APP_VERSION}'
 APP_URL = getattr(settings, 'MINERVA_MAIL_APP_URL',
                   f'https://github.com/Akustik13/minerva-bi/releases/download/{APP_TAG}/minerva-mail.apk')
@@ -351,6 +351,35 @@ def messages(account, params) -> dict:
             'items': [row(account, m) for m in emails]}
 
 
+_MD_LINK_RE = re.compile(r'\[([^\]\n]*)\]\((?:https?|mailto):[^)\s]*\)?', re.IGNORECASE)
+_BARE_URL_RE = re.compile(r'<?\bhttps?://\S*', re.IGNORECASE)
+_IMAGE_MARK_RE = re.compile(r'!?\[(?:image|bild|cid)[^\]\n]*\]?', re.IGNORECASE)
+_REMOTE_IMG_RE = re.compile(r'<img\b[^>]*?\bsrc\s*=\s*["\']?https?://', re.IGNORECASE)
+RICH_IMAGES = 3                # стільки картинок із сайту в листі — це розсилка / сповіщення, а не листування
+
+
+def plain_preview(text) -> str:
+    """Початок листа для рядка списку без адрес: текстова частина листів Amazon / DHL — перелік посилань
+    («Mein Konto https://www.amazon.de/…», «[Onlineversion](https://…) [Image]»)."""
+    text = _MD_LINK_RE.sub(r'\1', str(text or ''))
+    text = _IMAGE_MARK_RE.sub(' ', _BARE_URL_RE.sub(' ', text))
+    return ' '.join(text.replace(' | ', ' ').split())
+
+
+def rich_letter(m, text) -> bool:
+    """Лист, який додаток показує одразу з оформленням (картинки, таблиці): сповіщення магазинів і перевізників,
+    розсилки — тексту немає зовсім або картинок із сайту від RICH_IMAGES і це не відповідь у листуванні. Лист, де
+    текстова частина — самі адреси, додаток впізнає сам (linkHeavy)."""
+    html = m.body_html or ''
+    if not html:
+        return False
+    if not (text or '').strip():
+        return True
+    if re.match(r'\s*(re|aw|wg|fwd?|sv|antw)\s*:', m.subject or '', re.IGNORECASE):
+        return False
+    return len(_REMOTE_IMG_RE.findall(html)) >= RICH_IMAGES
+
+
 def row(account, m) -> dict:
     """Рядок списку: від кого / кому, тема, початок тексту, мітки (свої категорії, клієнт, проєкт, 📝 запит, ⏰,
     🤖 агент, вкладення) і pk листів гілки (дії рядка — над усією гілкою, як у скриньці з групуванням)."""
@@ -362,7 +391,7 @@ def row(account, m) -> dict:
         'id': m.pk, 'thread': m.thread_id, 'folder': m.folder, 'own': own,
         'from': (m.from_name or m.from_email or '').strip(), 'from_email': m.from_email or '',
         'to': to[:5],
-        'subject': m.subject or '', 'snippet': ' '.join((getattr(m, 'body_head', '') or '').split())[:200],
+        'subject': m.subject or '', 'snippet': plain_preview(getattr(m, 'body_head', ''))[:200],
         'date': _iso(m.sent_at), 'read': m.is_read, 'starred': m.is_starred, 'importance': m.importance or '',
         'spam': m.is_spam, 'archived': bool(m.thread_id and m.thread.is_archived),
         'attachments': [name for _i, name in getattr(m, 'att_chips', [])],
@@ -444,17 +473,19 @@ def _attachments(m) -> list:
 def message_json(account, m) -> dict:
     from email_assistant.quotes import split_quote
     text = m.body_text or ''
+    own = _own(account, m)
+    rich = not own and rich_letter(m, text)
     if not text.strip() and m.body_html:
         from email_assistant.imap_client import html_to_text
         text = html_to_text(m.body_html)
     new, quote = split_quote(text)
     mark = getattr(m, 'agent_mark', None)
     return {
-        'id': m.pk, 'folder': m.folder, 'own': _own(account, m),
+        'id': m.pk, 'folder': m.folder, 'own': own,
         'from': (m.from_name or m.from_email or '').strip(), 'from_email': m.from_email or '',
         'to': list(m.to_emails or []), 'cc': list(m.cc_emails or []),
         'subject': m.subject or '', 'date': _iso(m.sent_at),
-        'text': new, 'quote': quote, 'html': bool(m.body_html),
+        'text': new, 'quote': quote, 'html': bool(m.body_html), 'rich': rich,
         'read': m.is_read, 'starred': m.is_starred, 'importance': m.importance or '',
         'imp_text': getattr(m, 'imp_text', ''), 'spam': m.is_spam,
         'attachments': _attachments(m),
@@ -671,11 +702,12 @@ def _cid_by_name(msg, html):
     return _CID_RE.sub(repl, html)
 
 
-def app_html(account, msg, device=None) -> str:
+def app_html(account, msg, device=None, inline=False) -> str:
     """HTML листа для перегляду в додатку: той самий, що віконце листа у скриньці (views.message_html_view), але
     вставлені картинки (cid:) — підписаними посиланнями inline_url (WebView додатка не має сесії Minerva; раніше —
     data: до 3 МБ разом, решта не показувалась), http-картинки — через https (сторінка https, змішаний вміст
-    WebView не вантажить). Скрипти листа не діють (CSP відповіді і вимкнений JavaScript у WebView)."""
+    WebView не вантажить). inline — лист просто в екрані листа (додаток сам підганяє ширину й висоту), інакше — на
+    весь екран: звичайний розмір, гортати вбік і збільшувати пальцями. Скрипти листа не діють (CSP)."""
     from email_assistant import views as V
     msg.fix_html_body()
     if not msg.body_html:
@@ -694,10 +726,17 @@ def app_html(account, msg, device=None) -> str:
         return inline_url(device, msg, int(m.group(2)))
     html = re.sub(r'/email/message/\d+/attachment/\d+/', signed, html)
     html = _HTTP_IMG_RE.sub(r'\1https://', html)
-    return V._inject_email_css(html).replace('<base target="_blank">', '<base target="_blank">' + PHONE_FIT, 1)
+    return V._inject_email_css(html).replace('<base target="_blank">',
+                                             '<base target="_blank">' + phone_fit(inline), 1)
 
 
-# лист на вузькому екрані: ширина телефона, картинки не ширші за екран, довгі рядки переносяться
-PHONE_FIT = ('<meta name="viewport" content="width=device-width, initial-scale=1">'
-             '<style>body{margin:8px;overflow-wrap:anywhere}img{max-width:100%!important;height:auto!important}'
-             'pre{white-space:pre-wrap}</style>')
+def phone_fit(inline=False) -> str:
+    """Лист на вузькому екрані. Не ширші за екран — лише вставлені картинки (наші посилання) і картинки без
+    розмірів: `max-width` / `height:auto` на всіх розтягували прозорі розпірки розсилок (1×1 з width=600 — порожні
+    пів екрана) і стискали логотипи в таблицях; `overflow-wrap:anywhere` рвав слова у вузьких колонках."""
+    scale = ', initial-scale=1' if inline else ''
+    return (f'<meta name="viewport" content="width=device-width{scale}">'
+            '<style>body{margin:8px;overflow-wrap:break-word}'
+            'img[src*="/email/phone/api/messages/"],img:not([width]):not([height]):not([style*="width"])'
+            '{max-width:100%!important;height:auto!important}'
+            'pre{white-space:pre-wrap}</style>')

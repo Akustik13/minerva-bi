@@ -6,6 +6,7 @@ import 'package:minerva_mail/screens/images.dart';
 import 'package:minerva_mail/screens/mail_list.dart';
 import 'package:minerva_mail/util.dart';
 import 'package:minerva_mail/voice.dart';
+import 'package:minerva_mail/widgets/link_text.dart';
 
 void main() {
   test('🎤 розділові знаки голосом — як у Minerva', () {
@@ -33,6 +34,29 @@ void main() {
     expect(c.text, 'Hallo Anna, Дякую за запит. Wir melden uns');
     expect(replaceInserted(c, r, 'щось інше', 'x'), isFalse); // змінили руками — не чіпаємо
     expect(insertAtCursor(c, '   '), isNull);
+  });
+
+  test('🔗 посилання в тексті листа', () {
+    final p = textPieces('Hallo, siehe https://www.dhl.de/sendung?id=1. Danke');
+    expect(p.map((x) => x.text), ['Hallo, siehe ', 'dhl.de/sendung?id=1', '. Danke']);
+    expect(p[1].url, 'https://www.dhl.de/sendung?id=1');
+    final md = textPieces('[Onlineversion](https://custcomm.dhl.de/go/8/75K-o.html) | [Image] Text');
+    expect(md.first, (text: 'Onlineversion', url: 'https://custcomm.dhl.de/go/8/75K-o.html'));
+    expect(md.last.text, ' |  Text');
+    // напис — адреса іншого сайту, ніж веде посилання: показати справжній
+    expect(textPieces('[www.sparkasse.de](https://evil.example/x)').first.text, 'www.sparkasse.de (evil.example)');
+    expect(textPieces('[dhl.de](https://nolp.dhl.de/x)').first.text, 'dhl.de');
+    expect(shortUrl('https://www.amazon.de/gp/css/order-history?ref_=fed_yo_default').length, 38);
+    expect(textPieces('без посилань').single.url, '');
+  });
+
+  test('🖼 лист з самих адрес — з оформленням', () {
+    expect(linkHeavy('Meine Bestellungen https://www.amazon.de/gp/css/order-history?ref_=fed_yo_default Mein Konto '
+        'https://www.amazon.de/your-account?ref_=fed_ya_default'), isTrue);
+    expect(linkHeavy('[Onlineversion](https://dhl.de/x) [Image] Ihre Sendung'), isTrue);
+    expect(linkHeavy(''), isTrue);
+    expect(linkHeavy('Guten Tag,\n\nbitte senden Sie uns ein Angebot für 50 Antennen AN220213, Datenblatt unter '
+        'https://sevskiy.example/an220213.pdf\n\nViele Grüße'), isFalse);
   });
 
   test('🖼 картинки листа й файли', () {

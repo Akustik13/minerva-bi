@@ -104,6 +104,21 @@ class SettingsPage extends StatelessWidget {
           onChanged: app.setGrouped,
         ),
         ListTile(
+          leading: const Icon(Icons.image_outlined),
+          title: Text(context.t('letter_view')),
+          subtitle: Text(context.t('letter_view_hint')),
+          trailing: DropdownButton<String>(
+            value: app.store.letterView,
+            underline: const SizedBox.shrink(),
+            items: [
+              DropdownMenuItem(value: 'auto', child: Text(context.t('letter_auto'))),
+              DropdownMenuItem(value: 'html', child: Text(context.t('letter_html'))),
+              DropdownMenuItem(value: 'text', child: Text(context.t('letter_text'))),
+            ],
+            onChanged: (v) => app.setLetterView(v ?? 'auto'),
+          ),
+        ),
+        ListTile(
           leading: const Icon(Icons.swipe_left_outlined),
           title: Text(context.t('swipe_left')),
           trailing: DropdownButton<String>(

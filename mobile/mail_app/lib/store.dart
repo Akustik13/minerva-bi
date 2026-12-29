@@ -44,7 +44,7 @@ class Store {
       await _secure.delete(key: _tokenKey);
     } catch (_) {}
     final keep = {
-      'theme', 'lang', 'grouped', 'swipe_left', 'signature', 'text_scale', //
+      'theme', 'lang', 'grouped', 'swipe_left', 'signature', 'text_scale', 'letter_view', //
       'notify_on', 'notify_every', 'notify_asked', 'ui_lang', 'speak_lang', 'write_lang',
     };
     for (final k in _prefs.getKeys().toList()) {
@@ -59,6 +59,9 @@ class Store {
   set lang(String v) => _prefs.setString('lang', v);
   bool get grouped => _prefs.getBool('grouped') ?? true;
   set grouped(bool v) => _prefs.setBool('grouped', v);
+
+  String get letterView => _prefs.getString('letter_view') ?? 'auto'; // auto | html | text (thread_screen._asHtml)
+  set letterView(String v) => _prefs.setString('letter_view', v);
 
   // ── 🔔 сповіщення (lib/notify.dart) ──
   bool get notifyOn => _prefs.getBool('notify_on') ?? true;

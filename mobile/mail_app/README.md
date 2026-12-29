@@ -28,7 +28,9 @@
 | `lib/screens/compose_screen.dart` | новий лист / відповідь / пересилання / чернетка, підказки адрес, ❗ 📬 ⏰, «пізніше» |
 | `lib/screens/ai_sheet.dart` | AI-відповідь, «📋 Підготувати», «❓ Запитати», «🧭 Що обіцяли», переклад, історія |
 | `lib/screens/agent_sheet.dart` | «🤖 Доручити агенту» |
-| `lib/screens/html_screen.dart` | оригінал листа (WebView без JavaScript, посилання — у браузері) |
+| `lib/screens/letter_html.dart` | лист з оформленням просто в гілці (WebView на всю висоту листа; JavaScript — лише виміряти висоту) |
+| `lib/screens/html_screen.dart` | лист на весь екран (WebView без JavaScript, посилання — у браузері) |
+| `lib/widgets/link_text.dart` | текст листа з короткими посиланнями; `linkHeavy` — чи текст самі адреси |
 
 ## Збірка
 

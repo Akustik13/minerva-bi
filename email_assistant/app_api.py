@@ -15,7 +15,7 @@ offers/views.py) — логіка й перевірки однакові, тут
                                        ([{pk, from, subject}]) — фонова перевірка додатка (🔔, позначка на іконці);
   POST translate-text/ {text, lang}  — переклад тексту (🎤 надиктоване в «Написати»), як «🌐» у формі відповіді;
   GET  messages/                     — список: folder, q, cat, wcat, customer, project, quote, fu, grouped, page;
-  GET  messages/<pk>/                — гілка листа (позначає прочитаним); html/ — HTML листа для перегляду;
+  GET  messages/<pk>/                — гілка листа (позначає прочитаним); html/[?view=inline] — HTML листа (на весь екран / просто в листі);
   GET  messages/<pk>/attachments/<i>/ — вкладення; …/thumb/?w= — картинка зменшена (рядок «🖼 Картинки»);
        messages/<pk>/inline/<i>/?s=… — картинка для «🌐 Оригінал листа» за підписаним посиланням (без ключа);
        compose/?mode=reply|all|forward — поля форми;
@@ -187,7 +187,7 @@ def message_detail(request, pk):
 def message_html(request, pk):
     from email_assistant.views import _email_response
     msg = _message(request, pk)
-    html = mail_app.app_html(request.account, msg, request.device)
+    html = mail_app.app_html(request.account, msg, request.device, inline=request.GET.get('view') == 'inline')
     if not html:
         raise Http404
     return _email_response(html)

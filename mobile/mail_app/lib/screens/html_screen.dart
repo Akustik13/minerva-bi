@@ -1,6 +1,6 @@
-// Оригінал листа (HTML) — як віконце листа в скриньці: WebView завантажує його з Minerva з ключем телефону
-// (картинки з підпису вже всередині — data:), скрипти листа не діють (CSP сервера й вимкнений JavaScript),
-// посилання відкриваються в браузері.
+// Лист з оформленням на весь екран — як віконце листа в скриньці: WebView завантажує його з Minerva з ключем
+// телефону у звичайному розмірі: гортати вбік, збільшувати пальцями. Скрипти листа не діють (CSP сервера й
+// вимкнений JavaScript), посилання відкриваються в браузері.
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -8,6 +8,33 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../l10n.dart';
 import '../state.dart';
 import '../widgets/common.dart';
+
+/// Правила WebView листа (тут і в letter_html.dart): відкривається лише сама сторінка листа, будь-яке посилання —
+/// у браузері телефона; помилка — лише коли не відкрився сам лист (картинка чи /favicon.ico — ні).
+NavigationDelegate letterNavigation({
+  required Uri page,
+  required VoidCallback onFinished,
+  required void Function(String error) onError,
+  void Function(int progress)? onProgress,
+}) =>
+    NavigationDelegate(
+      onNavigationRequest: (req) {
+        if (req.url == page.toString()) return NavigationDecision.navigate;
+        final u = Uri.tryParse(req.url);
+        if (u != null && const ['http', 'https', 'mailto', 'tel'].contains(u.scheme)) {
+          launchUrl(u, mode: LaunchMode.externalApplication);
+        }
+        return NavigationDecision.prevent;
+      },
+      onProgress: onProgress,
+      onPageFinished: (_) => onFinished(),
+      onHttpError: (e) {
+        if (e.request?.uri.toString() == page.toString()) onError('HTTP ${e.response?.statusCode ?? ''}');
+      },
+      onWebResourceError: (e) {
+        if (e.isForMainFrame != false) onError(e.description);
+      },
+    );
 
 class HtmlScreen extends StatefulWidget {
   const HtmlScreen({super.key, required this.messageId, this.title = ''});
@@ -32,30 +59,19 @@ class _HtmlScreenState extends State<HtmlScreen> {
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.disabled)
       ..setBackgroundColor(Colors.white)
-      ..enableZoom(true)
-      ..setNavigationDelegate(NavigationDelegate(
-        onNavigationRequest: (req) {
-          if (url != null && req.url == url.toString()) return NavigationDecision.navigate;
-          final u = Uri.tryParse(req.url);
-          if (u != null && const ['http', 'https', 'mailto', 'tel'].contains(u.scheme)) {
-            launchUrl(u, mode: LaunchMode.externalApplication);
-          }
-          return NavigationDecision.prevent;
-        },
-        onPageFinished: (_) {
+      ..enableZoom(true);
+    if (api == null || url == null) return;
+    controller
+      ..setNavigationDelegate(letterNavigation(
+        page: url,
+        onFinished: () {
           if (mounted) setState(() => loading = false);
         },
-        onHttpError: (e) {
-          // лише сама сторінка листа (WebView ще питає /favicon.ico — його 404 не помилка)
-          if (e.request?.uri.toString() == url.toString() && mounted) {
-            setState(() => error = 'HTTP ${e.response?.statusCode ?? ''}');
-          }
+        onError: (e) {
+          if (mounted) setState(() => error = e);
         },
-        onWebResourceError: (e) {
-          if (e.isForMainFrame != false && mounted) setState(() => error = e.description);
-        },
-      ));
-    if (api != null && url != null) controller.loadRequest(url, headers: api.headers);
+      ))
+      ..loadRequest(url, headers: api.headers);
   }
 
   @override

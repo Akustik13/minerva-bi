@@ -337,6 +337,42 @@ class ApiTests(Base):
             MailAppDevice.objects.update(revoked_at=timezone.now())
             self.assertEqual(anon.get(urls[0]).status_code, 404)            # телефон відключили
 
+    def test_rich_letters_are_marked(self):
+        """Сповіщення з картинками із сайту (Amazon, DHL) — rich: додаток показує їх одразу з оформленням;
+        листування (Re:) і лист без HTML — ні; порожній текст — так."""
+        shop = '<table width="640"><tr><td>' + '<img src="https://m.shop.example/a.png" width="600">' * 3 + '</table>'
+        cases = [
+            (dict(subject='In Zustellung', body_html=shop), True),
+            (dict(subject='AW: Angebot', body_html=shop), False),              # підпис із картинками у відповіді
+            (dict(subject='Frage', body_html='<p>Hallo <img src="https://x.example/l.png"></p>'), False),
+            (dict(subject='Nur Bild', body_text='', body_html='<img src="https://x.example/l.png">'), True),
+            (dict(subject='Text'), False),
+            (dict(subject='Eigene', body_html=shop, from_email=ME), False)]
+        for kw, rich in cases:
+            m = self.message(**kw)
+            got = self.call('get', f'messages/{m.pk}/', self.tok).json()['messages'][0]
+            self.assertEqual((kw['subject'], got['rich']), (kw['subject'], rich))
+
+    def test_list_preview_without_addresses(self):
+        self.message(subject='Amazon', body_text='Meine Bestellungen https://www.amazon.example/gp/css/history?ref_=x '
+                                                 'Mein Konto https://www.amazon.example/your-acc')
+        self.message(subject='DHL', body_text='[Onlineversion](https://dhl.example/go/8/75K-o.html) | '
+                                              '[Datenschutz](https://dhl.example/x) [Image] Ihre Sendung kommt heute')
+        rows = {r['subject']: r['snippet'] for r in self.call('get', 'messages/', self.tok).json()['items']}
+        self.assertEqual(rows['Amazon'], 'Meine Bestellungen Mein Konto')
+        self.assertEqual(rows['DHL'], 'Onlineversion Datenschutz Ihre Sendung kommt heute')
+        self.assertEqual(mail_app.plain_preview('Preis [netto] 5 < 7 | info@x.de'), 'Preis [netto] 5 < 7 info@x.de')
+
+    def test_phone_view_keeps_spacers(self):
+        """height:auto на всіх картинках робило з розпірки 1×1 (width=600 height=10) порожні пів екрана."""
+        m = self.message(body_html='<html><head></head><body><img src="https://x.example/s.gif" width="600" '
+                                   'height="10"></body></html>')
+        full = self.call('get', f'messages/{m.pk}/html/', self.tok).content.decode()
+        inline = self.call('get', f'messages/{m.pk}/html/', self.tok, {'view': 'inline'}).content.decode()
+        self.assertNotIn('}img{', full)
+        self.assertIn('content="width=device-width"', full)             # на весь екран — масштаб людини
+        self.assertIn('content="width=device-width, initial-scale=1"', inline)
+
     def test_images_in_conversation_and_thumbs(self):
         """«🖼 Картинки» в листі: прапорець image (і для octet-stream з розширенням картинки), мініатюра — зменшена."""
         m = self.message(attachments=[

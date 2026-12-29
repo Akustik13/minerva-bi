@@ -52,6 +52,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setLetterView(String v) {
+    store.letterView = v;
+    notifyListeners();
+  }
+
   void setSwipeLeft(String v) {
     store.swipeLeft = v;
     notifyListeners();

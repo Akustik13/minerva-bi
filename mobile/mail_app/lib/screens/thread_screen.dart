@@ -1,5 +1,5 @@
-// Екран листа: уся гілка (нові внизу, старі згорнуті), текст без історії листування (розгортається), вкладення,
-// оригінал HTML, зв'язки з замовленнями, запит пропозиції, робота агента. Внизу — великі кнопки для пальця:
+// Екран листа: уся гілка (нові внизу, старі згорнуті), сповіщення й розсилки — одразу з оформленням і картинками,
+// листування — текстом без історії (розгортається; перемикач у кожному листі), вкладення, зв'язки з замовленнями, запит пропозиції, робота агента. Внизу — великі кнопки для пальця:
 // Відповісти / Усім / Переслати / ✨ AI.
 import 'dart:io';
 
@@ -13,11 +13,13 @@ import '../l10n.dart';
 import '../state.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import '../widgets/link_text.dart';
 import 'agent_sheet.dart';
 import 'ai_sheet.dart';
 import 'compose_screen.dart';
 import 'html_screen.dart';
 import 'images.dart';
+import 'letter_html.dart';
 
 class ThreadScreen extends StatefulWidget {
   const ThreadScreen({super.key, required this.messageId, this.title = ''});
@@ -35,6 +37,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
   bool changed = false;
   final Set<int> expanded = {};
   final Set<int> quoteOpen = {};
+  final Map<int, bool> formatted = {}; // лист → з оформленням / текстом: перемкнула людина (або лист не завантажився)
 
   AppState get app => AppScope.read(context);
   Api get api => app.api!;
@@ -47,6 +50,19 @@ class _ThreadScreenState extends State<ThreadScreen> {
     final cached = AppScope.read(context).store.readJson('thread:${widget.messageId}');
     if (cached != null) _apply(cached);
     _load();
+  }
+
+  /// Показати лист з оформленням: вибір у цьому листі → «Вигляд листа» в налаштуваннях → автоматично (розсилки,
+  /// сповіщення магазинів і перевізників; свої листи й листування — текстом).
+  bool _asHtml(Map<String, dynamic> m) {
+    if (m['html'] != true) return false;
+    final own = formatted[m['id'] as int];
+    if (own != null) return own;
+    return switch (app.store.letterView) {
+      'html' => true,
+      'text' => false,
+      _ => m['own'] != true && (m['rich'] == true || linkHeavy(m['text'] as String? ?? '')),
+    };
   }
 
   void _apply(Map<String, dynamic> j) {
@@ -466,7 +482,9 @@ class _ThreadScreenState extends State<ThreadScreen> {
     final to = ((m['to'] as List?) ?? []).cast<String>();
     final cc = ((m['cc'] as List?) ?? []).cast<String>();
     final all = ((m['attachments'] as List?) ?? []).cast<Map<String, dynamic>>();
-    final images = all.where(galleryImage).toList();
+    final asHtml = open && _asHtml(m);
+    // з оформленням вставлені картинки вже стоять у тексті листа — мініатюрами лише вкладені
+    final images = all.where((a) => galleryImage(a) && !(asHtml && a['inline'] == true)).toList();
     final atts = all.where(fileAttachment).toList();
     final name = (m['from'] as String? ?? '').isEmpty ? m['from_email'] as String? ?? '' : m['from'] as String;
     final head = InkWell(
@@ -492,7 +510,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                 Text('${context.t('to_prefix')} ${to.join(', ')}${cc.isEmpty ? '' : '\n${context.t('cc')}: ${cc.join(', ')}'}',
                     style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant))
               else
-                Text((m['text'] as String? ?? '').replaceAll(RegExp(r'\s+'), ' '),
+                Text(textPieces(m['text'] as String? ?? '').map((p) => p.text).join().replaceAll(RegExp(r'\s+'), ' '),
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
             ]),
           ),
@@ -529,14 +547,27 @@ class _ThreadScreenState extends State<ThreadScreen> {
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
             child: Text('🤖 ${m['agent']}', style: TextStyle(fontSize: 12.5, color: Colors.purple.shade300)),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-          child: SelectableText(
-            (m['text'] as String? ?? '').trim().isEmpty ? context.t('empty_body') : (m['text'] as String).trim(),
-            style: const TextStyle(fontSize: 15.5, height: 1.45),
+        if (asHtml)
+          LetterHtml(
+            key: ValueKey('html:$id'),
+            api: api,
+            messageId: id,
+            onFailed: (_) {
+              if (!mounted) return;
+              setState(() => formatted[id] = false);
+              snack(context, context.t('letter_failed'));
+            },
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+            child: LinkText(
+              (m['text'] as String? ?? '').trim().isEmpty ? context.t('empty_body') : (m['text'] as String).trim(),
+              onOpen: _openUrl,
+              style: const TextStyle(fontSize: 15.5, height: 1.45),
+            ),
           ),
-        ),
-        if (quote.isNotEmpty)
+        if (quote.isNotEmpty && !asHtml)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: TextButton.icon(
@@ -545,13 +576,14 @@ class _ThreadScreenState extends State<ThreadScreen> {
               label: Text(showQuote ? context.t('hide_quote') : context.t('show_quote')),
             ),
           ),
-        if (quote.isNotEmpty && showQuote)
+        if (quote.isNotEmpty && showQuote && !asHtml)
           Container(
             margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
             padding: const EdgeInsets.only(left: 10),
             decoration: BoxDecoration(border: Border(left: BorderSide(color: scheme.outlineVariant, width: 3))),
-            child: SelectableText(quote, style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant, height: 1.4)),
+            child: LinkText(quote, onOpen: _openUrl, style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant, height: 1.4)),
           ),
+        if (images.isNotEmpty && asHtml) const SizedBox(height: 8),
         if (images.isNotEmpty) ImageStrip(api: api, messageId: id, images: images, onOpenFile: (a) => _openAttachment(m, a)),
         if (atts.isNotEmpty)
           Padding(
@@ -569,7 +601,15 @@ class _ThreadScreenState extends State<ThreadScreen> {
         if (m['html'] == true)
           Padding(
             padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-            child: TextButton.icon(onPressed: () => _openHtml(m), icon: const Icon(Icons.language), label: Text(context.t('original'))),
+            child: Wrap(children: [
+              TextButton.icon(
+                onPressed: () => setState(() => formatted[id] = !asHtml),
+                icon: Icon(asHtml ? Icons.notes : Icons.image_outlined),
+                label: Text(context.t(asHtml ? 'view_text' : 'view_html')),
+              ),
+              TextButton.icon(
+                  onPressed: () => _openHtml(m), icon: const Icon(Icons.open_in_full, size: 20), label: Text(context.t('full_screen'))),
+            ]),
           ),
       ]),
     );
